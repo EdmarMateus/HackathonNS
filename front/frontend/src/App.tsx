@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BottomNav } from './components/navigation/BottomNav'
-import { StatusBar } from './components/layout/StatusBar'
 import { Dashboard, Dossier, Monitoring, Parcel, Payment, Quote, Registration, Simulator, Support } from './screens/agricultor'
-import type { FormState, Language, PaymentStatus, Screen } from './types/app'
+import type { FormState, PaymentStatus, Screen } from './types/app'
 import './App.css'
 
 /**
@@ -14,7 +13,6 @@ import './App.css'
  */
 function App() {
   const [screen, setScreen] = useState<Screen>(1)
-  const [language, setLanguage] = useState<Language>('PT')
   const [offline, setOffline] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('pending')
   const [rain, setRain] = useState(64)
@@ -39,8 +37,7 @@ function App() {
   }
 
   return <main className="app-shell"><div className="phone-app">
-    <StatusBar language={language} setLanguage={setLanguage} />
-    {screen === 1 && <Dashboard onNavigate={goTo} notify={notify} />}
+    {screen === 1 && <Dashboard onNavigate={goTo} />}
     {screen === 2 && <Registration form={form} offline={offline} setOffline={setOffline} updateForm={updateForm} onBack={() => goTo(1)} onNext={() => goTo(3)} />}
     {screen === 3 && <Parcel onBack={() => goTo(2)} onNext={() => goTo(4)} />}
     {screen === 4 && <Simulator rain={rain} setRain={setRain} coverage={coverage} onBack={() => goTo(3)} onNext={() => goTo(5)} />}
