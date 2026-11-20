@@ -4,24 +4,26 @@
 
 Um monólito modular, uma base PostgreSQL e um processo de trabalho em segundo plano inicialmente alojado na mesma aplicação. Trabalhos ficam persistidos; reiniciar o processo não perde importações, avaliações ou efeitos pendentes. Sem microserviços, Redis ou mensageria obrigatória.
 
-Estrutura futura, ainda não criada:
+Estrutura actual:
 
 | Camada | Responsabilidade | Dependências permitidas |
 |---|---|---|
-| CadeLabs.Domain | Regras, valores, estados e invariantes | Nenhuma camada da solução; sem EF/HTTP |
-| CadeLabs.Application | Casos de uso, autorização por recurso, transacções e portas necessárias | Domain |
-| CadeLabs.Infrastructure | EF, PostGIS, ficheiros, adaptadores, relógio e outbox | Application, Domain |
-| CadeLabs.Api | HTTP, autenticação, validação de fronteira e composição | Application; Infrastructure apenas no arranque |
-| UnitTests / IntegrationTests | Domínio e comportamento com PostgreSQL real | Camadas sob teste |
+| CadeLabs.Domain | Entidades, enums e regras puras | Nenhum projecto; sem EF/HTTP |
+| CadeLabs.Application | Casos de uso, interfaces, serviços, DTOs e excepções | Domain |
+| CadeLabs.Infrastructure | EF, PostGIS, repositórios e adaptadores | Application e Domain |
+| CadeLabs.Api | HTTP, controladores, extensões e composição | Application; Infrastructure apenas no arranque |
+| CadeLabs.Tests | Testes unitários e integração com PostgreSQL | Camadas sob teste |
 
 Manter organização interna por módulo. As quatro camadas não implicam onze projectos por módulo. Uma unidade de trabalho partilhada permite transacção entre indemnização, reserva de capital, ordem de pagamento, auditoria e outbox. Módulos chamam casos de uso explícitos; não alteram tabelas de outro módulo arbitrariamente.
 
 ```mermaid
 flowchart LR
     Client[Cliente / gestão] --> Api[API e autorização]
-    Api --> UseCases[Casos de uso]
-    UseCases --> Domain[Domínio determinístico]
-    UseCases --> Db[(PostgreSQL / PostGIS)]
+    Api --> UseCases[Application]
+    UseCases --> Domain[Domain determinístico]
+    UseCases --> Ports[Interfaces de Application]
+    Ports --> Adapters[Infrastructure]
+    Adapters --> Db[(PostgreSQL / PostGIS)]
     Worker[Worker persistente] --> Db
     Worker --> Adapters[CSV / simulador / notificações]
 ```

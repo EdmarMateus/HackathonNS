@@ -26,3 +26,21 @@
 ## Limites
 
 Sem autenticação ou tabelas de negócio; nenhum RF de negócio marcado concluído. A documentação anterior continua proposta e deve ser revista por bloco segundo requirements-alignment.md. A autorização do utilizador para código não comprova autorização da organização. Nada foi publicado ou enviado para remoto. Não há commit.
+
+## Correcção durante validação humana: ready local
+
+O arranque via SDK sem ConnectionStrings__Database provocava excepção na resolução do DbContext antes do handler ready. A rota agora verifica configuração e resolve o contexto dentro do tratamento protegido; configuração ausente devolve 503 DATABASE_NOT_CONFIGURED. O README esclarece que dotnet run não carrega o .env do Compose. Regressão adicionada: suíte passou com 3 testes, 0 falhas. Perfil local usa 5081 para evitar colisão com Docker 5080. B01 continua awaiting_human_validation, sem commit. Imagens Docker existentes precisam de rebuild para incluir esta correcção; testes desta revisão executados via SDK.
+
+## Entrega específica: fundação Farmer — 20/11/2026
+
+| Entrega | Estado | Evidência | Checks | Validação humana | Commit |
+|---|---|---|---|---|---|
+| Farmer | awaiting_human_validation | POST/GET/lista, EF PostgreSQL, AddFarmers, ProblemDetails, DI e paginação | Restore locked passou; build 0 erros/0 avisos; 10 testes passaram, 0 falhas, 0 skipped, incluindo PostgreSQL real | pending | — |
+
+Pedido específico autoriza a entrega Farmer sobre a fundação existente; não declara B01 validada nem implementa B02/B03 completos. Alterações locais anteriores foram preservadas. Configuração agora usa ConnectionStrings__DefaultConnection. [Relatório, ficheiros, comandos e limites](farmer-foundation.md). Sem commit e sem push.
+
+## Reorganização Domain/Application
+
+Estrutura agora separa Domain, Application, Infrastructure e API; os tipos do domínio Agricultor estão em português e as dependências seguem essa direcção. Build da solução passou com 0 avisos e 0 erros. A suite não foi reexecutada após esta reorganização; repetir antes de aceitar os resultados históricos acima. Sem commit.
+
+Farmer: Compose build/publish e arranque passaram; health/ready/Swagger 200 e fluxo HTTP Docker 201/200/404/400 conferido. Registo fictício de verificação removido. Formatação e diff check passaram. A API Docker fica disponível para validação humana; não há commit.

@@ -10,11 +10,12 @@ Fonte desta preparação: pedido CADE Labs anexado pelo utilizador. O plano Anti
 
 ## Navegação
 
-- [Arquitectura](architecture/overview.md), [módulos](architecture/modules.md), [decisões](architecture/decisions.md).
-- [Modelo relacional](database/data-model.md) e [ER](database/erd.md).
-- [Contratos REST](api/api-contracts.md).
-- [Regras](business-rules/insurance-rules.md).
-- [Dados climáticos](integrations/climate-data.md) e [serviços externos](integrations/external-services.md).
+- [Arquitectura](architecture/arquitectura.md), [módulos](architecture/modules.md), [decisões](architecture/decisions.md).
+- [Modelo de dados](architecture/modelo-dados.md) e [ER](database/erd.md).
+- [Contratos REST](api/contratos.md).
+- [Regras](business-rules/simulacao-subscricao-premio.md).
+- [Inventário de fontes](integrations/inventario-fontes.md), [comparação de fontes](integrations/comparacao-fontes.md) e [continuidade](integrations/continuidade.md).
+- [Glossário](GLOSSARIO.md), [resultados de testes](testing/resultados-testes.md) e [roteiro de demonstração](demo/roteiro-demo.md).
 - [Testes](testing/test-plan.md).
 - [Backlog](implementation/backlog.md) e [questões abertas](implementation/open-questions.md).
 

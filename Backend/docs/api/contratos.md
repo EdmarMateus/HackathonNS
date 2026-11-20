@@ -100,3 +100,9 @@ Exports exigem job persistido auxiliar ManagementExport na implementação caso 
 ## Revisão após recepção do PDF
 
 Os contratos de negócio serão revistos por fase com RF01–RF56. Em particular: recuperação de acesso (RF01); revisão/aprovação segregada de produto (RF10); documento PDF da apólice (RF18/19); comparação de fontes (RF23/26); autorização automática de casos limpos (RF38); exportação PDF (RF48). Aprovação manual de evento não pode ser gate geral da liquidação. Ver implementation/requirements-alignment.md para lacunas e dependências. Não declarar estes contratos finais antes dessas revisões.
+
+## Entrega Agricultor (20/11/2026)
+
+O pedido específico de fundação acrescenta POST/GET `/api/v1/farmers` e GET `/api/v1/farmers/{id}`. A rota e os nomes JSON em inglês mantêm compatibilidade; o controlador, agregado, serviços e DTOs internos usam nomes portugueses. Este contrato implementado está documentado em [farmer-foundation](../implementation/farmer-foundation.md) e no OpenAPI executável. As restantes rotas deste documento continuam propostas. O Agricultor ainda não se liga ao utilizador previsto; essa relação exige uma decisão na entrega de identidade.
+
+Erros da fundação agora seguem ProblemDetails, com `correlationId` e `code` nos erros de readiness, em vez do envelope legado `error`. Corpo inválido e validação de contactos devolvem 400. Esta mudança é específica da API implementada; os contratos futuros devem ser alinhados quando implementados.

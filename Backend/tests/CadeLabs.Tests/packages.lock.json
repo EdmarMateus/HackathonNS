@@ -585,6 +585,7 @@
         "type": "Project",
         "dependencies": {
           "CadeLabs.Application": "[1.0.0, )",
+          "CadeLabs.Domain": "[1.0.0, )",
           "Microsoft.EntityFrameworkCore.Relational": "[8.0.22, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite": "[8.0.11, )"
         }

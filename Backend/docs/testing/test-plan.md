@@ -1,6 +1,6 @@
 # Plano de testes
 
-Estado: especificação, nenhum teste executável criado ou executado. xUnit para unidade; integração com PostgreSQL/PostGIS real e migrações vazias; E2E do backend por HTTP. Fornecedores simulados determinísticos por defeito; teste de rede real opt-in com dados autorizados.
+Estado: plano de negócio futuro; a fundação Agricultor tem testes de integração existentes. A reorganização de camadas e a renomeação dos tipos ainda exigem reexecutar a suite; registar os resultados em [resultados-testes.md](resultados-testes.md). xUnit para unidade; integração com PostgreSQL/PostGIS real e migrações vazias; E2E do backend por HTTP. Fornecedores simulados determinísticos por defeito; teste de rede real opt-in com dados autorizados.
 
 ## Oráculos e fixtures
 

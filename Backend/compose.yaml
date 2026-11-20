@@ -19,7 +19,7 @@ services:
       context: .
       target: sdk
     environment:
-      ConnectionStrings__Database: "Host=database;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__DefaultConnection: "Host=database;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
     command: ["dotnet", "ef", "database", "update", "--project", "src/CadeLabs.Infrastructure", "--startup-project", "src/CadeLabs.Api", "--no-build"]
     depends_on:
       database:
@@ -31,7 +31,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
-      ConnectionStrings__Database: "Host=database;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__DefaultConnection: "Host=database;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     depends_on:

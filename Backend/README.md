@@ -1,6 +1,6 @@
 # CADE Labs — Backend
 
-Fase actual: B01, fundação .NET 8. Não inclui autenticação, produtos, dados climáticos ou pagamentos. Ver [estado e validação](docs/implementation/phase-status.md) e [requisitos](docs/implementation/requirements-alignment.md).
+Fase actual: B01, fundação .NET 8 com o agregado Agricultor. Não inclui autenticação, produtos, dados climáticos ou pagamentos. Ver [estado e validação](docs/implementation/phase-status.md) e [requisitos](docs/implementation/requirements-alignment.md).
 
 ## Execução com Docker
 
@@ -33,19 +33,57 @@ dotnet format whitespace --verify-no-changes --no-restore
 Para API fora de Docker, iniciar `docker compose up -d database`, configurar a connection string (exemplo local abaixo) e aplicar a migração:
 
 ```bash
-export ConnectionStrings__Database='Host=localhost;Port=5439;Database=cadelabs;Username=cadelabs;Password=local-demo-change-me'
+export ConnectionStrings__DefaultConnection='Host=localhost;Port=5439;Database=cadelabs;Username=cadelabs;Password=local-demo-change-me'
 export ASPNETCORE_ENVIRONMENT=Development
 dotnet ef database update --project src/CadeLabs.Infrastructure --startup-project src/CadeLabs.Api
-dotnet run --no-launch-profile --project src/CadeLabs.Api --urls http://localhost:5080
+dotnet run --project src/CadeLabs.Api
 ```
+
+O perfil local usa http://localhost:5081/swagger para evitar conflito com a API Docker na porta 5080. A partir de `Backend/src/`, usar `dotnet run --project CadeLabs.Api`.
 
 Não usar a password do exemplo se tiver sido alterada no `.env`. Nenhuma credencial real deve ser colada em logs/documentação. Em ambientes com HOME só de leitura, definir `DOTNET_CLI_HOME` e `NUGET_PACKAGES` para directórios temporários graváveis.
 
 ## Validação humana B01
 
-1. Executar Compose; conferir health 200, ready 200 e Swagger com as duas rotas.
+1. Executar Compose; conferir health 200, ready 200 e Swagger com health, ready e Agricultor.
 2. Parar a base com `docker compose stop database`: health continua 200; ready devolve 503 com código e correlation ID, sem connection string.
 3. Reiniciar com `docker compose start database`: ready volta a 200, preservando o volume.
 4. Executar build/test e rever o estado de verificações. Validar antes de avançar a B02; commit apenas mediante pedido.
 
-A API não chama serviços climáticos. A migração inicial só declara PostGIS e histórico EF; tabelas de negócio serão acrescentadas por fase.
+A API não chama serviços climáticos. A migração inicial declara PostGIS; AddFarmers acrescenta apenas farmers.
+
+## Ready: DATABASE_NOT_CONFIGURED
+
+`dotnet run` não carrega o `.env` do Compose automaticamente. O `export ConnectionStrings__DefaultConnection=...` deve ser feito no mesmo terminal onde a API é iniciada; um terminal novo não herda os exports anteriores. Após alterar a configuração, parar a API com Ctrl+C e iniciar novamente. A falta de configuração devolve 503 com código DATABASE_NOT_CONFIGURED; base inacessível, migração pendente ou PostGIS indisponível devolvem DEPENDENCY_UNAVAILABLE.
+
+## Agricultor — validação da entrega
+
+A configuração canónica passou para `ConnectionStrings:DefaultConnection` (variável `ConnectionStrings__DefaultConnection`). Actualizar exports locais antigos; Compose já usa a nova chave. Não existem passwords nos appsettings; `.env` continua ignorado.
+
+Endpoints:
+
+- `POST /api/v1/farmers`: `{ "fullName": "Agricultor Teste", "phoneNumber": "+244 923123456", "email": null }` → 201 com Location.
+- `GET /api/v1/farmers/{id}` → 200 ou 404.
+- `GET /api/v1/farmers?offset=0&limit=50` → lista, limite de 1 a 100.
+
+Nome tem entre 2 e 200 caracteres; telefone admite 7–15 algarismos e formatação simples, sem regra nacional presumida; email opcional é validado estruturalmente. Telefone/email não são únicos: não há regra de negócio que imponha essa restrição. Erros usam ProblemDetails com correlationId; readiness preserva code. Identificadores são UUID e createdAt é UTC.
+
+```bash
+dotnet ef migrations add NomeDaMigracao --project src/CadeLabs.Infrastructure --startup-project src/CadeLabs.Api
+dotnet ef database update --project src/CadeLabs.Infrastructure --startup-project src/CadeLabs.Api
+docker compose up --build -d
+```
+
+Aplicar `AddFarmers` com database update; não voltar a gerar essa migração. Migrations exigem a connection string configurada. O contexto chama-se `AppDbContext`; a migração existente e os seus identificadores foram preservados.
+
+Para testes PostgreSQL, criar uma base **exclusiva de testes**, com permissão para inicializar PostGIS, e definir `CADELABS_TEST_CONNECTION` para a respectiva connection string. Os testes aplicam migrações e removem apenas as linhas que criam. Sem a variável, estes dois testes ficam explicitamente skipped; os testes de fundação e validação continuam a correr. Não usar uma base de produção.
+
+```bash
+dotnet test
+```
+
+Validar pelo Swagger: criar Farmer, seguir Location, consultar lista, submeter nome/telefone inválidos e procurar UUID inexistente. Sem autenticação, estas rotas são públicas nesta entrega e destinam-se a desenvolvimento com dados fictícios. A associação Farmer/Customer/User e isolamento ficam para uma entrega explícita de identidade; não há integração implícita com o modelo futuro Customer.
+
+Arquitectura: `CadeLabs.Domain` contém entidades e invariantes em português; `CadeLabs.Application` contém interfaces, serviços, DTOs e excepções; `Infrastructure` contém `Data/AppDbContext`, configurações EF e repositórios; `Api` contém controladores, extensões e composição. O contrato HTTP e a tabela existentes mantêm os nomes Farmer para compatibilidade. Nenhum pacote NuGet foi acrescentado. PostGIS/NetTopologySuite existentes foram preservados sem campos geoespaciais novos.
+
+Referências técnicas consultadas: [ProblemDetails ASP.NET Core 8](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling?view=aspnetcore-8.0), [Npgsql EF Core 8](https://www.npgsql.org/efcore/release-notes/8.0.html).
