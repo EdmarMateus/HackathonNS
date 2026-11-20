@@ -1,122 +1,88 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useMemo, useState } from 'react'
 import './App.css'
 
+type Screen = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+type FormState = { name: string; bi: string; phone: string; province: string; municipality: string; complaint: string }
+
+const navItems: Array<{ screen: Screen; icon: string; label: string }> = [
+  { screen: 1, icon: '⌂', label: 'Início' }, { screen: 4, icon: '☷', label: 'Simular' },
+  { screen: 7, icon: '♧', label: 'Chuva' }, { screen: 8, icon: '▣', label: 'Pagamentos' }, { screen: 9, icon: '☺', label: 'Apoio' },
+]
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [screen, setScreen] = useState<Screen>(1)
+  const [language, setLanguage] = useState<'PT' | 'EN'>('PT')
+  const [offline, setOffline] = useState(false)
+  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'done' | 'failed'>('pending')
+  const [rain, setRain] = useState(64)
+  const [toast, setToast] = useState('')
+  const [form, setForm] = useState<FormState>({ name: 'Mateus Kandimba', bi: '004512345HA041', phone: '923 456 789', province: 'Huíla', municipality: 'Lubango', complaint: '' })
+  const coverage = useMemo(() => rain <= 80 ? { title: 'Seca Ligeira', payout: '62.500 AOA', tone: 'orange' } : rain <= 179 ? { title: 'Chuva Normal', payout: '0 AOA', tone: 'green' } : { title: 'Chuva Excessiva', payout: '100.000 AOA', tone: 'blue' }, [rain])
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+  function goTo(next: number) { const target = Math.min(9, Math.max(1, next)) as Screen; setScreen(target); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  function notify(message: string) { setToast(message); window.setTimeout(() => setToast(''), 2600) }
+  function updateForm(field: keyof FormState, value: string) { setForm((current) => ({ ...current, [field]: value })) }
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  return <main className="app-shell"><div className="phone-app">
+    <StatusBar language={language} setLanguage={setLanguage} />
+    {screen === 1 && <Dashboard onNavigate={goTo} notify={notify} />}
+    {screen === 2 && <Registration form={form} offline={offline} setOffline={setOffline} updateForm={updateForm} onBack={() => goTo(1)} onNext={() => goTo(3)} />}
+    {screen === 3 && <Parcel onBack={() => goTo(2)} onNext={() => goTo(4)} />}
+    {screen === 4 && <Simulator rain={rain} setRain={setRain} coverage={coverage} onBack={() => goTo(3)} onNext={() => goTo(5)} />}
+    {screen === 5 && <Quote onBack={() => goTo(4)} onNext={() => goTo(6)} />}
+    {screen === 6 && <Payment status={paymentStatus} setStatus={setPaymentStatus} onBack={() => goTo(5)} onNext={() => goTo(7)} notify={notify} />}
+    {screen === 7 && <Monitoring onBack={() => goTo(6)} onNext={() => goTo(8)} />}
+    {screen === 8 && <Dossier onBack={() => goTo(7)} onNext={() => goTo(9)} notify={notify} />}
+    {screen === 9 && <Support form={form} updateForm={updateForm} onBack={() => goTo(8)} notify={notify} />}
+    <BottomNav screen={screen} onNavigate={goTo} />
+    {toast && <div className="toast" role="status">{toast}</div>}
+  </div></main>
 }
+
+function StatusBar({ language, setLanguage }: { language: 'PT' | 'EN'; setLanguage: (value: 'PT' | 'EN') => void }) {
+  return <div className="status-bar"><span>10:42</span><span className="dynamic-island" /><span className="status-icons">⌁ ◔ ▰</span><div className="language-switch"><button className={language === 'PT' ? 'active' : ''} onClick={() => setLanguage('PT')}>PT</button><button className={language === 'EN' ? 'active' : ''} onClick={() => setLanguage('EN')}>EN</button></div></div>
+}
+
+function AppHeader({ eyebrow, title, subtitle, step, onBack }: { eyebrow?: string; title: string; subtitle?: string; step?: number; onBack?: () => void }) {
+  return <header className="screen-header"><div className="header-row">{onBack ? <button className="back-button" onClick={onBack} aria-label="Voltar">←</button> : <div className="brand-mark">⌁</div>}<div className="header-copy">{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{!onBack && <button className="round-action" aria-label="Notificações">♧</button>}</div>{step && <><div className="step-caption">Nova cobertura • Passo {step} de 5</div><div className="progress-track" aria-label={`Passo ${step} de 5`}>{[1, 2, 3, 4, 5].map((part) => <span key={part} className={part <= step ? 'complete' : ''} />)}</div></>}</header>
+}
+
+function Dashboard({ onNavigate, notify }: { onNavigate: (screen: number) => void; notify: (message: string) => void }) {
+  return <div className="screen-content dashboard-content"><AppHeader eyebrow="AgroProteção Paramétrica" title="Olá, Mateus" subtitle="Huíla • Campanha 2026/27" /><div className="hero-landscape"><div className="sun" /><div className="mountain mountain-one" /><div className="mountain mountain-two" /><div className="crop-row crop-one" /><div className="crop-row crop-two" /><span className="hero-pill">◷ Apólice ativa • NS-2026–0041</span></div><section className="weather-card elevated-card"><div className="card-topline"><span>♧ Chuva acumulada (P30) • Floração</span><span className="preliminary">• Dado preliminar</span></div><div className="metric-line"><strong>64</strong><span>mm</span></div><RainScale value={64} /><div className="warning-box"><strong>Abaixo do gatilho de seca (≤ 80 mm)</strong><br /><span>Se a janela fechar assim: Seca Ligeira • 25% → cerca de 62.500 AOA.</span></div><div className="meta-grid"><span>Observado até<strong>19/02/2027</strong></span><span>Recebido em<strong>20/02 • 06:10</strong></span></div></section><section className="campaign-card white-card"><div className="campaign-icon">▣</div><strong>Campanha em curso</strong><p>Fase de floração • janela 24 de 30</p><div className="dot-progress">{Array.from({ length: 24 }, (_, index) => <i key={index} className={index < 20 ? 'filled' : ''} />)}</div></section><div className="quick-actions"><button onClick={() => onNavigate(2)}><span>＋</span><strong>Nova cobertura</strong><small>Simular e contratar</small></button><button onClick={() => onNavigate(8)}><span>▣</span><strong>Indemnizações</strong><small>Ver pagamentos</small></button><button onClick={() => notify('Dados atualizados agora')}><span>↻</span><strong>Atualizar</strong><small>Último dado: hoje</small></button></div></div>
+}
+
+function FlowLayout({ children, title, subtitle, step, onBack, onNext, nextLabel = 'Continuar' }: { children: React.ReactNode; title: string; subtitle?: string; step: number; onBack: () => void; onNext: () => void; nextLabel?: string }) {
+  return <div className="screen-content flow-content"><AppHeader title={title} subtitle={subtitle} step={step} onBack={onBack} />{children}<div className="flow-footer"><button className="primary-button" onClick={onNext}>{nextLabel}<span>→</span></button></div></div>
+}
+
+function Registration({ form, offline, setOffline, updateForm, onBack, onNext }: { form: FormState; offline: boolean; setOffline: (value: boolean) => void; updateForm: (field: keyof FormState, value: string) => void; onBack: () => void; onNext: () => void }) {
+  return <FlowLayout title="Cadastro & Recebimento" subtitle="Identificação e destino da indemnização" step={1} onBack={onBack} onNext={onNext} nextLabel="Continuar para a Parcela"><section className="offline-banner"><div className="banner-icon">♧</div><div><strong>Modo Adesão Assistida & Rascunho Offline</strong><p>Rascunho sincronizado às 20:18:39 • Agente: Kalunga (AG-118)</p></div><button className={`toggle ${offline ? 'on' : ''}`} onClick={() => setOffline(!offline)} aria-label="Simular sem rede"><i /></button><small>Simular sem rede</small></section><section className="form-card"><Field label="Nome completo" value={form.name} onChange={(value) => updateForm('name', value)} valid hint="Como aparece no Bilhete de Identidade" /><Field label="BI ou NIF" value={form.bi} onChange={(value) => updateForm('bi', value)} valid hint="BI: 9 números + 2 letras + 3 números • NIF: 10 números" /><Field label="Telefone" value={form.phone} onChange={(value) => updateForm('phone', value)} valid prefix="+244" /><div className="field-label">Província / Município <span>✓ Válido</span></div><div className="split-field"><input value={form.province} onChange={(event) => updateForm('province', event.target.value)} /><input value={form.municipality} onChange={(event) => updateForm('municipality', event.target.value)} /></div><p className="field-hint">Define a região de cobertura e as estações elegíveis</p></section></FlowLayout>
+}
+
+function Field({ label, value, onChange, valid, hint, prefix }: { label: string; value: string; onChange: (value: string) => void; valid?: boolean; hint?: string; prefix?: string }) { return <label className="field"><span>{label} {valid && <em>✓ Válido</em>}</span><div className="input-wrap">{prefix && <b>{prefix}</b>}<input value={value} onChange={(event) => onChange(event.target.value)} /></div>{hint && <small>{hint}</small>}</label> }
+
+function Parcel({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {
+  return <FlowLayout title="Parcela & Estação" subtitle="Área, localização e estação meteorológica" step={2} onBack={onBack} onNext={onNext} nextLabel="Confirmar parcela e simular"><section className="map-card white-card"><div className="map-preview"><span className="coordinate">WGS84 • -15.0172, 13.5766</span><div className="river" /><div className="map-zone" /><div className="pin pin-one">⌖</div><div className="pin pin-two">⌖</div><span className="map-label one">Humpata-02</span><span className="map-label two">Lubango-01</span><small>Toque para mover o pin</small></div><div className="area-row"><span>Área da parcela</span><strong>5,0 ha</strong></div><div className="capital-row"><span>Capital Segurado</span><strong>500.000 AOA</strong></div><small className="muted-center">100.000 AOA por hectare • limite 20 ha</small></section><section className="station-card white-card"><div className="section-title">Unidade Meteorológica Atribuída <span className="status-badge">✓ Elegível</span></div><Station name="Lubango-01 • NAMET" detail="Estação principal • a 4,5 km" primary /><Station name="CHIRPS v3 • célula 0,05°" detail="Fonte alternativa homologada • a 5,5 km" /></section></FlowLayout>
+}
+function Station({ name, detail, primary }: { name: string; detail: string; primary?: boolean }) { return <div className="station-row"><div className="station-icon">◉</div><div><strong>{name}</strong><small>{detail}</small></div><em>{primary ? 'Principal' : 'Alternativa'}</em></div> }
+
+function Simulator({ rain, setRain, coverage, onBack, onNext }: { rain: number; setRain: (value: number) => void; coverage: { title: string; payout: string; tone: string }; onBack: () => void; onNext: () => void }) {
+  return <FlowLayout title="E se chover pouco ou demais?" subtitle="Simulador • Passo 3 de 5" step={3} onBack={onBack} onNext={onNext} nextLabel="Ver cotação"><div className="segment-control"><button>Estabelecimento<small>20% do capital</small></button><button className="selected">Floração<small>50% do capital</small></button><button>Enchimento<small>30% do capital</small></button></div><section className={`scenario-card ${coverage.tone}`}><small>Cenário selecionado</small><h2>{coverage.title}</h2><div className="scenario-values"><span>Cobertura<strong>{coverage.title === 'Seca Ligeira' ? '25%' : coverage.title === 'Chuva Excessiva' ? '50%' : '0%'}</strong></span><span>Receberia<strong>{coverage.payout}</strong></span></div><p>Choveu pouco. O seguro paga uma parte do capital desta fase.</p></section><section className="rain-card white-card"><div className="rain-card-head"><span>Chuva em 30 dias (P30)<strong>{rain} <small>mm</small></strong></span><span>Capital da fase<strong>250.000 AOA</strong></span></div><input className="rain-slider" type="range" min="0" max="320" value={rain} onChange={(event) => setRain(Number(event.target.value))} /><div className="slider-labels"><span>0</span><span>80</span><span>179</span><span>320 mm</span></div><RainScale value={rain} /></section><div className="scenario-choices"><button className={coverage.tone === 'orange' ? 'active orange' : ''} onClick={() => setRain(64)}>☼<strong>Sem Chuva / Seca Severa</strong><small>O que seria se não chove</small></button><button className={coverage.tone === 'green' ? 'active green' : ''} onClick={() => setRain(120)}>♧<strong>Chuva Normal</strong><small>A lavra cresce bem</small></button><button className={coverage.tone === 'blue' ? 'active blue' : ''} onClick={() => setRain(240)}>♨<strong>Chuva Excessiva</strong><small>Encharca o solo</small></button></div></FlowLayout>
+}
+function RainScale({ value }: { value: number }) { return <div className="rain-scale"><div className="scale-bar"><i style={{ left: `${Math.min(97, Math.max(2, (value / 320) * 100))}%` }} /></div><div className="scale-caption"><span>Gatilho Seca<br />≤ 80 mm</span><span>Zona Segura<br />81–179</span><span>Gatilho Excesso<br />≥ 180 mm</span></div></div> }
+
+function Quote({ onBack, onNext }: { onBack: () => void; onNext: () => void }) { return <FlowLayout title="Cotação & Consentimentos" subtitle="Resumo da cotação" step={4} onBack={onBack} onNext={onNext} nextLabel="Aceitar e pagar 27.686 AOA"><section className="quote-card white-card"><div className="quote-context">⌁ Milho Sequeiro • 5,0 ha <span>Capital 500.000 AOA</span></div><QuoteLine label="Prémio Puro" detail="Substituição do risco (4,2%)" value="21.000 AOA" /><QuoteLine label="Margem / Custos" detail="Gestão, dados e distribuição" value="5.880 AOA" /><QuoteLine label="Impostos / Encargos" detail="Imposto de selo e taxa de supervisão" value="806 AOA" /><div className="total-line"><span>◌ Total a Pagar</span><strong>27.686 AOA</strong></div><div className="validity">◷ Cotação válida por <strong>47:58:26</strong> • Alterações de área, cultura, local ou data exigem nova aceitação.</div></section><section className="risk-card"><strong>⚠ Atenção ao Risco de Base</strong><div className="risk-illustration"><span>☁<br />▥</span><b>8 km</b><span>☼</span></div><p>O pagamento depende do dado de chuva medido na estação Lubango-01 (ou regra CHIRPS contratada).</p></section></FlowLayout> }
+function QuoteLine({ label, detail, value }: { label: string; detail: string; value: string }) { return <div className="quote-line"><span><strong>{label}</strong><small>{detail}</small></span><b>{value}</b></div> }
+
+function Payment({ status, setStatus, onBack, onNext, notify }: { status: 'pending' | 'done' | 'failed'; setStatus: (value: 'pending' | 'done' | 'failed') => void; onBack: () => void; onNext: () => void; notify: (message: string) => void }) { return <FlowLayout title="Pagamento" subtitle="Passo 5 de 5 • Apólice digital" step={5} onBack={onBack} onNext={onNext} nextLabel="Acompanhar apólice"><section className="payment-card white-card"><small>Valor a pagar</small><strong className="amount">27.686 AOA</strong><div className="payment-grid"><span>Entidade<strong>01128</strong></span><span>Referência<strong>912 044 581</strong></span></div><div className="payment-info">Pedido push enviado para <b>Unitel Money 923 ••• 789</b> • ou pague por Multicaixa Express</div><div className="payment-steps"><span className={status !== 'pending' ? 'done' : 'active'}>◉<small>Referência<br />gerada</small></span><i /><span className={status === 'done' ? 'done' : ''}>◉<small>Pendente</small></span><i /><span className={status === 'done' ? 'done' : ''}>◉<small>Confirmado<br />(webhook)</small></span></div><button className="primary-button" onClick={() => { setStatus('done'); notify('Pagamento confirmado com sucesso') }}>ϟ {status === 'done' ? 'Pagamento confirmado' : 'Simular pagamento confirmado'}</button><button className="danger-button" onClick={() => setStatus('failed')}>♧ Testar falha / timeout</button>{status === 'failed' && <p className="error-text">Pagamento não confirmado. Tente novamente ou mude o método.</p>}</section></FlowLayout> }
+
+function Monitoring({ onBack, onNext }: { onBack: () => void; onNext: () => void }) { return <div className="screen-content"><AppHeader title="A minha lavra" subtitle="Monitorização • Apólice #NS-2026–0041" onBack={onBack} /><span className="preliminary floating-pill">• Dado preliminar</span><section className="timeline-card white-card"><div className="section-title">Fases da campanha</div><TimelineItem color="green" title="Estabelecimento" detail="Concluída • P30 final 52 mm" date="01/12 → 38/12/2026" /><TimelineItem color="orange" title="Floração" detail="Ativa • dia 24 de 30 • ≤ 64 mm" date="28/01 → 26/02/2027" /><TimelineItem color="gray" title="Enchimento" detail="Futura • abre em 16 dias" date="08/03 → 06/04/2027" /></section><section className="chart-card white-card"><div className="section-title">Chuva diária • Floração ≤ 64,0 mm <span className="orange-dot" /></div><div className="bar-chart">{[30, 42, 22, 70, 44, 20, 58, 31, 12, 48, 37, 65, 28, 54, 30, 17].map((height, index) => <i key={index} style={{ height: `${height}px` }} className={index === 13 ? 'orange' : ''} />)}</div><RainScale value={64} /></section><section className="realtime-card"><strong>Situação dos Dados em Tempo Real</strong><div><span className="orange-dot" /> P30 preliminar • próxima atualização em 6h</div></section><div className="flow-footer"><button className="primary-button" onClick={onNext}>Abrir Dossier de Indemnização <span>→</span></button></div></div> }
+function TimelineItem({ color, title, detail, date }: { color: string; title: string; detail: string; date: string }) { return <div className="timeline-item"><i className={color}>◉</i><span><strong>{title}</strong><small>{detail}</small></span><time>{date}</time></div> }
+
+function Dossier({ onBack, onNext, notify }: { onBack: () => void; onNext: () => void; notify: (message: string) => void }) { return <div className="screen-content"><AppHeader title="Pagamentos" subtitle="Indemnizações e recibos" onBack={onBack} /><section className="indemnity-card"><small>◷ Indemnização Aprovada</small><strong>50.000 AOA</strong><span>Seca Moderada • P30 = 52 mm</span><div><b>SIN–2027–0007</b><b>Fase Estabelecimento</b><b>Pago</b></div></section><section className="proof-card white-card"><div className="section-title">Como chegámos a este valor</div><ProofRow title="Janela fechada" detail="Estabelecimento • 01/12 a 30/12/2026" /><ProofRow title="Chuva apurada" detail="52 mm • 40%–50% do capital da fase" /><ProofRow title="Sem duplicidade de eventos" detail="Nenhuma janela sobreposta já paga" /><ProofRow title="Pagamento enviado" detail="Unitel Money • TX-UM-88412097" /><div className="formula">500.000 × 20% (fase) × 50% (faixa) = <strong>50.000 AOA</strong></div></section><section className="receipt-row white-card"><span>▣ <strong>Unitel Money • 923 ••• 789</strong><small>TX UM-88412097 • 02/01/2027 11:02</small></span><button onClick={() => notify('Recibo preparado para download')}>▧ Recibo</button></section><div className="flow-footer"><button className="primary-button" onClick={onNext}>Apoio e preferências <span>→</span></button></div></div> }
+function ProofRow({ title, detail }: { title: string; detail: string }) { return <div className="proof-row"><i>✓</i><span><strong>{title}</strong><small>{detail}</small></span></div> }
+
+function Support({ form, updateForm, onBack, notify }: { form: FormState; updateForm: (field: keyof FormState, value: string) => void; onBack: () => void; notify: (message: string) => void }) { const [tab, setTab] = useState('Reclamação'); return <div className="screen-content"><AppHeader title="Apoio" subtitle="Pedidos, notificações e preferências" onBack={onBack} /><button className="call-button" onClick={() => notify('A ligar para o apoio ao cliente…')}>⌕ Ligar</button><section className="support-card white-card"><div className="support-tabs">{['Reclamação', 'Endosso', 'Cancelamento'].map((item) => <button key={item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}</button>)}</div><label className="field"><span>Motivo</span><select><option>Discordo do valor calculado</option><option>Dados da estação incorretos</option><option>Alterar conta de recebimento</option></select></label><label className="field"><span>Descrição</span><textarea placeholder="Explique com suas palavras…" value={form.complaint} onChange={(event) => updateForm('complaint', event.target.value)} /></label><button className="attachment">⌕ Anexar foto/documento</button><label className="field"><span>Ligação ao dossier</span><select><option>SIN–2027–0007 • Estabelecimento (pago)</option></select></label><button className="primary-button muted-button" onClick={() => notify('Reclamação submetida com o protocolo #AP-2041')}>Submeter reclamação</button></section><section className="notifications-card white-card"><div className="section-title">♧ Notificações</div><p>▣ <strong>Faltam 6 dias para fechar a janela da Floração</strong><small>Hoje 07:00</small></p><p>♧ <strong>Dado de 18/02 em atraso na estação Lubango-01</strong><small>Ontem 18:02</small></p></section></div> }
+function BottomNav({ screen, onNavigate }: { screen: Screen; onNavigate: (screen: number) => void }) { return <nav className="bottom-nav">{navItems.map((item) => <button key={item.screen} className={screen === item.screen ? 'active' : ''} onClick={() => onNavigate(item.screen)}><span>{item.icon}</span><small>{item.label}</small></button>)}</nav> }
 
 export default App
