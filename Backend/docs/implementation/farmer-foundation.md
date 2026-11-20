@@ -23,9 +23,9 @@ Nenhum pacote NuGet novo. SDK e net8.0 mantidos. EF 8.0.22, provider Npgsql/NetT
 
 ConnectionStrings:DefaultConnection via IConfiguration; sem credenciais em appsettings. Compose recebe .env não versionado, preserva volume e healthcheck. Migrations executadas pelo serviço migrate antes da API.
 
-farmer: UUID, full_name varchar(200), phone_number varchar(32), email varchar(254) opcional, created_at timestamptz UTC; PK e índice composto (created_at,id) suportam paginação determinística. Não impor unicidade de contactos partilháveis sem regra aprovada. Não existem valores monetários neste domínio.
+agricultores: UUID, nome varchar(200), telefone varchar(32), email varchar(254) opcional, criado_em timestamptz UTC; PK e índice composto (criado_em,id) suportam paginação determinística. Não impor unicidade de contactos partilháveis sem regra aprovada. Não existem valores monetários neste domínio.
 
-POST /api/v1/farmers → 201 + Location; GET /api/v1/farmers/{id} → 200/404; GET /api/v1/farmers?offset=0&limit=50 → 200. limit 1–100. Dados inválidos → 400 ProblemDetails; erro inesperado → 500 genérico; readiness → 503 com code e correlationId. Sem autenticação nesta entrega.
+CRUD em `/api/v1/agricultores`: POST (201 + Location), GET por id/listagem, PUT (200) e DELETE (204); id inexistente → 404. `nome`, `telefone` e `email` são os campos do contrato. `limit` 1–100. Dados inválidos → 400 ProblemDetails; erro inesperado → 500 genérico; readiness → 503 com code e correlationId. Sem autenticação nesta entrega.
 
 ## Comandos
 

@@ -103,6 +103,6 @@ Os contratos de negócio serão revistos por fase com RF01–RF56. Em particular
 
 ## Entrega Agricultor (20/11/2026)
 
-O pedido específico de fundação acrescenta POST/GET `/api/v1/farmers` e GET `/api/v1/farmers/{id}`. A rota e os nomes JSON em inglês mantêm compatibilidade; o controlador, agregado, serviços e DTOs internos usam nomes portugueses. Este contrato implementado está documentado em [farmer-foundation](../implementation/farmer-foundation.md) e no OpenAPI executável. As restantes rotas deste documento continuam propostas. O Agricultor ainda não se liga ao utilizador previsto; essa relação exige uma decisão na entrega de identidade.
+A fundação implementa CRUD em `/api/v1/agricultores`, com campos JSON `nome`, `telefone` e `email`. O contrato está documentado em [farmer-foundation](../implementation/farmer-foundation.md) e no OpenAPI executável. As restantes rotas deste documento continuam propostas. O Agricultor ainda não se liga ao utilizador previsto; essa relação exige decisão na entrega de identidade.
 
 Erros da fundação agora seguem ProblemDetails, com `correlationId` e `code` nos erros de readiness, em vez do envelope legado `error`. Corpo inválido e validação de contactos devolvem 400. Esta mudança é específica da API implementada; os contratos futuros devem ser alinhados quando implementados.

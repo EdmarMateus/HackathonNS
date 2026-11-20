@@ -12,7 +12,7 @@ public sealed class AgricultorService(IAgricultorRepository repositorio) : IAgri
     {
         try
         {
-            var agricultor = new Agricultor(pedido.NomeCompleto, pedido.Telefone, pedido.Email);
+            var agricultor = new Agricultor(pedido.Nome, pedido.Telefone, pedido.Email);
             await repositorio.AdicionarAsync(agricultor, cancellationToken);
             return Mapear(agricultor);
         }
@@ -35,6 +35,22 @@ public sealed class AgricultorService(IAgricultorRepository repositorio) : IAgri
         return (await repositorio.ListarAsync(deslocamento, limite, cancellationToken)).Select(Mapear).ToArray();
     }
 
+    public async Task<AgricultorResposta?> ActualizarAsync(Guid id, ActualizarAgricultorPedido pedido, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var agricultor = await repositorio.ActualizarAsync(id, pedido.Nome, pedido.Telefone, pedido.Email, cancellationToken);
+            return agricultor is null ? null : Mapear(agricultor);
+        }
+        catch (ViolacaoDeInvarianteException exception)
+        {
+            throw new RegraDeNegocioException(exception.Message);
+        }
+    }
+
+    public Task<bool> ExcluirAsync(Guid id, CancellationToken cancellationToken) =>
+        repositorio.ExcluirAsync(id, cancellationToken);
+
     private static AgricultorResposta Mapear(Agricultor agricultor) =>
-        new(agricultor.Id, agricultor.NomeCompleto, agricultor.Telefone, agricultor.Email, agricultor.CriadoEm);
+        new(agricultor.Id, agricultor.Nome, agricultor.Telefone, agricultor.Email, agricultor.CriadoEm);
 }

@@ -44,25 +44,36 @@ public sealed class AgricultorTests
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.MigrateAsync();
         using var client = factory.CreateClient();
-        var response = await client.PostAsJsonAsync("/api/v1/farmers", new CriarAgricultorPedido("  Test Farmer  ", "+244 923123456", null));
+        var response = await client.PostAsJsonAsync("/api/v1/agricultores", new CriarAgricultorPedido("  Test Farmer  ", "+244 923123456", null));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var agricultor = (await response.Content.ReadFromJsonAsync<AgricultorResposta>())!;
         try
         {
-            Assert.Equal("Test Farmer", agricultor.NomeCompleto);
+            Assert.Equal("Test Farmer", agricultor.Nome);
             Assert.Equal(TimeSpan.Zero, agricultor.CriadoEm.Offset);
             Assert.NotNull(response.Headers.Location);
             Assert.Equal(agricultor, await client.GetFromJsonAsync<AgricultorResposta>(response.Headers.Location));
-            Assert.Contains((await client.GetFromJsonAsync<AgricultorResposta[]>("/api/v1/farmers?limit=100"))!, x => x.Id == agricultor.Id);
-            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/farmers/{Guid.NewGuid()}")).StatusCode);
-            var invalid = await client.PostAsJsonAsync("/api/v1/farmers", new CriarAgricultorPedido("", "bad", null));
+            Assert.Contains((await client.GetFromJsonAsync<AgricultorResposta[]>("/api/v1/agricultores?limit=100"))!, x => x.Id == agricultor.Id);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/agricultores/{Guid.NewGuid()}")).StatusCode);
+            var invalid = await client.PostAsJsonAsync("/api/v1/agricultores", new CriarAgricultorPedido("", "bad", null));
             Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
             Assert.Equal("application/problem+json", invalid.Content.Headers.ContentType?.MediaType);
             Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/v1/agricultores?limit=101")).StatusCode);
-            var missingFields = await client.PostAsJsonAsync("/api/v1/farmers", new { });
+            var missingFields = await client.PostAsJsonAsync("/api/v1/agricultores", new { });
             Assert.Equal(HttpStatusCode.BadRequest, missingFields.StatusCode);
             using var problem = JsonDocument.Parse(await missingFields.Content.ReadAsStringAsync());
             Assert.Equal(missingFields.Headers.GetValues("X-Correlation-ID").Single(), problem.RootElement.GetProperty("correlationId").GetString());
+
+            var actualizacao = await client.PutAsJsonAsync($"/api/v1/agricultores/{agricultor.Id}",
+                new ActualizarAgricultorPedido("Dalton da Gama", "932802580", "dalton@example.test"));
+            Assert.Equal(HttpStatusCode.OK, actualizacao.StatusCode);
+            var actualizado = (await actualizacao.Content.ReadFromJsonAsync<AgricultorResposta>())!;
+            Assert.Equal("Dalton da Gama", actualizado.Nome);
+            Assert.Equal("dalton@example.test", actualizado.Email);
+
+            var eliminado = await client.DeleteAsync($"/api/v1/agricultores/{agricultor.Id}");
+            Assert.Equal(HttpStatusCode.NoContent, eliminado.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/agricultores/{agricultor.Id}")).StatusCode);
         }
         finally
         {

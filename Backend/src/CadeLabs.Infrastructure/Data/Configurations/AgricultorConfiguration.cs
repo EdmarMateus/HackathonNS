@@ -8,13 +8,13 @@ public sealed class AgricultorConfiguration : IEntityTypeConfiguration<Agriculto
 {
     public void Configure(EntityTypeBuilder<Agricultor> builder)
     {
-        builder.ToTable("farmers");
+        builder.ToTable("agricultores");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
-        builder.Property(x => x.NomeCompleto).HasColumnName("full_name").HasMaxLength(200).IsRequired();
-        builder.Property(x => x.Telefone).HasColumnName("phone_number").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(200).IsRequired();
+        builder.Property(x => x.Telefone).HasColumnName("telefone").HasMaxLength(32).IsRequired();
         builder.Property(x => x.Email).HasColumnName("email").HasMaxLength(254);
-        builder.Property(x => x.CriadoEm).HasColumnName("created_at").HasColumnType("timestamp with time zone");
-        builder.HasIndex(x => new { x.CriadoEm, x.Id }).HasDatabaseName("IX_farmers_created_at_id");
+        builder.Property(x => x.CriadoEm).HasColumnName("criado_em").HasColumnType("timestamp with time zone");
+        builder.HasIndex(x => new { x.CriadoEm, x.Id }).HasDatabaseName("ix_agricultores_criado_em_id");
     }
 }

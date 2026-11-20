@@ -5,36 +5,7 @@
     "version": "1.0"
   },
   "paths": {
-    "/api/v1/health": {
-      "get": {
-        "tags": [
-          "CadeLabs.Api"
-        ],
-        "operationId": "Health",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/v1/ready": {
-      "get": {
-        "tags": [
-          "CadeLabs.Api"
-        ],
-        "operationId": "Ready",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "503": {
-            "description": "Service Unavailable"
-          }
-        }
-      }
-    },
-    "/api/v1/farmers": {
+    "/api/v1/agricultores": {
       "post": {
         "tags": [
           "Agricultores"
@@ -45,36 +16,26 @@
               "schema": {
                 "$ref": "#/components/schemas/CriarAgricultorPedido"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CriarAgricultorPedido"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CriarAgricultorPedido"
-              }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Created",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgricultorResposta"
-                }
-              },
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgricultorResposta"
                 }
-              },
-              "text/json": {
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgricultorResposta"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -109,23 +70,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AgricultorResposta"
-                  }
-                }
-              },
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AgricultorResposta"
-                  }
-                }
-              },
-              "text/json": {
                 "schema": {
                   "type": "array",
                   "items": {
@@ -134,15 +79,26 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/api/v1/farmers/{id}": {
+    "/api/v1/agricultores/{id}": {
       "get": {
         "tags": [
           "Agricultores"
         ],
+        "operationId": "ObterAgricultor",
         "parameters": [
           {
             "name": "id",
@@ -158,22 +114,139 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgricultorResposta"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgricultorResposta"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgricultorResposta"
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Agricultores"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarAgricultorPedido"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgricultorResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Agricultores"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "CadeLabs.Api"
+        ],
+        "operationId": "Health",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "tags": [
+          "CadeLabs.Api"
+        ],
+        "operationId": "Ready",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "503": {
+            "description": "Service Unavailable"
           }
         }
       }
@@ -181,14 +254,14 @@
   },
   "components": {
     "schemas": {
-      "CriarAgricultorPedido": {
+      "ActualizarAgricultorPedido": {
         "type": "object",
         "properties": {
-          "fullName": {
+          "nome": {
             "type": "string",
             "nullable": true
           },
-          "phoneNumber": {
+          "telefone": {
             "type": "string",
             "nullable": true
           },
@@ -206,11 +279,11 @@
             "type": "string",
             "format": "uuid"
           },
-          "fullName": {
+          "nome": {
             "type": "string",
             "nullable": true
           },
-          "phoneNumber": {
+          "telefone": {
             "type": "string",
             "nullable": true
           },
@@ -218,12 +291,57 @@
             "type": "string",
             "nullable": true
           },
-          "createdAt": {
+          "criadoEm": {
             "type": "string",
             "format": "date-time"
           }
         },
         "additionalProperties": false
+      },
+      "CriarAgricultorPedido": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "telefone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": { }
       }
     }
   }

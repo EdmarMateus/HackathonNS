@@ -31,30 +31,31 @@ namespace CadeLabs.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                        .HasColumnName("criado_em");
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
-                    b.Property<string>("NomeCompleto")
+                    b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("full_name");
+                        .HasColumnName("nome");
 
                     b.Property<string>("Telefone")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasColumnName("phone_number");
+                        .HasColumnName("telefone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CriadoEm", "Id").HasDatabaseName("IX_farmers_created_at_id");
+                    b.HasIndex("CriadoEm", "Id")
+                        .HasDatabaseName("ix_agricultores_criado_em_id");
 
-                    b.ToTable("farmers", (string)null);
+                    b.ToTable("agricultores", (string)null);
                 });
 #pragma warning restore 612, 618
         }

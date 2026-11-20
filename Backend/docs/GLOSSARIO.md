@@ -18,4 +18,4 @@ Os termos de domínio e identificadores do código são escritos em português. 
 | Motor de activação | `MotorDeActivacao` | Avalia regras contratuais de activação a partir de dados elegíveis. |
 | Calculadora de prémio | `CalculadoraPremio` | Calcula o prémio conforme parâmetros e regras explícitos. |
 
-`Farmer` e `farmers` permanecem nos nomes históricos da rota/armazenamento existentes para compatibilidade; o modelo de domínio usa `Agricultor`.
+`/api/v1/agricultores` é a rota canónica do recurso e `agricultores` a tabela correspondente.

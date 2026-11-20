@@ -1,5 +1,15 @@
 # Estado por fase
 
+## Plano CadeLabs anexado — Fase 0
+
+| Fase | Estado | Evidência | Checks | Validação humana | Commit | Pendências |
+|---|---|---|---|---|---|---|
+| Fase 0 — Reestruturação | awaiting_human_validation | CRUD de Agricultor em `/api/v1/agricultores`, campos `nome`, `telefone`, `email`; sem rota Farmer; Swagger com media types explícitos; CORS loopback em Development; migração aditiva e regras puras | `dotnet build` 0 avisos/erros; `dotnet test` 26 passaram, 0 falharam, 0 ignorados em PostgreSQL temporário; OpenAPI JSON único/ProblemDetails verificado; CORS preflight passou; format verify e diff check passaram | aguardando nova validação após correcção | — | Verificar a chamada a partir do Swagger no ambiente local; limiares e arredondamento carecem de aprovação comercial |
+
+`AddFarmers` permanece no histórico commitado. Para resolver a divergência com o plano, foi criada `AddAgricultores`, que renomeia tabela, colunas e índice sem apagar dados nem reescrever commits. A nova migração foi aplicada pela suite a PostgreSQL temporário criado vazio; a base Compose de desenvolvimento não foi migrada nesta validação.
+
+Os testes verificam o endpoint `GET /api/v1/agricultores` com serviço substituto e o percurso HTTP/persistência com PostgreSQL temporário. A API foi descrita no OpenAPI gerado; não foi reiniciada a instância Docker em execução.
+
 | Fase | Estado | Evidência | Validação humana | Commit |
 |---|---|---|---|---|
 | Preparação | awaiting_human_validation | Arquitectura, modelo, API, testes, backlog; PDF recebido e matriz RF01–RF56 | pending | — |

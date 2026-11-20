@@ -1,5 +1,11 @@
 # Regras do seguro e estados
 
+## Regras puras implementadas na Fase 0
+
+`MotorDeActivacao.Avaliar` recebe risco, precipitação acumulada, referência e regra configurável. Os limites iniciais do protótipo seguem o anexo: seca activa nos rácios ≤0,80 (25%), ≤0,60 (50%) e ≤0,40 (100%); excesso de chuva nos rácios ≥1,30 (25%), ≥1,50 (50%) e ≥1,80 (100%). Os limites são inclusivos. São valores de demonstração/configuração, não uma tarifa ou condição homologada. A avaliação exige precipitação não negativa e referência positiva; qualidade e completude das observações terão de ser verificadas antes de chamar o motor.
+
+`CalculadoraPremio.Calcular` aplica `capital × taxa_percentual ÷ 100`. A taxa, número de casas e modo de arredondamento são entradas explícitas; não existe taxa padrão. A chamada de teste usa duas casas e `AwayFromZero` somente para exercitar o cálculo, não como decisão contratual.
+
 ## Condições contratuais
 
 ProductVersion publicada é imutável. Quote fixa versão, inputs, prémio, moeda e validade; Proposal regista aceitação e hash das condições. Emitir Policy apenas após prémio simulado confirmado e proposta válida, numa operação idempotente. PolicySnapshot conserva limiares, fases, vigência, cobertura, capital, tarifa, fonte principal, alternativas homologadas, regras de qualidade, arredondamento e método de agregação. Alterar produto não altera nenhuma destas condições.

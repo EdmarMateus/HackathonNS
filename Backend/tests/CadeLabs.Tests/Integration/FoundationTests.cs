@@ -71,7 +71,35 @@ public sealed class FoundationTests
         Assert.Contains("/api/v1/ready", schema);
         Assert.Contains("/api/v1/health", schema);
         using var openApi = JsonDocument.Parse(schema);
-        Assert.True(openApi.RootElement.GetProperty("paths").GetProperty("/api/v1/farmers")
-            .GetProperty("post").GetProperty("responses").TryGetProperty("201", out _));
+        var agricultores = openApi.RootElement.GetProperty("paths").GetProperty("/api/v1/agricultores");
+        var post = agricultores.GetProperty("post").GetProperty("responses");
+        Assert.True(post.TryGetProperty("201", out var created));
+        Assert.False(post.TryGetProperty("200", out _));
+        Assert.True(created.GetProperty("content").TryGetProperty("application/json", out _));
+        Assert.False(created.GetProperty("content").TryGetProperty("text/plain", out _));
+        var item = openApi.RootElement.GetProperty("paths").GetProperty("/api/v1/agricultores/{id}");
+        Assert.True(item.GetProperty("put").GetProperty("responses").TryGetProperty("200", out _));
+        Assert.True(item.GetProperty("delete").GetProperty("responses").TryGetProperty("204", out _));
+        Assert.False(openApi.RootElement.GetProperty("paths").TryGetProperty("/api/v1/farmers", out _));
+        var camposPedido = openApi.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("CriarAgricultorPedido").GetProperty("properties");
+        Assert.True(camposPedido.TryGetProperty("nome", out _));
+        Assert.False(camposPedido.TryGetProperty("nomeCompleto", out _));
+    }
+
+    [Fact]
+    public async Task DevelopmentPermiteCorsApenasParaOrigensLocais()
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using var client = factory.CreateClient();
+        using var pedido = new HttpRequestMessage(HttpMethod.Options, "/api/v1/agricultores");
+        pedido.Headers.Add("Origin", "http://localhost:5173");
+        pedido.Headers.Add("Access-Control-Request-Method", "POST");
+        pedido.Headers.Add("Access-Control-Request-Headers", "content-type");
+
+        var resposta = await client.SendAsync(pedido);
+
+        Assert.Equal(HttpStatusCode.NoContent, resposta.StatusCode);
+        Assert.Equal("http://localhost:5173", resposta.Headers.GetValues("Access-Control-Allow-Origin").Single());
     }
 }

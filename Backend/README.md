@@ -50,7 +50,7 @@ Não usar a password do exemplo se tiver sido alterada no `.env`. Nenhuma creden
 3. Reiniciar com `docker compose start database`: ready volta a 200, preservando o volume.
 4. Executar build/test e rever o estado de verificações. Validar antes de avançar a B02; commit apenas mediante pedido.
 
-A API não chama serviços climáticos. A migração inicial declara PostGIS; AddFarmers acrescenta apenas farmers.
+A API não chama serviços climáticos. A migração inicial declara PostGIS; AddFarmers mantém o histórico, e AddAgricultores renomeia a tabela e colunas para português sem apagar dados.
 
 ## Ready: DATABASE_NOT_CONFIGURED
 
@@ -62,11 +62,13 @@ A configuração canónica passou para `ConnectionStrings:DefaultConnection` (va
 
 Endpoints:
 
-- `POST /api/v1/farmers`: `{ "fullName": "Agricultor Teste", "phoneNumber": "+244 923123456", "email": null }` → 201 com Location.
-- `GET /api/v1/farmers/{id}` → 200 ou 404.
-- `GET /api/v1/farmers?offset=0&limit=50` → lista, limite de 1 a 100.
+- `POST /api/v1/agricultores`: `{ "nome": "Agricultor Teste", "telefone": "+244 923123456", "email": null }` → 201 com Location.
+- `GET /api/v1/agricultores/{id}` → 200 ou 404.
+- `GET /api/v1/agricultores?offset=0&limit=50` → lista, limite de 1 a 100.
+- `PUT /api/v1/agricultores/{id}`: `{ "nome": "Novo nome", "telefone": "932802580", "email": null }` → 200 ou 404.
+- `DELETE /api/v1/agricultores/{id}` → 204 ou 404.
 
-Nome tem entre 2 e 200 caracteres; telefone admite 7–15 algarismos e formatação simples, sem regra nacional presumida; email opcional é validado estruturalmente. Telefone/email não são únicos: não há regra de negócio que imponha essa restrição. Erros usam ProblemDetails com correlationId; readiness preserva code. Identificadores são UUID e createdAt é UTC.
+Nome tem entre 2 e 200 caracteres; telefone admite 7–15 algarismos e formatação simples, sem regra nacional presumida; email opcional é validado estruturalmente. Telefone/email não são únicos: não há regra de negócio que imponha essa restrição. Erros usam `application/problem+json` com correlationId; readiness preserva code. Identificadores são UUID e `criadoEm` é UTC. Swagger permite chamadas entre origens locais apenas em Development.
 
 ```bash
 dotnet ef migrations add NomeDaMigracao --project src/CadeLabs.Infrastructure --startup-project src/CadeLabs.Api
