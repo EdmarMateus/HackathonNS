@@ -20,3 +20,15 @@
 .flow-footer { padding: 12px 0 0; }.bottom-nav { position: absolute; z-index: 10; right: 8px; bottom: 8px; left: 8px; display: flex; justify-content: space-around; padding: 6px 4px 5px; border: 1px solid #e4eae4; border-radius: 22px; background: #fffffff2; box-shadow: 0 5px 14px #1838291a; backdrop-filter: blur(10px); }.bottom-nav button { min-width: 48px; padding: 0 4px; border: 0; border-radius: 15px; background: none; color: #a0aaa4; }.bottom-nav button span { width: 22px; height: 22px; display: grid; place-items: center; margin: 0 auto 2px; border-radius: 50%; font-size: 14px; }.bottom-nav button small { font-size: 7px; }.bottom-nav button.active { color: var(--forest); }.bottom-nav button.active span { color: #fff; background: var(--forest); }.toast { position: absolute; z-index: 20; right: 15px; bottom: 75px; left: 15px; padding: 11px 13px; border-radius: 11px; color: #fff; background: #153e31ed; box-shadow: 0 5px 20px #123e2d42; font-size: 9px; text-align: center; animation: slide-up .25s ease-out; }
 @keyframes slide-up { from { transform: translateY(9px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @media (max-width: 520px) { .app-shell { padding: 0; background: var(--paper); }.phone-app { width: 100%; min-height: 100svh; max-height: none; border: 0; border-radius: 0; box-shadow: none; }.status-bar { padding-top: 12px; }.dynamic-island { top: 8px; } }
+
+/* Ajustes de composição: os controles ficam em linhas próprias e não cobrem títulos. */
+.status-bar { height: 64px; padding-bottom: 4px; }
+.language-switch { left: auto; right: 13px; top: 43px; }
+.language-switch button { min-width: 28px; min-height: 20px; }
+.language-switch button:focus-visible, .back-button:focus-visible, .primary-button:focus-visible, .bottom-nav button:focus-visible { outline: 2px solid #70cda9; outline-offset: 2px; }
+.screen-content { position: relative; }
+.weather-card { margin-top: -6px; }
+.floating-pill { display: block; float: none; width: fit-content; margin: 3px 7px 0 auto; }
+.call-button { display: block; float: none; margin: 4px 7px 8px auto; }
+.support-card { margin-top: 0; }
+.flow-footer { position: relative; z-index: 2; }
