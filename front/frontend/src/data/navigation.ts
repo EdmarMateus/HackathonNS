@@ -1,7 +1,7 @@
-import type { Screen } from '../types/app'
+export type NavScreen = 1 | 4 | 7 | 8 | 9
 
 /** Atalhos principais que aparecem na barra inferior da app. */
-export const navItems: Array<{ screen: Screen; label: string }> = [
+export const navItems: Array<{ screen: NavScreen; label: string }> = [
   { screen: 1, label: 'Início' },
   { screen: 4, label: 'Simular' },
   { screen: 7, label: 'Chuva' },
