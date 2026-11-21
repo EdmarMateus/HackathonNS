@@ -1,46 +1,34 @@
+using CadeLabs.Domain.Enums;
+
 namespace CadeLabs.Domain.Rules;
 
-public enum TipoRisco
-{
-    Seca,
-    ExcessoChuva
-}
+public sealed record LimiteActivacao(decimal Racio, NivelSeveridadeEnum Nivel);
 
-public enum NivelSeveridade
+public sealed record RegraActivacao(TipoRiscoEnum Risco, IReadOnlyList<LimiteActivacao> Limites)
 {
-    SemActivacao = 0,
-    VinteECinco = 25,
-    Cinquenta = 50,
-    Cem = 100
-}
-
-public sealed record LimiteActivacao(decimal Racio, NivelSeveridade Nivel);
-
-public sealed record RegraActivacao(TipoRisco Risco, IReadOnlyList<LimiteActivacao> Limites)
-{
-    public static RegraActivacao Padrao(TipoRisco risco) => risco switch
+    public static RegraActivacao Padrao(TipoRiscoEnum risco) => risco switch
     {
-        TipoRisco.Seca => new(risco,
+        TipoRiscoEnum.Seca => new(risco,
         [
-            new(0.80m, NivelSeveridade.VinteECinco),
-            new(0.60m, NivelSeveridade.Cinquenta),
-            new(0.40m, NivelSeveridade.Cem)
+            new(0.80m, NivelSeveridadeEnum.VinteECinco),
+            new(0.60m, NivelSeveridadeEnum.Cinquenta),
+            new(0.40m, NivelSeveridadeEnum.Cem)
         ]),
-        TipoRisco.ExcessoChuva => new(risco,
+        TipoRiscoEnum.ExcessoChuva => new(risco,
         [
-            new(1.30m, NivelSeveridade.VinteECinco),
-            new(1.50m, NivelSeveridade.Cinquenta),
-            new(1.80m, NivelSeveridade.Cem)
+            new(1.30m, NivelSeveridadeEnum.VinteECinco),
+            new(1.50m, NivelSeveridadeEnum.Cinquenta),
+            new(1.80m, NivelSeveridadeEnum.Cem)
         ]),
         _ => throw new ArgumentOutOfRangeException(nameof(risco))
     };
 }
 
-public sealed record ResultadoActivacao(NivelSeveridade Nivel, decimal Racio, string Motivo);
+public sealed record ResultadoActivacao(NivelSeveridadeEnum Nivel, decimal Racio, string Motivo);
 
 public static class MotorDeActivacao
 {
-    public static ResultadoActivacao Avaliar(TipoRisco risco, decimal precipitacaoMm, decimal referenciaMm,
+    public static ResultadoActivacao Avaliar(TipoRiscoEnum risco, decimal precipitacaoMm, decimal referenciaMm,
         RegraActivacao? regra = null)
     {
         if (!Enum.IsDefined(risco))
@@ -52,19 +40,19 @@ public static class MotorDeActivacao
         ValidarRegra(risco, regra);
         var racio = precipitacaoMm / referenciaMm;
 
-        var activacao = risco == TipoRisco.Seca
+        var activacao = risco == TipoRiscoEnum.Seca
             ? regra.Limites.Where(x => racio <= x.Racio).OrderBy(x => x.Racio).FirstOrDefault()
             : regra.Limites.Where(x => racio >= x.Racio).OrderByDescending(x => x.Racio).FirstOrDefault();
 
         return activacao is null
-            ? new(NivelSeveridade.SemActivacao, racio, "O rácio não atingiu um limite de activação.")
+            ? new(NivelSeveridadeEnum.SemActivacao, racio, "O rácio não atingiu um limite de activação.")
             : new(activacao.Nivel, racio, $"Limite de {activacao.Racio:P0} atingido.");
     }
 
-    private static void ValidarRegra(TipoRisco risco, RegraActivacao regra)
+    private static void ValidarRegra(TipoRiscoEnum risco, RegraActivacao regra)
     {
         if (regra.Risco != risco || regra.Limites.Count == 0 ||
-            regra.Limites.Any(x => x.Racio < 0 || x.Nivel == NivelSeveridade.SemActivacao) ||
+            regra.Limites.Any(x => x.Racio < 0 || x.Nivel == NivelSeveridadeEnum.SemActivacao) ||
             regra.Limites.Select(x => x.Racio).Distinct().Count() != regra.Limites.Count ||
             regra.Limites.Select(x => x.Nivel).Distinct().Count() != regra.Limites.Count)
             throw new ArgumentException("A regra deve conter limites únicos válidos para o risco indicado.", nameof(regra));
