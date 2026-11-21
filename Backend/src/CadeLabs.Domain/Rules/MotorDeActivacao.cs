@@ -1,60 +1,80 @@
-using CadeLabs.Domain.Enums;
-
 namespace CadeLabs.Domain.Rules;
 
-public sealed record LimiteActivacao(decimal Racio, NivelSeveridadeEnum Nivel);
+/// Seca: paga quando P <= limite. Excesso: paga quando P >= limite.
+public enum SentidoLimiar { AteLimite = 1, DesdeLimite = 2 }
+public enum EstadoAvaliacao { SemActivacao, Aprovado, RequerAnalise, Bloqueado }
 
-public sealed record RegraActivacao(TipoRiscoEnum Risco, IReadOnlyList<LimiteActivacao> Limites)
+public sealed record NivelPagamento(string Nome, decimal LimiteMm, decimal Fraccao);
+public sealed record RegrasCobertura(SentidoLimiar Sentido, IReadOnlyList<NivelPagamento> Niveis, string Versao);
+
+public sealed record DiaObservado(DateOnly Data, decimal? ValorMm);   // null = em falta, nunca equivale a zero
+public sealed record ResultadoJanela(bool Valida, decimal AcumuladoMm, int DiasEsperados, int DiasValidos, IReadOnlyList<string> Problemas);
+
+public sealed record ResultadoAvaliacao(
+    EstadoAvaliacao Estado, decimal AcumuladoMm, NivelPagamento? Nivel, decimal Indemnizacao, string Motivo);
+
+public static class CalculadoraAcumulado
 {
-    public static RegraActivacao Padrao(TipoRiscoEnum risco) => risco switch
+    public static ResultadoJanela Calcular(DateOnly inicio, DateOnly fim, IEnumerable<DiaObservado> dias)
     {
-        TipoRiscoEnum.Seca => new(risco,
-        [
-            new(0.80m, NivelSeveridadeEnum.VinteECinco),
-            new(0.60m, NivelSeveridadeEnum.Cinquenta),
-            new(0.40m, NivelSeveridadeEnum.Cem)
-        ]),
-        TipoRiscoEnum.ExcessoChuva => new(risco,
-        [
-            new(1.30m, NivelSeveridadeEnum.VinteECinco),
-            new(1.50m, NivelSeveridadeEnum.Cinquenta),
-            new(1.80m, NivelSeveridadeEnum.Cem)
-        ]),
-        _ => throw new ArgumentOutOfRangeException(nameof(risco))
-    };
-}
+        var problemas = new List<string>();
+        var esperados = fim.DayNumber - inicio.DayNumber + 1;
+        var validos = new Dictionary<DateOnly, decimal>();
+        var quarentena = new HashSet<DateOnly>();
 
-public sealed record ResultadoActivacao(NivelSeveridadeEnum Nivel, decimal Racio, string Motivo);
+        foreach (var d in dias.Where(d => d.Data >= inicio && d.Data <= fim))
+        {
+            if (d.ValorMm is null) continue;
+            if (d.ValorMm < 0)
+            {
+                quarentena.Add(d.Data);
+                problemas.Add($"{d.Data:yyyy-MM-dd}: valor negativo");
+                continue;
+            }
+            if (validos.TryGetValue(d.Data, out var existente) && existente != d.ValorMm)
+            {
+                quarentena.Add(d.Data);
+                problemas.Add($"{d.Data:yyyy-MM-dd}: duplicado divergente");
+                continue;
+            }
+            validos[d.Data] = d.ValorMm.Value;
+        }
+        foreach (var q in quarentena) validos.Remove(q);
+
+        var faltam = esperados - validos.Count;
+        if (faltam > 0) problemas.Add($"{faltam} dia(s) sem valor válido");
+        return new(faltam == 0, validos.Values.Sum(), esperados, validos.Count, problemas);
+    }
+}
 
 public static class MotorDeActivacao
 {
-    public static ResultadoActivacao Avaliar(TipoRiscoEnum risco, decimal precipitacaoMm, decimal referenciaMm,
-        RegraActivacao? regra = null)
+    public static NivelPagamento? NivelPara(RegrasCobertura regras, decimal acumuladoMm) =>
+        regras.Sentido == SentidoLimiar.AteLimite
+            ? regras.Niveis.Where(n => acumuladoMm <= n.LimiteMm).OrderBy(n => n.LimiteMm).FirstOrDefault()
+            : regras.Niveis.Where(n => acumuladoMm >= n.LimiteMm).OrderByDescending(n => n.LimiteMm).FirstOrDefault();
+
+    public static ResultadoAvaliacao Avaliar(
+        RegrasCobertura regras, decimal capitalAoa, ResultadoJanela janela,
+        decimal? confirmacaoMm = null, decimal toleranciaFontes = 0.20m)
     {
-        if (!Enum.IsDefined(risco))
-            throw new ArgumentOutOfRangeException(nameof(risco));
-        if (precipitacaoMm < 0 || referenciaMm <= 0)
-            throw new ArgumentOutOfRangeException(nameof(precipitacaoMm), "A precipitação deve ser não negativa e a referência positiva.");
+        if (!janela.Valida)
+            return new(EstadoAvaliacao.Bloqueado, janela.AcumuladoMm, null, 0,
+                "Dados insuficientes: " + string.Join("; ", janela.Problemas));
 
-        regra ??= RegraActivacao.Padrao(risco);
-        ValidarRegra(risco, regra);
-        var racio = precipitacaoMm / referenciaMm;
+        var nivel = NivelPara(regras, janela.AcumuladoMm);
+        var indemnizacao = nivel is null ? 0m : Math.Round(capitalAoa * nivel.Fraccao, 2);
 
-        var activacao = risco == TipoRiscoEnum.Seca
-            ? regra.Limites.Where(x => racio <= x.Racio).OrderBy(x => x.Racio).FirstOrDefault()
-            : regra.Limites.Where(x => racio >= x.Racio).OrderByDescending(x => x.Racio).FirstOrDefault();
+        if (confirmacaoMm is { } c)
+        {
+            var divergencia = Math.Abs(janela.AcumuladoMm - c) / Math.Max(Math.Max(janela.AcumuladoMm, c), 1m);
+            if (divergencia > toleranciaFontes && NivelPara(regras, c)?.Nome != nivel?.Nome)
+                return new(EstadoAvaliacao.RequerAnalise, janela.AcumuladoMm, nivel, indemnizacao,
+                    $"Fontes divergem {divergencia:P0} e a decisão muda: encaminhado para o Operador.");
+        }
 
-        return activacao is null
-            ? new(NivelSeveridadeEnum.SemActivacao, racio, "O rácio não atingiu um limite de activação.")
-            : new(activacao.Nivel, racio, $"Limite de {activacao.Racio:P0} atingido.");
-    }
-
-    private static void ValidarRegra(TipoRiscoEnum risco, RegraActivacao regra)
-    {
-        if (regra.Risco != risco || regra.Limites.Count == 0 ||
-            regra.Limites.Any(x => x.Racio < 0 || x.Nivel == NivelSeveridadeEnum.SemActivacao) ||
-            regra.Limites.Select(x => x.Racio).Distinct().Count() != regra.Limites.Count ||
-            regra.Limites.Select(x => x.Nivel).Distinct().Count() != regra.Limites.Count)
-            throw new ArgumentException("A regra deve conter limites únicos válidos para o risco indicado.", nameof(regra));
+        return nivel is null
+            ? new(EstadoAvaliacao.SemActivacao, janela.AcumuladoMm, null, 0, "Nenhum limiar atingido.")
+            : new(EstadoAvaliacao.Aprovado, janela.AcumuladoMm, nivel, indemnizacao, $"Nível {nivel.Nome} atingido.");
     }
 }

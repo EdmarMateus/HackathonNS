@@ -9,7 +9,7 @@ Ficheiros actuais após a reorganização das camadas:
 - Domain/Entities/Agricultor.cs e Domain/Exceptions/ViolacaoDeInvarianteException.cs.
 - Application/Interfaces, Application/Services/AgricultorService.cs, Application/Dtos e Application/Exceptions.
 - Infrastructure/Data/Configurations/AgricultorConfiguration.cs e Infrastructure/Repositories/AgricultorRepository.cs.
-- API/Controllers/AgricultoresController.cs, API/Extensions e Program.cs.
+- API/Controllers/AgricultorController.cs, API/Extensions e Program.cs.
 - tests/CadeLabs.Tests/Integration/AgricultorTests.cs.
 - Migração AddFarmers e respectivo designer.
 

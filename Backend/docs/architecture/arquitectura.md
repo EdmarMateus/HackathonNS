@@ -14,6 +14,8 @@ Estrutura actual:
 | CadeLabs.Api | HTTP, controladores, extensões e composição | Application; Infrastructure apenas no arranque |
 | CadeLabs.Tests | Testes unitários e integração com PostgreSQL | Camadas sob teste |
 
+No fluxo actual de Agricultor, `Entities/Agricultor` contém apenas estado. As invariantes de nome, telefone e email e a criação/actualização passam por `Domain/Services/AgricultorDomainService`; `Application/Services/AgricultorService` coordena o caso de uso e o repositório. DTOs HTTP ficam separados em `Application/Dtos/Requests` e `Application/Dtos/Responses`.
+
 Manter organização interna por módulo. As quatro camadas não implicam onze projectos por módulo. Uma unidade de trabalho partilhada permite transacção entre indemnização, reserva de capital, ordem de pagamento, auditoria e outbox. Módulos chamam casos de uso explícitos; não alteram tabelas de outro módulo arbitrariamente.
 
 ```mermaid

@@ -1,21 +1,29 @@
 namespace CadeLabs.Domain.Rules;
 
-public sealed record ResultadoPremio(decimal CapitalAoa, decimal TaxaPercentual, decimal PremioAoa);
+/// Taxas sobre o prémio puro; Impostos sobre o subtotal. Valores a fixar pela tarifa NOSSA (nos seeds são fictícios).
+public sealed record ComponentesPremio(decimal MargemRisco, decimal Despesas, decimal Resseguro, decimal MargemComercial, decimal Impostos);
+
+public sealed record PremioCalculado(
+    decimal TaxaPura, decimal PremioPuro, decimal PremioComercial,
+    int CampanhasUtilizadas, decimal FrequenciaActivacao, decimal PerdaMaximaAoa);
 
 public static class CalculadoraPremio
 {
-    /// <summary>Calcula com taxa e arredondamento fornecidos. Não define uma tarifa comercial.</summary>
-    public static ResultadoPremio Calcular(decimal capitalAoa, decimal taxaPercentual, int casasDecimais,
-        MidpointRounding modoArredondamento)
+    /// acumuladosHistoricosMm: P da MESMA janela em cada campanha histórica válida.
+    public static PremioCalculado Calcular(
+        RegrasCobertura regras, IReadOnlyList<decimal> acumuladosHistoricosMm, decimal capitalAoa, ComponentesPremio c)
     {
-        if (capitalAoa <= 0)
-            throw new ArgumentOutOfRangeException(nameof(capitalAoa), "O capital deve ser positivo.");
-        if (taxaPercentual < 0)
-            throw new ArgumentOutOfRangeException(nameof(taxaPercentual), "A taxa não pode ser negativa.");
-        if (casasDecimais is < 0 or > 28)
-            throw new ArgumentOutOfRangeException(nameof(casasDecimais));
+        if (acumuladosHistoricosMm.Count == 0)
+            throw new ArgumentException("Sem campanhas históricas utilizáveis.", nameof(acumuladosHistoricosMm));
 
-        var premio = decimal.Round(capitalAoa * taxaPercentual / 100m, casasDecimais, modoArredondamento);
-        return new(capitalAoa, taxaPercentual, premio);
+        var fraccoes = acumuladosHistoricosMm
+            .Select(p => MotorDeActivacao.NivelPara(regras, p)?.Fraccao ?? 0m).ToList();
+        var taxaPura = fraccoes.Average();
+        var puro = Math.Round(capitalAoa * taxaPura, 2);
+        var subtotal = puro * (1 + c.MargemRisco + c.Despesas + c.Resseguro + c.MargemComercial);
+        var comercial = Math.Round(subtotal * (1 + c.Impostos), 2);
+
+        return new(taxaPura, puro, comercial, fraccoes.Count,
+            (decimal)fraccoes.Count(f => f > 0) / fraccoes.Count, Math.Round(capitalAoa * fraccoes.Max(), 2));
     }
 }

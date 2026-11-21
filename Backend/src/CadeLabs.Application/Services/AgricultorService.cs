@@ -1,18 +1,20 @@
-using CadeLabs.Application.Dtos;
+using CadeLabs.Application.Dtos.Requests;
+using CadeLabs.Application.Dtos.Responses;
 using CadeLabs.Application.Exceptions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Exceptions;
+using CadeLabs.Domain.Services;
 
 namespace CadeLabs.Application.Services;
 
-public sealed class AgricultorService(IAgricultorRepository repositorio) : IAgricultorService
+public sealed class AgricultorService(IAgricultorRepository repositorio, AgricultorDomainService servicoDeDominio) : IAgricultorService
 {
     public async Task<AgricultorResposta> CriarAsync(CriarAgricultorPedido pedido, CancellationToken cancellationToken)
     {
         try
         {
-            var agricultor = new Agricultor(pedido.Nome, pedido.Telefone, pedido.Email);
+            var agricultor = servicoDeDominio.Criar(pedido.Nome, pedido.Telefone, pedido.Email);
             await repositorio.AdicionarAsync(agricultor, cancellationToken);
             return Mapear(agricultor);
         }
@@ -39,8 +41,11 @@ public sealed class AgricultorService(IAgricultorRepository repositorio) : IAgri
     {
         try
         {
-            var agricultor = await repositorio.ActualizarAsync(id, pedido.Nome, pedido.Telefone, pedido.Email, cancellationToken);
-            return agricultor is null ? null : Mapear(agricultor);
+            var agricultor = await repositorio.ObterParaActualizarAsync(id, cancellationToken);
+            if (agricultor is null) return null;
+            servicoDeDominio.Actualizar(agricultor, pedido.Nome, pedido.Telefone, pedido.Email);
+            await repositorio.GuardarAlteracoesAsync(cancellationToken);
+            return Mapear(agricultor);
         }
         catch (ViolacaoDeInvarianteException exception)
         {

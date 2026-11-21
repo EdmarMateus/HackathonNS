@@ -13,6 +13,11 @@ public sealed class Sinistro
     public NivelSeveridadeEnum NivelSeveridade { get; internal set; }
     public DateTimeOffset InicioPeriodo { get; internal set; }
     public DateTimeOffset FimPeriodo { get; internal set; }
+    public string ChaveIdempotencia { get; internal set; } = null!;
+    public decimal? AcumuladoMm { get; internal set; }
+    public string Motivo { get; internal set; } = null!;
+    public string EvidenciaJson { get; internal set; } = null!;
+    public int VersaoRegras { get; internal set; }
     public decimal? ValorIndemnizacaoAoa { get; internal set; }
     public DateTimeOffset RegistadoEm { get; internal set; }
 }

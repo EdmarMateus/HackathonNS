@@ -1,4 +1,5 @@
-using CadeLabs.Application.Dtos;
+using CadeLabs.Application.Dtos.Requests;
+using CadeLabs.Application.Dtos.Responses;
 using CadeLabs.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,11 +8,9 @@ namespace CadeLabs.Api.Controllers;
 [ApiController]
 [Consumes("application/json")]
 [Route("api/v1/agricultores")]
-public sealed class AgricultoresController(IAgricultorService servico) : ControllerBase
+public sealed class AgricultorController(IAgricultorService servico) : ControllerBase
 {
     [HttpPost]
-    [ProducesResponseType(typeof(AgricultorResposta), StatusCodes.Status201Created, "application/json")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Criar(CriarAgricultorPedido pedido, CancellationToken cancellationToken)
     {
         var agricultor = await servico.CriarAsync(pedido, cancellationToken);
@@ -19,8 +18,6 @@ public sealed class AgricultoresController(IAgricultorService servico) : Control
     }
 
     [HttpGet("{id:guid}", Name = "ObterAgricultor")]
-    [ProducesResponseType(typeof(AgricultorResposta), StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<AgricultorResposta>> Obter(Guid id, CancellationToken cancellationToken)
     {
         var agricultor = await servico.ObterAsync(id, cancellationToken);
@@ -28,8 +25,6 @@ public sealed class AgricultoresController(IAgricultorService servico) : Control
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyList<AgricultorResposta>), StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<IReadOnlyList<AgricultorResposta>>> Listar(
         CancellationToken cancellationToken,
         [FromQuery(Name = "offset")] int deslocamento = 0,
@@ -37,9 +32,6 @@ public sealed class AgricultoresController(IAgricultorService servico) : Control
         Ok(await servico.ListarAsync(deslocamento, limite, cancellationToken));
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(typeof(AgricultorResposta), StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<AgricultorResposta>> Actualizar(Guid id, ActualizarAgricultorPedido pedido, CancellationToken cancellationToken)
     {
         var agricultor = await servico.ActualizarAsync(id, pedido, cancellationToken);
@@ -47,8 +39,6 @@ public sealed class AgricultoresController(IAgricultorService servico) : Control
     }
 
     [HttpDelete("{id:guid}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken cancellationToken) =>
         await servico.ExcluirAsync(id, cancellationToken) ? NoContent() : NotFound();
 }

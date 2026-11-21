@@ -1,4 +1,5 @@
-using CadeLabs.Application.Dtos;
+using CadeLabs.Application.Dtos.Requests;
+using CadeLabs.Application.Dtos.Responses;
 
 namespace CadeLabs.Application.Interfaces;
 

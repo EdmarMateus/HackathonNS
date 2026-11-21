@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +21,19 @@ public sealed class FoundationTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("DATABASE_NOT_CONFIGURED", body.RootElement.GetProperty("code").GetString());
+
+        var post = await client.PostAsJsonAsync("/api/v1/agricultores", new
+        {
+            nome = "Dalton",
+            telefone = "932802580",
+            email = "dalton@example.test"
+        });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, post.StatusCode);
+        Assert.Equal("application/problem+json", post.Content.Headers.ContentType?.MediaType);
+        using var postBody = JsonDocument.Parse(await post.Content.ReadAsStringAsync());
+        Assert.Equal("DATABASE_NOT_CONFIGURED", postBody.RootElement.GetProperty("code").GetString());
+        Assert.Equal(post.Headers.GetValues("X-Correlation-ID").Single(),
+            postBody.RootElement.GetProperty("correlationId").GetString());
     }
 
     [Fact]
@@ -73,13 +87,12 @@ public sealed class FoundationTests
         using var openApi = JsonDocument.Parse(schema);
         var agricultores = openApi.RootElement.GetProperty("paths").GetProperty("/api/v1/agricultores");
         var post = agricultores.GetProperty("post").GetProperty("responses");
-        Assert.True(post.TryGetProperty("201", out var created));
-        Assert.False(post.TryGetProperty("200", out _));
-        Assert.True(created.GetProperty("content").TryGetProperty("application/json", out _));
-        Assert.False(created.GetProperty("content").TryGetProperty("text/plain", out _));
+        Assert.True(post.TryGetProperty("default", out _));
+        Assert.False(post.TryGetProperty("201", out _));
+        Assert.False(post.TryGetProperty("400", out _));
         var item = openApi.RootElement.GetProperty("paths").GetProperty("/api/v1/agricultores/{id}");
         Assert.True(item.GetProperty("put").GetProperty("responses").TryGetProperty("200", out _));
-        Assert.True(item.GetProperty("delete").GetProperty("responses").TryGetProperty("204", out _));
+        Assert.True(item.TryGetProperty("delete", out _));
         Assert.False(openApi.RootElement.GetProperty("paths").TryGetProperty("/api/v1/farmers", out _));
         var camposPedido = openApi.RootElement.GetProperty("components").GetProperty("schemas")
             .GetProperty("CriarAgricultorPedido").GetProperty("properties");

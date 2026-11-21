@@ -11,6 +11,7 @@ public sealed class Pagamento
     public Guid? SinistroId { get; internal set; }
     public TipoPagamentoEnum Tipo { get; internal set; }
     public EstadoPagamentoEnum Estado { get; internal set; }
+    public string ChaveIdempotencia { get; internal set; } = null!;
     public decimal ValorAoa { get; internal set; }
     public string? ReferenciaFornecedor { get; internal set; }
     public DateTimeOffset CriadoEm { get; internal set; }

@@ -3,7 +3,9 @@ namespace CadeLabs.Api.Extensions;
 public static class ApiRegistration
 {
     public static IMvcBuilder AddApiControllers(this IServiceCollection services) =>
-        services.AddControllers().ConfigureApiBehaviorOptions(options =>
+        services.AddControllers().AddJsonOptions(options =>
+            options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()))
+        .ConfigureApiBehaviorOptions(options =>
             options.InvalidModelStateResponseFactory = context =>
             {
                 var problem = new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(context.ModelState)

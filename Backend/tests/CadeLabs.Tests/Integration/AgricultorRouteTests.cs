@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using CadeLabs.Application.Dtos;
+using CadeLabs.Application.Dtos.Requests;
+using CadeLabs.Application.Dtos.Responses;
 using CadeLabs.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;

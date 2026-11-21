@@ -2,7 +2,7 @@ namespace CadeLabs.Domain.Enums;
 
 public enum PerfilUtilizadorEnum
 {
-    Agricultor,
+    Cliente,
+    Gestor,
     Operador,
-    Administrador
 }

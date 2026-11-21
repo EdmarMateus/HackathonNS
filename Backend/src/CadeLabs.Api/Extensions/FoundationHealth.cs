@@ -23,7 +23,6 @@ public static class FoundationHealth
                 if (!await db.Database.CanConnectAsync(timeout.Token) ||
                     (await db.Database.GetPendingMigrationsAsync(timeout.Token)).Any())
                     return Unavailable(context);
-                await db.Database.ExecuteSqlRawAsync("SELECT PostGIS_Version()", timeout.Token);
                 return Results.Ok(new { status = "ready" });
             }
             catch (Exception) when (!context.RequestAborted.IsCancellationRequested)
@@ -33,6 +32,6 @@ public static class FoundationHealth
         }).WithName("Ready").Produces(StatusCodes.Status200OK).Produces(StatusCodes.Status503ServiceUnavailable);
     }
     private static IResult Unavailable(HttpContext context) => Results.Problem(statusCode: 503,
-        title: "A base de dados, PostGIS ou as migrações não estão prontos.",
+        title: "A base de dados ou as migrações não estão prontas.",
         extensions: new Dictionary<string, object?> { ["code"] = "DEPENDENCY_UNAVAILABLE", ["correlationId"] = context.TraceIdentifier });
 }

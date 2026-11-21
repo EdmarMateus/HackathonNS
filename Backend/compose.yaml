@@ -1,6 +1,6 @@
 services:
   database:
-    image: postgis/postgis:16-3.4
+    image: postgres:16
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env}
       POSTGRES_USER: ${POSTGRES_USER:?Copy .env.example to .env}

@@ -14,4 +14,5 @@ public sealed class Notificacao
     public EstadoNotificacaoEnum Estado { get; internal set; }
     public DateTimeOffset CriadaEm { get; internal set; }
     public DateTimeOffset? EnviadaEm { get; internal set; }
+    public DateTimeOffset? LidaEm { get; internal set; }
 }

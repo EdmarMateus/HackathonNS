@@ -4,7 +4,7 @@
 
 | Fase | Estado | Evidência | Checks | Validação humana | Commit | Pendências |
 |---|---|---|---|---|---|---|
-| Fase 0 — Reestruturação | awaiting_human_validation | CRUD de Agricultor em `/api/v1/agricultores`, campos `nome`, `telefone`, `email`; sem rota Farmer; Swagger com media types explícitos; CORS loopback em Development; migração aditiva e regras puras | `dotnet build` 0 avisos/erros; `dotnet test` 26 passaram, 0 falharam, 0 ignorados em PostgreSQL temporário; OpenAPI JSON único/ProblemDetails verificado; CORS preflight passou; format verify e diff check passaram | aguardando nova validação após correcção | — | Verificar a chamada a partir do Swagger no ambiente local; limiares e arredondamento carecem de aprovação comercial |
+| Fase 0 — Reestruturação | awaiting_human_validation | Controllers, services e enums seguem sufixos acordados; entidade Agricultor sem lógica de negócio; DTOs em Requests/Responses | `dotnet build` sem avisos/erros; `dotnet test` 27 passaram, 0 falharam/ignorados em PostgreSQL temporário; `dotnet format` e `git diff --check` passaram | aguardando validação desta refactorização | — | — |
 
 `AddFarmers` permanece no histórico commitado. Para resolver a divergência com o plano, foi criada `AddAgricultores`, que renomeia tabela, colunas e índice sem apagar dados nem reescrever commits. A nova migração foi aplicada pela suite a PostgreSQL temporário criado vazio; a base Compose de desenvolvimento não foi migrada nesta validação.
 

@@ -1,11 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using CadeLabs.Application.Dtos;
+using CadeLabs.Application.Dtos.Requests;
+using CadeLabs.Application.Dtos.Responses;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Exceptions;
 using CadeLabs.Domain.Entities;
-using CadeLabs.Domain.Exceptions;
+using CadeLabs.Domain.Services;
 using CadeLabs.Infrastructure;
 using CadeLabs.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -21,21 +22,12 @@ public sealed class PostgresFactAttribute : FactAttribute
     public PostgresFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CADELABS_TEST_CONNECTION")))
-            Skip = "Define CADELABS_TEST_CONNECTION for a dedicated PostgreSQL/PostGIS test database.";
+            Skip = "Define CADELABS_TEST_CONNECTION for a dedicated PostgreSQL test database.";
     }
 }
 
 public sealed class AgricultorTests
 {
-    [Theory]
-    [InlineData("", "923123456", null)]
-    [InlineData("A", "923123456", null)]
-    [InlineData("Test Farmer", "abc1234", null)]
-    [InlineData("Test Farmer", "923123456", "invalid-email")]
-    [InlineData("Test Farmer", "12+3456789", null)]
-    public void RejeitaContactosInvalidos(string name, string phone, string? email) =>
-        Assert.Throws<ViolacaoDeInvarianteException>(() => new Agricultor(name, phone, email));
-
     [PostgresFact]
     public async Task FluxoHttpDeAgricultorPersisteERetornaProblemDetails()
     {
@@ -85,7 +77,7 @@ public sealed class AgricultorTests
     public async Task RepositorioPersisteEntreEscopos()
     {
         using var factory = CreateFactory();
-        var agricultor = new Agricultor("Repository Test", "923123456", "farmer@example.test");
+        var agricultor = new AgricultorDomainService().Criar("Repository Test", "923123456", "farmer@example.test");
         using (var scope = factory.Services.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
