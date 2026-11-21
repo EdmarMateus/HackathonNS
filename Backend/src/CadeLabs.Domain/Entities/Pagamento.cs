@@ -6,6 +6,25 @@ public sealed class Pagamento
 {
     private Pagamento() { }
 
+    public static Pagamento Criar(Guid id, Guid apoliceId, Guid? sinistroId, TipoPagamentoEnum tipo,
+        EstadoPagamentoEnum estado, string chaveIdempotencia, decimal valorAoa,
+        string? referenciaFornecedor, DateTimeOffset criadoEm, DateTimeOffset? pagoEm) => new()
+        {
+            Id = id,
+            ApoliceId = apoliceId,
+            SinistroId = sinistroId,
+            Tipo = tipo,
+            Estado = estado,
+            ChaveIdempotencia = chaveIdempotencia,
+            ValorAoa = valorAoa,
+            ReferenciaFornecedor = referenciaFornecedor,
+            CriadoEm = criadoEm,
+            PagoEm = pagoEm
+        };
+
+    public void ConfirmarPagamento(string referencia, DateTimeOffset quando)
+    { Estado = EstadoPagamentoEnum.Pago; ReferenciaFornecedor = referencia; PagoEm = quando; }
+
     public Guid Id { get; internal set; }
     public Guid ApoliceId { get; internal set; }
     public Guid? SinistroId { get; internal set; }

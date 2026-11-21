@@ -54,3 +54,11 @@ Pedido específico autoriza a entrega Farmer sobre a fundação existente; não 
 Estrutura agora separa Domain, Application, Infrastructure e API; os tipos do domínio Agricultor estão em português e as dependências seguem essa direcção. Build da solução passou com 0 avisos e 0 erros. A suite não foi reexecutada após esta reorganização; repetir antes de aceitar os resultados históricos acima. Sem commit.
 
 Farmer: Compose build/publish e arranque passaram; health/ready/Swagger 200 e fluxo HTTP Docker 201/200/404/400 conferido. Registo fictício de verificação removido. Formatação e diff check passaram. A API Docker fica disponível para validação humana; não há commit.
+
+## Implementação dos endpoints do contrato frontend — 21/11/2026
+
+| Entrega | Estado | Evidência | Checks | Validação humana | Commit |
+|---|---|---|---|---|---|
+| Endpoints de autenticação, agricultura, produto, simulação, apólice, observações, avaliação, sinistro, pagamentos e gestão | awaiting_human_validation | Controllers e serviços implementados; filtro OpenAPI verifica os caminhos documentados no contrato; README e contrato actualizados com configuração e limites | Build da solução: 0 warnings/0 errors; xUnit: 25 passaram, 0 falharam, 2 PostgreSQL skipped por `CADELABS_TEST_CONNECTION` ausente; diff check limpo; Docker Compose isolado iniciou, migração terminou e Swagger/ready responderam 200 após probe inicial transitório 503; smoke HTTP de registo/login/eu/parcela: 201/200/200/201 | pending | — |
+
+Limites que ainda exigem validação antes de uso real: pagamento é simulado; não há gateway, envio de notificações ou backtest real; cenários demo são em memória; CSV fica marcado como fictício e não entra em avaliações; avaliação só considera observações NASA POWER finais e completas. Provisionamento de Gestor/Operador e os fluxos NASA até à emissão/liquidação não foram validados ponta a ponta nesta execução. A especificação detalhada dos formatos efectivos está em `../api/contrato-frontend.md`. Nenhum deploy, push ou commit foi feito. A validação de rotas/propriedade de negócio continua a exigir revisão humana.

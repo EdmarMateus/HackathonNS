@@ -14,7 +14,7 @@ public sealed class FoundationTests
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = null })));
+                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = null, ["Authentication:Jwt:Key"] = TestJwt.Key })));
         using var client = factory.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/health")).StatusCode);
         var response = await client.GetAsync("/api/v1/ready");
@@ -22,6 +22,7 @@ public sealed class FoundationTests
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("DATABASE_NOT_CONFIGURED", body.RootElement.GetProperty("code").GetString());
 
+        TestJwt.AddGestor(client);
         var post = await client.PostAsJsonAsync("/api/v1/agricultores", new
         {
             nome = "Dalton",
@@ -46,7 +47,8 @@ public sealed class FoundationTests
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DefaultConnection"] =
-                    "Host=127.0.0.1;Port=1;Database=unavailable;Username=test;Password=test;Timeout=1"
+                    "Host=127.0.0.1;Port=1;Database=unavailable;Username=test;Password=test;Timeout=1",
+                    ["Authentication:Jwt:Key"] = TestJwt.Key
                 }));
         });
         using var client = factory.CreateClient();
@@ -67,7 +69,8 @@ public sealed class FoundationTests
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DefaultConnection"] =
-                    "Host=127.0.0.1;Port=1;Database=unavailable;Username=test;Password=do-not-expose;Timeout=1"
+                    "Host=127.0.0.1;Port=1;Database=unavailable;Username=test;Password=do-not-expose;Timeout=1",
+                    ["Authentication:Jwt:Key"] = TestJwt.Key
                 }));
         });
         using var client = factory.CreateClient();
@@ -98,6 +101,33 @@ public sealed class FoundationTests
             .GetProperty("CriarAgricultorPedido").GetProperty("properties");
         Assert.True(camposPedido.TryGetProperty("nome", out _));
         Assert.False(camposPedido.TryGetProperty("nomeCompleto", out _));
+    }
+
+    [Fact]
+    public async Task OpenApiExposeAsRotasDoContratoFrontend()
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["Authentication:Jwt:Key"] = TestJwt.Key })));
+        using var client = factory.CreateClient();
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/swagger/v1/swagger.json"));
+        var paths = document.RootElement.GetProperty("paths");
+        var expected = new[]
+        {
+            "/api/v1/autenticacao/entrar", "/api/v1/autenticacao/registar-agricultor", "/api/v1/autenticacao/eu", "/api/v1/catalogo",
+            "/api/v1/agricultores/eu", "/api/v1/agricultores", "/api/v1/parcelas", "/api/v1/parcelas/{id}",
+            "/api/v1/campanhas", "/api/v1/campanhas/{id}", "/api/v1/produtos", "/api/v1/produtos/{id}",
+            "/api/v1/produtos/{id}/regras", "/api/v1/produtos/{id}/aprovar", "/api/v1/produtos/{id}/retirar",
+            "/api/v1/simulacoes", "/api/v1/simulacoes/{id}", "/api/v1/simulacoes/{id}/aceitar", "/api/v1/simulacoes/{id}/pagar-premio",
+            "/api/v1/apolices", "/api/v1/apolices/{id}", "/api/v1/apolices/{id}/documento", "/api/v1/apolices/{id}/indicador",
+            "/api/v1/fornecedores", "/api/v1/observacoes/importar", "/api/v1/observacoes/sincronizar", "/api/v1/observacoes",
+            "/api/v1/observacoes/qualidade", "/api/v1/observacoes/comparacao", "/api/v1/avaliacoes", "/api/v1/avaliacoes/fechar-janelas",
+            "/api/v1/sinistros", "/api/v1/sinistros/{id}", "/api/v1/sinistros/{id}/evidencia", "/api/v1/analise/fila",
+            "/api/v1/analise/{sinistroId}/decisao", "/api/v1/pagamentos", "/api/v1/pagamentos/webhook",
+            "/api/v1/notificacoes", "/api/v1/notificacoes/{id}/lida", "/api/v1/painel/resumo", "/api/v1/painel/alertas",
+            "/api/v1/auditoria", "/api/v1/relatorios/risco-de-base", "/api/v1/demo/cenarios", "/api/v1/demo/reiniciar"
+        };
+        foreach (var path in expected) Assert.True(paths.TryGetProperty(path, out _), $"Missing API contract path {path}");
     }
 
     [Fact]

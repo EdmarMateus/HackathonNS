@@ -6,6 +6,32 @@ public sealed class Produto
 {
     private Produto() { }
 
+    public static Produto Criar(Guid id, string codigo, string nome, string descricao, TipoRiscoEnum tipoRisco,
+        string regrasJson, string componentesJson, string fornecedorPrincipal, string fornecedorConfirmacao,
+        string regiaoJson, decimal capitalMinimo, decimal capitalMaximo, string textoCondicoes, DateTimeOffset criadoEm) => new()
+        {
+            Id = id,
+            Codigo = codigo,
+            Nome = nome,
+            Descricao = descricao,
+            TipoRisco = tipoRisco,
+            Estado = EstadoProdutoEnum.Rascunho,
+            RegrasJson = regrasJson,
+            VersaoRegras = 1,
+            ComponentesPremioJson = componentesJson,
+            FornecedorPrincipal = fornecedorPrincipal,
+            FornecedorConfirmacao = fornecedorConfirmacao,
+            RegiaoJson = regiaoJson,
+            CapitalMinimoAoa = capitalMinimo,
+            CapitalMaximoAoa = capitalMaximo,
+            TextoCondicoes = textoCondicoes,
+            CriadoEm = criadoEm
+        };
+
+    public void ActualizarRegras(string regrasJson) { RegrasJson = regrasJson; VersaoRegras++; }
+    public void Aprovar() { Estado = EstadoProdutoEnum.Aprovado; }
+    public void Retirar() { Estado = EstadoProdutoEnum.Retirado; }
+
     public Guid Id { get; internal set; }
     public string Codigo { get; internal set; } = null!;
     public string Nome { get; internal set; } = null!;

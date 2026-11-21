@@ -59,3 +59,17 @@ POST /simulacoes → 201
 POST /avaliacoes → 200
 { "estado": "Aprovado", "acumuladoMm": 60, "nivel": "50%", "indemnizacaoAoa": 50000,
   "motivo": "Nível 50% atingido.", "sinistroId": "…", "pagamentoId": "…" }
+
+## Formatos de pedido implementados
+
+- Registo: `{ "nome", "telefone", "email", "senha" }`; a senha precisa de pelo menos 10 caracteres. O perfil criado é sempre `Cliente`.
+- Produto: além dos campos da tabela, `regiao` usa `{ "latitudeMin", "latitudeMax", "longitudeMin", "longitudeMax" }`; `regras` usa `{ "sentido": "AteLimite|DesdeLimite", "niveis": [{ "nome", "limiteMm", "fraccao" }] }`. `componentesPremio` declara `margemRisco`, `despesas`, `resseguro`, `margemComercial` e `impostos` como fracções entre 0 e 1.
+- Simulação: `POST /simulacoes` consulta NASA POWER (`PRECTOTCORR`) para até 30 janelas históricas completas da duração da campanha. A resposta inclui `versaoCondicoes`; esse valor deve ser reenviado ao aceitar. Indisponibilidade/timeout da fonte devolve 503 e não cria uma simulação.
+- Pagamento: `POST /simulacoes/{id}/pagar-premio` requer `Idempotency-Key` com 8–160 caracteres. A emissão e o pagamento são demonstrativos, não integram um gateway financeiro.
+- Importação CSV: multipart com campo `ficheiro`, cabeçalho exacto `data,estacao,latitude,longitude,mm` e datas `yyyy-MM-dd`. As linhas importadas são marcadas como fictícias/de demonstração e não são usadas para liquidar avaliações.
+- Sincronização: só `fornecedor: "NASA-POWER"` está ligado. `inicio`/`fim` são datas UTC inclusivas; máximo de 367 dias por pedido.
+- Perfis Gestor e Operador não têm registo público. Em ambiente de desenvolvimento podem ser provisionados por `Bootstrap__SeedEnabled=true` e credenciais separadas em `Bootstrap__Gestor__*` / `Bootstrap__Operador__*`; em produção usar segredos de ambiente e ligar o bootstrap apenas no arranque controlado após migrações.
+
+## Estado e limitações desta implementação
+
+Os caminhos da tabela estão publicados no OpenAPI. O pagamento ainda é simulado; notificações são registos internos sem envio de email/SMS; o relatório de risco devolve estado demonstrativo sem alegar backtest real. `/demo/cenarios` devolve cenários calculados em memória e `/demo/reiniciar` não apaga dados persistidos. A avaliação financeira só usa observações finais NASA POWER sincronizadas e completas; fontes importadas de demonstração ficam excluídas. Não usar estes endpoints como serviço financeiro ou liquidação real sem integrar e validar fornecedores, revisão operacional e gateway.

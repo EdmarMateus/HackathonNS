@@ -6,6 +6,28 @@ public sealed class Simulacao
 {
     private Simulacao() { }
 
+    public static Simulacao Criar(Guid id, Guid agricultorId, Guid parcelaId, Guid campanhaId, Guid produtoId,
+        decimal capitalAoa, decimal taxaPremioPercentual, decimal premioAoa, NivelSeveridadeEnum nivel,
+        string detalheJson, int versaoRegras, DateTimeOffset criadaEm, DateTimeOffset expiraEm) => new()
+        {
+            Id = id,
+            AgricultorId = agricultorId,
+            ParcelaId = parcelaId,
+            CampanhaId = campanhaId,
+            ProdutoId = produtoId,
+            CapitalAoa = capitalAoa,
+            TaxaPremioPercentual = taxaPremioPercentual,
+            PremioAoa = premioAoa,
+            NivelSeveridade = nivel,
+            DetalheJson = detalheJson,
+            VersaoRegras = versaoRegras,
+            CriadaEm = criadaEm,
+            ExpiraEm = expiraEm
+        };
+
+    public void Aceitar(string versao, DateTimeOffset agora) { VersaoCondicoes = versao; AceiteEm = agora; }
+    public void LiquidarPremio(string referencia, DateTimeOffset agora) { ReferenciaPagamentoPremio = referencia; PremioPagoEm = agora; }
+
     public Guid Id { get; internal set; }
     public Guid AgricultorId { get; internal set; }
     public Guid ParcelaId { get; internal set; }

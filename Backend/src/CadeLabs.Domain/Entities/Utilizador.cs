@@ -6,6 +6,19 @@ public sealed class Utilizador
 {
     private Utilizador() { }
 
+    public static Utilizador Criar(Guid id, Guid? agricultorId, string nome, string email, string hashSenha,
+        PerfilUtilizadorEnum perfil, DateTimeOffset criadoEm) => new()
+        {
+            Id = id,
+            AgricultorId = agricultorId,
+            Nome = nome,
+            Email = email,
+            HashSenha = hashSenha,
+            Perfil = perfil,
+            Activo = true,
+            CriadoEm = criadoEm
+        };
+
     public Guid Id { get; internal set; }
     public Guid? AgricultorId { get; internal set; }
     public string Nome { get; internal set; } = null!;

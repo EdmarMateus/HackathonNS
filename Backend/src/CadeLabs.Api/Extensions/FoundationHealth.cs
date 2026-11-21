@@ -20,13 +20,22 @@ public static class FoundationHealth
                 var db = context.RequestServices.GetRequiredService<AppDbContext>();
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
                 timeout.CancelAfter(TimeSpan.FromSeconds(3));
-                if (!await db.Database.CanConnectAsync(timeout.Token) ||
-                    (await db.Database.GetPendingMigrationsAsync(timeout.Token)).Any())
+                if (!await db.Database.CanConnectAsync(timeout.Token))
+                {
+                    app.Logger.LogWarning("Readiness: database connection failed. CorrelationId: {CorrelationId}", context.TraceIdentifier);
                     return Unavailable(context);
+                }
+                var pending = await db.Database.GetPendingMigrationsAsync(timeout.Token);
+                if (pending.Any())
+                {
+                    app.Logger.LogWarning("Readiness: {PendingMigrationCount} migration(s) pending. CorrelationId: {CorrelationId}", pending.Count(), context.TraceIdentifier);
+                    return Unavailable(context);
+                }
                 return Results.Ok(new { status = "ready" });
             }
-            catch (Exception) when (!context.RequestAborted.IsCancellationRequested)
+            catch (Exception exception) when (!context.RequestAborted.IsCancellationRequested)
             {
+                app.Logger.LogError("Readiness: dependency check failed with {ExceptionType}. CorrelationId: {CorrelationId}", exception.GetType().Name, context.TraceIdentifier);
                 return Unavailable(context);
             }
         }).WithName("Ready").Produces(StatusCodes.Status200OK).Produces(StatusCodes.Status503ServiceUnavailable);

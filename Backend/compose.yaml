@@ -32,6 +32,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
       ConnectionStrings__DefaultConnection: "Host=database;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Bootstrap__SeedEnabled: "${Bootstrap__SeedEnabled:-false}"
+      Bootstrap__Gestor__Email: "${Bootstrap__Gestor__Email:-}"
+      Bootstrap__Gestor__Password: "${Bootstrap__Gestor__Password:-}"
+      Bootstrap__Operador__Email: "${Bootstrap__Operador__Email:-}"
+      Bootstrap__Operador__Password: "${Bootstrap__Operador__Password:-}"
+      Payments__WebhookSecret: "${Payments__WebhookSecret:-}"
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     depends_on:

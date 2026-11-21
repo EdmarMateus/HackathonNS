@@ -6,6 +6,31 @@ public sealed class Sinistro
 {
     private Sinistro() { }
 
+    public static Sinistro Criar(Guid id, Guid apoliceId, TipoRiscoEnum tipoRisco, EstadoSinistroEnum estado,
+        NivelSeveridadeEnum nivel, DateTimeOffset inicio, DateTimeOffset fim, string chaveIdempotencia,
+        decimal? acumuladoMm, string motivo, string evidenciaJson, int versaoRegras,
+        decimal? indemnizacao, DateTimeOffset registadoEm) => new()
+        {
+            Id = id,
+            ApoliceId = apoliceId,
+            TipoRisco = tipoRisco,
+            Estado = estado,
+            NivelSeveridade = nivel,
+            InicioPeriodo = inicio,
+            FimPeriodo = fim,
+            ChaveIdempotencia = chaveIdempotencia,
+            AcumuladoMm = acumuladoMm,
+            Motivo = motivo,
+            EvidenciaJson = evidenciaJson,
+            VersaoRegras = versaoRegras,
+            ValorIndemnizacaoAoa = indemnizacao,
+            RegistadoEm = registadoEm
+        };
+
+    public void Decidir(bool aprovado, string motivo)
+    { Estado = aprovado ? EstadoSinistroEnum.Aprovado : EstadoSinistroEnum.Rejeitado; Motivo = motivo; }
+    public void MarcarPago() { Estado = EstadoSinistroEnum.Pago; }
+
     public Guid Id { get; internal set; }
     public Guid ApoliceId { get; internal set; }
     public TipoRiscoEnum TipoRisco { get; internal set; }

@@ -21,6 +21,7 @@ public sealed class AgricultorRouteTests
                 services.AddSingleton<IAgricultorService, AgricultorServiceDeTeste>();
             }));
         using var client = factory.CreateClient();
+        TestJwt.AddGestor(client);
 
         var response = await client.GetAsync("/api/v1/agricultores");
 

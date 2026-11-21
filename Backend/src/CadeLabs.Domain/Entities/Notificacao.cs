@@ -6,6 +6,20 @@ public sealed class Notificacao
 {
     private Notificacao() { }
 
+    public static Notificacao Criar(Guid id, Guid agricultorId, string canal, string assunto, string conteudo,
+        EstadoNotificacaoEnum estado, DateTimeOffset criadaEm) => new()
+        {
+            Id = id,
+            AgricultorId = agricultorId,
+            Canal = canal,
+            Assunto = assunto,
+            Conteudo = conteudo,
+            Estado = estado,
+            CriadaEm = criadaEm
+        };
+
+    public void MarcarLida(DateTimeOffset quando) { LidaEm = quando; }
+
     public Guid Id { get; internal set; }
     public Guid AgricultorId { get; internal set; }
     public string Canal { get; internal set; } = null!;

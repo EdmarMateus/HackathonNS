@@ -6,6 +6,31 @@ public sealed class ObservacaoClimatica
 {
     private ObservacaoClimatica() { }
 
+    public static ObservacaoClimatica Criar(Guid id, Guid? parcelaId, string fonte, string versaoDataset,
+        string indicador, decimal latitude, decimal longitude, DateTimeOffset inicio, DateTimeOffset fim,
+        decimal? valor, string unidade, EstadoFinalizacaoEnum finalizacao, decimal? valorOriginal,
+        string unidadeOriginal, string checksum, string qualidade, string? referenciaOrigem, DateTimeOffset recebidaEm) => new()
+        {
+            Id = id,
+            ParcelaId = parcelaId,
+            Fonte = fonte,
+            VersaoDataset = versaoDataset,
+            Indicador = indicador,
+            Latitude = latitude,
+            Longitude = longitude,
+            InicioPeriodo = inicio,
+            FimPeriodo = fim,
+            Valor = valor,
+            Unidade = unidade,
+            EstadoFinalizacao = finalizacao,
+            ValorOriginal = valorOriginal,
+            UnidadeOriginal = unidadeOriginal,
+            Checksum = checksum,
+            Qualidade = qualidade,
+            ReferenciaOrigem = referenciaOrigem,
+            RecebidaEm = recebidaEm
+        };
+
     public Guid Id { get; internal set; }
     public Guid? ParcelaId { get; internal set; }
     public string Fonte { get; internal set; } = null!;
