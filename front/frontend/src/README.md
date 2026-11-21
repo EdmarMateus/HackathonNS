@@ -12,6 +12,10 @@
 - `features/auth`: futuro login, criação e recuperação de conta.
 - `features/audit`: futuro trilho de auditoria das operações.
 - `types` e `data`: tipos e configurações partilhados, sem JSX de tela.
+- `styles`: estilos separados por responsabilidade. `index.css` apenas junta os
+  ficheiros; `tokens.css` guarda as cores; `layout.css` trata da estrutura da
+  app; `components.css` dos blocos reutilizáveis; `screens.css` dos ajustes das
+  telas; e `home.css` dos detalhes exclusivos da página inicial.
 
 ## Regra simples
 

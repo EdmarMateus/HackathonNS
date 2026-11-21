@@ -1,0 +1,548 @@
+/* Tela inicial: imagem real, sombra, blur, navegação e ajustes finais. */
+.dashboard-content {
+    padding: 0 15px 90px;
+}
+
+.dashboard-hero {
+    height: 188px;
+    position: relative;
+    margin: 0 -15px;
+    overflow: hidden;
+}
+
+.dashboard-hero .hero-landscape {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    height: 200px;
+    border-radius: 0;
+    background-position: center;
+    background-size: cover;
+}
+
+.dashboard-hero .hero-landscape::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #001e1622 0%, transparent 48%, #001e164d 100%);
+    transform: none;
+}
+
+.dashboard-hero .mountain,
+.dashboard-hero .crop-row {
+    display: none;
+}
+
+.dashboard-hero .screen-header {
+    position: relative;
+    z-index: 2;
+    padding: 18px 20px 8px;
+    color: #fff;
+}
+
+.dashboard-hero .screen-header h1,
+.dashboard-hero .screen-header p,
+.dashboard-hero .eyebrow {
+    color: #fff;
+    text-shadow: 0 1px 5px #001c1490;
+}
+
+.dashboard-hero .eyebrow {
+    color: #c5ebd6;
+}
+
+.dashboard-hero .brand-mark {
+    color: #064b3c;
+    background: #f9bc35;
+}
+
+.dashboard-hero .round-action {
+    color: #fff;
+    background: #ffffff26;
+    border: 1px solid #ffffff35;
+    box-shadow: none;
+    backdrop-filter: blur(12px);
+}
+
+.dashboard-hero .language-switch {
+    color: #fff;
+    background: #ffffff28;
+    border: 1px solid #ffffff30;
+    backdrop-filter: blur(12px);
+}
+
+.dashboard-hero .language-switch button {
+    color: #e4eee8;
+}
+
+.dashboard-hero .language-switch .active {
+    color: #16352a;
+    background: #fff;
+}
+
+.dashboard-hero .hero-pill {
+    left: 20px;
+    bottom: 32px;
+    background: #075640cc;
+    border: 1px solid #8be1bd55;
+    box-shadow: 0 5px 18px #001c1835;
+    backdrop-filter: blur(10px);
+}
+
+.dashboard-content .weather-card {
+    margin-top: -14px;
+    box-shadow: 0 18px 42px #073f2b2c, 0 3px 9px #073f2b1c;
+}
+
+.quick-actions button {
+    min-height: 89px;
+    background: #fbfcfa;
+    box-shadow: 0 7px 18px #1038280b;
+}
+
+.quick-actions button span {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+}
+
+.quick-actions button:nth-child(1) span {
+    color: #6d4b00;
+    background: #ffc044;
+}
+
+.quick-actions button:nth-child(2) span {
+    color: #1d77b6;
+    background: #e1f2ff;
+}
+
+.quick-actions button:nth-child(3) span {
+    color: #087359;
+    background: #e0f6ed;
+}
+
+.bottom-nav {
+    background: #ffffffd9;
+    border-color: #ffffffd9;
+    box-shadow: 0 8px 22px #14392a20;
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+.bottom-nav button span {
+    display: grid;
+    place-items: center;
+    align-content: center;
+}
+
+.bottom-nav button.active {
+    color: #153127;
+}
+
+.bottom-nav button.active span {
+    color: #f7bd2b;
+    min-width: 32px;
+    background: #063f32;
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 3px 8px #063f3238;
+}
+
+.bottom-nav button:not(.active) span {
+    background: transparent;
+}
+
+.bottom-nav button small {
+    font-weight: 600;
+}
+
+/* Os títulos respiram mais e ficam visualmente separados dos subtítulos. */
+.screen-header {
+    padding: 22px 8px 14px;
+}
+
+.screen-header .header-row {
+    align-items: flex-start;
+}
+
+.screen-header h1 {
+    margin-top: 2px;
+    font-size: 23px;
+    line-height: 1.14;
+}
+
+.screen-header p {
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.screen-header .header-actions,
+.screen-header .back-button,
+.screen-header .brand-mark {
+    margin-top: 3px;
+}
+
+.step-caption {
+    margin-top: 14px;
+}
+
+.dashboard-hero .screen-header {
+    padding: 25px 20px 8px;
+}
+
+/* Escala de leitura: o protótipo usa texto mais presente no ecrã mobile. */
+.phone-app {
+    font-size: 13px;
+}
+
+.eyebrow {
+    font-size: 11px;
+}
+
+.step-caption {
+    font-size: 10px;
+}
+
+.screen-header h1 {
+    font-size: 24px;
+}
+
+.screen-header p {
+    font-size: 13px;
+}
+
+.card-topline {
+    font-size: 11px;
+}
+
+.preliminary {
+    font-size: 10px;
+}
+
+.metric-line span {
+    font-size: 13px;
+}
+
+.metric-window {
+    font-size: 10px;
+}
+
+.scale-caption {
+    font-size: 9px;
+}
+
+.warning-box {
+    font-size: 11px;
+}
+
+.warning-box strong {
+    font-size: 12px;
+}
+
+.meta-grid {
+    font-size: 10px;
+}
+
+.meta-grid strong {
+    font-size: 10px;
+}
+
+.source-line {
+    font-size: 9px;
+}
+
+.campaign-card strong {
+    font-size: 13px;
+}
+
+.campaign-card p,
+.pending-day {
+    font-size: 10px !important;
+}
+
+.quick-actions strong {
+    font-size: 11px;
+}
+
+.quick-actions small {
+    font-size: 9px;
+}
+
+.section-title {
+    font-size: 11px;
+}
+
+.phases-card .section-title span {
+    font-size: 9px;
+}
+
+.phase-row strong {
+    font-size: 11px;
+}
+
+.phase-row small {
+    font-size: 9px;
+}
+
+.field>span,
+.field-label {
+    font-size: 10px;
+}
+
+.field input,
+.split-field input,
+.field select,
+.field textarea {
+    font-size: 11px;
+}
+
+.field small,
+.field-hint {
+    font-size: 9px;
+}
+
+.offline-banner strong {
+    font-size: 11px;
+}
+
+.offline-banner p,
+.offline-banner small {
+    font-size: 9px;
+}
+
+.station-row strong {
+    font-size: 10px;
+}
+
+.station-row small {
+    font-size: 9px;
+}
+
+.station-row em {
+    font-size: 9px;
+}
+
+.segment-control button {
+    font-size: 10px;
+}
+
+.segment-control button small {
+    font-size: 8px;
+}
+
+.scenario-card small {
+    font-size: 10px;
+}
+
+.scenario-card h2 {
+    font-size: 21px;
+}
+
+.scenario-card p {
+    font-size: 10px;
+}
+
+.scenario-values span {
+    font-size: 10px;
+}
+
+.scenario-values strong {
+    font-size: 18px;
+}
+
+.rain-card-head {
+    font-size: 10px;
+}
+
+.rain-card-head strong {
+    font-size: 26px;
+}
+
+.slider-labels {
+    font-size: 8px;
+}
+
+.scenario-choices button>strong {
+    font-size: 9px;
+}
+
+.scenario-choices button>small {
+    font-size: 8px;
+}
+
+.quote-context,
+.validity,
+.formula {
+    font-size: 10px;
+}
+
+.quote-line strong {
+    font-size: 11px;
+}
+
+.quote-line small {
+    font-size: 9px;
+}
+
+.quote-line b {
+    font-size: 11px;
+}
+
+.total-line {
+    font-size: 11px;
+}
+
+.total-line strong {
+    font-size: 18px;
+}
+
+.risk-card {
+    font-size: 11px;
+}
+
+.risk-card p {
+    font-size: 10px;
+}
+
+.payment-card>small,
+.payment-info {
+    font-size: 10px;
+}
+
+.amount {
+    font-size: 28px;
+}
+
+.payment-grid span {
+    font-size: 9px;
+}
+
+.payment-grid strong {
+    font-size: 10px;
+}
+
+.payment-steps>span small {
+    font-size: 8px;
+}
+
+.primary-button,
+.danger-button {
+    font-size: 11px;
+}
+
+.error-text {
+    font-size: 10px;
+}
+
+.timeline-item strong {
+    font-size: 10px;
+}
+
+.timeline-item small,
+.timeline-item time {
+    font-size: 8px;
+}
+
+.chart-legend {
+    font-size: 8px;
+}
+
+.realtime-card {
+    font-size: 10px;
+}
+
+.realtime-warning strong {
+    font-size: 10px;
+}
+
+.realtime-warning small {
+    font-size: 9px;
+}
+
+.monitoring-data-row,
+.monitoring-data-row b {
+    font-size: 9px;
+}
+
+.realtime-actions button {
+    font-size: 8px;
+}
+
+.decision-card strong {
+    font-size: 12px;
+}
+
+.decision-card p {
+    font-size: 9px;
+}
+
+.decision-card span {
+    font-size: 8px;
+}
+
+.indemnity-card small,
+.indemnity-card span {
+    font-size: 10px;
+}
+
+.indemnity-card>strong {
+    font-size: 30px;
+}
+
+.proof-row strong {
+    font-size: 10px;
+}
+
+.proof-row small {
+    font-size: 9px;
+}
+
+.receipt-row strong {
+    font-size: 10px;
+}
+
+.receipt-row small {
+    font-size: 8px;
+}
+
+.receipt-row button {
+    font-size: 9px;
+}
+
+.dossier-note {
+    font-size: 9px;
+}
+
+.support-tabs button {
+    font-size: 9px;
+}
+
+.attachment {
+    font-size: 9px;
+}
+
+.notification-row strong {
+    font-size: 10px;
+}
+
+.notification-row small {
+    font-size: 8px;
+}
+
+.contact-main strong {
+    font-size: 11px;
+}
+
+.contact-main small,
+.contact-main button,
+.contact-line,
+.contact-line strong {
+    font-size: 9px;
+}
+
+.bottom-nav button small {
+    font-size: 9px;
+}

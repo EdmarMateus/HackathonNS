@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import { BottomNav } from './components/navigation/BottomNav'
 import { Dashboard, Dossier, Monitoring, Parcel, Payment, Quote, Registration, Simulator, Support } from './screens/agricultor'
 import type { FormState, PaymentStatus, Screen } from './types/app'
-import './App.css'
-import './styles/home-overrides.css'
+import './styles/index.css'
 
 /**
  * Ponto de entrada da experiência mobile.
