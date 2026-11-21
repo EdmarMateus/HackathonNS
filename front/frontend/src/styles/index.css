@@ -1,0 +1,6 @@
+/* Ponto único de entrada para os estilos da aplicação. */
+@import "./tokens.css";
+@import "./layout.css";
+@import "./components.css";
+@import "./screens.css";
+@import "./home.css";
