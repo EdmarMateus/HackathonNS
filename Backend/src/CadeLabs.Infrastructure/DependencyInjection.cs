@@ -16,8 +16,14 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
-            configuration.GetConnectionString("DefaultConnection") ?? throw new BaseDadosNaoConfiguradaException()));
+        services.AddDbContext<AppDbContext>(options =>
+        {
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            var useInMemoryDemo = configuration.GetValue<bool>("Demo:UseInMemoryDatabase");
+            if (!string.IsNullOrWhiteSpace(connectionString)) options.UseNpgsql(connectionString);
+            else if (useInMemoryDemo) options.UseInMemoryDatabase("cadelabs-demo");
+            else throw new BaseDadosNaoConfiguradaException();
+        });
         services.AddScoped<IAgricultorRepository, AgricultorRepository>();
         return services;
     }

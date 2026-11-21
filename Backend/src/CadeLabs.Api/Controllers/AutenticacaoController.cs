@@ -24,7 +24,7 @@ public sealed class AutenticacaoController(AppDbContext db, IConfiguration confi
     [AllowAnonymous, HttpPost("entrar")]
     public async Task<IActionResult> Entrar(EntrarPedido pedido, CancellationToken ct)
     {
-        if (environment.IsProduction() && string.IsNullOrWhiteSpace(config["Authentication:Jwt:Key"]))
+        if (environment.IsProduction() && string.IsNullOrWhiteSpace(config["Authentication:Jwt:Key"]) && !config.GetValue<bool>("Demo:UseInMemoryDatabase"))
             return StatusCode(503, new { codigo = "JWT_NAO_CONFIGURADO", mensagem = "Autenticação indisponível até configurar Authentication__Jwt__Key." });
         var email = pedido.Email.Trim().ToLowerInvariant();
         var user = await db.Set<Utilizador>().SingleOrDefaultAsync(x => x.Email == email, ct);

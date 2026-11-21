@@ -116,6 +116,14 @@
         "resolved": "8.0.22",
         "contentHash": "lrSWwr+X+Fn5XGOwOYFQJWx+u+eameqhMjQ1mohXUE2N7LauucZAtcH/j+yXwQntosKoXU1TOoggTL/zmYqbHQ=="
       },
+      "Microsoft.EntityFrameworkCore.InMemory": {
+        "type": "Transitive",
+        "resolved": "8.0.22",
+        "contentHash": "dPbM/KLIh/AdHRjh/OhrzhAiHRLT0JBC5KSvAZ71eg42+QwF9aEuBfTzqr+GJE6DK9CLhqh9jXAqRKFojPki5g==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore": "8.0.22"
+        }
+      },
       "Microsoft.EntityFrameworkCore.Relational": {
         "type": "Transitive",
         "resolved": "8.0.22",
@@ -423,6 +431,7 @@
         "dependencies": {
           "CadeLabs.Application": "[1.0.0, )",
           "CadeLabs.Domain": "[1.0.0, )",
+          "Microsoft.EntityFrameworkCore.InMemory": "[8.0.22, )",
           "Microsoft.EntityFrameworkCore.Relational": "[8.0.22, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[8.0.11, )"
         }

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-[ApiController, Authorize(Roles = "Gestor"), Route("api/v1/demo")]
+[ApiController, Route("api/v1/demo")]
 public sealed class DemoController(IConfiguration config, IWebHostEnvironment environment) : ControllerBase
 {
     private static readonly RegrasCobertura Drought = new(SentidoLimiar.AteLimite,

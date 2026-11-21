@@ -10,31 +10,42 @@ namespace CadeLabs.Tests;
 public sealed class FoundationTests
 {
     [Fact]
-    public async Task MissingDatabaseConfigurationReturnsActionable503AndHealthRemainsAvailable()
+    public async Task ProductionWithoutDatabaseStartsVolatileDemoAndAllowsEndpointFlow()
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = null, ["Authentication:Jwt:Key"] = TestJwt.Key })));
+                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = null }));
+        });
         using var client = factory.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/health")).StatusCode);
-        var response = await client.GetAsync("/api/v1/ready");
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("DATABASE_NOT_CONFIGURED", body.RootElement.GetProperty("code").GetString());
+        var readiness = await client.GetAsync("/api/v1/ready");
+        Assert.Equal(HttpStatusCode.OK, readiness.StatusCode);
+        var readinessBody = JsonDocument.Parse(await readiness.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("in-memory-demo", readinessBody.GetProperty("storage").GetString());
+        Assert.False(readinessBody.GetProperty("persistent").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/swagger/v1/swagger.json")).StatusCode);
 
-        TestJwt.AddGestor(client);
-        var post = await client.PostAsJsonAsync("/api/v1/agricultores", new
+        var post = await client.PostAsJsonAsync("/api/v1/autenticacao/registar-agricultor", new
         {
-            nome = "Dalton",
-            telefone = "932802580",
-            email = "dalton@example.test"
+            nome = "Dalton Demo",
+            telefone = "923456789",
+            email = "dalton-demo@example.test",
+            senha = "senha-demo-com-10"
         });
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, post.StatusCode);
-        Assert.Equal("application/problem+json", post.Content.Headers.ContentType?.MediaType);
-        using var postBody = JsonDocument.Parse(await post.Content.ReadAsStringAsync());
-        Assert.Equal("DATABASE_NOT_CONFIGURED", postBody.RootElement.GetProperty("code").GetString());
-        Assert.Equal(post.Headers.GetValues("X-Correlation-ID").Single(),
-            postBody.RootElement.GetProperty("correlationId").GetString());
+        Assert.Equal(HttpStatusCode.Created, post.StatusCode);
+
+        var login = await client.PostAsJsonAsync("/api/v1/autenticacao/entrar", new
+        {
+            email = "dalton-demo@example.test",
+            senha = "senha-demo-com-10"
+        });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var loginBody = JsonDocument.Parse(await login.Content.ReadAsStringAsync()).RootElement;
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", loginBody.GetProperty("token").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/catalogo")).StatusCode);
     }
 
     [Fact]

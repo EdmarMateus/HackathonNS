@@ -9,6 +9,10 @@ public static class FoundationHealth
             .WithName("Health");
         app.MapGet("/api/v1/ready", async (HttpContext context, IConfiguration configuration) =>
         {
+            if (configuration.GetValue<bool>("Demo:UseInMemoryDatabase") &&
+                string.IsNullOrWhiteSpace(configuration.GetConnectionString("DefaultConnection")))
+                return Results.Ok(new { status = "ready", storage = "in-memory-demo", persistent = false });
+
             if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("DefaultConnection")))
             {
                 app.Logger.LogWarning("Readiness: ConnectionStrings__DefaultConnection is missing. CorrelationId: {CorrelationId}", context.TraceIdentifier);

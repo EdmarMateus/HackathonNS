@@ -16,7 +16,13 @@ curl http://localhost:5080/api/v1/ready
 
 Swagger local: http://localhost:5080/swagger. A base só está exposta em 127.0.0.1:5439; API em 127.0.0.1:5080. O serviço migrate aplica migrações antes da API; não há migração automática dentro de pedidos HTTP. Volume persiste entre reinícios. `docker compose down` pára sem apagar o volume. Não usar `down -v` para rotina: elimina dados.
 
-Compose é para desenvolvimento/demonstração, não produção. A password do exemplo é pública e fictícia. Swagger só está activo em Development. Não colocar dados pessoais ou financeiros reais nesta instalação.
+Compose é para desenvolvimento/demonstração, não produção. A password do exemplo é pública e fictícia. Não colocar dados pessoais ou financeiros reais nesta instalação.
+
+### Demo no Render sem PostgreSQL
+
+Se `ConnectionStrings__DefaultConnection` não estiver definido, a API inicia automaticamente em modo demo com EF Core InMemory. `/api/v1/ready` responde `200` com `storage: in-memory-demo` e `persistent: false`; Swagger fica disponível em `/swagger`. Os endpoints podem ser chamados sem provisionar PostgreSQL. Regista um agricultor em `POST /api/v1/autenticacao/registar-agricultor`, entra em `POST /api/v1/autenticacao/entrar` e usa o token para as rotas protegidas. Os cenários sintéticos em `/api/v1/demo/*` ficam públicos neste modo.
+
+Este modo é apenas para demonstração: os dados desaparecem quando o processo reinicia ou o Render suspende o serviço; tokens deixam de ser válidos num reinício. Não usar para dados reais nem pagamentos. Se definires uma connection string, a aplicação usa PostgreSQL, exige migrações e volta a ocultar Swagger em Production.
 
 ## SDK local
 
@@ -76,7 +82,7 @@ Depois de aplicar as migrações, configurar temporariamente `Bootstrap__SeedEna
 
 Produção exige `Authentication__Jwt__Key` (segredo aleatório com pelo menos 32 bytes). O webhook de pagamentos exige `Payments__WebhookSecret` e assinatura HMAC-SHA256 no header `X-Webhook-Signature`. Pagamentos aqui são simulados.
 
-No Render, criar a API como Web Service Docker com `Dockerfile Path=Backend/Dockerfile`, `Docker Context=Backend`, `ASPNETCORE_HTTP_PORTS=10000`, `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection` e os segredos acima. A migration `InicialDominio` precisa ser aplicada uma vez antes de a API ficar pronta; `/api/v1/ready` retorna 503 enquanto estiver pendente. Manter PostgreSQL e serviço na mesma região e usar a ligação interna.
+Para persistência real no Render, criar a API como Web Service Docker com `Dockerfile Path=Backend/Dockerfile`, `Docker Context=Backend`, `ASPNETCORE_HTTP_PORTS=10000`, `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection` e os segredos acima. A migration `InicialDominio` precisa ser aplicada uma vez antes de a API ficar pronta; `/api/v1/ready` retorna 503 enquanto estiver pendente. Manter PostgreSQL e serviço na mesma região e usar a ligação interna.
 
 ### Fonte diária
 

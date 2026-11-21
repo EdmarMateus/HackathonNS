@@ -46,8 +46,15 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 var app = builder.Build();
+var useInMemoryDemo = string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("DefaultConnection"));
+if (useInMemoryDemo)
+{
+    app.Configuration["Demo:UseInMemoryDatabase"] = "true";
+    app.Configuration["Demo:Enabled"] = "true";
+    app.Logger.LogWarning("No database connection configured. Running with volatile in-memory demo storage; data will be lost when this process restarts.");
+}
 
-if (builder.Configuration.GetValue<bool>("Bootstrap:SeedEnabled"))
+if (!useInMemoryDemo && builder.Configuration.GetValue<bool>("Bootstrap:SeedEnabled"))
 {
     try
     {
@@ -98,7 +105,7 @@ app.Use(async (context, next) =>
 app.UseApiErrors();
 app.UseAuthentication();
 app.UseAuthorization();
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || useInMemoryDemo)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
