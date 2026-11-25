@@ -1,0 +1,6 @@
+@CadeLabs.Api_HostAddress = http://localhost:5003
+
+GET {{CadeLabs.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
