@@ -1,0 +1,14 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY src/CadeLabs.Domain/*.csproj         src/CadeLabs.Domain/
+COPY src/CadeLabs.Application/*.csproj    src/CadeLabs.Application/
+COPY src/CadeLabs.Infrastructure/*.csproj src/CadeLabs.Infrastructure/
+COPY src/CadeLabs.Api/*.csproj            src/CadeLabs.Api/
+RUN dotnet restore src/CadeLabs.Api/CadeLabs.Api.csproj
+COPY src/ src/
+RUN dotnet publish src/CadeLabs.Api/CadeLabs.Api.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+ENTRYPOINT ["dotnet", "CadeLabs.Api.dll"]

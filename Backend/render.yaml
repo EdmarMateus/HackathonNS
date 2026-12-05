@@ -1,0 +1,36 @@
+databases:
+  - name: cadelabs-db
+    databaseName: cadelabs
+    plan: free
+    ipAllowList:            # permite correr migrações do teu portátil
+      - source: 0.0.0.0/0
+        description: acesso externo para migracoes
+
+services:
+  - type: web
+    name: cadelabs-api-dev
+    runtime: docker
+    plan: free
+    branch: dev
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Staging
+      - key: DATABASE_URL
+        fromDatabase: { name: cadelabs-db, property: connectionString }
+
+  - type: web
+    name: cadelabs-api-prod
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        fromDatabase: { name: cadelabs-db, property: connectionString }
