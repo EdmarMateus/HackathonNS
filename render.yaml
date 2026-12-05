@@ -2,7 +2,7 @@ databases:
   - name: cadelabs-db
     databaseName: cadelabs
     plan: free
-    ipAllowList:            # permite correr migrações do teu portátil
+    ipAllowList:
       - source: 0.0.0.0/0
         description: acesso externo para migracoes
 
@@ -12,7 +12,8 @@ services:
     runtime: docker
     plan: free
     branch: dev
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: ./Backend
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
@@ -26,7 +27,8 @@ services:
     runtime: docker
     plan: free
     branch: main
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: ./Backend
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:

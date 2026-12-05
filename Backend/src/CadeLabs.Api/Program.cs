@@ -32,7 +32,7 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors();
 
-if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
