@@ -2,9 +2,7 @@ databases:
   - name: cadelabs-db
     databaseName: cadelabs
     plan: free
-    ipAllowList:
-      - source: 0.0.0.0/0
-        description: acesso externo para migracoes
+    ipAllowList: []
 
 services:
   - type: web
