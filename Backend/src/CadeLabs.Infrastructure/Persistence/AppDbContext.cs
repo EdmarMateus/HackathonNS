@@ -8,6 +8,8 @@ namespace CadeLabs.Infrastructure.Persistence;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<Agricultor> Agricultores => Set<Agricultor>();
+    public DbSet<Fazenda> Fazendas => Set<Fazenda>();
+    public DbSet<Parcela> Parcelas => Set<Parcela>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

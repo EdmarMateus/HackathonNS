@@ -16,6 +16,8 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IAgricultorRepository, AgricultorRepository>();
+        services.AddScoped<IFazendaRepository, FazendaRepository>();
+        services.AddScoped<IParcelaRepository, ParcelaRepository>();
         return services;
     }
 }
