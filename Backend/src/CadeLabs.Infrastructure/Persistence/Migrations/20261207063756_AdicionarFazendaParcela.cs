@@ -11,6 +11,14 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(
+                """
+                DROP TABLE IF EXISTS "parcelas" CASCADE;
+                DROP TABLE IF EXISTS "fazendas" CASCADE;
+                DELETE FROM "__EFMigrationsHistory"
+                WHERE "MigrationId" = '20261206192224_AdicionarFazendaParcela';
+                """);
+
             migrationBuilder.CreateTable(
                 name: "fazendas",
                 columns: table => new
