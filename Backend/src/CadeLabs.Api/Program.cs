@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CadeLabs.Api.Middlewares;
 using CadeLabs.Application;
 using CadeLabs.Infrastructure;
@@ -13,7 +14,7 @@ if (!string.IsNullOrWhiteSpace(port))
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
