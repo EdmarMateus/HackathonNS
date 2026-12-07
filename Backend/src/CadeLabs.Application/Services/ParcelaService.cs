@@ -1,5 +1,7 @@
+using System.Globalization;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Exceptions;
@@ -15,13 +17,12 @@ public class ParcelaService(
     public async Task<ParcelaResponse> CreateAsync(CreateParcelaRequest request, CancellationToken ct)
     {
         var nome = request.Nome?.Trim();
-        var cultura = request.Cultura?.Trim();
 
         if (string.IsNullOrWhiteSpace(nome))
             throw new DomainException("O nome é obrigatório.");
 
-        if (string.IsNullOrWhiteSpace(cultura))
-            throw new DomainException("A cultura é obrigatória.");
+        if (!Enum.IsDefined(request.Cultura))
+            throw new DomainException("A cultura é inválida.");
 
         if (request.AreaHectares <= 0)
             throw new DomainException("A área deve ser maior que zero.");
@@ -32,10 +33,15 @@ public class ParcelaService(
         if (await repository.ExistsByNomeAsync(fazenda.Id, nome, ct))
             throw new DomainException("Já existe uma parcela com este nome nesta fazenda.");
 
+        var somaAreas = await repository.SumAreaByFazendaAsync(fazenda.Id, ct) + request.AreaHectares;
+        if (somaAreas > fazenda.AreaHectares)
+            throw new DomainException(
+                $"A soma das áreas das parcelas ({somaAreas.ToString(CultureInfo.InvariantCulture)} ha) excede a área da fazenda ({fazenda.AreaHectares.ToString(CultureInfo.InvariantCulture)} ha).");
+
         var parcela = new Parcela
         {
             Nome = nome,
-            Cultura = cultura,
+            Cultura = request.Cultura,
             AreaHectares = request.AreaHectares,
             FazendaId = fazenda.Id
         };
@@ -56,5 +62,5 @@ public class ParcelaService(
         (await repository.ListAsync(fazendaId, ct)).Select(ToResponse).ToList();
 
     private static ParcelaResponse ToResponse(Parcela p) =>
-        new(p.Id, p.FazendaId, p.Nome, p.Cultura, p.AreaHectares);
+        new(p.Id, p.FazendaId, p.Nome, p.Cultura, p.Cultura.GetDescription(), p.AreaHectares);
 }

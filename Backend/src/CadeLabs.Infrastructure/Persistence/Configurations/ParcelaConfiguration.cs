@@ -11,7 +11,7 @@ public class ParcelaConfiguration : IEntityTypeConfiguration<Parcela>
         builder.ToTable("parcelas");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Nome).HasMaxLength(150).IsRequired();
-        builder.Property(x => x.Cultura).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.Cultura).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(x => x.AreaHectares).HasPrecision(12, 2);
         builder.HasOne<Fazenda>().WithMany().HasForeignKey(x => x.FazendaId)
             .OnDelete(DeleteBehavior.Restrict);

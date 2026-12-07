@@ -20,6 +20,11 @@ public class ParcelaRepository(AppDbContext context) : IParcelaRepository
     public Task<bool> ExistsByNomeAsync(Guid fazendaId, string nome, CancellationToken ct) =>
         context.Parcelas.AnyAsync(p => p.FazendaId == fazendaId && p.Nome == nome, ct);
 
+    public async Task<decimal> SumAreaByFazendaAsync(Guid fazendaId, CancellationToken ct) =>
+        await context.Parcelas
+            .Where(p => p.FazendaId == fazendaId)
+            .SumAsync(p => p.AreaHectares, ct);
+
     public async Task AddAsync(Parcela parcela, CancellationToken ct) =>
         await context.Parcelas.AddAsync(parcela, ct);
 }
