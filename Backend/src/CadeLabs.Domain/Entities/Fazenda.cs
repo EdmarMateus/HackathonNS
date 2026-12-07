@@ -1,13 +1,12 @@
 using CadeLabs.Domain.Entities.Common;
+using CadeLabs.Domain.ValueObjects;
 
 namespace CadeLabs.Domain.Entities;
 
 public class Fazenda : BaseEntity
 {
     public string Nome { get; set; } = string.Empty;
-    public string Provincia { get; set; } = string.Empty;
-    public string Municipio { get; set; } = string.Empty;
-    public string? Localizacao { get; set; }
+    public Localizacao Localizacao { get; set; } = new();
     public decimal AreaHectares { get; set; }
     public Guid AgricultorId { get; set; }
 }

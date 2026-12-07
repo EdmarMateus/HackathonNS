@@ -1,9 +1,12 @@
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Validation;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.ValueObjects;
 
 namespace CadeLabs.Application.Services;
 
@@ -15,20 +18,17 @@ public class FazendaService(
     public async Task<FazendaResponse> CreateAsync(CreateFazendaRequest request, CancellationToken ct)
     {
         var nome = request.Nome?.Trim();
-        var provincia = request.Provincia?.Trim();
-        var municipio = request.Municipio?.Trim();
 
         if (string.IsNullOrWhiteSpace(nome))
             throw new DomainException("O nome é obrigatório.");
 
-        if (string.IsNullOrWhiteSpace(provincia))
-            throw new DomainException("A província é obrigatória.");
-
-        if (string.IsNullOrWhiteSpace(municipio))
-            throw new DomainException("O município é obrigatório.");
+        if (nome.Length > 150)
+            throw new DomainException("O nome deve ter no máximo 150 caracteres.");
 
         if (request.AreaHectares <= 0)
             throw new DomainException("A área deve ser maior que zero.");
+
+        var localizacao = LocalizacaoValidator.ValidateAndNormalize(request.Localizacao);
 
         var agricultor = await agricultorRepository.GetByIdAsync(request.AgricultorId, ct)
             ?? throw new NotFoundException("Agricultor não encontrado.");
@@ -39,9 +39,7 @@ public class FazendaService(
         var fazenda = new Fazenda
         {
             Nome = nome,
-            Provincia = provincia,
-            Municipio = municipio,
-            Localizacao = request.Localizacao?.Trim(),
+            Localizacao = localizacao,
             AreaHectares = request.AreaHectares,
             AgricultorId = agricultor.Id
         };
@@ -62,5 +60,17 @@ public class FazendaService(
         (await repository.ListAsync(agricultorId, ct)).Select(ToResponse).ToList();
 
     private static FazendaResponse ToResponse(Fazenda f) =>
-        new(f.Id, f.AgricultorId, f.Nome, f.Provincia, f.Municipio, f.Localizacao, f.AreaHectares);
+        new(f.Id, f.AgricultorId, f.Nome, f.AreaHectares, ToLocalizacaoResponse(f.Localizacao));
+
+    private static LocalizacaoResponse ToLocalizacaoResponse(Localizacao l) =>
+        new(
+            l.Provincia,
+            l.Municipio,
+            l.Comuna,
+            l.Referencia,
+            l.Latitude,
+            l.Longitude,
+            l.PrecisaoMetros,
+            l.Origem,
+            l.Provincia.GetDescription());
 }
