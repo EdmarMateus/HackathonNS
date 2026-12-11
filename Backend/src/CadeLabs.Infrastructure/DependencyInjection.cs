@@ -1,6 +1,7 @@
 using CadeLabs.Domain.Interfaces;
 using CadeLabs.Infrastructure.Persistence;
 using CadeLabs.Infrastructure.Persistence.Repositories;
+using CadeLabs.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IEstacaoMeteorologicaRepository, EstacaoMeteorologicaRepository>();
         services.AddScoped<IApoliceRepository, ApoliceRepository>();
         services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
+        services.AddScoped<DadosReferenciaSeeder>();
         return services;
     }
 }

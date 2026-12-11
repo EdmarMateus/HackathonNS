@@ -3,6 +3,7 @@ using CadeLabs.Api.Middlewares;
 using CadeLabs.Application;
 using CadeLabs.Infrastructure;
 using CadeLabs.Infrastructure.Persistence;
+using CadeLabs.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +29,7 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<DadosReferenciaSeeder>().SeedAsync(); // depois das migrações
 }
 
 app.UseMiddleware<ErrorHandlingMiddleware>();
