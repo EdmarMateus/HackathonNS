@@ -11,6 +11,7 @@ public static class DependencyInjection
         services.AddScoped<IAgricultorService, AgricultorService>();
         services.AddScoped<IFazendaService, FazendaService>();
         services.AddScoped<IParcelaService, ParcelaService>();
+        services.AddScoped<IElegibilidadeService, ElegibilidadeService>();
         return services;
     }
 }
