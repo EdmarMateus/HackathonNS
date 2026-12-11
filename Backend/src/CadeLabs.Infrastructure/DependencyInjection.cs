@@ -18,6 +18,10 @@ public static class DependencyInjection
         services.AddScoped<IAgricultorRepository, AgricultorRepository>();
         services.AddScoped<IFazendaRepository, FazendaRepository>();
         services.AddScoped<IParcelaRepository, ParcelaRepository>();
+        services.AddScoped<IProdutoSeguroRepository, ProdutoSeguroRepository>();
+        services.AddScoped<IEstacaoMeteorologicaRepository, EstacaoMeteorologicaRepository>();
+        services.AddScoped<IApoliceRepository, ApoliceRepository>();
+        services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
         return services;
     }
 }

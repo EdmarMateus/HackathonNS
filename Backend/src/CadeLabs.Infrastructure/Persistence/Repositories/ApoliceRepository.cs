@@ -1,0 +1,26 @@
+using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace CadeLabs.Infrastructure.Persistence.Repositories;
+
+public class ApoliceRepository(AppDbContext context) : IApoliceRepository
+{
+    public Task<Apolice?> GetByIdAsync(Guid id, CancellationToken ct) =>
+        context.Apolices.FirstOrDefaultAsync(a => a.Id == id, ct);
+
+    public async Task<IReadOnlyList<Apolice>> ListAsync(Guid? agricultorId, CancellationToken ct)
+    {
+        var query = context.Apolices.AsNoTracking();
+        if (agricultorId is not null)
+            query = from a in query
+                    join p in context.Parcelas on a.ParcelaId equals p.Id
+                    join f in context.Fazendas on p.FazendaId equals f.Id
+                    where f.AgricultorId == agricultorId
+                    select a;
+        return await query.OrderByDescending(a => a.DataAdesao).ToListAsync(ct);
+    }
+
+    public async Task AddAsync(Apolice apolice, CancellationToken ct) =>
+        await context.Apolices.AddAsync(apolice, ct);
+}
