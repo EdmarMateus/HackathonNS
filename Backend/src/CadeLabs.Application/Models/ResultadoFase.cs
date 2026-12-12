@@ -2,6 +2,8 @@ using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.Models;
 
+/// <param name="Severidade">Nula quando a fase está suspensa por falta de dados.</param>
+/// <param name="ValorCalculado">Só tem valor quando a fase está Fechada (nunca zero "por falta de dados").</param>
 public record ResultadoFase(
     DateOnly DataInicio,
     DateOnly DataFim,
@@ -9,8 +11,10 @@ public record ResultadoFase(
     decimal AcumuladoMm,
     int DiasComDados,
     int DiasJanela,
-    decimal Severidade,
+    decimal? Severidade,
     decimal ValorMaximo,
-    decimal ValorCalculado,
+    decimal? ValorCalculado,
     string Explicacao,
+    string MensagemSimples,
+    string PassoResumo,
     IReadOnlyList<string> Passos);

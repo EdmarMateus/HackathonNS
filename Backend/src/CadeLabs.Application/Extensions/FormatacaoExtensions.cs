@@ -30,6 +30,10 @@ public static class FormatacaoExtensions
     public static string ToLitros(this decimal milimetros) =>
         milimetros.ToString("#,##0.#", Formato);
 
+    /// <summary>Fracção com 2 casas ("0,77").</summary>
+    public static string ToFraccao(this decimal valor) =>
+        valor.ToString("0.00", Formato);
+
     public static string ToData(this DateOnly data) =>
         data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }
