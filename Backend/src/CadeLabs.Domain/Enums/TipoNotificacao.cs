@@ -8,5 +8,6 @@ public enum TipoNotificacao
     [Description("Apólice recusada")] ApoliceRecusada = 2,
     [Description("Alerta de chuva")] AlertaChuva = 3,
     [Description("Indemnização")] Indemnizacao = 4,
-    [Description("Sem indemnização")] SemIndemnizacao = 5
+    [Description("Sem indemnização")] SemIndemnizacao = 5,
+    [Description("Alerta de seca")] AlertaSeca = 6
 }

@@ -12,6 +12,9 @@ public class AgricultorRepository(AppDbContext context) : IAgricultorRepository
     public async Task<IReadOnlyList<Agricultor>> ListAsync(CancellationToken ct) =>
         await context.Agricultores.AsNoTracking().OrderBy(a => a.Nome).ToListAsync(ct);
 
+    public Task<Agricultor?> GetByEmailAsync(string email, CancellationToken ct) =>
+        context.Agricultores.FirstOrDefaultAsync(a => a.Email == email, ct);
+
     public Task<bool> ExistsByEmailAsync(string email, CancellationToken ct) =>
         context.Agricultores.AnyAsync(a => a.Email == email, ct);
 

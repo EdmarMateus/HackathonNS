@@ -10,9 +10,9 @@ public class NotificacaoRepository(AppDbContext context) : INotificacaoRepositor
     public Task<Notificacao?> GetByIdAsync(Guid id, CancellationToken ct) =>
         context.Notificacoes.FirstOrDefaultAsync(n => n.Id == id, ct);
 
-    public async Task<IReadOnlyList<Notificacao>> ListAsync(Guid agricultorId, CancellationToken ct) =>
+    public async Task<IReadOnlyList<Notificacao>> ListAsync(Guid agricultorId, DateTime? desde, CancellationToken ct) =>
         await context.Notificacoes.AsNoTracking()
-            .Where(n => n.AgricultorId == agricultorId)
+            .Where(n => n.AgricultorId == agricultorId && (desde == null || n.CriadaEm >= desde))
             .OrderByDescending(n => n.CriadaEm)
             .ToListAsync(ct);
 

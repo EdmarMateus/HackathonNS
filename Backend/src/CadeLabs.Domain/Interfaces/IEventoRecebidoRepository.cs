@@ -7,5 +7,6 @@ public interface IEventoRecebidoRepository
 {
     Task<EventoRecebido?> GetAsync(FonteDados fonte, TipoEvento tipo, string descricao, CancellationToken ct);
     Task<IReadOnlyList<EventoRecebido>> ListRecentesAsync(int limite, CancellationToken ct);
+    Task<IReadOnlyList<EventoRecebido>> ListAsync(FonteDados fonte, TipoEvento tipo, Provincia provincia, DateTime desde, CancellationToken ct);
     Task AddAsync(EventoRecebido evento, CancellationToken ct);
 }

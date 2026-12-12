@@ -16,6 +16,12 @@ public class EventoRecebidoRepository(AppDbContext context) : IEventoRecebidoRep
             .Take(limite)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<EventoRecebido>> ListAsync(FonteDados fonte, TipoEvento tipo, Provincia provincia, DateTime desde, CancellationToken ct) =>
+        await context.EventosRecebidos.AsNoTracking()
+            .Where(e => e.Fonte == fonte && e.Tipo == tipo && e.Provincia == provincia && e.RecebidoEm >= desde)
+            .OrderBy(e => e.RecebidoEm)
+            .ToListAsync(ct);
+
     public async Task AddAsync(EventoRecebido evento, CancellationToken ct) =>
         await context.EventosRecebidos.AddAsync(evento, ct);
 }

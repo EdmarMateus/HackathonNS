@@ -27,6 +27,18 @@ public class ApoliceRepository(AppDbContext context) : IApoliceRepository
             .Where(a => a.EstacaoId == estacaoId && a.Estado == EstadoApolice.Activa)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Apolice>> ListActivasByProvinciaAsync(Provincia provincia, CancellationToken ct) =>
+        await (from a in context.Apolices
+               join p in context.Parcelas on a.ParcelaId equals p.Id
+               join f in context.Fazendas on p.FazendaId equals f.Id
+               where a.Estado == EstadoApolice.Activa && f.Localizacao.Provincia == provincia
+               select a).ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<EstadoApolice, int>> CountByEstadoAsync(CancellationToken ct) =>
+        await context.Apolices.GroupBy(a => a.Estado)
+            .Select(g => new { g.Key, Total = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Total, ct);
+
     public async Task AddAsync(Apolice apolice, CancellationToken ct) =>
         await context.Apolices.AddAsync(apolice, ct);
 }
