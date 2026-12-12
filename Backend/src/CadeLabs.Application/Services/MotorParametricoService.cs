@@ -3,6 +3,7 @@ using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Mappers;
+using CadeLabs.Application.Models;
 using CadeLabs.Application.Notificacoes;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
@@ -35,62 +36,70 @@ public class MotorParametricoService(
         var s = apolice.DataSementeira;
         var leituras = await observacaoRepository.ListAsync(
             estacao.Id, s.AddDays(fases.Min(f => f.DiaInicio)), s.AddDays(fases.Max(f => f.DiaFim)), ct);
+        var pontos = leituras.Select(l => (l.Data, l.Milimetros)).ToList();
         var avaliacoes = (await avaliacaoRepository.ListByApoliceAsync(apolice.Id, ct)).ToList();
+
+        var resultados = new List<ResultadoFase>();
         var respostas = new List<AvaliacaoFaseResponse>();
 
         foreach (var fase in fases)
         {
             var avaliacao = avaliacoes.FirstOrDefault(a => a.FaseId == fase.Id);
+            ResultadoFase r;
+
             if (avaliacao?.Estado == EstadoAvaliacaoFase.Fechada)
             {
-                respostas.Add(AvaliacaoFaseMapper.ToResponse(fase, avaliacao, s, apolice.Capital, leituras));
-                continue;
+                r = AvaliacaoFaseMapper.ToResultado(fase, avaliacao, s, apolice.Capital); // fase fechada não muda
             }
-
-            var r = IndiceChuvaCalculator.Avaliar(
-                fase, apolice.Capital, s, leituras.Select(l => (l.Data, l.Milimetros)), clock.Hoje, estacao.Nome);
-
-            if (avaliacao is null)
+            else
             {
-                avaliacao = new AvaliacaoFase { ApoliceId = apolice.Id, FaseId = fase.Id };
-                await avaliacaoRepository.AddAsync(avaliacao, ct);
-                avaliacoes.Add(avaliacao);
+                r = IndemnizacaoCalculator.AvaliarFase(fase, apolice.Capital, s, pontos, clock.Hoje, estacao.Nome);
+
+                if (avaliacao is null)
+                {
+                    avaliacao = new AvaliacaoFase { ApoliceId = apolice.Id, FaseId = fase.Id };
+                    await avaliacaoRepository.AddAsync(avaliacao, ct);
+                    avaliacoes.Add(avaliacao);
+                }
+
+                avaliacao.AcumuladoMm = r.AcumuladoMm;
+                avaliacao.DiasComDados = r.DiasComDados;
+                avaliacao.DiasJanela = r.DiasJanela;
+                avaliacao.Estado = r.Estado;
+                avaliacao.Severidade = r.Severidade ?? 0m;
+                avaliacao.ValorCalculado = r.ValorCalculado ?? 0m; // coluna NOT NULL; a API mostra null se não estiver Fechada
+                avaliacao.Explicacao = r.Explicacao;
+                avaliacao.PassosJson = AvaliacaoFaseMapper.SerializarPassos(r.Passos);
+
+                if (r.Estado == EstadoAvaliacaoFase.Fechada)
+                    await notificacaoService.NotificarAsync(apolice,
+                        r.ValorCalculado > 0 ? TipoNotificacao.Indemnizacao : TipoNotificacao.SemIndemnizacao,
+                        $"{fase.Nome} terminou", r.MensagemSimples, ct);
+                else if (r.Estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes)
+                    await notificacaoService.NotificarAsync(apolice, TipoNotificacao.AlertaChuva,
+                        $"{fase.Nome}: faltam dados", r.MensagemSimples, ct);
             }
 
-            avaliacao.AcumuladoMm = r.AcumuladoMm;
-            avaliacao.DiasComDados = r.DiasComDados;
-            avaliacao.DiasJanela = r.DiasJanela;
-            avaliacao.Estado = r.Estado;
-            avaliacao.Severidade = r.Severidade;
-            avaliacao.ValorCalculado = r.ValorCalculado;
-            avaliacao.Explicacao = r.Explicacao;
-            avaliacao.PassosJson = AvaliacaoFaseMapper.SerializarPassos(r.Passos);
-
-            if (r.Estado == EstadoAvaliacaoFase.Fechada)
-                await notificacaoService.NotificarAsync(apolice,
-                    r.ValorCalculado > 0 ? TipoNotificacao.Indemnizacao : TipoNotificacao.SemIndemnizacao,
-                    $"{fase.Nome} terminou", r.Explicacao, ct);
-
+            resultados.Add(r);
             respostas.Add(AvaliacaoFaseMapper.ToResponse(fase, r, leituras));
         }
 
-        var todasFechadas = fases.All(f =>
-            avaliacoes.Any(a => a.FaseId == f.Id && a.Estado == EstadoAvaliacaoFase.Fechada));
-        if (apolice.Estado == EstadoApolice.Activa && todasFechadas)
-            await EncerrarAsync(apolice, fases, avaliacoes, ct);
+        var decisao = IndemnizacaoCalculator.Consolidar(resultados, apolice.Capital);
+        if (apolice.Estado == EstadoApolice.Activa && decisao.Decidida)
+            await EncerrarAsync(apolice, fases, resultados, decisao, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         return respostas;
     }
 
-    private async Task EncerrarAsync(Apolice apolice, List<FaseCobertura> fases, List<AvaliacaoFase> avaliacoes, CancellationToken ct)
+    private async Task EncerrarAsync(Apolice apolice, List<FaseCobertura> fases, List<ResultadoFase> resultados,
+        ResultadoIndemnizacao decisao, CancellationToken ct)
     {
         apolice.Estado = EstadoApolice.Encerrada;
 
-        var total = avaliacoes.Sum(a => a.ValorCalculado);
-        var linhas = string.Join(" ", fases.Select(f => MensagensNotificacao.LinhaFase(f, avaliacoes.First(a => a.FaseId == f.Id))));
-        var explicacao = total > 0
-            ? $"{linhas} Total a receber: {total.ToValor()} AOA."
+        var linhas = string.Join(" ", fases.Zip(resultados, MensagensNotificacao.LinhaFase));
+        var explicacao = decisao.Total > 0
+            ? $"{linhas} Total a receber: {decisao.Total.ToValor()} AOA."
             : $"Choveu o suficiente em todas as fases. {linhas} O seguro só paga quando a chuva fica abaixo do gatilho, por isso não há indemnização.";
 
         var indemnizacao = await indemnizacaoRepository.GetByApoliceAsync(apolice.Id, ct);
@@ -100,14 +109,14 @@ public class MotorParametricoService(
             await indemnizacaoRepository.AddAsync(indemnizacao, ct);
         }
 
-        indemnizacao.ValorCalculado = total;
-        indemnizacao.Estado = total > 0 ? EstadoIndemnizacao.Calculada : EstadoIndemnizacao.SemDireito;
+        indemnizacao.ValorCalculado = decisao.Total;
+        indemnizacao.Estado = decisao.Total > 0 ? EstadoIndemnizacao.Calculada : EstadoIndemnizacao.SemDireito;
         indemnizacao.Explicacao = explicacao;
         indemnizacao.CalculadaEm = clock.AgoraUtc;
 
         await notificacaoService.NotificarAsync(apolice,
-            total > 0 ? TipoNotificacao.Indemnizacao : TipoNotificacao.SemIndemnizacao,
-            total > 0 ? $"Vai receber {total.ToValor()} AOA" : "Este ano não há indemnização",
+            decisao.Total > 0 ? TipoNotificacao.Indemnizacao : TipoNotificacao.SemIndemnizacao,
+            decisao.Total > 0 ? $"Vai receber {decisao.Total.ToValor()} AOA" : "Este ano não há indemnização",
             explicacao, ct);
     }
 }

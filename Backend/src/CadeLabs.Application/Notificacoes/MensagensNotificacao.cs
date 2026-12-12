@@ -1,4 +1,5 @@
 using CadeLabs.Application.Extensions;
+using CadeLabs.Application.Models;
 using CadeLabs.Domain.Entities;
 
 namespace CadeLabs.Application.Notificacoes;
@@ -18,15 +19,20 @@ public static class MensagensNotificacao
     }
 
     public static string Chuva(EstacaoMeteorologica estacao, decimal milimetros, FaseCobertura? fase, decimal? acumuladoFase) =>
-        $"Estação {estacao.Nome}: {milimetros.ToMm()} ({milimetros.ToLitros()} litros por metro quadrado)." +
+        $"Choveu {milimetros.ToMm()} na estação {estacao.Nome} ({milimetros.ToLitros()} litros por metro quadrado)." +
         (fase is null || acumuladoFase is null
             ? ""
             : $" {fase.Nome}: {acumuladoFase.Value.ToMm()} de {fase.GatilhoMm.ToMm()} até agora.");
 
-    public static string LinhaFase(FaseCobertura f, AvaliacaoFase a)
+    public static string LinhaFase(FaseCobertura f, ResultadoFase r)
     {
-        var comparacao = a.AcumuladoMm > f.GatilhoMm ? "acima de" : a.AcumuladoMm == f.GatilhoMm ? "igual a" : "abaixo de";
-        return $"{f.Nome}: choveu {a.AcumuladoMm.ToMm()} ({a.AcumuladoMm.ToLitros()} litros por metro quadrado), " +
-               $"{comparacao} {f.GatilhoMm.ToMm()} → {a.ValorCalculado.ToValor()} AOA.";
+        var comparacao = r.AcumuladoMm > f.GatilhoMm ? "acima de" : r.AcumuladoMm == f.GatilhoMm ? "igual a" : "abaixo de";
+        return $"{f.Nome}: choveu {r.AcumuladoMm.ToMm()} ({r.AcumuladoMm.ToLitros()} litros por metro quadrado), " +
+               $"{comparacao} {f.GatilhoMm.ToMm()} → {(r.ValorCalculado ?? 0m).ToValor()} AOA.";
     }
+
+    public static string AlertaGgpen(string provincia, string descricao, EstacaoMeteorologica? estacao) =>
+        $"Alerta de seca do GGPEN na sua província ({provincia}): {descricao} " +
+        $"O pagamento só depende da chuva medida pelo INAMET{(estacao is null ? "" : $" na estação {estacao.Nome}")}, " +
+        "em mm (1 mm = 1 litro por metro quadrado).";
 }

@@ -2,6 +2,8 @@ using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.DTOs.Response;
 
+/// <param name="Severidade">Nula se a fase estiver suspensa por falta de dados.</param>
+/// <param name="ValorCalculado">Nulo enquanto a fase não estiver Fechada.</param>
 public record AvaliacaoFaseResponse(
     Guid FaseId,
     string Nome,
@@ -16,8 +18,10 @@ public record AvaliacaoFaseResponse(
     int DiasJanela,
     EstadoAvaliacaoFase Estado,
     string EstadoNome,
-    decimal Severidade,
-    decimal ValorCalculado,
+    decimal? Severidade,
+    decimal? ValorCalculado,
     string Explicacao,
+    string MensagemSimples,
+    string PassoResumo,
     IReadOnlyList<string> Passos,
     IReadOnlyList<LeituraResponse> Leituras);
