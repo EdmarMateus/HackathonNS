@@ -1,21 +1,27 @@
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-/// <summary>Serviço de recepção de dados meteorológicos (INAMET, GGPEN ou simulação).</summary>
+/// <summary>Serviço de recepção de dados: chuva do INAMET (decide o pagamento) e alertas do GGPEN (só avisam).</summary>
 [ApiController]
 [Route("api/v1/eventos")]
-public class EventosController(IIngestaoService service) : ControllerBase
+public class EventosController(IEventoProcessor processor) : ControllerBase
 {
-    /// <summary>Recebe a chuva de um dia numa estação e recalcula as apólices afectadas. Repetir o mesmo dia actualiza a leitura.</summary>
-    [HttpPost("chuva")]
-    public async Task<ActionResult<IngestaoResponse>> ReceberChuva(ChuvaRecebidaRequest request, CancellationToken ct) =>
-        Ok(await service.ReceberChuvaAsync(request, ct));
+    /// <summary>Chuva de um dia numa estação. Repetir o mesmo dia actualiza a leitura (não duplica).</summary>
+    [HttpPost("inamet/chuva")]
+    public async Task<ActionResult<IngestaoResponse>> ChuvaInamet(ChuvaInametRequest request, CancellationToken ct) =>
+        Ok(await processor.ProcessarChuvaAsync(request, FonteDados.Inamet, ct));
+
+    /// <summary>Alerta de seca numa província. Notifica quem tem apólice activa lá; não paga nada.</summary>
+    [HttpPost("ggpen/alerta")]
+    public async Task<ActionResult<AlertaResponse>> AlertaGgpen(AlertaGgpenRequest request, CancellationToken ct) =>
+        Ok(await processor.ProcessarAlertaGgpenAsync(request, ct));
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<EventoResponse>>> List(int limite = 50, CancellationToken ct = default) =>
-        Ok(await service.ListEventosAsync(limite, ct));
+    public async Task<ActionResult<IReadOnlyList<EventoResponse>>> List(int limit = 50, CancellationToken ct = default) =>
+        Ok(await processor.ListEventosAsync(limit, ct));
 }

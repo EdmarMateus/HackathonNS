@@ -6,7 +6,7 @@ namespace CadeLabs.Application.Interfaces;
 
 public interface INotificacaoService
 {
-    Task<IReadOnlyList<NotificacaoResponse>> ListAsync(Guid agricultorId, CancellationToken ct);
+    Task<IReadOnlyList<NotificacaoResponse>> ListAsync(Guid agricultorId, DateTime? desde, CancellationToken ct);
     Task<NotificacaoResponse> MarcarLidaAsync(Guid id, CancellationToken ct);
 
     /// <summary>Cria (sem gravar) uma notificação para o dono da apólice, se ainda não existir uma igual

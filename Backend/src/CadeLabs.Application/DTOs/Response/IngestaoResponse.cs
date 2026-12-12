@@ -10,6 +10,7 @@ public record IngestaoResponse(
     DateOnly Data,
     decimal Milimetros,
     FonteDados Fonte,
+    bool AcumuladoMudou,
     string ExplicacaoSimples,
     IReadOnlyList<ApoliceAvaliadaResponse> ApolicesAvaliadas,
     int NotificacoesChuvaCriadas);

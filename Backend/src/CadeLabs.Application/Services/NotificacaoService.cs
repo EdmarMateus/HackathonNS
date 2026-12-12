@@ -15,8 +15,8 @@ public class NotificacaoService(
     IClock clock,
     IUnitOfWork unitOfWork) : INotificacaoService
 {
-    public async Task<IReadOnlyList<NotificacaoResponse>> ListAsync(Guid agricultorId, CancellationToken ct) =>
-        (await repository.ListAsync(agricultorId, ct)).Select(ToResponse).ToList();
+    public async Task<IReadOnlyList<NotificacaoResponse>> ListAsync(Guid agricultorId, DateTime? desde, CancellationToken ct) =>
+        (await repository.ListAsync(agricultorId, desde?.ToUniversalTime(), ct)).Select(ToResponse).ToList();
 
     public async Task<NotificacaoResponse> MarcarLidaAsync(Guid id, CancellationToken ct)
     {
