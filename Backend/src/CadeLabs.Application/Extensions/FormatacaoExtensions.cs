@@ -24,7 +24,11 @@ public static class FormatacaoExtensions
         (fraccao * 100m).ToString("0.##", Formato) + "%";
 
     public static string ToMm(this decimal milimetros) =>
-        milimetros.ToString("0.#", Formato) + " mm";
+        milimetros.ToString("#,##0.#", Formato) + " mm";
+
+    /// <summary>1 mm de chuva = 1 litro por metro quadrado; mesmo formato que <see cref="ToMm"/>.</summary>
+    public static string ToLitros(this decimal milimetros) =>
+        milimetros.ToString("#,##0.#", Formato);
 
     public static string ToData(this DateOnly data) =>
         data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

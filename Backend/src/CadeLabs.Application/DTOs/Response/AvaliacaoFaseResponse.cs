@@ -1,0 +1,23 @@
+using CadeLabs.Domain.Enums;
+
+namespace CadeLabs.Application.DTOs.Response;
+
+public record AvaliacaoFaseResponse(
+    Guid FaseId,
+    string Nome,
+    DateOnly DataInicio,
+    DateOnly DataFim,
+    decimal PesoCapital,
+    decimal ValorMaximo,
+    decimal GatilhoMm,
+    decimal SaidaMm,
+    decimal AcumuladoMm,
+    int DiasComDados,
+    int DiasJanela,
+    EstadoAvaliacaoFase Estado,
+    string EstadoNome,
+    decimal Severidade,
+    decimal ValorCalculado,
+    string Explicacao,
+    IReadOnlyList<string> Passos,
+    IReadOnlyList<LeituraResponse> Leituras);

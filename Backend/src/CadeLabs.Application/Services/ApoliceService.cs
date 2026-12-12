@@ -2,6 +2,8 @@ using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Mappers;
+using CadeLabs.Application.Notificacoes;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
@@ -11,10 +13,11 @@ namespace CadeLabs.Application.Services;
 
 public class ApoliceService(
     IApoliceRepository repository,
-    IParcelaRepository parcelaRepository,
-    IFazendaRepository fazendaRepository,
-    INotificacaoRepository notificacaoRepository,
+    IProdutoSeguroRepository produtoRepository,
+    IEstacaoMeteorologicaRepository estacaoRepository,
+    INotificacaoService notificacaoService,
     ICotacaoService cotacaoService,
+    IClock clock,
     IUnitOfWork unitOfWork) : IApoliceService
 {
     public async Task<ApoliceResponse> CreateAsync(CreateApoliceRequest request, CancellationToken ct)
@@ -24,13 +27,13 @@ public class ApoliceService(
 
         var apolice = new Apolice
         {
-            Numero = GerarNumero(),
+            Numero = NumeroApolice.Gerar(clock),
             ParcelaId = cotacao.ParcelaId,
             ProdutoId = cotacao.Produto?.Id,
             EstacaoId = cotacao.Estacao?.Id,
             Capital = cotacao.Capital,
             DataSementeira = cotacao.DataSementeira,
-            DataAdesao = DateTime.UtcNow
+            DataAdesao = clock.AgoraUtc
         };
 
         if (cotacao.Elegivel)
@@ -50,11 +53,11 @@ public class ApoliceService(
         await repository.AddAsync(apolice, ct);
 
         if (apolice.Estado == EstadoApolice.Recusada)
-            await NotificarAsync(apolice, TipoNotificacao.ApoliceRecusada, "Pedido de seguro recusado",
+            await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceRecusada, "Pedido de seguro recusado",
                 $"Não foi possível aceitar o pedido {apolice.Numero}. {apolice.MotivoRecusa}", ct);
 
         await unitOfWork.SaveChangesAsync(ct);
-        return ToResponse(apolice);
+        return ApoliceMapper.ToResponse(apolice, clock);
     }
 
     public async Task<ApoliceResponse> PagarSimuladoAsync(Guid id, CancellationToken ct)
@@ -66,49 +69,28 @@ public class ApoliceService(
             throw new DomainException(
                 $"Só é possível pagar uma apólice a aguardar pagamento. Estado actual: {apolice.Estado.GetDescription()}.");
 
-        apolice.Estado = EstadoApolice.Activa;
-        apolice.DataActivacao = DateTime.UtcNow;
+        var produto = await produtoRepository.GetByIdAsync(apolice.ProdutoId!.Value, ct)
+            ?? throw new NotFoundException("Produto não encontrado.");
+        var estacao = await estacaoRepository.GetByIdAsync(apolice.EstacaoId!.Value, ct)
+            ?? throw new NotFoundException("Estação não encontrada.");
 
-        await NotificarAsync(apolice, TipoNotificacao.ApoliceActiva, "Apólice activa",
-            $"A sua apólice {apolice.Numero} está activa. Pagou {apolice.PremioTotal.ToValor()} AOA e o valor seguro é " +
-            $"{apolice.Capital.ToValor()} AOA. A partir de agora acompanhamos a chuva por si.", ct);
+        apolice.Estado = EstadoApolice.Activa;
+        apolice.DataActivacao = clock.AgoraUtc;
+
+        await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceActiva,
+            MensagensNotificacao.TituloApoliceActiva, MensagensNotificacao.ApoliceActiva(apolice, produto, estacao), ct);
 
         await unitOfWork.SaveChangesAsync(ct);
-        return ToResponse(apolice);
+        return ApoliceMapper.ToResponse(apolice, clock);
     }
 
     public async Task<ApoliceResponse> GetByIdAsync(Guid id, CancellationToken ct)
     {
         var apolice = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
-        return ToResponse(apolice);
+        return ApoliceMapper.ToResponse(apolice, clock);
     }
 
     public async Task<IReadOnlyList<ApoliceResponse>> ListAsync(Guid? agricultorId, CancellationToken ct) =>
-        (await repository.ListAsync(agricultorId, ct)).Select(ToResponse).ToList();
-
-    private async Task NotificarAsync(Apolice apolice, TipoNotificacao tipo, string titulo, string mensagem, CancellationToken ct)
-    {
-        var parcela = await parcelaRepository.GetByIdAsync(apolice.ParcelaId, ct)
-            ?? throw new NotFoundException("Parcela não encontrada.");
-        var fazenda = await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct)
-            ?? throw new NotFoundException("Fazenda não encontrada.");
-
-        await notificacaoRepository.AddAsync(new Notificacao
-        {
-            AgricultorId = fazenda.AgricultorId,
-            ApoliceId = apolice.Id,
-            Tipo = tipo,
-            Titulo = titulo,
-            Mensagem = mensagem
-        }, ct);
-    }
-
-    private static string GerarNumero() =>
-        $"NS-{DateTime.UtcNow:yyyy}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
-
-    private static ApoliceResponse ToResponse(Apolice a) =>
-        new(a.Id, a.Numero, a.ParcelaId, a.ProdutoId, a.EstacaoId, a.Capital, a.DataSementeira,
-            a.Estado, a.Estado.GetDescription(), a.MotivoRecusa,
-            a.PremioPuro, a.Margem, a.Imposto, a.PremioTotal, a.DataAdesao, a.DataActivacao);
+        (await repository.ListAsync(agricultorId, ct)).Select(a => ApoliceMapper.ToResponse(a, clock)).ToList();
 }
