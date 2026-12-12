@@ -1,32 +1,52 @@
-# React + TypeScript + Vite
+# Front: seguro paramétrico de chuva (NOSSA)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + TypeScript + react-router 7. São três perfis, escolhidos na entrada ("só na demonstração"): Agricultor, Funcionário NOSSA e Inspector.
 
-Currently, two official plugins are available:
+## Correr
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run dev        # http://localhost:5173, sem configuração: usa https://cadelabs-api-dev.onrender.com
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+O servidor gratuito do Render pode estar a dormir. A app mostra "A acordar o servidor, pode demorar até 1 minuto" e repete sozinha. Na consola demo (Ctrl+Shift+D) há o botão **Acordar servidor**.
+
+## Back local
+
+```bash
+cd ../../Backend/src/CadeLabs.Api
+ConnectionStrings__Default='Host=localhost;Database=cadelabs;Username=postgres;Password=…' \
+Database__ApplyMigrationsOnStartup=true dotnet run   # http://localhost:5003
+```
+
+Depois, no front, crie `.env.local` com `VITE_API_URL=http://localhost:5003` (veja `.env.example`).
+
+## Modo contingência (sem servidor)
+
+Liga-se de três maneiras:
+- `VITE_USE_MOCK=1` no `.env.local`;
+- o endereço `http://localhost:5173/?mock=1` (e `?mock=0` desliga);
+- o interruptor **Modo contingência** na consola demo.
+
+Todos os cenários (A, B, B2, C e carteira) correm em memória e ficam guardados no navegador. A faixa "Dados de exemplo, sem ligação ao servidor" está sempre visível.
+
+## Verificar
+
+```bash
+npm run build && npm run lint && npm test
+```
+
+## Estrutura
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/api` | `http.ts` (espera longa, repetição, cabeçalhos X-Demo), `client.ts` (servidor), `adaptadores.ts` (DTOs do back → ecrã), `mock/` (contingência), `tipos.ts` |
+| `src/dominio` | calculadoras puras (prémio, severidade, regra dos 80%), formatos pt-AO, fórmulas e indicadores, com testes de casos de ouro |
+| `src/componentes` | pluviómetro, gráfico com tabela, estados, badges, consola demo |
+| `src/perfis/{agricultor,nossa,inspector}` | ecrãs |
+| `src/estado` | sessão, modo e estado do servidor (localStorage com try/catch) |
+
+Mais informação:
+- `../../docs/DESIGN_FRONT.md`: direcção de design;
+- `../../docs/APRESENTACAO.md`: guião para o júri;
+- `../../docs/PENDENCIAS_FRONT.md`: o que falta.
