@@ -9,7 +9,8 @@ public record ExplicacaoResponse(
     IReadOnlyList<AvaliacaoFaseResponse> Fases,
     DecisaoResponse Decisao,
     IReadOnlyList<FonteDadosResponse> Fontes,
-    IReadOnlyList<LinhaTempoResponse> LinhaTempo);
+    IReadOnlyList<LinhaTempoResponse> LinhaTempo,
+    IndemnizacaoResponse? Indemnizacao);
 
 /// <param name="Estado">PorActivar, Recusada, EmCurso, Suspensa, ComIndemnizacao, SemIndemnizacao.</param>
 public record DecisaoResponse(

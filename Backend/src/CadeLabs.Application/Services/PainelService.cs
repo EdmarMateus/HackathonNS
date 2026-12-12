@@ -1,3 +1,4 @@
+using CadeLabs.Application.Calculators;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
@@ -9,7 +10,9 @@ namespace CadeLabs.Application.Services;
 public class PainelService(
     IApoliceRepository apoliceRepository,
     IIndemnizacaoRepository indemnizacaoRepository,
-    IEventoRecebidoRepository eventoRepository) : IPainelService
+    IEventoRecebidoRepository eventoRepository,
+    IIndicadoresRepository indicadoresRepository,
+    IClock clock) : IPainelService
 {
     public async Task<PainelResumoResponse> GetResumoAsync(CancellationToken ct)
     {
@@ -19,7 +22,7 @@ public class PainelService(
 
         var somas = await indemnizacaoRepository.SumByEstadoAsync(ct);
         var pago = somas.GetValueOrDefault(EstadoIndemnizacao.PagaSimulada);
-        var calculado = somas.GetValueOrDefault(EstadoIndemnizacao.Calculada) + pago;
+        var calculado = somas.Where(s => s.Key != EstadoIndemnizacao.SemDireito).Sum(s => s.Value);
 
         var eventos = (await eventoRepository.ListRecentesAsync(10, ct)).Select(EventoProcessor.ToResponse).ToList();
         var decisoes = (await indemnizacaoRepository.ListRecentesAsync(10, ct))
@@ -28,5 +31,16 @@ public class PainelService(
             .ToList();
 
         return new PainelResumoResponse(porEstado, porEstado.Values.Sum(), eventos, decisoes, calculado, pago);
+    }
+
+    public async Task<IndicadoresResponse> GetIndicadoresAsync(Provincia? provincia, CancellationToken ct)
+    {
+        if (provincia is not null && !Enum.IsDefined(provincia.Value))
+            throw new Domain.Exceptions.DomainException("A província é inválida.");
+        var hoje = clock.Hoje;
+        var dados = await indicadoresRepository.CarregarAsync(provincia,
+            hoje.AddDays(-IndicadoresCalculator.DiasJanelaClima), hoje.AddDays(-1),
+            clock.AgoraUtc.AddDays(-IndicadoresCalculator.DiasJanelaClima), ct);
+        return IndicadoresCalculator.Calcular(dados, provincia, hoje);
     }
 }

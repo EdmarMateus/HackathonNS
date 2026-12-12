@@ -46,12 +46,28 @@ public class NotificacaoService(
             AgricultorId = fazenda.AgricultorId,
             ApoliceId = apolice.Id,
             Tipo = tipo,
-            Titulo = titulo,
-            Mensagem = mensagem,
+            Titulo = Cortar(titulo, MaxTitulo),
+            Mensagem = Cortar(mensagem, MaxMensagem),
             CriadaEm = criadaEm ?? clock.AgoraUtc
         }, ct);
         return true;
     }
+
+    public async Task NotificarAgricultorAsync(Guid agricultorId, Guid? apoliceId, TipoNotificacao tipo, string titulo, string mensagem, CancellationToken ct) =>
+        await repository.AddAsync(new Notificacao
+        {
+            AgricultorId = agricultorId,
+            ApoliceId = apoliceId,
+            Tipo = tipo,
+            Titulo = Cortar(titulo, MaxTitulo),
+            Mensagem = Cortar(mensagem, MaxMensagem),
+            CriadaEm = clock.AgoraUtc
+        }, ct);
+
+    private const int MaxTitulo = 150;
+    private const int MaxMensagem = 1000;
+
+    private static string Cortar(string texto, int max) => texto.Length <= max ? texto : texto[..(max - 1)] + "…";
 
     private static NotificacaoResponse ToResponse(Notificacao n) =>
         new(n.Id, n.AgricultorId, n.ApoliceId, n.Tipo, n.Tipo.GetDescription(), n.Titulo, n.Mensagem, n.Lida, n.CriadaEm);

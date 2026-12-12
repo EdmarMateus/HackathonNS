@@ -1,3 +1,4 @@
+using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.Calculators;
 using CadeLabs.Application.Demo;
 using CadeLabs.Application.DTOs.Request;
@@ -19,7 +20,7 @@ namespace CadeLabs.Application.Services;
 /// a Fase 2 chega dia a dia com /avancar. B2 passa pela elegibilidade e é recusado.
 /// A e B partilham a estação e as datas, por isso criar um deles apaga o outro.
 /// </summary>
-public class DemoService(
+public partial class DemoService(
     IDadosReferenciaSeeder seeder,
     IDemoRepository demoRepository,
     IAgricultorService agricultorService,
@@ -35,7 +36,9 @@ public class DemoService(
     IEventoProcessor eventoProcessor,
     IExplicacaoService explicacaoService,
     INotificacaoService notificacaoService,
+    IAuditoriaService auditoria,
     IClock clock,
+    IIndemnizacaoRepository indemnizacaoRepository,
     IUnitOfWork unitOfWork) : IDemoService
 {
     public const int DiasDesdeSementeira = 60;
@@ -58,12 +61,15 @@ public class DemoService(
     public async Task<DemoCenarioResponse> CriarCenarioAsync(CenarioDemo cenario, VarianteRecusa? variante, CancellationToken ct)
     {
         await seeder.SeedAsync(ct);
-        return cenario switch
+        var resposta = cenario switch
         {
             CenarioDemo.A or CenarioDemo.B => await CriarActivaAsync(cenario, ct),
             CenarioDemo.B2 => await CriarRecusadaAsync(variante ?? VarianteRecusa.CulturaSemProduto, ct),
-            _ => throw new DomainException("Cenário desconhecido. Use A, B ou B2.")
+            CenarioDemo.C => await CriarCenarioCAsync(ct),
+            _ => throw new DomainException("Cenário desconhecido. Use A, B, B2 ou C.")
         };
+        await AuditarAsync($"Cenário {resposta.Cenario} criado (apólice {resposta.Apolice.Numero}).", ct);
+        return resposta;
     }
 
     public async Task<DemoAvancarResponse> AvancarAsync(CenarioDemo cenario, CancellationToken ct)
@@ -118,7 +124,17 @@ public class DemoService(
     public async Task<DemoRemocaoResponse> RemoverAsync(CancellationToken ct)
     {
         await seeder.SeedAsync(ct);
-        return new DemoRemocaoResponse(await demoRepository.RemoverAgricultoresDemoAsync(null, ct));
+        var removidos = await demoRepository.RemoverAgricultoresDemoAsync(null, ct);
+        await auditoria.RegistarAsync(AccoesAuditoria.RemoverDemo, EntidadesAuditoria.Demo, null,
+            $"Removidos {removidos} agricultores [DEMO] e os dados que dependiam deles.", ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return new DemoRemocaoResponse(removidos);
+    }
+
+    private async Task AuditarAsync(string detalhe, CancellationToken ct)
+    {
+        await auditoria.RegistarAsync(AccoesAuditoria.CenarioDemo, EntidadesAuditoria.Demo, null, detalhe, ct);
+        await unitOfWork.SaveChangesAsync(ct);
     }
 
     private async Task<DemoCenarioResponse> CriarActivaAsync(CenarioDemo cenario, CancellationToken ct)

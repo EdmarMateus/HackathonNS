@@ -39,6 +39,28 @@ public class ApoliceRepository(AppDbContext context) : IApoliceRepository
             .Select(g => new { g.Key, Total = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Total, ct);
 
+    public async Task<IReadOnlyList<(Apolice Apolice, string Agricultor)>> ListAvaliaveisByProdutosAsync(
+        IReadOnlyCollection<Guid> produtoIds, CancellationToken ct)
+    {
+        var ids = produtoIds.ToArray();
+        var linhas = await (from a in context.Apolices.AsNoTracking()
+                            join p in context.Parcelas on a.ParcelaId equals p.Id
+                            join f in context.Fazendas on p.FazendaId equals f.Id
+                            join ag in context.Agricultores on f.AgricultorId equals ag.Id
+                            where a.ProdutoId != null && ids.Contains(a.ProdutoId.Value)
+                                  && (a.Estado == EstadoApolice.Activa || a.Estado == EstadoApolice.Encerrada)
+                            orderby a.DataSementeira descending
+                            select new { a, ag.Nome }).ToListAsync(ct);
+        return linhas.Select(x => (x.a, x.Nome)).ToList();
+    }
+
+    public Task<Guid?> GetAgricultorIdAsync(Guid apoliceId, CancellationToken ct) =>
+        (from a in context.Apolices
+         join p in context.Parcelas on a.ParcelaId equals p.Id
+         join f in context.Fazendas on p.FazendaId equals f.Id
+         where a.Id == apoliceId
+         select (Guid?)f.AgricultorId).FirstOrDefaultAsync(ct);
+
     public async Task AddAsync(Apolice apolice, CancellationToken ct) =>
         await context.Apolices.AddAsync(apolice, ct);
 }

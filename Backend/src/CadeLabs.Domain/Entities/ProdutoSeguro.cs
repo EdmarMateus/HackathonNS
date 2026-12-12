@@ -16,5 +16,18 @@ public class ProdutoSeguro : BaseEntity
     public decimal CapitalPorHectare { get; set; }
     public int PrazoAdesaoDiasAposSementeira { get; set; }
     public bool Activo { get; set; } = true;
+
+    /// <summary>1, 2, 3… dentro do mesmo produto raiz. Editar = criar nova versão.</summary>
+    public int Versao { get; set; } = 1;
+    /// <summary>Id da versão 1. Nulo nos produtos criados antes do versionamento (a raiz é o próprio Id).</summary>
+    public Guid? ProdutoRaizId { get; set; }
+    public string? MotivoAlteracao { get; set; }
+    public string? CriadoPor { get; set; }
+    /// <summary>Fracção mínima de dias com leitura para decidir uma fase (0,80 = 80%).</summary>
+    public decimal MinimoCoberturaDadosPercentual { get; set; } = 0.80m;
+    /// <summary>Indemnizações acima deste valor (AOA) precisam de autorização de um funcionário.</summary>
+    public decimal LimiteAutorizacaoAutomatica { get; set; } = 1_000_000m;
+
+    public Guid RaizId => ProdutoRaizId ?? Id;
     public List<FaseCobertura> Fases { get; set; } = [];
 }

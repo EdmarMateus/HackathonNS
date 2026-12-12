@@ -19,9 +19,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AvaliacaoFase> AvaliacoesFase => Set<AvaliacaoFase>();
     public DbSet<Indemnizacao> Indemnizacoes => Set<Indemnizacao>();
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
+    public DbSet<RegistoAuditoria> RegistosAuditoria => Set<RegistoAuditoria>();
+    public DbSet<Caso> Casos => Set<Caso>();
+    public DbSet<CasoEvento> CasoEventos => Set<CasoEvento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+    public async Task ExecutarEmTransacaoAsync(Func<Task> accao, CancellationToken ct = default)
+    {
+        if (Database.CurrentTransaction is not null)
+        {
+            await accao();
+            return;
+        }
+        await using var tx = await Database.BeginTransactionAsync(ct);
+        await accao();
+        await tx.CommitAsync(ct);
+    }
 
     public override Task<int> SaveChangesAsync(CancellationToken ct = default)
     {

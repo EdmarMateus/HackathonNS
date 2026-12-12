@@ -59,8 +59,8 @@ public class ExplicacaoService(
             {
                 var a = avaliacoes.FirstOrDefault(x => x.FaseId == fase.Id);
                 var r = a is not null
-                    ? AvaliacaoFaseMapper.ToResultado(fase, a, s, apolice.Capital)
-                    : IndemnizacaoCalculator.AvaliarFase(fase, apolice.Capital, s, pontos, clock.Hoje, estacao.Nome);
+                    ? AvaliacaoFaseMapper.ToResultado(fase, a, s, apolice.Capital, produto.MinimoCoberturaDadosPercentual)
+                    : IndemnizacaoCalculator.AvaliarFase(fase, apolice.Capital, s, pontos, clock.Hoje, estacao.Nome, produto.MinimoCoberturaDadosPercentual);
                 resultados.Add(r);
                 fases.Add(AvaliacaoFaseMapper.ToResponse(fase, r, leituras));
             }
@@ -76,15 +76,16 @@ public class ExplicacaoService(
             estacao is null ? null : EstacaoService.ToResponse(estacao),
             premio,
             fases,
-            Decisao(apolice, resultados, indemnizacao),
+            Decisao(apolice, produto, resultados, indemnizacao),
             Fontes(estacao, leituras, alertas, fazenda),
-            LinhaTempo(apolice, produto, avaliacoes, leituras, alertas, indemnizacao));
+            LinhaTempo(apolice, produto, avaliacoes, leituras, alertas, indemnizacao),
+            indemnizacao is null ? null : IndemnizacaoService.ToResponse(indemnizacao));
     }
 
-    private static DecisaoResponse Decisao(Apolice apolice, List<ResultadoFase> resultados, Indemnizacao? indemnizacao)
+    private static DecisaoResponse Decisao(Apolice apolice, ProdutoSeguro? produto, List<ResultadoFase> resultados, Indemnizacao? indemnizacao)
     {
         var consolidado = IndemnizacaoCalculator.Consolidar(resultados, apolice.Capital);
-        var indemnizacaoResponse = indemnizacao is null ? null : ToResponse(indemnizacao);
+        var indemnizacaoResponse = indemnizacao is null ? null : IndemnizacaoService.ToResponse(indemnizacao);
 
         return apolice.Estado switch
         {
@@ -94,18 +95,30 @@ public class ExplicacaoService(
                 "A cobertura começa depois do pagamento do prémio.", [], null),
             EstadoApolice.Encerrada when indemnizacao is not null && indemnizacao.ValorCalculado > 0 => new DecisaoResponse(
                 "ComIndemnizacao", $"Vai receber {indemnizacao.ValorCalculado.ToValor()} AOA", indemnizacao.ValorCalculado,
-                indemnizacao.Explicacao, consolidado.Passos, indemnizacaoResponse),
+                $"{indemnizacao.Explicacao} {EstadoPagamento(indemnizacao, produto)}", consolidado.Passos, indemnizacaoResponse),
             EstadoApolice.Encerrada => new DecisaoResponse("SemIndemnizacao", "Sem indemnização", 0m,
                 indemnizacao?.Explicacao ?? "Choveu o suficiente em todas as fases.", consolidado.Passos, indemnizacaoResponse),
             _ when resultados.Any(r => r.Estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes) => new DecisaoResponse(
                 "Suspensa", "Decisão suspensa por falta de dados", null,
-                "Faltam leituras de chuva da estação. Sem pelo menos 80% dos dias não decidimos (o valor não é zero, fica por decidir).",
+                $"Faltam leituras de chuva da estação. Sem pelo menos {(produto?.MinimoCoberturaDadosPercentual ?? IndemnizacaoCalculator.CoberturaMinima).ToPercentagem()} dos dias não decidimos (o valor não é zero, fica por decidir).",
                 consolidado.Passos, null),
             _ => new DecisaoResponse("EmCurso", "Ainda sem decisão", null,
                 $"Estamos a medir a chuva: {resultados.Count(r => r.Estado == EstadoAvaliacaoFase.Fechada)} de {resultados.Count} fases fechadas.",
                 consolidado.Passos, null)
         };
     }
+
+    private static string EstadoPagamento(Indemnizacao i, ProdutoSeguro? produto) => i.Estado switch
+    {
+        EstadoIndemnizacao.Autorizada => i.AutorizadoPor == AuditoriaService.NomeSistema
+            ? $"Pagamento autorizado automaticamente (valor até {(produto?.LimiteAutorizacaoAutomatica ?? 0m).ToValor()} AOA)."
+            : $"Pagamento autorizado por {i.AutorizadoPor}.",
+        EstadoIndemnizacao.AguardaAutorizacao or EstadoIndemnizacao.Calculada =>
+            "O valor é alto: aguarda a autorização de um funcionário da NOSSA antes do pagamento.",
+        EstadoIndemnizacao.Suspensa => "Pagamento em espera: falta resolver um ponto no processo aberto.",
+        EstadoIndemnizacao.PagaSimulada => $"Pago (simulação){(i.PagoEm is null ? "" : $" em {i.PagoEm:dd/MM/yyyy}")}.",
+        _ => string.Empty
+    };
 
     private static IReadOnlyList<FonteDadosResponse> Fontes(EstacaoMeteorologica? estacao, List<ObservacaoChuva> leituras,
         IReadOnlyList<EventoRecebido> alertas, Fazenda? fazenda)
@@ -162,6 +175,4 @@ public class ExplicacaoService(
         return itens.OrderBy(i => i.Tipo == "Decisao").ThenBy(i => i.Quando).ToList();
     }
 
-    internal static IndemnizacaoResponse ToResponse(Indemnizacao i) =>
-        new(i.Id, i.ValorCalculado, i.Estado, i.Estado.GetDescription(), i.Explicacao, i.CalculadaEm);
 }

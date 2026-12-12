@@ -10,4 +10,7 @@ public class Indemnizacao : BaseEntity
     public EstadoIndemnizacao Estado { get; set; }
     public string Explicacao { get; set; } = string.Empty;
     public DateTime CalculadaEm { get; set; } = DateTime.UtcNow;
+    public string? AutorizadoPor { get; set; }
+    public DateTime? AutorizadoEm { get; set; }
+    public DateTime? PagoEm { get; set; }
 }

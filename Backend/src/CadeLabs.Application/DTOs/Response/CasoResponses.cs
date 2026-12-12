@@ -1,0 +1,64 @@
+using CadeLabs.Domain.Enums;
+
+namespace CadeLabs.Application.DTOs.Response;
+
+public record PessoaRefResponse(Guid Id, string Nome);
+
+public record ApoliceRefResponse(Guid Id, string Numero);
+
+public record CasoResumoResponse(
+    Guid Id,
+    string Numero,
+    TipoCaso Tipo,
+    string TipoNome,
+    EstadoCaso Estado,
+    string EstadoNome,
+    PrioridadeCaso Prioridade,
+    OrigemCaso Origem,
+    string Assunto,
+    PessoaRefResponse Agricultor,
+    Guid? ApoliceId,
+    string? ApoliceNumero,
+    DateTime CriadoEm);
+
+public record CasoDetalheResponse(
+    Guid Id,
+    string Numero,
+    TipoCaso Tipo,
+    string TipoNome,
+    EstadoCaso Estado,
+    string EstadoNome,
+    PrioridadeCaso Prioridade,
+    OrigemCaso Origem,
+    string Assunto,
+    string Descricao,
+    PessoaRefResponse Agricultor,
+    Guid? ApoliceId,
+    string? ApoliceNumero,
+    DateTime CriadoEm,
+    ContextoCasoResponse Contexto,
+    IReadOnlyList<CasoEventoResponse> LinhaDoTempo,
+    IReadOnlyList<DecisaoPossivelResponse> DecisoesPossiveis);
+
+public record ContextoCasoResponse(
+    ApoliceResponse? Apolice,
+    IReadOnlyList<AvaliacaoFaseResponse> Avaliacoes,
+    IndemnizacaoResponse? Indemnizacao,
+    IReadOnlyList<EventoResponse> EventosRelacionados);
+
+public record CasoEventoResponse(Guid Id, string Autor, PerfilActor Perfil, string Texto, bool VisivelAgricultor, TipoEventoCaso Tipo, DateTime Em);
+
+public record DecisaoPossivelResponse(TipoDecisaoCaso Tipo, string Rotulo, bool ExigeMotivo);
+
+public record IndemnizacaoListaResponse(
+    Guid Id,
+    ApoliceRefResponse Apolice,
+    PessoaRefResponse Agricultor,
+    decimal ValorCalculado,
+    EstadoIndemnizacao Estado,
+    string EstadoNome,
+    string? AutorizadoPor,
+    DateTime? AutorizadoEm,
+    DateTime? PagoEm,
+    string Explicacao,
+    DateTime CalculadaEm);

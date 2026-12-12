@@ -18,6 +18,26 @@ public class ProdutoSeguroRepository(AppDbContext context) : IProdutoSeguroRepos
             .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
             .FirstOrDefaultAsync(p => p.Id == id, ct);
 
+    public Task<ProdutoSeguro?> GetForUpdateAsync(Guid id, CancellationToken ct) =>
+        context.ProdutosSeguro.FirstOrDefaultAsync(p => p.Id == id, ct);
+
+    public async Task<IReadOnlyList<ProdutoSeguro>> ListVersoesAsync(Guid raizId, CancellationToken ct) =>
+        await context.ProdutosSeguro.AsNoTracking()
+            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
+            .Where(p => p.Id == raizId || p.ProdutoRaizId == raizId)
+            .OrderByDescending(p => p.Versao)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountApolicesActivasAsync(CancellationToken ct) =>
+        await context.Apolices.AsNoTracking()
+            .Where(a => a.Estado == EstadoApolice.Activa && a.ProdutoId != null)
+            .GroupBy(a => a.ProdutoId!.Value)
+            .Select(g => new { g.Key, Total = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Total, ct);
+
+    public async Task AddAsync(ProdutoSeguro produto, CancellationToken ct) =>
+        await context.ProdutosSeguro.AddAsync(produto, ct);
+
     public Task<ProdutoSeguro?> GetActiveByCulturaAsync(Cultura cultura, CancellationToken ct) =>
         context.ProdutosSeguro.AsNoTracking()
             .Include(p => p.Fases.OrderBy(f => f.DiaInicio))

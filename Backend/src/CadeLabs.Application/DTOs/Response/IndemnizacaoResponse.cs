@@ -8,4 +8,7 @@ public record IndemnizacaoResponse(
     EstadoIndemnizacao Estado,
     string EstadoNome,
     string Explicacao,
-    DateTime CalculadaEm);
+    DateTime CalculadaEm,
+    string? AutorizadoPor,
+    DateTime? AutorizadoEm,
+    DateTime? PagoEm);

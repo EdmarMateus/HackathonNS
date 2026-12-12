@@ -1,3 +1,4 @@
+using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
@@ -16,7 +17,9 @@ public class ApoliceService(
     IProdutoSeguroRepository produtoRepository,
     IEstacaoMeteorologicaRepository estacaoRepository,
     IIndemnizacaoRepository indemnizacaoRepository,
+    IIndemnizacaoService indemnizacaoService,
     INotificacaoService notificacaoService,
+    IAuditoriaService auditoria,
     ICotacaoService cotacaoService,
     IClock clock,
     IUnitOfWork unitOfWork) : IApoliceService
@@ -57,6 +60,13 @@ public class ApoliceService(
             await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceRecusada, "Pedido de seguro recusado",
                 $"Não foi possível aceitar o pedido {apolice.Numero}. {apolice.MotivoRecusa}", ct);
 
+        await auditoria.RegistarAsync(
+            apolice.Estado == EstadoApolice.Recusada ? AccoesAuditoria.RecusarApolice : AccoesAuditoria.CriarApolice,
+            EntidadesAuditoria.Apolice, apolice.Id,
+            apolice.Estado == EstadoApolice.Recusada
+                ? $"Pedido {apolice.Numero} recusado: {apolice.MotivoRecusa}"
+                : $"Apólice {apolice.Numero} criada: capital {apolice.Capital.ToValor()} AOA, prémio {apolice.PremioTotal.ToValor()} AOA.", ct);
+
         await unitOfWork.SaveChangesAsync(ct);
         return ApoliceMapper.ToResponse(apolice, clock);
     }
@@ -77,6 +87,8 @@ public class ApoliceService(
 
         apolice.Estado = EstadoApolice.Activa;
         apolice.DataActivacao = clock.AgoraUtc;
+        await auditoria.RegistarAsync(AccoesAuditoria.PagarPremioSimulado, EntidadesAuditoria.Apolice, apolice.Id,
+            $"Prémio de {apolice.PremioTotal.ToValor()} AOA pago (simulação). Apólice {apolice.Numero} activa.", ct);
 
         await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceActiva,
             MensagensNotificacao.TituloApoliceActiva, MensagensNotificacao.ApoliceActiva(apolice, produto, estacao), ct);
@@ -85,27 +97,15 @@ public class ApoliceService(
         return ApoliceMapper.ToResponse(apolice, clock);
     }
 
-    /// <summary>Simula o pagamento ao agricultor de uma indemnização já calculada.</summary>
+    /// <summary>Atalho por apólice para POST /indemnizacoes/{id}/confirmar-pagamento-simulado (mesmas regras: só de Autorizada).</summary>
     public async Task<IndemnizacaoResponse> PagarIndemnizacaoSimuladaAsync(Guid id, CancellationToken ct)
     {
         var apolice = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
         var indemnizacao = await indemnizacaoRepository.GetByApoliceAsync(apolice.Id, ct)
             ?? throw new DomainException("Esta apólice ainda não tem decisão de indemnização.");
-
-        if (indemnizacao.Estado == EstadoIndemnizacao.SemDireito)
-            throw new DomainException("Esta apólice não tem direito a indemnização: não há nada a pagar.");
-
-        if (indemnizacao.Estado == EstadoIndemnizacao.Calculada)
-        {
-            indemnizacao.Estado = EstadoIndemnizacao.PagaSimulada;
-            await notificacaoService.NotificarAsync(apolice, TipoNotificacao.Indemnizacao,
-                $"Pagamento enviado: {indemnizacao.ValorCalculado.ToValor()} AOA",
-                $"Enviámos {indemnizacao.ValorCalculado.ToValor()} AOA (simulação) da apólice {apolice.Numero}. {indemnizacao.Explicacao}", ct);
-            await unitOfWork.SaveChangesAsync(ct);
-        }
-
-        return ExplicacaoService.ToResponse(indemnizacao);
+        await indemnizacaoService.ConfirmarPagamentoSimuladoAsync(indemnizacao.Id, ct);
+        return IndemnizacaoService.ToResponse((await indemnizacaoRepository.GetByApoliceAsync(apolice.Id, ct))!);
     }
 
     public async Task<ApoliceResponse> GetByIdAsync(Guid id, CancellationToken ct)

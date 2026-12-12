@@ -24,4 +24,8 @@ public record AvaliacaoFaseResponse(
     string MensagemSimples,
     string PassoResumo,
     IReadOnlyList<string> Passos,
-    IReadOnlyList<LeituraResponse> Leituras);
+    IReadOnlyList<LeituraResponse> Leituras,
+    IReadOnlyList<PontoSerieResponse> SerieDiaria);
+
+/// <summary>Um dia da janela: mm do dia (nulo = sem leitura) e acumulado até esse dia.</summary>
+public record PontoSerieResponse(DateOnly Data, decimal? Mm, decimal AcumuladoMm);

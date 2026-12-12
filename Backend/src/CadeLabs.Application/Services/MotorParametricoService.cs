@@ -1,3 +1,4 @@
+using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.Calculators;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
@@ -9,6 +10,7 @@ using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Services;
 
@@ -19,6 +21,8 @@ public class MotorParametricoService(
     IAvaliacaoFaseRepository avaliacaoRepository,
     IIndemnizacaoRepository indemnizacaoRepository,
     INotificacaoService notificacaoService,
+    ICasoRegisto casoRegisto,
+    IAuditoriaService auditoria,
     IClock clock,
     IUnitOfWork unitOfWork) : IMotorParametricoService
 {
@@ -45,15 +49,16 @@ public class MotorParametricoService(
         foreach (var fase in fases)
         {
             var avaliacao = avaliacoes.FirstOrDefault(a => a.FaseId == fase.Id);
+            var estadoAnterior = avaliacao?.Estado;
             ResultadoFase r;
 
             if (avaliacao?.Estado == EstadoAvaliacaoFase.Fechada)
             {
-                r = AvaliacaoFaseMapper.ToResultado(fase, avaliacao, s, apolice.Capital); // fase fechada não muda
+                r = AvaliacaoFaseMapper.ToResultado(fase, avaliacao, s, apolice.Capital, produto.MinimoCoberturaDadosPercentual); // fase fechada não muda
             }
             else
             {
-                r = IndemnizacaoCalculator.AvaliarFase(fase, apolice.Capital, s, pontos, clock.Hoje, estacao.Nome);
+                r = IndemnizacaoCalculator.AvaliarFase(fase, apolice.Capital, s, pontos, clock.Hoje, estacao.Nome, produto.MinimoCoberturaDadosPercentual);
 
                 if (avaliacao is null)
                 {
@@ -78,6 +83,17 @@ public class MotorParametricoService(
                 else if (r.Estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes)
                     await notificacaoService.NotificarAsync(apolice, TipoNotificacao.AlertaChuva,
                         $"{fase.Nome}: faltam dados", r.MensagemSimples, ct);
+
+                // Suspensa por falta de dados → processo para um funcionário acompanhar.
+                if (r.Estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes && estadoAnterior != EstadoAvaliacaoFase.SuspensaDadosInsuficientes)
+                    await casoRegisto.AbrirAutomaticoAsync(apolice, TipoCaso.DadosInsuficientes, PrioridadeCaso.Normal,
+                        $"Dados de chuva insuficientes · {fase.Nome}",
+                        $"{r.Explicacao} A decisão desta fase fica suspensa (não é zero) até haver dados suficientes da estação {estacao.Nome}.", ct);
+                // Os dados chegaram e a fase fechou → anotar o processo aberto.
+                else if (r.Estado == EstadoAvaliacaoFase.Fechada && estadoAnterior == EstadoAvaliacaoFase.SuspensaDadosInsuficientes)
+                    await casoRegisto.AnotarCasosDaApoliceAsync(apolice.Id, TipoCaso.DadosInsuficientes,
+                        $"Chegaram mais leituras: {fase.Nome} fechada com {r.DiasComDados} de {r.DiasJanela} dias. {r.Explicacao}", true,
+                        EstadoCaso.EmAnalise, ct);
             }
 
             resultados.Add(r);
@@ -86,13 +102,13 @@ public class MotorParametricoService(
 
         var decisao = IndemnizacaoCalculator.Consolidar(resultados, apolice.Capital);
         if (apolice.Estado == EstadoApolice.Activa && decisao.Decidida)
-            await EncerrarAsync(apolice, fases, resultados, decisao, ct);
+            await EncerrarAsync(apolice, produto, fases, resultados, decisao, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         return respostas;
     }
 
-    private async Task EncerrarAsync(Apolice apolice, List<FaseCobertura> fases, List<ResultadoFase> resultados,
+    private async Task EncerrarAsync(Apolice apolice, ProdutoSeguro produto, List<FaseCobertura> fases, List<ResultadoFase> resultados,
         ResultadoIndemnizacao decisao, CancellationToken ct)
     {
         apolice.Estado = EstadoApolice.Encerrada;
@@ -109,14 +125,41 @@ public class MotorParametricoService(
             await indemnizacaoRepository.AddAsync(indemnizacao, ct);
         }
 
+        var estado = RegrasIndemnizacao.EstadoInicial(decisao.Total, produto.LimiteAutorizacaoAutomatica);
         indemnizacao.ValorCalculado = decisao.Total;
-        indemnizacao.Estado = decisao.Total > 0 ? EstadoIndemnizacao.Calculada : EstadoIndemnizacao.SemDireito;
+        indemnizacao.Estado = estado;
         indemnizacao.Explicacao = explicacao;
         indemnizacao.CalculadaEm = clock.AgoraUtc;
+        if (estado == EstadoIndemnizacao.Autorizada)
+        {
+            indemnizacao.AutorizadoPor = AuditoriaService.NomeSistema;
+            indemnizacao.AutorizadoEm = clock.AgoraUtc;
+        }
 
+        var (titulo, mensagem) = estado switch
+        {
+            EstadoIndemnizacao.SemDireito => ("Este ano não há indemnização", explicacao),
+            EstadoIndemnizacao.AguardaAutorizacao => ($"Calculámos {decisao.Total.ToValor()} AOA",
+                $"{explicacao} Como o valor é alto, um funcionário da NOSSA confirma antes do pagamento."),
+            _ => ($"Vai receber {decisao.Total.ToValor()} AOA", $"{explicacao} O pagamento está autorizado.")
+        };
         await notificacaoService.NotificarAsync(apolice,
-            decisao.Total > 0 ? TipoNotificacao.Indemnizacao : TipoNotificacao.SemIndemnizacao,
-            decisao.Total > 0 ? $"Vai receber {decisao.Total.ToValor()} AOA" : "Este ano não há indemnização",
-            explicacao, ct);
+            decisao.Total > 0 ? TipoNotificacao.Indemnizacao : TipoNotificacao.SemIndemnizacao, titulo, mensagem, ct);
+
+        await auditoria.RegistarSistemaAsync(AccoesAuditoria.CalcularIndemnizacao, EntidadesAuditoria.Indemnizacao, indemnizacao.Id,
+            $"Apólice {apolice.Numero}: {decisao.Total.ToValor()} AOA → {estado.GetDescription()}" +
+            (estado == EstadoIndemnizacao.Autorizada ? $" (≤ limite de {produto.LimiteAutorizacaoAutomatica.ToValor()} AOA, regra automática)." :
+             estado == EstadoIndemnizacao.AguardaAutorizacao ? $" (> limite de {produto.LimiteAutorizacaoAutomatica.ToValor()} AOA)." : "."), ct);
+
+        if (estado == EstadoIndemnizacao.AguardaAutorizacao)
+            await casoRegisto.AbrirAutomaticoAsync(apolice, TipoCaso.IndemnizacaoAcimaDoLimite, PrioridadeCaso.Alta,
+                $"Autorizar {decisao.Total.ToValor()} AOA · apólice {apolice.Numero}",
+                $"A indemnização calculada ({decisao.Total.ToValor()} AOA) é maior que o limite de autorização automática do produto " +
+                $"({produto.LimiteAutorizacaoAutomatica.ToValor()} AOA). Um funcionário tem de autorizar ou suspender o pagamento. " +
+                $"O valor vem do índice de chuva e não pode ser alterado. {explicacao}", ct);
+
+        // A decisão final encerra os processos de dados insuficientes que ainda estejam abertos.
+        await casoRegisto.AnotarCasosDaApoliceAsync(apolice.Id, TipoCaso.DadosInsuficientes,
+            $"Decisão final emitida: {titulo}.", true, EstadoCaso.Decidido, ct);
     }
 }

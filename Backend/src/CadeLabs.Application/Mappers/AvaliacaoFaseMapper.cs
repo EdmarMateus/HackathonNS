@@ -19,7 +19,8 @@ public static class AvaliacaoFaseMapper
         JsonSerializer.Deserialize<List<string>>(passosJson, Json) ?? [];
 
     /// <summary>Reconstrói o resultado a partir da avaliação gravada (mesmas mensagens que o cálculo).</summary>
-    public static ResultadoFase ToResultado(FaseCobertura f, AvaliacaoFase a, DateOnly sementeira, decimal capital)
+    public static ResultadoFase ToResultado(FaseCobertura f, AvaliacaoFase a, DateOnly sementeira, decimal capital,
+        decimal coberturaMinima = IndemnizacaoCalculator.CoberturaMinima)
     {
         var (p, g, s) = (a.AcumuladoMm, f.GatilhoMm, f.SaidaMm);
         var severidade = IndemnizacaoCalculator.Severidade(p, g, s);
@@ -34,7 +35,7 @@ public static class AvaliacaoFaseMapper
             valor,
             a.Explicacao,
             IndemnizacaoCalculator.MensagemSimples(a.Estado, p, g, s, a.DiasComDados, a.DiasJanela, valor),
-            IndemnizacaoCalculator.PassoResumo(f, a.Estado, p, capital, severidade, fechada ? a.ValorCalculado : valorIndicativo, a.DiasComDados, a.DiasJanela),
+            IndemnizacaoCalculator.PassoResumo(f, a.Estado, p, capital, severidade, fechada ? a.ValorCalculado : valorIndicativo, a.DiasComDados, a.DiasJanela, coberturaMinima),
             LerPassos(a.PassosJson));
     }
 
@@ -46,5 +47,25 @@ public static class AvaliacaoFaseMapper
         new(f.Id, f.Nome, r.DataInicio, r.DataFim, f.PesoCapital, r.ValorMaximo, f.GatilhoMm, f.SaidaMm,
             r.AcumuladoMm, r.DiasComDados, r.DiasJanela, r.Estado, r.Estado.GetDescription(), r.Severidade,
             r.ValorCalculado, r.Explicacao, r.MensagemSimples, r.PassoResumo, r.Passos,
-            Leituras(leituras, r.DataInicio, r.DataFim));
+            Leituras(leituras, r.DataInicio, r.DataFim),
+            SerieDiaria(leituras, r.DataInicio, r.DataFim));
+
+    /// <summary>Do início da janela até à última leitura recebida (máximo: fim da janela), dia a dia.</summary>
+    public static IReadOnlyList<PontoSerieResponse> SerieDiaria(IEnumerable<ObservacaoChuva> leituras, DateOnly inicio, DateOnly fim)
+    {
+        var porDia = leituras.Where(l => l.Data >= inicio && l.Data <= fim)
+            .GroupBy(l => l.Data).ToDictionary(g => g.Key, g => g.Last().Milimetros);
+        if (porDia.Count == 0)
+            return [];
+        var ultimo = porDia.Keys.Max();
+        var serie = new List<PontoSerieResponse>();
+        var acumulado = 0m;
+        for (var d = inicio; d <= ultimo; d = d.AddDays(1))
+        {
+            decimal? mm = porDia.TryGetValue(d, out var v) ? v : null;
+            acumulado += mm ?? 0m;
+            serie.Add(new PontoSerieResponse(d, mm, acumulado));
+        }
+        return serie;
+    }
 }

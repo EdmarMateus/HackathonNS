@@ -28,6 +28,13 @@ public class DemoRepository(AppDbContext context) : IDemoRepository
         await context.Notificacoes
             .Where(n => agricultorIds.Contains(n.AgricultorId) || (n.ApoliceId != null && apoliceIds.Contains(n.ApoliceId.Value)))
             .ExecuteDeleteAsync(ct);
+        var casoIds = context.Casos
+            .Where(c => agricultorIds.Contains(c.AgricultorId) || (c.ApoliceId != null && apoliceIds.Contains(c.ApoliceId.Value)))
+            .Select(c => c.Id);
+        await context.CasoEventos.Where(e => casoIds.Contains(e.CasoId)).ExecuteDeleteAsync(ct);
+        await context.Casos
+            .Where(c => agricultorIds.Contains(c.AgricultorId) || (c.ApoliceId != null && apoliceIds.Contains(c.ApoliceId.Value)))
+            .ExecuteDeleteAsync(ct);
         await context.Indemnizacoes.Where(i => apoliceIds.Contains(i.ApoliceId)).ExecuteDeleteAsync(ct);
         await context.AvaliacoesFase.Where(a => apoliceIds.Contains(a.ApoliceId)).ExecuteDeleteAsync(ct);
         await context.Apolices.Where(a => parcelaIds.Contains(a.ParcelaId)).ExecuteDeleteAsync(ct);

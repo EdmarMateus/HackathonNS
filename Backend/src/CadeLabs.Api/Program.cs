@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using CadeLabs.Api.Middlewares;
+using CadeLabs.Api.Seguranca;
+using CadeLabs.Application.Interfaces;
 using CadeLabs.Application;
 using CadeLabs.Infrastructure;
 using CadeLabs.Infrastructure.Persistence;
@@ -20,6 +22,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddScoped<ActorContext>();
+builder.Services.AddScoped<IActorContext>(sp => sp.GetRequiredService<ActorContext>());
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -34,6 +38,7 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors();
+app.UseMiddleware<DemoActorMiddleware>();
 
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {

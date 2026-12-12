@@ -12,4 +12,9 @@ public class PainelController(IPainelService service) : ControllerBase
     [HttpGet("resumo")]
     public async Task<ActionResult<PainelResumoResponse>> Resumo(CancellationToken ct) =>
         Ok(await service.GetResumoAsync(ct));
+
+    /// <summary>Indicadores da carteira, sinistros, clima e casos (opcionalmente de uma província). Inclui as fórmulas.</summary>
+    [HttpGet("indicadores")]
+    public async Task<ActionResult<IndicadoresResponse>> Indicadores([FromQuery] Domain.Enums.Provincia? provincia, CancellationToken ct) =>
+        Ok(await service.GetIndicadoresAsync(provincia, ct));
 }

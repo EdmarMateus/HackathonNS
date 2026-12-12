@@ -12,8 +12,8 @@ namespace CadeLabs.Application.Calculators;
 ///   ValorFase  = Capital × PesoCapital × Severidade (2 casas)
 ///   Total      = Σ ValorFase das fases fechadas, limitado ao Capital
 /// Qualidade de dados: a janela "terminou" quando há leitura no último dia (ou passaram
-/// <see cref="ToleranciaDiasDados"/> dias do fim). Terminada com ≥ 80% dos dias → Fechada
-/// (dias sem leitura contam 0 mm); com &lt; 80% → SuspensaDadosInsuficientes, sem valor.
+/// <see cref="ToleranciaDiasDados"/> dias do fim). Terminada com pelo menos o mínimo de dados da versão do produto
+/// (por omissão 80%) → Fechada (dias sem leitura contam 0 mm); abaixo do mínimo → SuspensaDadosInsuficientes, sem valor.
 /// </summary>
 public static class IndemnizacaoCalculator
 {
@@ -26,10 +26,11 @@ public static class IndemnizacaoCalculator
         DateOnly dataSementeira,
         IReadOnlyCollection<(DateOnly Data, decimal Milimetros)> leituras,
         DateOnly hoje,
-        string nomeEstacao)
+        string nomeEstacao,
+        decimal coberturaMinima = CoberturaMinima)
     {
         var resultados = fases.OrderBy(f => f.DiaInicio)
-            .Select(f => AvaliarFase(f, capital, dataSementeira, leituras, hoje, nomeEstacao))
+            .Select(f => AvaliarFase(f, capital, dataSementeira, leituras, hoje, nomeEstacao, coberturaMinima))
             .ToList();
         return Consolidar(resultados, capital);
     }
@@ -56,7 +57,8 @@ public static class IndemnizacaoCalculator
         DateOnly dataSementeira,
         IEnumerable<(DateOnly Data, decimal Milimetros)> leituras,
         DateOnly hoje,
-        string nomeEstacao)
+        string nomeEstacao,
+        decimal coberturaMinima = CoberturaMinima)
     {
         var inicio = dataSementeira.AddDays(fase.DiaInicio);
         var fim = dataSementeira.AddDays(fase.DiaFim);
@@ -68,7 +70,7 @@ public static class IndemnizacaoCalculator
 
         var terminou = naJanela.Any(l => l.Data == fim) || hoje > fim.AddDays(ToleranciaDiasDados);
         var cobertura = (decimal)diasComDados / diasJanela;
-        var estado = diasComDados >= diasJanela || (terminou && cobertura >= CoberturaMinima)
+        var estado = diasComDados >= diasJanela || (terminou && cobertura >= coberturaMinima)
             ? EstadoAvaliacaoFase.Fechada
             : terminou
                 ? EstadoAvaliacaoFase.SuspensaDadosInsuficientes
@@ -84,7 +86,7 @@ public static class IndemnizacaoCalculator
         var passos = new List<string>
         {
             $"Janela: {inicio.ToData()} a {fim.ToData()} ({diasJanela} dias). Dias com dados: {diasComDados} de {diasJanela}" +
-                (fechada && diasComDados < diasJanela ? " (≥ 80%: os dias sem leitura contam 0 mm)." : "."),
+                (fechada && diasComDados < diasJanela ? $" (≥ {coberturaMinima.ToPercentagem()}: os dias sem leitura contam 0 mm)." : "."),
             $"Chuva acumulada na estação {nomeEstacao}: {p.ToMm()} = {p.ToLitros()} litros por metro quadrado.",
             $"Gatilho {g.ToMm()} (abaixo disto começa a pagar); saída {s.ToMm()} (igual ou abaixo disto paga o máximo).",
             p >= g
@@ -94,7 +96,7 @@ public static class IndemnizacaoCalculator
                     : $"Severidade = ({g.ToLitros()} − {p.ToLitros()}) ÷ ({g.ToLitros()} − {s.ToLitros()}) = " +
                       $"{(g - p).ToLitros()} ÷ {(g - s).ToLitros()} = {severidade.ToPercentagem()}",
             suspensa
-                ? $"Menos de {CoberturaMinima.ToPercentagem()} dos dias com dados → decisão suspensa, sem valor."
+                ? $"Menos de {coberturaMinima.ToPercentagem()} dos dias com dados → decisão suspensa, sem valor."
                 : $"Valor = capital {capital.ToValor()} × peso {fase.PesoCapital.ToPercentagem()} × severidade {severidade.ToPercentagem()} = {valor.ToValor()} AOA" +
                   (fechada ? "" : " (provisório: a fase ainda não fechou)")
         };
@@ -103,9 +105,9 @@ public static class IndemnizacaoCalculator
             suspensa ? null : Math.Round(severidade, 4, MidpointRounding.AwayFromZero),
             maximo,
             fechada ? valor : null,
-            Explicacao(estado, p, g, s, maximo, valor, diasComDados, diasJanela, nomeEstacao),
+            Explicacao(estado, p, g, s, maximo, valor, diasComDados, diasJanela, nomeEstacao, coberturaMinima),
             MensagemSimples(estado, p, g, s, diasComDados, diasJanela, fechada ? valor : null),
-            PassoResumo(fase, estado, p, capital, severidade, valor, diasComDados, diasJanela),
+            PassoResumo(fase, estado, p, capital, severidade, valor, diasComDados, diasJanela, coberturaMinima),
             passos);
     }
 
@@ -114,7 +116,8 @@ public static class IndemnizacaoCalculator
 
     /// <summary>Frase curta e técnica, guardada em AvaliacaoFase.Explicacao.</summary>
     public static string Explicacao(EstadoAvaliacaoFase estado, decimal p, decimal g, decimal s,
-        decimal maximo, decimal valor, int diasComDados, int diasJanela, string nomeEstacao)
+        decimal maximo, decimal valor, int diasComDados, int diasJanela, string nomeEstacao,
+        decimal coberturaMinima = CoberturaMinima)
     {
         var chuva = $"{p.ToMm()} ({p.ToLitros()} litros por metro quadrado)";
         return estado switch
@@ -126,7 +129,7 @@ public static class IndemnizacaoCalculator
             EstadoAvaliacaoFase.Fechada =>
                 $"Choveu {chuva}, abaixo do gatilho de {g.ToMm()}. Recebe {valor.ToValor()} AOA.",
             EstadoAvaliacaoFase.SuspensaDadosInsuficientes =>
-                $"Decisão suspensa: só há dados de {diasComDados} de {diasJanela} dias da estação {nomeEstacao} (mínimo 80%). Nesses dias choveu {chuva}.",
+                $"Decisão suspensa: só há dados de {diasComDados} de {diasJanela} dias da estação {nomeEstacao} (mínimo {coberturaMinima.ToPercentagem()}). Nesses dias choveu {chuva}.",
             _ =>
                 $"Em observação: até agora choveu {chuva} em {diasComDados} de {diasJanela} dias. Para não haver perda, a fase precisa de {g.ToMm()}."
         };
@@ -154,11 +157,11 @@ public static class IndemnizacaoCalculator
 
     /// <summary>Uma linha por fase: "Fase 2: choveu 44 mm; gatilho 90, saída 30 → severidade (90−44)/(90−30)=0,77 → 500 000 × 60% × 0,77 = 230 000 AOA".</summary>
     public static string PassoResumo(FaseCobertura f, EstadoAvaliacaoFase estado, decimal p, decimal capital,
-        decimal severidade, decimal valor, int diasComDados, int diasJanela)
+        decimal severidade, decimal valor, int diasComDados, int diasJanela, decimal coberturaMinima = CoberturaMinima)
     {
         var (g, s) = (f.GatilhoMm, f.SaidaMm);
         if (estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes)
-            return $"{f.Nome}: só {diasComDados} de {diasJanela} dias com dados (< 80%) → decisão suspensa, sem valor";
+            return $"{f.Nome}: só {diasComDados} de {diasJanela} dias com dados (< {coberturaMinima.ToPercentagem()}) → decisão suspensa, sem valor";
 
         var conta = p >= g
             ? $"choveu {p.ToMm()}; gatilho {g.ToLitros()} → choveu o suficiente, severidade 0 → 0 AOA"

@@ -14,6 +14,7 @@ public class IndemnizacaoConfiguration : IEntityTypeConfiguration<Indemnizacao>
         builder.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(x => x.Explicacao).HasColumnType("text").IsRequired();
         builder.HasOne<Apolice>().WithMany().HasForeignKey(x => x.ApoliceId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(x => x.AutorizadoPor).HasMaxLength(150);
         builder.HasIndex(x => x.ApoliceId);
     }
 }

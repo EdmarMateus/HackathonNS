@@ -9,6 +9,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
     {
         try { await next(context); }
         catch (NotFoundException ex) { await WriteAsync(context, 404, ex.Message); }
+        catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message); }
         catch (DomainException ex) { await WriteAsync(context, 400, ex.Message); }
         catch (Exception ex)
         {

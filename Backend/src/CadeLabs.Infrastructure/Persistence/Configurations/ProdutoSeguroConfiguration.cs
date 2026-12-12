@@ -18,7 +18,17 @@ public class ProdutoSeguroConfiguration : IEntityTypeConfiguration<ProdutoSeguro
         builder.Property(x => x.CapitalPorHectare).HasPrecision(14, 2);
         builder.HasMany(x => x.Fases).WithOne().HasForeignKey(f => f.ProdutoId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.Property(x => x.Versao).HasDefaultValue(1);
+        builder.Property(x => x.MotivoAlteracao).HasMaxLength(500);
+        builder.Property(x => x.CriadoPor).HasMaxLength(150);
+        builder.Property(x => x.MinimoCoberturaDadosPercentual).HasPrecision(5, 4).HasDefaultValue(0.80m);
+        // Sentinela -1: o valor 0 é válido (tudo precisa de autorização) e tem de ser gravado, não trocado pelo default.
+        builder.Property(x => x.LimiteAutorizacaoAutomatica).HasPrecision(14, 2).HasDefaultValue(1_000_000m).HasSentinel(-1m);
+        builder.Ignore(x => x.RaizId);
         builder.HasIndex(x => x.Nome).IsUnique();
+        builder.HasIndex(x => new { x.ProdutoRaizId, x.Versao }).IsUnique();
+        // Só uma versão activa por cultura.
+        builder.HasIndex(x => x.Cultura, "ux_produtos_seguro_cultura_activo").IsUnique().HasFilter("\"Activo\" = TRUE");
         builder.HasIndex(x => x.Cultura);
     }
 }

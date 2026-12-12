@@ -30,6 +30,9 @@ public static class DependencyInjection
         services.AddScoped<IAvaliacaoFaseRepository, AvaliacaoFaseRepository>();
         services.AddScoped<IIndemnizacaoRepository, IndemnizacaoRepository>();
         services.AddScoped<IDemoRepository, DemoRepository>();
+        services.AddScoped<IRegistoAuditoriaRepository, RegistoAuditoriaRepository>();
+        services.AddScoped<ICasoRepository, CasoRepository>();
+        services.AddScoped<IIndicadoresRepository, IndicadoresRepository>();
         services.AddScoped<DadosReferenciaSeeder>();
         services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());
         services.AddSingleton(TimeProvider.System);
