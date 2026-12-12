@@ -8,7 +8,7 @@ namespace CadeLabs.Tests;
 public class ElegibilidadeServiceTests
 {
     private static readonly DateOnly Sementeira = new(2026, 11, 20);
-    private readonly ElegibilidadeService _service = new();
+    private readonly ElegibilidadeService _service = new(new RelogioFixo(Sementeira.AddDays(5)));
 
     private static ProdutoSeguro Produto(bool activo = true) => new()
     {
@@ -32,7 +32,7 @@ public class ElegibilidadeServiceTests
         new(Cultura.Milho, Provincia.Huila,
             semProduto ? null : produto ?? Produto(),
             semEstacao ? null : estacao ?? Estacao(),
-            Sementeira, adesao ?? Sementeira.AddDays(5), capital);
+            Sementeira, capital, adesao);
 
     [Fact]
     public void TudoCerto_Elegivel()
@@ -67,6 +67,14 @@ public class ElegibilidadeServiceTests
 
         Assert.False(r.Elegivel);
         Assert.Equal(["Não há estação meteorológica na província Huíla para medir a chuva da sua lavra."], r.Motivos);
+    }
+
+    [Fact]
+    public void SemDataDeAdesao_UsaHojeDoRelogio()
+    {
+        var service = new ElegibilidadeService(new RelogioFixo(Sementeira.AddDays(16)));
+        var r = service.Avaliar(new ContextoElegibilidade(Cultura.Milho, Provincia.Huila, Produto(), Estacao(), Sementeira, 500_000m));
+        Assert.False(r.Elegivel);
     }
 
     [Fact]

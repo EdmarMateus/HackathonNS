@@ -5,11 +5,12 @@ using CadeLabs.Application.Models;
 namespace CadeLabs.Application.Services;
 
 /// <summary>Regras de aceitação. Devolve todos os motivos de recusa, em linguagem simples.</summary>
-public class ElegibilidadeService : IElegibilidadeService
+public class ElegibilidadeService(IClock clock) : IElegibilidadeService
 {
     public ResultadoElegibilidade Avaliar(ContextoElegibilidade c)
     {
         var motivos = new List<string>();
+        var dataAdesao = c.DataAdesao ?? clock.Hoje;
         DateOnly? prazoAte = null;
 
         // (1) produto activo para a cultura
@@ -24,7 +25,7 @@ public class ElegibilidadeService : IElegibilidadeService
         if (c.Produto is not null)
         {
             prazoAte = c.DataSementeira.AddDays(c.Produto.PrazoAdesaoDiasAposSementeira);
-            if (c.DataAdesao > prazoAte)
+            if (dataAdesao > prazoAte)
                 motivos.Add(
                     $"O prazo para aderir terminou. Semeou a {c.DataSementeira.ToData()} e só podia aderir até " +
                     $"{prazoAte.Value.ToData()} ({c.Produto.PrazoAdesaoDiasAposSementeira} dias depois da sementeira).");

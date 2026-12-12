@@ -17,5 +17,5 @@ public record ApoliceResponse(
     decimal Margem,
     decimal Imposto,
     decimal PremioTotal,
-    DateTime DataAdesao,
-    DateTime? DataActivacao);
+    DateOnly DataAdesao,
+    DateOnly? DataActivacao);

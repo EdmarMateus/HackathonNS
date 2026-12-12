@@ -15,7 +15,8 @@ public class CotacaoService(
     IFazendaRepository fazendaRepository,
     IProdutoSeguroRepository produtoRepository,
     IEstacaoMeteorologicaRepository estacaoRepository,
-    IElegibilidadeService elegibilidadeService) : ICotacaoService
+    IElegibilidadeService elegibilidadeService,
+    IClock clock) : ICotacaoService
 {
     public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct)
     {
@@ -37,10 +38,10 @@ public class CotacaoService(
                 ? null
                 : $"Área {parcela.AreaHectares.ToValor()} ha × {produto.CapitalPorHectare.ToValor()} AOA por hectare = {capital!.Value.ToValor()} AOA";
 
-        var dataAdesao = DateOnly.FromDateTime(DateTime.UtcNow);
+        var dataAdesao = clock.Hoje;
         var elegibilidade = elegibilidadeService.Avaliar(new ContextoElegibilidade(
             parcela.Cultura, fazenda.Localizacao.Provincia, produto, estacao,
-            request.DataSementeira, dataAdesao, capital));
+            request.DataSementeira, capital, dataAdesao));
 
         PremioResponse? premio = null;
         if (elegibilidade.Elegivel)
@@ -98,7 +99,7 @@ public class CotacaoService(
             $"{f.Nome} ({inicio.ToData()} a {fim.ToData()}): se chover menos de {f.GatilhoMm.ToMm()} nesta fase, começa a receber; " +
             $"com {f.SaidaMm.ToMm()} ou menos recebe o máximo de {maximo.ToValor()} AOA.";
         var equivalencia =
-            $"{f.GatilhoMm.ToMm()} de chuva = {f.GatilhoMm.ToValor()} litros de água em cada metro quadrado de terra " +
+            $"{f.GatilhoMm.ToMm()} de chuva = {f.GatilhoMm.ToLitros()} litros de água em cada metro quadrado de terra " +
             $"(cerca de {(f.GatilhoMm / 10m).ToValor()} baldes de 10 litros).";
 
         return new FaseCotacaoResponse(f.Nome, inicio, fim, f.PesoCapital, maximo, f.GatilhoMm, f.SaidaMm, mensagem, equivalencia);
