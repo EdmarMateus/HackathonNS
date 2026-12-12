@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CadeLabs.Application\CadeLabs.Application.csproj" />
     <ProjectReference Include="..\..\src\CadeLabs.Domain\CadeLabs.Domain.csproj" />
+    <ProjectReference Include="..\..\src\CadeLabs.Infrastructure\CadeLabs.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
