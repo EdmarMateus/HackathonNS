@@ -16,6 +16,11 @@ public static class DependencyInjection
         services.AddScoped<IEstacaoService, EstacaoService>();
         services.AddScoped<ICotacaoService, CotacaoService>();
         services.AddScoped<IApoliceService, ApoliceService>();
+        services.AddScoped<INotificacaoService, NotificacaoService>();
+        services.AddScoped<IMotorParametricoService, MotorParametricoService>();
+        services.AddScoped<IIngestaoService, IngestaoService>();
+        services.AddScoped<IAcompanhamentoService, AcompanhamentoService>();
+        services.AddScoped<IDemoService, DemoService>();
         return services;
     }
 }
