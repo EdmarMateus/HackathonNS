@@ -6,6 +6,6 @@ namespace CadeLabs.Application.Interfaces;
 public interface IDemoService
 {
     Task<DemoCenarioResponse> CriarCenarioAsync(CenarioDemo cenario, VarianteRecusa? variante, CancellationToken ct);
-    Task<DemoAvancarResponse> AvancarAsync(Guid apoliceId, int? dias, int? ateDia, CancellationToken ct);
+    Task<DemoAvancarResponse> AvancarAsync(CenarioDemo cenario, CancellationToken ct);
     Task<DemoRemocaoResponse> RemoverAsync(CancellationToken ct);
 }

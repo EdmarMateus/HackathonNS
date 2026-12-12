@@ -25,11 +25,16 @@ public class ApolicesController(IApoliceService service) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Fases, chuva por dia, cálculo passo a passo e indemnização: explica a decisão.</summary>
-    [HttpGet("{id:guid}/acompanhamento")]
-    public async Task<ActionResult<AcompanhamentoResponse>> Acompanhamento(
-        Guid id, [FromServices] IAcompanhamentoService acompanhamento, CancellationToken ct) =>
-        Ok(await acompanhamento.GetAsync(id, ct));
+    /// <summary>Prémio (passos), fases (janela, acumulado, gatilho, saída, severidade, valor), decisão, fontes e linha do tempo.</summary>
+    [HttpGet("{id:guid}/explicacao")]
+    public async Task<ActionResult<ExplicacaoResponse>> Explicacao(
+        Guid id, [FromServices] IExplicacaoService explicacao, CancellationToken ct) =>
+        Ok(await explicacao.GetAsync(id, ct));
+
+    /// <summary>Simula o pagamento ao agricultor da indemnização calculada.</summary>
+    [HttpPost("{id:guid}/indemnizacao/pagamento-simulado")]
+    public async Task<ActionResult<IndemnizacaoResponse>> PagarIndemnizacao(Guid id, CancellationToken ct) =>
+        Ok(await service.PagarIndemnizacaoSimuladaAsync(id, ct));
 
     [HttpPost("{id:guid}/pagamento-simulado")]
     public async Task<ActionResult<ApoliceResponse>> PagarSimulado(Guid id, CancellationToken ct) =>

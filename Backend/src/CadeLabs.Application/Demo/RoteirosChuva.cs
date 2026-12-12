@@ -11,7 +11,7 @@ public static class RoteirosChuva
     public static readonly IReadOnlyList<decimal> Fase2CenarioA =
         [0, 0, 0, 3, 0, 0, 0, 0, 6, 0, 0, 0, 2, 0, 0, 0, 9, 0, 0, 0, 0, 4, 0, 0, 0, 12, 0, 0, 8, 0];
 
-    /// <summary>Fase 2 do cenário B (chuva normal): soma 118 mm ≥ 90 → sem indemnização.</summary>
+    /// <summary>Fase 2 do cenário B (chuva normal): soma 112 mm ≥ 90 → sem indemnização.</summary>
     public static readonly IReadOnlyList<decimal> Fase2CenarioB =
-        [6, 0, 9, 0, 4, 12, 0, 0, 7, 3, 0, 10, 0, 5, 0, 8, 0, 0, 11, 2, 0, 6, 9, 0, 4, 0, 13, 0, 5, 4];
+        [6, 0, 9, 0, 4, 12, 0, 0, 7, 3, 0, 10, 0, 5, 0, 8, 0, 0, 11, 2, 0, 6, 9, 0, 4, 0, 7, 0, 5, 4];
 }

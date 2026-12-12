@@ -15,6 +15,7 @@ public class ApoliceService(
     IApoliceRepository repository,
     IProdutoSeguroRepository produtoRepository,
     IEstacaoMeteorologicaRepository estacaoRepository,
+    IIndemnizacaoRepository indemnizacaoRepository,
     INotificacaoService notificacaoService,
     ICotacaoService cotacaoService,
     IClock clock,
@@ -82,6 +83,29 @@ public class ApoliceService(
 
         await unitOfWork.SaveChangesAsync(ct);
         return ApoliceMapper.ToResponse(apolice, clock);
+    }
+
+    /// <summary>Simula o pagamento ao agricultor de uma indemnização já calculada.</summary>
+    public async Task<IndemnizacaoResponse> PagarIndemnizacaoSimuladaAsync(Guid id, CancellationToken ct)
+    {
+        var apolice = await repository.GetByIdAsync(id, ct)
+            ?? throw new NotFoundException("Apólice não encontrada.");
+        var indemnizacao = await indemnizacaoRepository.GetByApoliceAsync(apolice.Id, ct)
+            ?? throw new DomainException("Esta apólice ainda não tem decisão de indemnização.");
+
+        if (indemnizacao.Estado == EstadoIndemnizacao.SemDireito)
+            throw new DomainException("Esta apólice não tem direito a indemnização: não há nada a pagar.");
+
+        if (indemnizacao.Estado == EstadoIndemnizacao.Calculada)
+        {
+            indemnizacao.Estado = EstadoIndemnizacao.PagaSimulada;
+            await notificacaoService.NotificarAsync(apolice, TipoNotificacao.Indemnizacao,
+                $"Pagamento enviado: {indemnizacao.ValorCalculado.ToValor()} AOA",
+                $"Enviámos {indemnizacao.ValorCalculado.ToValor()} AOA (simulação) da apólice {apolice.Numero}. {indemnizacao.Explicacao}", ct);
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+
+        return ExplicacaoService.ToResponse(indemnizacao);
     }
 
     public async Task<ApoliceResponse> GetByIdAsync(Guid id, CancellationToken ct)

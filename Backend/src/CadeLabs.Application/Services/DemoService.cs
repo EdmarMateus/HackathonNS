@@ -28,14 +28,12 @@ public class DemoService(
     IApoliceService apoliceService,
     IApoliceRepository apoliceRepository,
     IAgricultorRepository agricultorRepository,
-    IParcelaRepository parcelaRepository,
-    IFazendaRepository fazendaRepository,
     IProdutoSeguroRepository produtoRepository,
     IEstacaoMeteorologicaRepository estacaoRepository,
     IObservacaoChuvaRepository observacaoRepository,
     IMotorParametricoService motor,
-    IIngestaoService ingestaoService,
-    IAcompanhamentoService acompanhamentoService,
+    IEventoProcessor eventoProcessor,
+    IExplicacaoService explicacaoService,
     INotificacaoService notificacaoService,
     IClock clock,
     IUnitOfWork unitOfWork) : IDemoService
@@ -44,6 +42,7 @@ public class DemoService(
     public const int DiasAteAdesao = 3;
     public const int DiasSementeiraForaDoPrazo = 30;
     public const int DiasSementeiraCulturaSemProduto = 5;
+    public const int DiasPorBloco = 10;
 
     private record Perfil(string Nome, string Email, string Nif, string Telefone, string Fazenda, string Parcela, Cultura Cultura, decimal AreaParcela);
 
@@ -67,15 +66,19 @@ public class DemoService(
         };
     }
 
-    public async Task<DemoAvancarResponse> AvancarAsync(Guid apoliceId, int? dias, int? ateDia, CancellationToken ct)
+    public async Task<DemoAvancarResponse> AvancarAsync(CenarioDemo cenario, CancellationToken ct)
     {
         await seeder.SeedAsync(ct);
+        if (cenario is not (CenarioDemo.A or CenarioDemo.B))
+            throw new DomainException("Só os cenários A e B avançam.");
 
-        var apolice = await apoliceRepository.GetByIdAsync(apoliceId, ct)
+        var perfil = cenario == CenarioDemo.A ? PerfilA : PerfilB;
+        var agricultor = await agricultorRepository.GetByEmailAsync(perfil.Email, ct)
+            ?? throw new NotFoundException($"O cenário {cenario} ainda não existe. Crie-o com POST /api/v1/demo/cenarios/{cenario.ToString().ToLowerInvariant()}.");
+        var resumo = (await apoliceRepository.ListAsync(agricultor.Id, ct)).FirstOrDefault()
+            ?? throw new NotFoundException($"O cenário {cenario} não tem apólice. Crie-o de novo.");
+        var apolice = await apoliceRepository.GetByIdAsync(resumo.Id, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
-        var cenario = await IdentificarCenarioAsync(apolice, ct);
-        if (apolice.Estado is not (EstadoApolice.Activa or EstadoApolice.Encerrada))
-            throw new DomainException("Só uma apólice activa (ou já encerrada) pode avançar.");
 
         var produto = await produtoRepository.GetByIdAsync(apolice.ProdutoId!.Value, ct)
             ?? throw new NotFoundException("Produto não encontrado.");
@@ -84,38 +87,32 @@ public class DemoService(
         var diasFase = fase2.DiaFim - fase2.DiaInicio + 1;
         if (roteiro.Count != diasFase)
             throw new DomainException($"O roteiro de chuva tem {roteiro.Count} dias, mas a fase tem {diasFase}.");
+        var totalBlocos = (diasFase + DiasPorBloco - 1) / DiasPorBloco;
 
         var inicio = apolice.DataSementeira.AddDays(fase2.DiaInicio);
         var existentes = await observacaoRepository.ListAsync(apolice.EstacaoId!.Value, inicio, inicio.AddDays(diasFase - 1), ct);
         var ultimoDia = existentes.Count == 0 ? 0 : existentes.Max(o => o.Data.DayNumber - inicio.DayNumber + 1);
 
-        int de, ate;
-        if (ateDia is not null)
-        {
-            if (ateDia < 1 || ateDia > diasFase)
-                throw new DomainException($"ateDia tem de estar entre 1 e {diasFase}.");
-            (de, ate) = (1, ateDia.Value);
-        }
-        else
-        {
-            var n = dias ?? 1;
-            if (n < 1 || n > diasFase)
-                throw new DomainException($"dias tem de estar entre 1 e {diasFase}.");
-            ate = Math.Min(diasFase, ultimoDia + n);
-            de = Math.Min(ultimoDia + 1, ate); // fase completa: reenvia o último dia (sem efeitos)
-        }
-
+        // Próximo bloco de 10 dias, dia a dia pelo mesmo caminho do endpoint INAMET (fonte marcada como Simulada).
         var enviadas = new List<LeituraEnviadaResponse>();
-        for (var dia = de; dia <= ate; dia++)
+        var ate = Math.Min(diasFase, ultimoDia + DiasPorBloco);
+        for (var dia = ultimoDia + 1; dia <= ate; dia++)
         {
             var data = inicio.AddDays(dia - 1);
-            var r = await ingestaoService.ReceberChuvaAsync(
-                new ChuvaRecebidaRequest(apolice.EstacaoId!.Value, data, roteiro[dia - 1], FonteDados.Simulada), ct);
-            enviadas.Add(new LeituraEnviadaResponse(dia, data, roteiro[dia - 1], r.EventoNovo));
+            var r = await eventoProcessor.ProcessarChuvaAsync(
+                new ChuvaInametRequest(apolice.EstacaoId!.Value, data, roteiro[dia - 1]), FonteDados.Simulada, ct);
+            enviadas.Add(new LeituraEnviadaResponse(dia, data, roteiro[dia - 1], r.EventoNovo, r.AcumuladoMudou));
         }
 
-        return new DemoAvancarResponse(cenario.ToString(), Math.Max(ate, ultimoDia), diasFase, enviadas,
-            await acompanhamentoService.GetAsync(apolice.Id, ct));
+        var bloco = (ate + DiasPorBloco - 1) / DiasPorBloco;
+        var mensagem = enviadas.Count == 0
+            ? $"A floração já tinha os {diasFase} dias de chuva: nada a enviar. A decisão está tomada."
+            : ate == diasFase
+                ? $"Bloco {bloco} de {totalBlocos} enviado (dias {enviadas[0].Dia}–{ate}). A floração fechou e a decisão foi emitida."
+                : $"Bloco {bloco} de {totalBlocos} enviado (dias {enviadas[0].Dia}–{ate}). Falta{(totalBlocos - bloco > 1 ? "m" : "")} {totalBlocos - bloco} bloco{(totalBlocos - bloco > 1 ? "s" : "")}.";
+
+        return new DemoAvancarResponse(cenario.ToString(), bloco, totalBlocos, ate, diasFase, mensagem, enviadas,
+            await explicacaoService.GetAsync(apolice.Id, ct));
     }
 
     public async Task<DemoRemocaoResponse> RemoverAsync(CancellationToken ct)
@@ -188,12 +185,12 @@ public class DemoService(
             ? "Apólice activa de milho (2 ha, capital 500 000 AOA) na Huíla. Fase 1 fechada com 74 mm (sem perda). " +
               "Na floração vão chegar 44 mm no total, abaixo do gatilho de 90 mm → indemnização de 230 000 AOA."
             : "Apólice activa de milho (2 ha, capital 500 000 AOA) na Huíla. Fase 1 fechada com 74 mm (sem perda). " +
-              "Na floração vão chegar 118 mm no total, acima do gatilho de 90 mm → sem indemnização.";
+              "Na floração vão chegar 112 mm no total, acima do gatilho de 90 mm → sem indemnização.";
 
         return new DemoCenarioResponse(cenario.ToString(), descricao,
-            $"POST /api/v1/demo/apolices/{apolice.Id}/avancar (?dias=N ou ?ateDia=30) envia a chuva da floração dia a dia.",
+            $"POST /api/v1/demo/cenarios/{cenario.ToString().ToLowerInvariant()}/avancar envia o próximo bloco de {DiasPorBloco} dias da floração (3 blocos fecham a fase).",
             agricultorId, fazendaId, parcela.Id, ApoliceMapper.ToResponse(apolice, clock),
-            await acompanhamentoService.GetAsync(apolice.Id, ct));
+            await explicacaoService.GetAsync(apolice.Id, ct));
     }
 
     private async Task<DemoCenarioResponse> CriarRecusadaAsync(VarianteRecusa variante, CancellationToken ct)
@@ -213,7 +210,7 @@ public class DemoService(
 
         return new DemoCenarioResponse($"B2-{variante}", descricao,
             "Mostrar o campo motivoRecusa e a notificação \"Pedido de seguro recusado\".",
-            agricultorId, fazendaId, parcela.Id, apolice, await acompanhamentoService.GetAsync(apolice.Id, ct));
+            agricultorId, fazendaId, parcela.Id, apolice, await explicacaoService.GetAsync(apolice.Id, ct));
     }
 
     /// <summary>Cria agricultor, fazenda e parcela pelos serviços normais (com as mesmas validações).</summary>
@@ -224,19 +221,5 @@ public class DemoService(
             new LocalizacaoRequest(Provincia.Huila, "Lubango", null, "Lavra de demonstração", -14.95, 13.55, 15, OrigemCoordenadas.Gps)), ct);
         var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, p.Parcela, p.Cultura, p.AreaParcela), ct);
         return (agricultor.Id, fazenda.Id, parcela);
-    }
-
-    private async Task<CenarioDemo> IdentificarCenarioAsync(Apolice apolice, CancellationToken ct)
-    {
-        var parcela = await parcelaRepository.GetByIdAsync(apolice.ParcelaId, ct);
-        var fazenda = parcela is null ? null : await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct);
-        var agricultor = fazenda is null ? null : await agricultorRepository.GetByIdAsync(fazenda.AgricultorId, ct);
-
-        return agricultor?.Email switch
-        {
-            var e when e == PerfilA.Email => CenarioDemo.A,
-            var e when e == PerfilB.Email => CenarioDemo.B,
-            _ => throw new DomainException("Só as apólices dos cenários A e B da demonstração avançam dia a dia.")
-        };
     }
 }

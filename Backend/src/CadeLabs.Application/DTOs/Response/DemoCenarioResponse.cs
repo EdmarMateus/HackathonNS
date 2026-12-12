@@ -8,4 +8,4 @@ public record DemoCenarioResponse(
     Guid FazendaId,
     Guid ParcelaId,
     ApoliceResponse Apolice,
-    AcompanhamentoResponse? Acompanhamento);
+    ExplicacaoResponse Explicacao);

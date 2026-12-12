@@ -5,25 +5,25 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-/// <summary>Cenários de demonstração. Os dados criados têm o agricultor com nome "[DEMO] ...".</summary>
+/// <summary>Cenários de demonstração. Tudo o que criam fica num agricultor "[DEMO] ...".</summary>
 [ApiController]
 [Route("api/v1/demo")]
 public class DemoController(IDemoService service) : ControllerBase
 {
     /// <summary>
-    /// A: apólice activa que vai ter indemnização. B: apólice activa sem indemnização.
-    /// B2: pedido recusado (variante=CulturaSemProduto ou ForaDoPrazo). Criar A ou B apaga o outro (partilham estação e datas).
+    /// a: apólice activa que vai ter indemnização (seca). b: apólice activa sem indemnização (chuva normal).
+    /// b2: pedido recusado (variante=CulturaSemProduto, por omissão, ou ForaDoPrazo).
+    /// Apaga e recria o cenário; a e b partilham estação e datas, por isso criar um apaga o outro.
     /// </summary>
     [HttpPost("cenarios/{cenario}")]
     public async Task<ActionResult<DemoCenarioResponse>> CriarCenario(
         CenarioDemo cenario, [FromQuery] VarianteRecusa? variante, CancellationToken ct) =>
         Ok(await service.CriarCenarioAsync(cenario, variante, ct));
 
-    /// <summary>Envia a chuva da floração: os próximos <paramref name="dias"/> (por omissão 1) ou todos até <paramref name="ateDia"/>. Idempotente.</summary>
-    [HttpPost("apolices/{id:guid}/avancar")]
-    public async Task<ActionResult<DemoAvancarResponse>> Avancar(
-        Guid id, [FromQuery] int? dias, [FromQuery] int? ateDia, CancellationToken ct) =>
-        Ok(await service.AvancarAsync(id, dias, ateDia, ct));
+    /// <summary>Envia o próximo bloco de 10 dias de chuva da floração (a ou b). Ao 3.º bloco a fase fecha e há decisão.</summary>
+    [HttpPost("cenarios/{cenario}/avancar")]
+    public async Task<ActionResult<DemoAvancarResponse>> Avancar(CenarioDemo cenario, CancellationToken ct) =>
+        Ok(await service.AvancarAsync(cenario, ct));
 
     /// <summary>Apaga os agricultores "[DEMO]" e tudo o que depende deles.</summary>
     [HttpDelete]
