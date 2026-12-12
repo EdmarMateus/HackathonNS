@@ -1,0 +1,42 @@
+using CadeLabs.Domain.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace CadeLabs.Infrastructure.Persistence.Repositories;
+
+public class DemoRepository(AppDbContext context) : IDemoRepository
+{
+    public const string PrefixoNome = "[DEMO]";
+
+    public async Task<int> RemoverAgricultoresDemoAsync(IReadOnlyCollection<string>? emails, CancellationToken ct)
+    {
+        var agricultores = context.Agricultores.Where(a => a.Nome.StartsWith(PrefixoNome));
+        if (emails is not null)
+        {
+            var lista = emails.Select(e => e.ToLowerInvariant()).ToArray();
+            agricultores = agricultores.Where(a => lista.Contains(a.Email));
+        }
+
+        var agricultorIds = await agricultores.Select(a => a.Id).ToListAsync(ct);
+        if (agricultorIds.Count == 0)
+            return 0;
+
+        var fazendaIds = context.Fazendas.Where(f => agricultorIds.Contains(f.AgricultorId)).Select(f => f.Id);
+        var parcelaIds = context.Parcelas.Where(p => fazendaIds.Contains(p.FazendaId)).Select(p => p.Id);
+        var apoliceIds = context.Apolices.Where(a => parcelaIds.Contains(a.ParcelaId)).Select(a => a.Id);
+
+        await using var tx = await context.Database.BeginTransactionAsync(ct);
+        await context.Notificacoes
+            .Where(n => agricultorIds.Contains(n.AgricultorId) || (n.ApoliceId != null && apoliceIds.Contains(n.ApoliceId.Value)))
+            .ExecuteDeleteAsync(ct);
+        await context.Indemnizacoes.Where(i => apoliceIds.Contains(i.ApoliceId)).ExecuteDeleteAsync(ct);
+        await context.AvaliacoesFase.Where(a => apoliceIds.Contains(a.ApoliceId)).ExecuteDeleteAsync(ct);
+        await context.Apolices.Where(a => parcelaIds.Contains(a.ParcelaId)).ExecuteDeleteAsync(ct);
+        await context.Parcelas.Where(p => fazendaIds.Contains(p.FazendaId)).ExecuteDeleteAsync(ct);
+        await context.Fazendas.Where(f => agricultorIds.Contains(f.AgricultorId)).ExecuteDeleteAsync(ct);
+        var removidos = await context.Agricultores.Where(a => agricultorIds.Contains(a.Id)).ExecuteDeleteAsync(ct);
+        await tx.CommitAsync(ct);
+
+        context.ChangeTracker.Clear();
+        return removidos;
+    }
+}

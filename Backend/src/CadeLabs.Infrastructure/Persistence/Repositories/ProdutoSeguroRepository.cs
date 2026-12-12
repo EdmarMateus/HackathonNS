@@ -13,6 +13,11 @@ public class ProdutoSeguroRepository(AppDbContext context) : IProdutoSeguroRepos
             .OrderBy(p => p.Nome)
             .ToListAsync(ct);
 
+    public Task<ProdutoSeguro?> GetByIdAsync(Guid id, CancellationToken ct) =>
+        context.ProdutosSeguro.AsNoTracking()
+            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+
     public Task<ProdutoSeguro?> GetActiveByCulturaAsync(Cultura cultura, CancellationToken ct) =>
         context.ProdutosSeguro.AsNoTracking()
             .Include(p => p.Fases.OrderBy(f => f.DiaInicio))

@@ -7,6 +7,12 @@ namespace CadeLabs.Infrastructure.Persistence.Repositories;
 
 public class EstacaoMeteorologicaRepository(AppDbContext context) : IEstacaoMeteorologicaRepository
 {
+    public Task<EstacaoMeteorologica?> GetByIdAsync(Guid id, CancellationToken ct) =>
+        context.EstacoesMeteorologicas.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct);
+
+    public Task<EstacaoMeteorologica?> GetByNomeAsync(string nome, CancellationToken ct) =>
+        context.EstacoesMeteorologicas.AsNoTracking().FirstOrDefaultAsync(e => e.Nome == nome, ct);
+
     public async Task<IReadOnlyList<EstacaoMeteorologica>> ListAsync(CancellationToken ct) =>
         await context.EstacoesMeteorologicas.AsNoTracking().OrderBy(e => e.Nome).ToListAsync(ct);
 

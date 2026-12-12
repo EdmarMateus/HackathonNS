@@ -1,4 +1,5 @@
 using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,11 @@ public class ApoliceRepository(AppDbContext context) : IApoliceRepository
                     select a;
         return await query.OrderByDescending(a => a.DataAdesao).ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<Apolice>> ListActivasByEstacaoAsync(Guid estacaoId, CancellationToken ct) =>
+        await context.Apolices
+            .Where(a => a.EstacaoId == estacaoId && a.Estado == EstadoApolice.Activa)
+            .ToListAsync(ct);
 
     public async Task AddAsync(Apolice apolice, CancellationToken ct) =>
         await context.Apolices.AddAsync(apolice, ct);

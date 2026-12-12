@@ -1,3 +1,5 @@
+using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Models;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -7,13 +9,14 @@ namespace CadeLabs.Infrastructure.Persistence.Seed;
 /// <summary>
 /// Dados de referência do motor paramétrico. Idempotente: só insere o que ainda não existe (por nome).
 /// </summary>
-public class DadosReferenciaSeeder(AppDbContext context)
+public class DadosReferenciaSeeder(AppDbContext context) : IDadosReferenciaSeeder
 {
-    public const string NomeProdutoMilho = "Seguro Milho Sequeiro";
+    public const string NomeProdutoMilho = DadosReferencia.NomeProdutoMilho;
+    public const string NomeEstacaoLubango = DadosReferencia.NomeEstacaoLubango;
 
     private static readonly (string Nome, Provincia Provincia, double Lat, double Lon)[] Estacoes =
     [
-        ("INAMET Lubango", Provincia.Huila, -14.9177, 13.4925),
+        (NomeEstacaoLubango, Provincia.Huila, -14.9177, 13.4925),
         ("INAMET Huambo", Provincia.Huambo, -12.7761, 15.7392),
         ("INAMET Benguela", Provincia.Benguela, -12.5763, 13.4055),
         ("INAMET Sumbe", Provincia.CuanzaSul, -11.2061, 13.8437),

@@ -1,7 +1,9 @@
+using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Interfaces;
 using CadeLabs.Infrastructure.Persistence;
 using CadeLabs.Infrastructure.Persistence.Repositories;
 using CadeLabs.Infrastructure.Persistence.Seed;
+using CadeLabs.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +25,15 @@ public static class DependencyInjection
         services.AddScoped<IEstacaoMeteorologicaRepository, EstacaoMeteorologicaRepository>();
         services.AddScoped<IApoliceRepository, ApoliceRepository>();
         services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
+        services.AddScoped<IObservacaoChuvaRepository, ObservacaoChuvaRepository>();
+        services.AddScoped<IEventoRecebidoRepository, EventoRecebidoRepository>();
+        services.AddScoped<IAvaliacaoFaseRepository, AvaliacaoFaseRepository>();
+        services.AddScoped<IIndemnizacaoRepository, IndemnizacaoRepository>();
+        services.AddScoped<IDemoRepository, DemoRepository>();
         services.AddScoped<DadosReferenciaSeeder>();
+        services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IClock, LuandaClock>();
         return services;
     }
 }
