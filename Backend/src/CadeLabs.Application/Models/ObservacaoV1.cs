@@ -1,17 +1,47 @@
+using System.Text.Json.Nodes;
+using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
+
 namespace CadeLabs.Application.Models;
 
+/// <summary>Local tal como vem no contrato (tipo, código, coordenadas, altitude).</summary>
+public record LocalContrato(TipoLocalObservacao Tipo, string Codigo, double Latitude, double Longitude, double? Altitude);
+
 /// <summary>
-/// Contrato observacao_v1: a única forma em que os services vêem uma observação de chuva.
-/// Cada adaptador (ficheiro, simulado e, mais tarde, CHIRPS, IMERG, TAMSAT ou ERA5) traduz a sua fonte para este formato.
+/// Observação normalizada, a única forma em que os services vêem chuva. Cada versão do contrato (observacao_v1, e no futuro
+/// observacao_v2) converte-se para este modelo, por isso as versões funcionam em paralelo.
+/// Período em UTC com início incluído e fim excluído.
 /// </summary>
-/// <param name="Fonte">Código da <c>FonteDados</c> (ex.: "CHIRPS").</param>
-/// <param name="Local">Código do <c>LocalObservacao</c>.</param>
+/// <param name="Contrato">Contrato de onde veio (ex.: "observacao_v1").</param>
 /// <param name="Milimetros">Chuva acumulada no período, em mm. Nulo = em falta (nunca zero).</param>
-/// <param name="Linha">Linha do ficheiro de origem, para as mensagens de erro (nulo fora de ficheiros).</param>
-public record ObservacaoV1(string Fonte, string Versao, string Local, DateOnly Inicio, DateOnly Fim, decimal? Milimetros, int? Linha = null)
+/// <param name="Origem">Onde está no ficheiro ("linha 3", "observacoes[2]"), para as mensagens de erro.</param>
+public record ObservacaoContrato(
+    string Contrato,
+    string Fonte,
+    string VersaoConjunto,
+    LocalContrato Local,
+    DateTime InicioUtc,
+    DateTime FimUtc,
+    Granularidade Granularidade,
+    decimal? Milimetros,
+    QualidadeObservacao Qualidade,
+    string HashBruto,
+    string Origem)
 {
-    public const string Contrato = "observacao_v1";
+    /// <summary>Primeiro dia do período.</summary>
+    public DateOnly DataInicio => DateOnly.FromDateTime(InicioUtc);
+    /// <summary>Último dia do período (incluído), como se guarda em ObservacaoPrecipitacao.</summary>
+    public DateOnly DataFim => DateOnly.FromDateTime(FimUtc).AddDays(-1);
 }
 
-/// <summary>Resultado de ler um ficheiro: as observações válidas e os erros por campo ("linha 3: mm").</summary>
-public record LeituraObservacoes(IReadOnlyList<ObservacaoV1> Observacoes, IReadOnlyDictionary<string, string[]> Erros);
+/// <summary>Um documento ainda por validar contra o esquema do contrato, com a sua posição no ficheiro.</summary>
+public record DocumentoObservacao(JsonObject Documento, string Origem);
+
+/// <summary>O que um adaptador leu: documentos no contrato indicado e erros de formato por campo ("linha 3: milimetros").</summary>
+public record LeituraFonte(string Contrato, IReadOnlyList<DocumentoObservacao> Documentos, IReadOnlyDictionary<string, string[]> Erros);
+
+/// <summary>
+/// Pedido a um adaptador. Os adaptadores de ficheiro usam <see cref="Conteudo"/>; os que vão buscar dados usam o local e o período.
+/// <see cref="Fonte"/> é nulo quando o ficheiro traz várias fontes (importação genérica).
+/// </summary>
+public record PedidoLeitura(FonteDados? Fonte, string? Conteudo = null, LocalObservacao? Local = null, DateOnly? Inicio = null, DateOnly? Fim = null);
