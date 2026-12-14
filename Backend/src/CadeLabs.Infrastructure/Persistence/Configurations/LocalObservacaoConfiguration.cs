@@ -12,6 +12,8 @@ public class LocalObservacaoConfiguration : IEntityTypeConfiguration<LocalObserv
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Codigo).HasMaxLength(80).IsRequired();
         builder.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Regiao).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(x => x.Codigo).IsUnique();
+        builder.HasIndex(x => x.Regiao);
     }
 }

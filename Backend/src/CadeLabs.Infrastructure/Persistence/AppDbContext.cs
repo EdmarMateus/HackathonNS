@@ -29,6 +29,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ObservacaoPrecipitacao> ObservacoesPrecipitacao => Set<ObservacaoPrecipitacao>();
     public DbSet<AtribuicaoFonte> AtribuicoesFonte => Set<AtribuicaoFonte>();
     public DbSet<FicheiroRecebido> FicheirosRecebidos => Set<FicheiroRecebido>();
+    public DbSet<CalibracaoFonte> CalibracoesFonte => Set<CalibracaoFonte>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

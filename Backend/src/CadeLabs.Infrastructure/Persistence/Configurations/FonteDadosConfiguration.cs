@@ -19,6 +19,9 @@ public class FonteDadosConfiguration : IEntityTypeConfiguration<FonteDados>
         builder.Property(x => x.Licenca).HasMaxLength(300);
         builder.Property(x => x.CustoNota).HasMaxLength(500);
         builder.Property(x => x.Justificacao).HasMaxLength(1000);
+        // Valor por omissão para as linhas que já existem: todas as fontes reais entram por ficheiro no contrato.
+        builder.Property(x => x.TipoAdapter).HasMaxLength(60).IsRequired().HasDefaultValue("ImportadorFicheiro");
+        builder.Property(x => x.ConfigJson).HasColumnType("text");
         builder.HasIndex(x => x.Codigo).IsUnique();
     }
 }

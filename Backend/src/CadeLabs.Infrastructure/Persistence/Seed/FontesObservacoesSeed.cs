@@ -25,7 +25,7 @@ public static class FontesObservacoesSeed
         new()
         {
             Codigo = Inamet, Nome = "Estações INAMET", Tipo = TipoFonteDados.Estacao, Papel = PapelFonte.Principal,
-            Estado = EstadoFonte.Provisoria, Activa = false, ResolucaoTemporal = Granularidade.Diaria,
+            Estado = EstadoFonte.Provisoria, Activa = false, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "Dados do INAMET mediante acordo (a formalizar).", CustoNota = "A negociar com o INAMET.",
             Justificacao = "Fonte oficial e medida no terreno: é a principal declarada. Inactiva até haver séries recebidas; " +
                            "o erro dos dados (viés, erro absoluto médio, RMSE, correlação) mede-se quando houver série."
@@ -33,7 +33,7 @@ public static class FontesObservacoesSeed
         new()
         {
             Codigo = Chirps, Nome = "CHIRPS v3", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Principal,
-            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria,
+            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "Dados abertos do Climate Hazards Center (UCSB); confirmar os termos de citação.", CustoNota = "Sem custo de licença.",
             Justificacao = "Principal de trabalho enquanto não há séries INAMET: cobre todo o país (grelha de 0,05°). " +
                            "Provisória: falta medir o erro contra estações por região."
@@ -41,21 +41,21 @@ public static class FontesObservacoesSeed
         new()
         {
             Codigo = Era5Land, Nome = "ERA5-Land", Tipo = TipoFonteDados.Reanalise, Papel = PapelFonte.Confirmacao,
-            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria,
+            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "Copernicus (C3S); citar a fonte.", CustoNota = "Sem custo de licença.",
             Justificacao = "Reanálise (chuva modelada, não medida): confirma a principal e substitui-a quando falta (contingência)."
         },
         new()
         {
             Codigo = Imerg, Nome = "GPM IMERG V07", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Confirmacao,
-            Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria,
+            Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "NASA, dados abertos.", CustoNota = "Sem custo de licença.",
             Justificacao = "Opcional: segunda opinião por satélite. Em sombra até haver comparação medida."
         },
         new()
         {
             Codigo = Tamsat, Nome = "TAMSAT v3.1", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Confirmacao,
-            Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria,
+            Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "Universidade de Reading, dados abertos.", CustoNota = "Sem custo de licença.",
             Justificacao = "Opcional: calibrada para África. Em sombra até haver comparação medida."
         },
@@ -63,7 +63,7 @@ public static class FontesObservacoesSeed
         {
             Codigo = Simulada, Nome = "Fonte simulada (demonstração)", Tipo = TipoFonteDados.Estacao, Papel = PapelFonte.Confirmacao,
             Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria,
-            Licenca = null, CustoNota = null,
+            Licenca = null, CustoNota = null, TipoAdapter = "FonteSimulada",
             Justificacao = "Cenários de demonstração. Nunca decide pagamentos e não tem atribuições."
         }
     ];
@@ -80,23 +80,27 @@ public static class FontesObservacoesSeed
     ];
 
     /// <summary>Estações de exemplo (nome INAMET da cidade; os códigos oficiais chegam com a lista do INAMET).</summary>
-    private static readonly (string Codigo, double Lat, double Lon)[] Estacoes =
+    private static readonly (string Codigo, double Lat, double Lon, Provincia Provincia)[] Estacoes =
     [
-        ("INAMET-LUBANGO", -14.9177, 13.4925),
-        ("INAMET-HUAMBO", -12.7761, 15.7392),
-        ("INAMET-BENGUELA", -12.5763, 13.4055),
-        ("INAMET-SUMBE", -11.2061, 13.8437),
-        ("INAMET-MALANJE", -9.5402, 16.3410)
+        ("INAMET-LUBANGO", -14.9177, 13.4925, Provincia.Huila),
+        ("INAMET-HUAMBO", -12.7761, 15.7392, Provincia.Huambo),
+        ("INAMET-BENGUELA", -12.5763, 13.4055, Provincia.Benguela),
+        ("INAMET-SUMBE", -11.2061, 13.8437, Provincia.CuanzaSul),
+        ("INAMET-MALANJE", -9.5402, 16.3410, Provincia.Malanje)
     ];
 
     /// <summary>Região R1–R7 do catálogo de províncias ([A CONFIRMAR] com o INAMET).</summary>
-    public static RegiaoClimatica Regiao(Provincia p) => (RegiaoClimatica)int.Parse(CatalogoProvincias.Obter(p).RegiaoCodigo[1..]);
+    public static RegiaoClimatica Regiao(Provincia p) => CatalogoProvincias.RegiaoClimatica(p);
 
     public static async Task SeedAsync(AppDbContext context, double resolucaoGrelhaGraus, CancellationToken ct)
     {
         var codigos = await context.FontesDados.Select(f => f.Codigo).ToListAsync(ct);
         foreach (var f in Fontes.Where(f => !codigos.Contains(f.Codigo)))
             context.FontesDados.Add(f);
+        // Fontes gravadas antes do TipoAdapter: completa só o que está vazio (nunca sobrepõe uma configuração feita depois).
+        var semAdapter = await context.FontesDados.Where(f => f.TipoAdapter == "").ToListAsync(ct);
+        foreach (var f in semAdapter)
+            f.TipoAdapter = Fontes.FirstOrDefault(x => x.Codigo == f.Codigo)?.TipoAdapter ?? "ImportadorFicheiro";
         await context.SaveChangesAsync(ct);
 
         var fontes = await context.FontesDados.ToDictionaryAsync(f => f.Codigo, f => f.Id, ct);
@@ -118,16 +122,27 @@ public static class FontesObservacoesSeed
         }
 
         var locais = await context.LocaisObservacao.Select(l => l.Codigo).ToListAsync(ct);
-        foreach (var (codigo, lat, lon) in Estacoes.Where(e => !locais.Contains(e.Codigo)))
-            context.LocaisObservacao.Add(new LocalObservacao { Tipo = TipoLocalObservacao.Estacao, Codigo = codigo, Latitude = lat, Longitude = lon });
+        var regiaoPorCodigo = new Dictionary<string, RegiaoClimatica>();
+        foreach (var (codigo, lat, lon, provincia) in Estacoes)
+        {
+            regiaoPorCodigo[codigo] = Regiao(provincia);
+            if (!locais.Contains(codigo))
+                context.LocaisObservacao.Add(new LocalObservacao
+                    { Tipo = TipoLocalObservacao.Estacao, Codigo = codigo, Latitude = lat, Longitude = lon, Regiao = Regiao(provincia) });
+        }
         // Uma célula da grelha no ponto de referência de cada capital de província.
         foreach (var p in CatalogoProvincias.Todas)
         {
             var (codigo, cLat, cLon) = FonteChuva.Celula(p.Latitude, p.Longitude, resolucaoGrelhaGraus);
+            regiaoPorCodigo[codigo] = Regiao(p.Provincia);
             if (locais.Contains(codigo)) continue;
             locais.Add(codigo);
-            context.LocaisObservacao.Add(new LocalObservacao { Tipo = TipoLocalObservacao.Celula, Codigo = codigo, Latitude = cLat, Longitude = cLon });
+            context.LocaisObservacao.Add(new LocalObservacao
+                { Tipo = TipoLocalObservacao.Celula, Codigo = codigo, Latitude = cLat, Longitude = cLon, Regiao = Regiao(p.Provincia) });
         }
+        // Locais gravados antes da região: completa só os que estão sem região.
+        foreach (var l in await context.LocaisObservacao.Where(l => l.Regiao == null).ToListAsync(ct))
+            if (regiaoPorCodigo.TryGetValue(l.Codigo, out var r)) l.Regiao = r;
 
         await context.SaveChangesAsync(ct);
     }

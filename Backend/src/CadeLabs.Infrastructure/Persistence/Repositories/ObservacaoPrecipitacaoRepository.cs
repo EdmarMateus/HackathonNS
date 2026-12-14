@@ -16,6 +16,13 @@ public class ObservacaoPrecipitacaoRepository(AppDbContext context) : IObservaca
             .OrderBy(o => o.Inicio).ThenBy(o => o.FonteDadosId)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ObservacaoPrecipitacao>> ListAsync(IReadOnlyCollection<Guid> fonteIds, IReadOnlyCollection<Guid> localIds,
+        DateOnly inicio, DateOnly fim, CancellationToken ct) =>
+        await context.ObservacoesPrecipitacao.AsNoTracking()
+            .Where(o => fonteIds.Contains(o.FonteDadosId) && localIds.Contains(o.LocalObservacaoId) && o.Inicio <= fim && o.Fim >= inicio)
+            .OrderBy(o => o.Inicio).ThenBy(o => o.FonteDadosId)
+            .ToListAsync(ct);
+
     public async Task AddAsync(ObservacaoPrecipitacao observacao, CancellationToken ct) =>
         await context.ObservacoesPrecipitacao.AddAsync(observacao, ct);
 }

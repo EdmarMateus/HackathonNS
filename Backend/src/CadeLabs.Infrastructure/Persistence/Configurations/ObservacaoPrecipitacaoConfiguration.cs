@@ -15,6 +15,10 @@ public class ObservacaoPrecipitacaoConfiguration : IEntityTypeConfiguration<Obse
         builder.Property(x => x.Granularidade).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.Qualidade).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.HashOrigem).HasMaxLength(64).IsRequired();
+        // As linhas anteriores ao contrato com hashBruto ficam com texto vazio (o bruto delas é o ficheiro recebido, HashOrigem).
+        builder.Property(x => x.HashBruto).HasMaxLength(64).IsRequired().HasDefaultValue("");
+        builder.Property(x => x.MilimetrosCalibrados).HasPrecision(12, 4);
+        builder.HasOne<CalibracaoFonte>().WithMany().HasForeignKey(x => x.CalibracaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<FonteDados>().WithMany().HasForeignKey(x => x.FonteDadosId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<VersaoConjuntoDados>().WithMany().HasForeignKey(x => x.VersaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<LocalObservacao>().WithMany().HasForeignKey(x => x.LocalObservacaoId).OnDelete(DeleteBehavior.Restrict);
