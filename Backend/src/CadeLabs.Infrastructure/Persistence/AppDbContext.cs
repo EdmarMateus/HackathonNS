@@ -34,6 +34,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<CalibracaoFonte> CalibracoesFonte => Set<CalibracaoFonte>();
     public DbSet<LoteImportacao> LotesImportacao => Set<LoteImportacao>();
     public DbSet<MapeamentoFonte> MapeamentosFonte => Set<MapeamentoFonte>();
+    public DbSet<LotePacote> LotesPacote => Set<LotePacote>();
     public DbSet<ParametroActuarial> ParametrosActuariais => Set<ParametroActuarial>();
     public DbSet<MargemErroFonte> MargensErroFonte => Set<MargemErroFonte>();
     public DbSet<CamadaGeografica> CamadasGeograficas => Set<CamadaGeografica>();

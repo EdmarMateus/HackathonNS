@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<IFicheiroRecebidoRepository, FicheiroRecebidoRepository>();
         services.AddScoped<IAdapterFactory, AdapterFactory>();
         services.AddScoped<ILoteImportacaoRepository, LoteImportacaoRepository>();
+        services.AddScoped<ILotePacoteRepository, LotePacoteRepository>();
         services.AddScoped<IMapeamentoFonteRepository, MapeamentoFonteRepository>();
         services.AddScoped<IParametroActuarialRepository, ParametroActuarialRepository>();
         services.AddScoped<IMargemErroFonteRepository, MargemErroFonteRepository>();

@@ -221,3 +221,10 @@ public sealed class UnidadeValorJsonConverter : JsonConverter<UnidadeValor>
     public override void Write(Utf8JsonWriter writer, UnidadeValor value, JsonSerializerOptions options) =>
         writer.WriteStringValue(Nomes[value]);
 }
+
+/// <summary>
+/// Configuração ajustada a um só ficheiro, derivada do mapeamento (ex.: o preset confirmado pela inspecção, com a estação e a
+/// província do ficheiro). Não cria versão nova do mapeamento: quem a pede regista-a no relatório do lote, e ela é
+/// recalculável a partir do original e do mapeamento.
+/// </summary>
+public record AjusteLote(ConfigMapeamento Config);

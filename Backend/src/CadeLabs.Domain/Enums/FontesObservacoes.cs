@@ -67,7 +67,10 @@ public enum QualidadeObservacao
     [Description("Preliminar")] Preliminar = 2,
     [Description("Atrasado")] Atrasado = 3,
     [Description("Em falta")] EmFalta = 4,
-    [Description("Divergente")] Divergente = 5
+    [Description("Divergente")] Divergente = 5,
+    /// <summary>Valor gravado como veio, mas com suspeita (ex.: zero numa sequência longa na época das chuvas, possível falta
+    /// codificada como zero). Não entra na normal nem no backtest sem decisão registada.</summary>
+    [Description("Suspeito")] Suspeito = 6
 }
 
 /// <summary>Como se corrige o viés de uma fonte numa região. Só FactorMultiplicativo está implementado.</summary>

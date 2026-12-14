@@ -65,6 +65,8 @@ public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoServ
         return new { pares = pares.Count, pentadas = linhas, metodo = AcumuladoPentadaCalculator.Metodo };
     }
 
+    // TODO(P1f): excluir as observações com Qualidade Suspeito (zeros suspeitos dos pacotes) das pêntadas e da normal até haver
+    // decisão registada; hoje ObservacaoLeve não traz a qualidade e elas entram como qualquer outro valor.
     public static ObservacaoPrecipitacao Entidade(ObservacaoLeve o) => new()
     {
         FonteDadosId = o.FonteDadosId, LocalObservacaoId = o.LocalObservacaoId, VersaoId = o.VersaoId, Inicio = o.Inicio, Fim = o.Fim,

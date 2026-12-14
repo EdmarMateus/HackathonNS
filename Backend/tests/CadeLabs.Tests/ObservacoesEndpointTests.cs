@@ -150,7 +150,7 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     public async Task ActivarOInamet_PassaOPrincipalDoChirpsParaOInamet()
     {
         var fontes = (await _http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!;
-        Assert.Equal(6, fontes.Count);
+        Assert.Equal(7, fontes.Count); // 6 do FontesObservacoesSeed + NOSSA_ESTACOES (PacotesSeed)
         var inamet = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Inamet);
         Assert.False(inamet.Activa);
 

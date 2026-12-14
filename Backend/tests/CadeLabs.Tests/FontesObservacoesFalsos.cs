@@ -81,6 +81,12 @@ public class FontesObservacoesFalsos :
         Task.FromResult<IReadOnlyList<LocalObservacao>>(Locais.OrderBy(l => l.Codigo).ToList());
     public Task<int> CountByLoteAsync(Guid loteId, CancellationToken ct) => Task.FromResult(Observacoes.Count(o => o.LoteImportacaoId == loteId));
     public Task<int> RemoveByLoteAsync(Guid loteId, CancellationToken ct) => Task.FromResult(Observacoes.RemoveAll(o => o.LoteImportacaoId == loteId));
+    public Task<int> MarcarZerosAsync(Guid loteId, IReadOnlyCollection<DateOnly> dias, QualidadeObservacao qualidade, CancellationToken ct)
+    {
+        var alvo = Observacoes.Where(o => o.LoteImportacaoId == loteId && o.Milimetros == 0m && dias.Contains(o.Inicio)).ToList();
+        alvo.ForEach(o => o.Qualidade = qualidade);
+        return Task.FromResult(alvo.Count);
+    }
 
     Task<LoteImportacao?> ILoteImportacaoRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Lotes.FirstOrDefault(l => l.Id == id));
     public Task<LoteImportacao?> GetByFonteEHashAsync(Guid fonteDadosId, string hashSha256, CancellationToken ct) =>

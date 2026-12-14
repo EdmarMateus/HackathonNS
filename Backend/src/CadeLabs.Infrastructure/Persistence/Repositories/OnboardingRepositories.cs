@@ -21,6 +21,16 @@ public class LoteImportacaoRepository(AppDbContext context) : ILoteImportacaoRep
     public async Task AddAsync(LoteImportacao lote, CancellationToken ct) => await context.LotesImportacao.AddAsync(lote, ct);
 }
 
+public class LotePacoteRepository(AppDbContext context) : ILotePacoteRepository
+{
+    public Task<LotePacote?> GetByIdAsync(Guid id, CancellationToken ct) => context.LotesPacote.FirstOrDefaultAsync(p => p.Id == id, ct);
+
+    public Task<LotePacote?> GetByFonteEHashAsync(Guid fonteDadosId, string hashSha256, CancellationToken ct) =>
+        context.LotesPacote.FirstOrDefaultAsync(p => p.FonteDadosId == fonteDadosId && p.HashSha256 == hashSha256, ct);
+
+    public async Task AddAsync(LotePacote pacote, CancellationToken ct) => await context.LotesPacote.AddAsync(pacote, ct);
+}
+
 public class MapeamentoFonteRepository(AppDbContext context) : IMapeamentoFonteRepository
 {
     public Task<MapeamentoFonte?> GetByIdAsync(Guid id, CancellationToken ct) =>

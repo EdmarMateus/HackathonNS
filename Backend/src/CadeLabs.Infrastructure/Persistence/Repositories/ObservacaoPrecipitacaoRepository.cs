@@ -35,4 +35,21 @@ public class ObservacaoPrecipitacaoRepository(AppDbContext context) : IObservaca
         context.ObservacoesPrecipitacao.RemoveRange(doLote);
         return doLote.Count;
     }
+
+    public async Task<int> MarcarZerosAsync(Guid loteImportacaoId, IReadOnlyCollection<DateOnly> dias, Domain.Enums.QualidadeObservacao qualidade,
+        CancellationToken ct)
+    {
+        if (dias.Count == 0) return 0;
+        var conjunto = dias.ToHashSet();
+        var doLote = await context.ObservacoesPrecipitacao
+            .Where(o => o.LoteImportacaoId == loteImportacaoId && o.Granularidade == Domain.Enums.Granularidade.Diaria && o.Milimetros == 0m)
+            .ToListAsync(ct);
+        var marcadas = 0;
+        foreach (var o in doLote.Where(o => conjunto.Contains(o.Inicio) && o.Qualidade != qualidade))
+        {
+            o.Qualidade = qualidade;
+            marcadas++;
+        }
+        return marcadas;
+    }
 }

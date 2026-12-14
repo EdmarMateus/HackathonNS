@@ -15,4 +15,9 @@ public interface IObservacaoPrecipitacaoRepository
     Task<int> CountByLoteAsync(Guid loteImportacaoId, CancellationToken ct);
     /// <summary>Apaga as observações deste lote (e só essas). Devolve quantas apagou.</summary>
     Task<int> RemoveByLoteAsync(Guid loteImportacaoId, CancellationToken ct);
+    /// <summary>
+    /// Marca com esta qualidade as observações diárias deste lote, nestes dias, cujo valor é zero (nunca as em falta nem as com chuva).
+    /// O valor não muda. Devolve quantas marcou.
+    /// </summary>
+    Task<int> MarcarZerosAsync(Guid loteImportacaoId, IReadOnlyCollection<DateOnly> dias, Enums.QualidadeObservacao qualidade, CancellationToken ct);
 }

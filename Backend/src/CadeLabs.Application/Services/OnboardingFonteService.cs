@@ -141,14 +141,14 @@ public class OnboardingFonteService(
         return new InspeccaoLoteResponse(await RespostaAsync(lote, fonte, false, ct, comRelatorio: false), inspeccao, ToResponse(proposto, fonte));
     }
 
-    public async Task<ValidacaoLoteResponse> ValidarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct)
+    public async Task<ValidacaoLoteResponse> ValidarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct, AjusteLote? ajuste = null)
     {
         Permissoes.ExigirFuncionario(actor, "validar um lote");
         var (lote, fonte) = await LoteAsync(id, ct);
         if (lote.Estado == EstadoLote.Rejeitado)
             throw new ValidacaoException("LOTE_REJEITADO", "estado", "O lote foi rejeitado.");
         var mapeamento = await MapeamentoParaAsync(lote, fonte, mapeamentoId, ct);
-        var (relatorio, _, _) = await ProcessarAsync(lote, fonte, mapeamento, ct);
+        var (relatorio, _, _) = await ProcessarAsync(lote, fonte, mapeamento, ajuste, ct);
 
         await unitOfWork.ExecutarEmTransacaoAsync(async () =>
         {
@@ -164,7 +164,7 @@ public class OnboardingFonteService(
         return new ValidacaoLoteResponse(await RespostaAsync(lote, fonte, false, ct, comRelatorio: false), relatorio);
     }
 
-    public async Task<AceitacaoLoteResponse> AceitarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct)
+    public async Task<AceitacaoLoteResponse> AceitarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct, AjusteLote? ajuste = null)
     {
         Permissoes.ExigirFuncionario(actor, "aceitar um lote");
         var (lote, fonte) = await LoteAsync(id, ct);
@@ -172,7 +172,7 @@ public class OnboardingFonteService(
             throw new ValidacaoException("LOTE_NAO_VALIDADO", "estado",
                 $"O lote está {lote.Estado.GetDescription().ToLowerInvariant()}: valide-o primeiro (POST /api/v1/lotes/{{id}}/validar).");
         var mapeamento = await MapeamentoParaAsync(lote, fonte, mapeamentoId ?? lote.MapeamentoId, ct);
-        var (relatorio, contrato, provincias) = await ProcessarAsync(lote, fonte, mapeamento, ct);
+        var (relatorio, contrato, provincias) = await ProcessarAsync(lote, fonte, mapeamento, ajuste, ct);
         if (!relatorio.PodeAceitar)
             throw new ValidacaoException("LOTE_COM_ERROS", $"O lote tem {relatorio.Erros} erro(s) com o mapeamento v{mapeamento.Versao}: nada foi gravado.",
                 relatorio.Verificacoes.Where(v => v.Severidade == Severidade.Erro)
@@ -336,14 +336,21 @@ public class OnboardingFonteService(
 
     /// <summary>
     /// Lê o original com o mapeamento, valida (regras do onboarding, esquema do contrato e ingestão em seco) e devolve o relatório
-    /// e as observações no contrato. Não escreve nada.
+    /// e as observações no contrato. Não escreve nada. Com <paramref name="ajuste"/>, lê com a configuração ajustada a este
+    /// ficheiro (derivada do mapeamento, registada no relatório de quem a pediu); a versão do conjunto continua a ser a do mapeamento.
     /// </summary>
     private async Task<(RelatorioValidacaoLote Relatorio, IReadOnlyList<ObservacaoContrato> Contrato, IReadOnlyDictionary<string, Provincia> Provincias)>
-        ProcessarAsync(LoteImportacao lote, FonteDados fonte, MapeamentoFonte mapeamento, CancellationToken ct)
+        ProcessarAsync(LoteImportacao lote, FonteDados fonte, MapeamentoFonte mapeamento, AjusteLote? ajuste, CancellationToken ct)
     {
         var bruto = await BrutoAsync(lote, ct);
         var existentes = await LocaisPorCodigoAsync(ct);
         var config = ConfigMapeamento.Ler(mapeamento.ConfigJson, mapeamento.Formato);
+        if (ajuste is not null)
+        {
+            var errosAjuste = ajuste.Config.Validar(mapeamento.Formato);
+            if (errosAjuste.Count > 0) throw new ValidacaoException("MAPEAMENTO_INVALIDO", "O ajuste do mapeamento a este ficheiro tem erros.", errosAjuste);
+            config = ajuste.Config with { VersaoConjunto = config.VersaoConjunto };
+        }
         var versaoConjunto = mapeamento.Formato == FormatoMapeamento.Canonico ? "(do ficheiro)" : $"{config.VersaoConjunto}-m{mapeamento.Versao}";
 
         ResultadoMapeamento r;

@@ -1124,6 +1124,67 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.ToTable("lotes_importacao", (string)null);
                 });
 
+            modelBuilder.Entity("CadeLabs.Domain.Entities.LotePacote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("FicheirosJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FonteDadosId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("MapeamentoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("RecebidoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecebidoPor")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("ResumoJson")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("TrabalhoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MapeamentoId");
+
+                    b.HasIndex("FonteDadosId", "HashSha256")
+                        .IsUnique();
+
+                    b.ToTable("lotes_pacote", (string)null);
+                });
+
             modelBuilder.Entity("CadeLabs.Domain.Entities.MapeamentoFonte", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2101,6 +2162,21 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("MapeamentoId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.LotePacote", b =>
+                {
+                    b.HasOne("CadeLabs.Domain.Entities.FonteDados", null)
+                        .WithMany()
+                        .HasForeignKey("FonteDadosId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CadeLabs.Domain.Entities.MapeamentoFonte", null)
+                        .WithMany()
+                        .HasForeignKey("MapeamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CadeLabs.Domain.Entities.MapeamentoFonte", b =>

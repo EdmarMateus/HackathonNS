@@ -1,5 +1,6 @@
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Onboarding;
 using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.Interfaces;
@@ -17,9 +18,10 @@ public interface IOnboardingFonteService
     /// <summary>Detecta formato, colunas, datas, locais, unidade e códigos de falta; propõe um mapeamento Rascunho.</summary>
     Task<InspeccaoLoteResponse> InspeccionarAsync(Guid id, CancellationToken ct);
     /// <summary>Aplica o mapeamento em seco e devolve o relatório, sem escrever observações.</summary>
-    Task<ValidacaoLoteResponse> ValidarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct);
+    /// <param name="ajuste">Configuração ajustada a este ficheiro (ex.: preset confirmado pela inspecção, com a estação do ficheiro).</param>
+    Task<ValidacaoLoteResponse> ValidarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct, AjusteLote? ajuste = null);
     /// <summary>Escreve as observações (contrato observacao_v1) ligadas ao lote, com a fonte em sombra nas províncias novas.</summary>
-    Task<AceitacaoLoteResponse> AceitarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct);
+    Task<AceitacaoLoteResponse> AceitarAsync(Guid id, Guid? mapeamentoId, CancellationToken ct, AjusteLote? ajuste = null);
     /// <summary>Apaga só as observações deste lote, com auditoria.</summary>
     Task<LoteResponse> ReverterAsync(Guid id, MotivoRequest request, CancellationToken ct);
     Task<LoteResponse> RejeitarAsync(Guid id, MotivoRequest request, CancellationToken ct);

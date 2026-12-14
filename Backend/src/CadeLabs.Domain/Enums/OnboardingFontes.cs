@@ -17,6 +17,17 @@ public enum EstadoLote
     [Description("Revertido")] Revertido = 6
 }
 
+/// <summary>
+/// Ciclo de um pacote de ficheiros. Recebido → Validado (cada ficheiro tem relatório; os com erro ficam em quarentena)
+/// → Aceite (só os ficheiros validados foram gravados).
+/// </summary>
+public enum EstadoPacote
+{
+    [Description("Recebido")] Recebido = 1,
+    [Description("Validado")] Validado = 2,
+    [Description("Aceite")] Aceite = 3
+}
+
 /// <summary>Como o ficheiro de um lote se lê. Canonico: já vem no contrato observacao_v1 (ex.: saída de um extractor).</summary>
 public enum FormatoMapeamento
 {

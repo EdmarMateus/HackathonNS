@@ -20,7 +20,11 @@ public enum TipoTrabalho
     /// <summary>Recalcula AcumuladoPentada a partir das observações diárias e das pêntadas publicadas.</summary>
     [Description("Recalcular pêntadas")] RecalcularPentadas = 2,
     /// <summary>Recalcula a climatologia (média e percentis por pêntada do ano) na janela da normal.</summary>
-    [Description("Recalcular climatologia")] RecalcularClimatologia = 3
+    [Description("Recalcular climatologia")] RecalcularClimatologia = 3,
+    /// <summary>Inspecciona e valida cada ficheiro de um pacote (relatório por ficheiro e resumo do pacote).</summary>
+    [Description("Validar pacote")] ValidarPacote = 4,
+    /// <summary>Aceita os ficheiros validados de um pacote (os outros não bloqueiam) e pede o recálculo das pêntadas.</summary>
+    [Description("Aceitar pacote")] AceitarPacote = 5
 }
 
 /// <summary>O que a licença de um ficheiro recebido permite. Restrito: usa-se nos cálculos, mas nunca sai em exportações.</summary>

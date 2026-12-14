@@ -113,6 +113,9 @@ public class EnumsController : ControllerBase
     [HttpGet("estadolote")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoLote() => Ok(EnumExtensions.ToOpcoes<EstadoLote>());
 
+    [HttpGet("estadopacote")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoPacote() => Ok(EnumExtensions.ToOpcoes<EstadoPacote>());
+
     [HttpGet("estadomapeamento")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoMapeamento() => Ok(EnumExtensions.ToOpcoes<EstadoMapeamento>());
 

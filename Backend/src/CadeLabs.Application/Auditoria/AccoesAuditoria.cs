@@ -39,6 +39,10 @@ public static class AccoesAuditoria
     public const string ReverterLote = "ReverterLote";
     public const string RejeitarLote = "RejeitarLote";
     public const string CriarMapeamento = "CriarMapeamento";
+    public const string ReceberPacote = "ReceberPacote";
+    public const string ValidarPacote = "ValidarPacote";
+    public const string AceitarPacote = "AceitarPacote";
+    public const string MarcarZerosSuspeitos = "MarcarZerosSuspeitos";
     public const string CalcularMargemFonte = "CalcularMargemFonte";
     public const string AlterarParametroActuarial = "AlterarParametroActuarial";
     public const string ReceberCamadaGeografica = "ReceberCamadaGeografica";
@@ -65,6 +69,7 @@ public static class EntidadesAuditoria
     public const string LocalObservacao = "LocalObservacao";
     public const string LoteImportacao = "LoteImportacao";
     public const string MapeamentoFonte = "MapeamentoFonte";
+    public const string LotePacote = "LotePacote";
     public const string MargemErroFonte = "MargemErroFonte";
     public const string ParametroActuarial = "ParametroActuarial";
     public const string CamadaGeografica = "CamadaGeografica";

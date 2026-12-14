@@ -38,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IConsensoService, ConsensoService>();
         services.AddSingleton<OpcoesOnboarding>();    // a API substitui pelos valores da secção "Onboarding"
         services.AddScoped<IOnboardingFonteService, OnboardingFonteService>();
+        services.AddSingleton<OpcoesPacotes>();       // a API substitui pelos valores da secção "Pacotes"
+        services.AddScoped<IPacoteImportacaoService, PacoteImportacaoService>();
         services.AddScoped<IParametroActuarialService, ParametroActuarialService>();
         services.AddScoped<ICamadaGeograficaService, CamadaGeograficaService>();
         // P1e: trabalhos em segundo plano, importação em massa, pré-cálculos e consultas.
@@ -53,6 +55,8 @@ public static class DependencyInjection
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.ImportarObservacoesExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.RecalcularPentadasExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.RecalcularClimatologiaExecutor>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, Onboarding.Pacotes.ValidarPacoteExecutor>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, Onboarding.Pacotes.AceitarPacoteExecutor>();
         // Contratos de observação (várias versões em paralelo) e adaptadores, resolvidos pela chave FonteDados.TipoAdapter.
         services.AddSingleton<IContratoObservacao, ContratoObservacaoV1>();
         services.AddSingleton<IRegistoContratos, RegistoContratos>();

@@ -128,5 +128,6 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes)
 
         await FontesObservacoesSeed.SeedAsync(context, opcoes.ResolucaoGrelhaGraus, ct);
         await ParametrosActuariaisSeed.SeedAsync(context, ct);
+        await PacotesSeed.SeedAsync(context, ct);
     }
 }
