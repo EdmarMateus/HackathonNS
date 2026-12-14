@@ -19,6 +19,14 @@ public class ObservacaoPrecipitacao : BaseEntity
     public decimal? Milimetros { get; set; }
     public QualidadeObservacao Qualidade { get; set; }
     public DateTime IngeridaEm { get; set; }
-    /// <summary>SHA-256 (hex) do ficheiro bruto de onde veio (ver <see cref="FicheiroRecebido"/>).</summary>
+    /// <summary>SHA-256 (hex) do ficheiro recebido pela API de onde veio (ver <see cref="FicheiroRecebido"/>).</summary>
     public string HashOrigem { get; set; } = string.Empty;
+    /// <summary>SHA-256 (hex) do ficheiro bruto da fonte, declarado no contrato (campo hashBruto).</summary>
+    public string HashBruto { get; set; } = string.Empty;
+    /// <summary>
+    /// Valor depois da calibração homologada da fonte nesta região. Nulo se não houver calibração.
+    /// <see cref="Milimetros"/> (o original) nunca se altera.
+    /// </summary>
+    public decimal? MilimetrosCalibrados { get; set; }
+    public Guid? CalibracaoId { get; set; }
 }

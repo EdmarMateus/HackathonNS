@@ -56,6 +56,9 @@ public static class CatalogoProvincias
 
     public static RegiaoChuva Regiao(Provincia p) => CatalogoRegioes.Obter(Obter(p).RegiaoCodigo)!;
 
+    /// <summary>Região R1–R7 da província como enum (o número da região). [A CONFIRMAR] com o INAMET.</summary>
+    public static RegiaoClimatica RegiaoClimatica(Provincia p) => (RegiaoClimatica)int.Parse(Obter(p).RegiaoCodigo[1..]);
+
     /// <summary>Lê o nome de uma província: aceita o código ("CuanzaSul"), o nome ("Cuanza Sul") e sem acentos ("Huila").</summary>
     public static Provincia? Ler(string? texto)
     {

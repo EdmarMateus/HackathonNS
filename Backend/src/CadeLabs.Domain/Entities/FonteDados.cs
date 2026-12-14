@@ -24,4 +24,11 @@ public class FonteDados : BaseEntity
     public string? CustoNota { get; set; }
     /// <summary>Porque está neste papel e estado (texto mostrado ao júri e à auditoria).</summary>
     public string? Justificacao { get; set; }
+    /// <summary>
+    /// Chave do adaptador que lê esta fonte (ex.: "ImportadorFicheiro", "FonteSimulada"), resolvida pelo IAdapterFactory.
+    /// Fonte nova = chave existente + configuração, sem código novo.
+    /// </summary>
+    public string TipoAdapter { get; set; } = string.Empty;
+    /// <summary>Parâmetros do adaptador em JSON (ex.: cenários da fonte simulada). Nunca segredos.</summary>
+    public string? ConfigJson { get; set; }
 }

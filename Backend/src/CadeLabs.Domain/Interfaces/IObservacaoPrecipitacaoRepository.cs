@@ -8,5 +8,8 @@ public interface IObservacaoPrecipitacaoRepository
     Task<ObservacaoPrecipitacao?> GetAsync(Guid versaoId, Guid localId, DateOnly inicio, DateOnly fim, CancellationToken ct);
     /// <summary>Observações do local cujo período cruza [inicio, fim], por data.</summary>
     Task<IReadOnlyList<ObservacaoPrecipitacao>> ListAsync(Guid localId, DateOnly inicio, DateOnly fim, CancellationToken ct);
+    /// <summary>Observações destas fontes nestes locais cujo período cruza [inicio, fim].</summary>
+    Task<IReadOnlyList<ObservacaoPrecipitacao>> ListAsync(IReadOnlyCollection<Guid> fonteIds, IReadOnlyCollection<Guid> localIds,
+        DateOnly inicio, DateOnly fim, CancellationToken ct);
     Task AddAsync(ObservacaoPrecipitacao observacao, CancellationToken ct);
 }

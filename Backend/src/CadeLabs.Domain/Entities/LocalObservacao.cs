@@ -10,4 +10,11 @@ public class LocalObservacao : BaseEntity
     public string Codigo { get; set; } = string.Empty;
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+    /// <summary>Metros acima do nível do mar; nulo se desconhecida.</summary>
+    public double? Altitude { get; set; }
+    /// <summary>
+    /// Região de chuva usada nas comparações por região. Nulo se ainda não atribuída.
+    /// [A CONFIRMAR] com os polígonos do INAMET: hoje vem da província do seed ou da capital de província mais próxima.
+    /// </summary>
+    public RegiaoClimatica? Regiao { get; set; }
 }

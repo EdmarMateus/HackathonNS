@@ -10,12 +10,18 @@ public enum TipoFonteDados
     [Description("Reanálise")] Reanalise = 3
 }
 
-/// <summary>Para que serve a fonte numa região. Quem decide é a primeira fonte activa com papel Principal (por prioridade).</summary>
+/// <summary>
+/// Para que serve a fonte numa região. Quem decide é a primeira fonte activa com papel Principal (por prioridade);
+/// Contingência substitui-a quando falta o valor. Sombra é ingerida e comparada, mas nunca entra nas decisões.
+/// Desactivada não entra em nada (fica para histórico).
+/// </summary>
 public enum PapelFonte
 {
     [Description("Principal")] Principal = 1,
     [Description("Confirmação")] Confirmacao = 2,
-    [Description("Contingência")] Contingencia = 3
+    [Description("Contingência")] Contingencia = 3,
+    [Description("Sombra")] Sombra = 4,
+    [Description("Desactivada")] Desactivada = 5
 }
 
 /// <summary>
@@ -43,11 +49,15 @@ public enum TipoLocalObservacao
     [Description("Célula de grelha")] Celula = 2
 }
 
-/// <summary>Período a que se refere um valor. Pêntada: dias 1–5, 6–10, 11–15, 16–20, 21–25 e 26 ao fim do mês.</summary>
+/// <summary>
+/// Período a que se refere um valor. Pêntada: dias 1–5, 6–10, 11–15, 16–20, 21–25 e 26 ao fim do mês.
+/// Década: dias 1–10, 11–20 e 21 ao fim do mês.
+/// </summary>
 public enum Granularidade
 {
     [Description("Diária")] Diaria = 1,
-    [Description("Pêntada")] Pentada = 2
+    [Description("Pêntada")] Pentada = 2,
+    [Description("Década")] Decada = 3
 }
 
 /// <summary>Qualidade de uma observação. EmFalta tem sempre Milimetros nulo (nunca zero).</summary>
@@ -58,4 +68,19 @@ public enum QualidadeObservacao
     [Description("Atrasado")] Atrasado = 3,
     [Description("Em falta")] EmFalta = 4,
     [Description("Divergente")] Divergente = 5
+}
+
+/// <summary>Como se corrige o viés de uma fonte numa região. Só FactorMultiplicativo está implementado.</summary>
+public enum MetodoCalibracao
+{
+    [Description("Nenhuma")] Nenhuma = 1,
+    [Description("Factor multiplicativo")] FactorMultiplicativo = 2,
+    [Description("Mapeamento por quantis")] MapeamentoPorQuantis = 3
+}
+
+/// <summary>Uma calibração em Rascunho não se aplica a observações; só a Homologada.</summary>
+public enum EstadoCalibracao
+{
+    [Description("Rascunho")] Rascunho = 1,
+    [Description("Homologada")] Homologada = 2
 }
