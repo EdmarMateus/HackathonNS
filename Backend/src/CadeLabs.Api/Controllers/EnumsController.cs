@@ -1,26 +1,105 @@
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
-using CadeLabs.Domain.Exceptions;
+using CadeLabs.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-/// <summary>Valores aceites pela API em cada enum do domínio (codigo) e o texto para mostrar (nome).</summary>
+/// <summary>
+/// Um GET por enum do domínio, em /api/v1/{nomedoenum}: devolve os valores aceites pela API (codigo)
+/// e o texto para mostrar (nome). Um enum novo no domínio precisa do seu método aqui; o teste
+/// EnumsEndpointTests falha se faltar algum.
+/// </summary>
 [ApiController]
-[Route("api/v1/enums")]
+[Route("api/v1")]
 [Tags("Enums")]
+[Produces("application/json")]
 public class EnumsController : ControllerBase
 {
-    /// <summary>Todos os enums do domínio: nome do enum → lista de { codigo, nome }.</summary>
-    [HttpGet]
-    [ProducesResponseType<IReadOnlyDictionary<string, IReadOnlyList<OpcaoResponse>>>(StatusCodes.Status200OK)]
-    public ActionResult<IReadOnlyDictionary<string, IReadOnlyList<OpcaoResponse>>> Todos() => Ok(CatalogoEnums.Todos);
+    [HttpGet("cultura")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> Cultura() => Ok(EnumExtensions.ToOpcoes<Cultura>());
 
-    /// <summary>Valores de um enum (ex.: PapelFonte, Provincia, Granularidade, MetodoCalibracao). O nome não distingue maiúsculas.</summary>
-    [HttpGet("{nome}")]
-    [ProducesResponseType<IReadOnlyList<OpcaoResponse>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public ActionResult<IReadOnlyList<OpcaoResponse>> Obter(string nome) =>
-        Ok(CatalogoEnums.Obter(nome) ?? throw new NotFoundException(
-            $"Enum \"{nome}\" desconhecido. Disponíveis: {string.Join(", ", CatalogoEnums.Todos.Keys)}."));
+    [HttpGet("estadoapolice")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoApolice() => Ok(EnumExtensions.ToOpcoes<EstadoApolice>());
+
+    [HttpGet("estadoavaliacaofase")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoAvaliacaoFase() => Ok(EnumExtensions.ToOpcoes<EstadoAvaliacaoFase>());
+
+    [HttpGet("estadocalibracao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoCalibracao() => Ok(EnumExtensions.ToOpcoes<EstadoCalibracao>());
+
+    [HttpGet("estadocaso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoCaso() => Ok(EnumExtensions.ToOpcoes<EstadoCaso>());
+
+    [HttpGet("estadofonte")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoFonte() => Ok(EnumExtensions.ToOpcoes<EstadoFonte>());
+
+    [HttpGet("estadoindemnizacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoIndemnizacao() => Ok(EnumExtensions.ToOpcoes<EstadoIndemnizacao>());
+
+    [HttpGet("estadoversao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoVersao() => Ok(EnumExtensions.ToOpcoes<EstadoVersao>());
+
+    [HttpGet("granularidade")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> Granularidade() => Ok(EnumExtensions.ToOpcoes<Granularidade>());
+
+    [HttpGet("metodocalibracao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> MetodoCalibracao() => Ok(EnumExtensions.ToOpcoes<MetodoCalibracao>());
+
+    [HttpGet("origemcaso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> OrigemCaso() => Ok(EnumExtensions.ToOpcoes<OrigemCaso>());
+
+    [HttpGet("origemcoordenadas")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> OrigemCoordenadas() => Ok(EnumExtensions.ToOpcoes<OrigemCoordenadas>());
+
+    [HttpGet("origemdados")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> OrigemDados() => Ok(EnumExtensions.ToOpcoes<OrigemDados>());
+
+    [HttpGet("papelfonte")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> PapelFonte() => Ok(EnumExtensions.ToOpcoes<PapelFonte>());
+
+    [HttpGet("perfilactor")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> PerfilActor() => Ok(EnumExtensions.ToOpcoes<PerfilActor>());
+
+    [HttpGet("prioridadecaso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> PrioridadeCaso() => Ok(EnumExtensions.ToOpcoes<PrioridadeCaso>());
+
+    [HttpGet("provincia")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> Provincia() => Ok(EnumExtensions.ToOpcoes<Provincia>());
+
+    [HttpGet("qualidadeobservacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> QualidadeObservacao() => Ok(EnumExtensions.ToOpcoes<QualidadeObservacao>());
+
+    [HttpGet("regiaoclimatica")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> RegiaoClimatica() => Ok(EnumExtensions.ToOpcoes<RegiaoClimatica>());
+
+    [HttpGet("tipocaso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoCaso() => Ok(EnumExtensions.ToOpcoes<TipoCaso>());
+
+    [HttpGet("tipodecisaocaso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoDecisaoCaso() => Ok(EnumExtensions.ToOpcoes<TipoDecisaoCaso>());
+
+    [HttpGet("tipoevento")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEvento() => Ok(EnumExtensions.ToOpcoes<TipoEvento>());
+
+    [HttpGet("tipoeventocaso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoCaso() => Ok(EnumExtensions.ToOpcoes<TipoEventoCaso>());
+
+    [HttpGet("tipofontechuva")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoFonteChuva() => Ok(EnumExtensions.ToOpcoes<TipoFonteChuva>());
+
+    [HttpGet("tipofontedados")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoFonteDados() => Ok(EnumExtensions.ToOpcoes<TipoFonteDados>());
+
+    [HttpGet("tipoindice")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoIndice() => Ok(EnumExtensions.ToOpcoes<TipoIndice>());
+
+    [HttpGet("tipolocalobservacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoLocalObservacao() => Ok(EnumExtensions.ToOpcoes<TipoLocalObservacao>());
+
+    [HttpGet("tiponotificacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoNotificacao() => Ok(EnumExtensions.ToOpcoes<TipoNotificacao>());
+
+    [HttpGet("unidadearea")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> UnidadeArea() => Ok(EnumExtensions.ToOpcoes<UnidadeArea>());
 }
