@@ -89,13 +89,12 @@ public class EstacaoService(
             var provincia = CatalogoProvincias.Ler(c[Col("provincia")]);
             var latOk = double.TryParse(c[Col("latitude")], NumberStyles.Float, CultureInfo.InvariantCulture, out var lat);
             var lonOk = double.TryParse(c[Col("longitude")], NumberStyles.Float, CultureInfo.InvariantCulture, out var lon);
-            var fonte = c[Col("fonte")].ToUpperInvariant() switch
-            {
-                "INAMET" or "" => OrigemDados.Inamet,
-                "SIMULADA" or "DEMO" => OrigemDados.Simulada,
-                "GGPEN" => OrigemDados.Ggpen,
-                _ => (OrigemDados?)null
-            };
+            // Texto → enum fechado OrigemDados (vazio = INAMET; "DEMO" = Simulada). Sem comparar nomes de fontes.
+            var textoFonte = c[Col("fonte")];
+            OrigemDados? fonte = textoFonte.Length == 0 ? OrigemDados.Inamet
+                : textoFonte.Equals("DEMO", StringComparison.OrdinalIgnoreCase) ? OrigemDados.Simulada
+                : !char.IsDigit(textoFonte[0]) && Enum.TryParse<OrigemDados>(textoFonte, true, out var origem) && Enum.IsDefined(origem) ? origem
+                : null;
 
             string? motivo = codigo.Length is 0 or > 60 ? "Código vazio ou com mais de 60 caracteres."
                 : nome.Length is 0 or > 150 ? "Nome vazio ou com mais de 150 caracteres."
