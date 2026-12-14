@@ -1,0 +1,1549 @@
+# API — CADE Labs × NOSSA Seguros
+
+Base: `/api/v1`. JSON em camelCase; os enums vão em texto. Os valores monetários estão em AOA. As datas vêm como `yyyy-MM-dd` e as horas em UTC (ISO 8601). Os exemplos abaixo são **respostas reais** obtidas na validação local (reduzidas a 2–3 itens por lista).
+
+## Cabeçalhos de demonstração
+
+| Cabeçalho | Valores | Efeito |
+|---|---|---|
+| `X-Demo-Perfil` | `Agricultor` · `FuncionarioNossa` · `Inspector` | Perfil de quem age. Se faltar ou for desconhecido, vale **Sistema**. |
+| `X-Demo-Utilizador` | nome, codificado para URL (`Ana%20Lu%C3%ADsa`) | Nome gravado na auditoria, nos casos e em `criadoPor`/`autorizadoPor`. |
+
+**Não é autenticação.** Serve só para registar quem agiu e para demonstrar as regras. As acções de funcionário (publicar uma versão, decidir um caso, autorizar e pagar) devolvem **403** aos perfis `Agricultor` e `Inspector`. O CORS aceita estes cabeçalhos (o preflight foi verificado).
+
+## Erros
+
+`{"status": <código>, "detail": "<mensagem em português>"}`:
+- **400**: regra de negócio ou validação;
+- **403**: perfil sem permissão;
+- **404**: não encontrado;
+- **500**: erro inesperado (registado no log).
+
+## Endpoints
+
+| Método | Rota | Notas |
+|---|---|---|
+| GET | `/provincias`, `/culturas`, `/estacoes` | Dados de referência |
+| GET | `/estacoes/{id}/observacoes?de&ate` | Por omissão, os últimos 60 dias (máximo 366) |
+| GET/POST | `/agricultores`, `/agricultores/{id}` | |
+| GET/POST | `/fazendas`, `/fazendas/{id}` · `/parcelas`, `/parcelas/{id}` | |
+| POST | `/cotacoes` | Prémio, estação mais próxima, distância e aviso de risco de base |
+| GET/POST | `/apolices`, `/apolices/{id}` | |
+| POST | `/apolices/{id}/pagamento-simulado` | Pagamento do prémio → apólice Activa |
+| GET | `/apolices/{id}/explicacao` | Fases com `serieDiaria[{data,mm,acumuladoMm}]`, decisão e `indemnizacao` |
+| POST | `/apolices/{id}/indemnizacao/pagamento-simulado` | Antigo (P2); segue as mesmas regras de `/indemnizacoes/{id}/confirmar-pagamento-simulado` |
+| GET | `/produtos?incluirInactivas=false` | Por omissão, só as versões activas |
+| GET | `/produtos/{id}/versoes` | Todas as versões do produto (a mais recente primeiro) |
+| POST | `/produtos/{id}/simular-impacto` | Corpo = parâmetros. **Não grava.** Inválido → 200 com `valido:false` e `erros` |
+| POST | `/produtos/{id}/versoes` | Corpo = parâmetros + `motivo` → **201**. Funcionário. Só a partir da versão activa |
+| GET | `/casos?estado&tipo&prioridade&agricultorId` | |
+| POST | `/casos` | `{agricultorId, apoliceId?, assunto, descricao}`. Agricultor → `Reclamacao`; Funcionário → `Outro`; Inspector → 403 |
+| GET | `/casos/{id}` | `contexto` (apólice, avaliações, indemnização, eventos da província) + `linhaDoTempo` + `decisoesPossiveis`. O Agricultor não vê notas internas nem decisões |
+| POST | `/casos/{id}/mensagens` | `{texto, visivelAgricultor}` (o Agricultor escreve sempre visível) |
+| POST | `/casos/{id}/decisao` | `{tipo, motivo?}`; tipo ∈ `AutorizarPagamento`, `SuspenderPagamento`, `RetomarPagamento`, `ReprocessarAvaliacao`, `PedirInformacao`, `Encerrar`. O motivo é obrigatório em Suspender, PedirInformacao e Encerrar. Funcionário |
+| GET | `/indemnizacoes?estado&apoliceId&agricultorId` | |
+| POST | `/indemnizacoes/{id}/autorizar` | De `AguardaAutorizacao` → `Autorizada`. Funcionário |
+| POST | `/indemnizacoes/{id}/confirmar-pagamento-simulado` | De `Autorizada` → `PagaSimulada`. Idempotente. Funcionário |
+| POST | `/indemnizacoes/{id}/suspender` | `{motivo}` (mínimo 5 caracteres; vai na notificação ao agricultor). De `Autorizada`/`AguardaAutorizacao` → `Suspensa`. Funcionário |
+| POST | `/indemnizacoes/{id}/retomar` | `Suspensa` → `Autorizada` (se já tinha sido autorizada) ou `AguardaAutorizacao`. Funcionário |
+| GET | `/painel/resumo` · `/painel/indicadores?provincia=` | Ver INDICADORES.md |
+| GET | `/auditoria?entidade&actor&limit=100` | `actor` pesquisa parte do nome, sem distinguir maiúsculas; `entidade` ∈ Apolice, Produto, Caso, Indemnizacao, Demo |
+| GET | `/notificacoes?agricultorId&desde` · POST `/notificacoes/{id}/lida` | |
+| GET | `/eventos` · POST `/eventos/inamet/chuva` · POST `/eventos/ggpen/alerta` | Os eventos recalculam as apólices afectadas |
+| POST | `/demo/cenarios/{a\|b\|b2\|c}` · `/demo/cenarios/{cenario}/avancar` (avança a próxima fase) · `/demo/carteira` | Cria dados `[DEMO]`; idempotente |
+| DELETE | `/demo` | Apaga **só** os agricultores `[DEMO]` e tudo o que deles depende |
+
+### Estados
+
+- **Indemnização:**
+  - `SemDireito`.
+  - `Autorizada` (até ao limite automático, por "Sistema, regra automática", ou por um funcionário).
+  - `AguardaAutorizacao` (acima do limite; abre um caso `IndemnizacaoAcimaDoLimite` com prioridade Alta).
+  - `Suspensa`. Ao retomar, volta a `Autorizada` se já tinha sido autorizada; senão, a `AguardaAutorizacao`.
+  - `PagaSimulada`.
+  - `Calculada` é um estado legado, tratado como `AguardaAutorizacao`.
+- **Caso:**
+  - estados `Aberto`, `EmAnalise`, `AguardaInformacao`, `Decidido`, `Concluido`;
+  - tipos `DadosInsuficientes` (aberto pelo motor quando uma fase fica suspensa), `IndemnizacaoAcimaDoLimite`, `Reclamacao`, `Outro`.
+
+## Exemplos reais
+
+### GET /produtos (1 de 3)
+
+```json
+{
+  "id": "b735341a-f35d-4daf-8aba-e100249cc37d",
+  "produtoRaizId": "b735341a-f35d-4daf-8aba-e100249cc37d",
+  "versao": 1,
+  "activo": true,
+  "nome": "Seguro Milho Sequeiro",
+  "cultura": "Milho",
+  "culturaNome": "Milho",
+  "taxaPremio": 0.042,
+  "margemPercentual": 0.28,
+  "impostoPercentual": 0.03,
+  "capitalPorHectare": 250000.0,
+  "prazoAdesaoDiasAposSementeira": 15,
+  "minimoCoberturaDadosPercentual": 0.8,
+  "limiteAutorizacaoAutomatica": 1000000.0,
+  "motivoAlteracao": null,
+  "criadoPor": "Sistema (dados de referência)",
+  "criadoEm": "2026-12-12T01:55:19.94001Z",
+  "apolicesEmVigor": 5,
+  "fases": [
+    {
+      "id": "e60ca628-aaf6-4af4-975a-c874839ca721",
+      "nome": "Fase 1 · Estabelecimento",
+      "diaInicio": 0,
+      "diaFim": 29,
+      "pesoCapital": 0.4,
+      "gatilhoMm": 60.0,
+      "saidaMm": 20.0
+    },
+    {
+      "id": "aee11ff6-c0e2-488c-bcd0-b943ea672bdf",
+      "nome": "Fase 2 · Floração",
+      "diaInicio": 30,
+      "diaFim": 59,
+      "pesoCapital": 0.6,
+      "gatilhoMm": 90.0,
+      "saidaMm": 30.0
+    }
+  ]
+}
+```
+
+### POST /produtos/{id}/simular-impacto
+
+```json
+{
+  "valido": true,
+  "erros": [],
+  "premioExemplo": {
+    "hectares": 2,
+    "capital": 500000.0,
+    "actual": {
+      "puro": 21000.0,
+      "margem": 5880.0,
+      "imposto": 806.4,
+      "total": 27686.4
+    },
+    "proposto": {
+      "puro": 21000.0,
+      "margem": 5880.0,
+      "imposto": 806.4,
+      "total": 27686.4
+    },
+    "capitalProposto": 500000
+  },
+  "impactoApolices": [
+    {
+      "apoliceId": "432d58e9-e4c5-42dc-98a4-409da1c2360b",
+      "numero": "NS-2026-ACA65B90",
+      "agricultor": "[DEMO] Mateus Kandimba · Cenário A",
+      "estadoApolice": "Encerrada",
+      "acumuladoPorFase": [
+        {
+          "fase": "Fase 1 · Estabelecimento",
+          "acumuladoMm": 74.0,
+          "diasComDados": 30,
+          "diasJanela": 30,
+          "estadoActual": "Fechada",
+          "estadoProposto": "Fechada"
+        },
+        {
+          "fase": "Fase 2 · Floração",
+          "acumuladoMm": 44.0,
+          "diasComDados": 30,
+          "diasJanela": 30,
+          "estadoActual": "Fechada",
+          "estadoProposto": "Fechada"
+        }
+      ],
+      "valorActual": 230000.0,
+      "valorProposto": 195000.0,
+      "variacao": -35000.0
+    },
+    {
+      "apoliceId": "38f3c845-18aa-4ae4-bae9-cd41421b299a",
+      "numero": "NS-2026-A272D73C",
+      "agricultor": "[DEMO] Carteira · Fazenda Cooperativa Ngola",
+      "estadoApolice": "Encerrada",
+      "acumuladoPorFase": [
+        {
+          "fase": "Fase 1 · Estabelecimento",
+          "acumuladoMm": 15.0,
+          "diasComDados": 30,
+          "diasJanela": 30,
+          "estadoActual": "Fechada",
+          "estadoProposto": "Fechada"
+        },
+        {
+          "fase": "Fase 2 · Floração",
+          "acumuladoMm": 40.0,
+          "diasComDados": 30,
+          "diasJanela": 30,
+          "estadoActual": "Fechada",
+          "estadoProposto": "Fechada"
+        }
+      ],
+      "valorActual": 2250000.0,
+      "valorProposto": 2125000.0,
+      "variacao": -125000.0
+    }
+  ],
+  "resumo": {
+    "apolices": 12,
+    "totalActual": 3080000.0,
+    "totalProposto": 2770000.0,
+    "variacao": -310000.0
+  },
+  "aviso": "Simulação: nada foi gravado. As apólices existentes mantêm as condições da versão que contrataram; os novos parâmetros só se aplicam a novas adesões. Os valores usam a chuva real já recebida e só contam fases já decididas (fases abertas ou suspensas valem 0 nos dois lados). O capital de cada apólice não muda."
+}
+```
+
+### POST /produtos/{id}/simular-impacto (inválido)
+
+```json
+{
+  "valido": false,
+  "erros": [
+    "A taxa do prémio tem de estar entre 0 e 0,5 (0% a 50% do capital).",
+    "A: o gatilho (20 mm) tem de ser maior que a saída (30 mm).",
+    "A soma dos pesos das fases tem de ser 1 (100%). Agora é 0,5."
+  ],
+  "premioExemplo": null,
+  "impactoApolices": [],
+  "resumo": null,
+  "aviso": "Corrija os erros para ver o impacto. Nada foi gravado."
+}
+```
+
+### POST /produtos/{id}/versoes → 201
+
+```json
+{
+  "id": "f2229685-bcb4-44db-a742-4cecb4146843",
+  "produtoRaizId": "b735341a-f35d-4daf-8aba-e100249cc37d",
+  "versao": 2,
+  "activo": true,
+  "nome": "Seguro Milho Sequeiro · v2",
+  "cultura": "Milho",
+  "culturaNome": "Milho",
+  "taxaPremio": 0.042,
+  "margemPercentual": 0.28,
+  "impostoPercentual": 0.03,
+  "capitalPorHectare": 250000,
+  "prazoAdesaoDiasAposSementeira": 15,
+  "minimoCoberturaDadosPercentual": 0.8,
+  "limiteAutorizacaoAutomatica": 1000000,
+  "motivoAlteracao": "Calibração: gatilho da floração de 90 para 70 mm",
+  "criadoPor": "Ana Luísa (NOSSA)",
+  "criadoEm": "2026-12-12T01:55:34.4671076Z",
+  "apolicesEmVigor": 0,
+  "fases": [
+    {
+      "id": "822d1d91-fb7f-4f78-bc57-cd476bb2c299",
+      "nome": "Fase 1 · Estabelecimento",
+      "diaInicio": 0,
+      "diaFim": 29,
+      "pesoCapital": 0.4,
+      "gatilhoMm": 60,
+      "saidaMm": 20
+    },
+    {
+      "id": "77c2b4ee-6c87-4912-82d5-967297b3c4eb",
+      "nome": "Fase 2 · Floração",
+      "diaInicio": 30,
+      "diaFim": 59,
+      "pesoCapital": 0.6,
+      "gatilhoMm": 70,
+      "saidaMm": 30
+    }
+  ]
+}
+```
+
+### GET /casos
+
+```json
+[
+  {
+    "id": "7ee15a2f-0e08-45dc-8246-e3b407d68d64",
+    "numero": "PR-0002",
+    "tipo": "IndemnizacaoAcimaDoLimite",
+    "tipoNome": "Indemnização acima do limite",
+    "estado": "Aberto",
+    "estadoNome": "Aberto",
+    "prioridade": "Alta",
+    "origem": "Sistema",
+    "assunto": "Autorizar 2 250 000 AOA · apólice NS-2026-A272D73C",
+    "agricultor": {
+      "id": "a4e62c08-4f31-45ed-be6a-98b6f8ae75b2",
+      "nome": "[DEMO] Carteira · Fazenda Cooperativa Ngola"
+    },
+    "apoliceId": "38f3c845-18aa-4ae4-bae9-cd41421b299a",
+    "apoliceNumero": "NS-2026-A272D73C",
+    "criadoEm": "2026-12-12T01:55:31.37899Z"
+  },
+  {
+    "id": "3133a4c9-bae8-40f5-9a0e-47ade2ce70d9",
+    "numero": "PR-0001",
+    "tipo": "DadosInsuficientes",
+    "tipoNome": "Dados insuficientes",
+    "estado": "Aberto",
+    "estadoNome": "Aberto",
+    "prioridade": "Normal",
+    "origem": "Sistema",
+    "assunto": "Dados de chuva insuficientes · Fase 2 · Floração",
+    "agricultor": {
+      "id": "3f840182-5415-4c36-b7f9-0498141bd901",
+      "nome": "[DEMO] Joana Kalandula · Cenário C"
+    },
+    "apoliceId": "df1b2764-f3cb-4752-a705-4654280259f8",
+    "apoliceNumero": "NS-2026-DFC4269B",
+    "criadoEm": "2026-12-12T01:55:27.558036Z"
+  }
+]
+```
+
+### GET /casos/{id} (acima do limite, antes da decisão)
+
+```json
+{
+  "id": "7ee15a2f-0e08-45dc-8246-e3b407d68d64",
+  "numero": "PR-0002",
+  "tipo": "IndemnizacaoAcimaDoLimite",
+  "tipoNome": "Indemnização acima do limite",
+  "estado": "Aberto",
+  "estadoNome": "Aberto",
+  "prioridade": "Alta",
+  "origem": "Sistema",
+  "assunto": "Autorizar 2 250 000 AOA · apólice NS-2026-A272D73C",
+  "descricao": "A indemnização calculada (2 250 000 AOA) é maior que o limite de autorização automática do produto (1 000 000 AOA). Um funcionário tem de autorizar ou suspender o pagamento. O valor vem do índice de chuva e não pode ser alterado. Fase 1 · Estabelecimento: choveu 15 mm (15 litros por metro quadrado), abaixo de 60 mm → 1 000 000 AOA. Fase 2 · Floração: choveu 40 mm (40 litros por metro quadrado), abaixo de 90 mm → 1 250 000 AOA. Total a receber: 2 250 000 AOA.",
+  "agricultor": {
+    "id": "a4e62c08-4f31-45ed-be6a-98b6f8ae75b2",
+    "nome": "[DEMO] Carteira · Fazenda Cooperativa Ngola"
+  },
+  "apoliceId": "38f3c845-18aa-4ae4-bae9-cd41421b299a",
+  "apoliceNumero": "NS-2026-A272D73C",
+  "criadoEm": "2026-12-12T01:55:31.37899Z",
+  "contexto": {
+    "apolice": {
+      "id": "38f3c845-18aa-4ae4-bae9-cd41421b299a",
+      "numero": "NS-2026-A272D73C",
+      "parcelaId": "490513a6-d819-4f04-9dc0-2bbc971897cc",
+      "produtoId": "b735341a-f35d-4daf-8aba-e100249cc37d",
+      "estacaoId": "77de4262-49b0-484d-a0e7-24f42cf0a0ba",
+      "capital": 2500000.0,
+      "dataSementeira": "2026-08-04",
+      "estado": "Encerrada",
+      "estadoNome": "Encerrada",
+      "motivoRecusa": null,
+      "premioPuro": 105000.0,
+      "margem": 29400.0,
+      "imposto": 4032.0,
+      "premioTotal": 138432.0,
+      "dataAdesao": "2026-08-07",
+      "dataActivacao": "2026-08-07"
+    },
+    "avaliacoes": [
+      {
+        "faseId": "e60ca628-aaf6-4af4-975a-c874839ca721",
+        "nome": "Fase 1 · Estabelecimento",
+        "dataInicio": "2026-08-04",
+        "dataFim": "2026-09-02",
+        "pesoCapital": 0.4,
+        "valorMaximo": 1000000.0,
+        "gatilhoMm": 60.0,
+        "saidaMm": 20.0,
+        "acumuladoMm": 15.0,
+        "diasComDados": 30,
+        "diasJanela": 30,
+        "estado": "Fechada",
+        "estadoNome": "Fechada",
+        "severidade": 1.0,
+        "valorCalculado": 1000000.0,
+        "explicacao": "Choveu só 15 mm (15 litros por metro quadrado), igual ou abaixo de 20 mm: seca grave. Recebe o máximo da fase: 1 000 000 AOA.",
+        "mensagemSimples": "Choveu 15 mm em 30 dias — 15 litros por metro quadrado. Para esta fase precisávamos de pelo menos 60 mm: choveu muito pouco, foi seca grave. Por isso recebe 1 000 000 AOA desta fase.",
+        "passoResumo": "Fase 1 · Estabelecimento: choveu 15 mm; saída 20 → severidade 1 → 2 500 000 × 40% × 1 = 1 000 000 AOA",
+        "passos": [
+          "Janela: 04/08/2026 a 02/09/2026 (30 dias). Dias com dados: 30 de 30.",
+          "Chuva acumulada na estação INAMET Huambo: 15 mm = 15 litros por metro quadrado."
+        ],
+        "leituras": [
+          {
+            "data": "2026-08-04",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-08-05",
+            "milimetros": 2.0,
+            "fonte": "Simulada"
+          }
+        ],
+        "serieDiaria": [
+          {
+            "data": "2026-08-04",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          },
+          {
+            "data": "2026-08-05",
+            "mm": 2.0,
+            "acumuladoMm": 2.0
+          }
+        ]
+      },
+      {
+        "faseId": "aee11ff6-c0e2-488c-bcd0-b943ea672bdf",
+        "nome": "Fase 2 · Floração",
+        "dataInicio": "2026-09-03",
+        "dataFim": "2026-10-02",
+        "pesoCapital": 0.6,
+        "valorMaximo": 1500000.0,
+        "gatilhoMm": 90.0,
+        "saidaMm": 30.0,
+        "acumuladoMm": 40.0,
+        "diasComDados": 30,
+        "diasJanela": 30,
+        "estado": "Fechada",
+        "estadoNome": "Fechada",
+        "severidade": 0.8333,
+        "valorCalculado": 1250000.0,
+        "explicacao": "Choveu 40 mm (40 litros por metro quadrado), abaixo do gatilho de 90 mm. Recebe 1 250 000 AOA.",
+        "mensagemSimples": "Choveu 40 mm em 30 dias — 40 litros por metro quadrado. Para esta fase precisávamos de pelo menos 90 mm: choveu menos de metade. Por isso recebe 1 250 000 AOA desta fase.",
+        "passoResumo": "Fase 2 · Floração: choveu 40 mm; gatilho 90, saída 30 → severidade (90−40)/(90−30)=0,83 → 2 500 000 × 60% × 0,83 = 1 250 000 AOA",
+        "passos": [
+          "Janela: 03/09/2026 a 02/10/2026 (30 dias). Dias com dados: 30 de 30.",
+          "Chuva acumulada na estação INAMET Huambo: 40 mm = 40 litros por metro quadrado."
+        ],
+        "leituras": [
+          {
+            "data": "2026-09-03",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-09-04",
+            "milimetros": 4.0,
+            "fonte": "Simulada"
+          }
+        ],
+        "serieDiaria": [
+          {
+            "data": "2026-09-03",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          },
+          {
+            "data": "2026-09-04",
+            "mm": 4.0,
+            "acumuladoMm": 4.0
+          }
+        ]
+      }
+    ],
+    "indemnizacao": {
+      "id": "802e78e8-bf8e-4970-ab2a-2e313da30cbe",
+      "valorCalculado": 2250000.0,
+      "estado": "AguardaAutorizacao",
+      "estadoNome": "A aguardar autorização",
+      "explicacao": "Fase 1 · Estabelecimento: choveu 15 mm (15 litros por metro quadrado), abaixo de 60 mm → 1 000 000 AOA. Fase 2 · Floração: choveu 40 mm (40 litros por metro quadrado), abaixo de 90 mm → 1 250 000 AOA. Total a receber: 2 250 000 AOA.",
+      "calculadaEm": "2026-12-12T01:55:31.348559Z",
+      "autorizadoPor": null,
+      "autorizadoEm": null,
+      "pagoEm": null
+    },
+    "eventosRelacionados": []
+  },
+  "linhaDoTempo": [
+    {
+      "id": "bffbac4e-a92f-4083-8470-10f760e05ea4",
+      "autor": "Motor paramétrico",
+      "perfil": "Sistema",
+      "texto": "Processo PR-0002 aberto: Autorizar 2 250 000 AOA · apólice NS-2026-A272D73C",
+      "visivelAgricultor": true,
+      "tipo": "Criacao",
+      "em": "2026-12-12T01:55:31.379209Z"
+    }
+  ],
+  "decisoesPossiveis": [
+    {
+      "tipo": "AutorizarPagamento",
+      "rotulo": "Autorizar pagamento",
+      "exigeMotivo": false
+    },
+    {
+      "tipo": "SuspenderPagamento",
+      "rotulo": "Suspender pagamento",
+      "exigeMotivo": true
+    }
+  ]
+}
+```
+
+### POST /casos/{id}/decisao (AutorizarPagamento)
+
+```json
+{
+  "id": "7ee15a2f-0e08-45dc-8246-e3b407d68d64",
+  "numero": "PR-0002",
+  "tipo": "IndemnizacaoAcimaDoLimite",
+  "tipoNome": "Indemnização acima do limite",
+  "estado": "Decidido",
+  "estadoNome": "Decidido",
+  "prioridade": "Alta",
+  "origem": "Sistema",
+  "assunto": "Autorizar 2 250 000 AOA · apólice NS-2026-A272D73C",
+  "descricao": "A indemnização calculada (2 250 000 AOA) é maior que o limite de autorização automática do produto (1 000 000 AOA). Um funcionário tem de autorizar ou suspender o pagamento. O valor vem do índice de chuva e não pode ser alterado. Fase 1 · Estabelecimento: choveu 15 mm (15 litros por metro quadrado), abaixo de 60 mm → 1 000 000 AOA. Fase 2 · Floração: choveu 40 mm (40 litros por metro quadrado), abaixo de 90 mm → 1 250 000 AOA. Total a receber: 2 250 000 AOA.",
+  "agricultor": {
+    "id": "a4e62c08-4f31-45ed-be6a-98b6f8ae75b2",
+    "nome": "[DEMO] Carteira · Fazenda Cooperativa Ngola"
+  },
+  "apoliceId": "38f3c845-18aa-4ae4-bae9-cd41421b299a",
+  "apoliceNumero": "NS-2026-A272D73C",
+  "criadoEm": "2026-12-12T01:55:31.37899Z",
+  "contexto": {
+    "apolice": {
+      "id": "38f3c845-18aa-4ae4-bae9-cd41421b299a",
+      "numero": "NS-2026-A272D73C",
+      "parcelaId": "490513a6-d819-4f04-9dc0-2bbc971897cc",
+      "produtoId": "b735341a-f35d-4daf-8aba-e100249cc37d",
+      "estacaoId": "77de4262-49b0-484d-a0e7-24f42cf0a0ba",
+      "capital": 2500000.0,
+      "dataSementeira": "2026-08-04",
+      "estado": "Encerrada",
+      "estadoNome": "Encerrada",
+      "motivoRecusa": null,
+      "premioPuro": 105000.0,
+      "margem": 29400.0,
+      "imposto": 4032.0,
+      "premioTotal": 138432.0,
+      "dataAdesao": "2026-08-07",
+      "dataActivacao": "2026-08-07"
+    },
+    "avaliacoes": [
+      {
+        "faseId": "e60ca628-aaf6-4af4-975a-c874839ca721",
+        "nome": "Fase 1 · Estabelecimento",
+        "dataInicio": "2026-08-04",
+        "dataFim": "2026-09-02",
+        "pesoCapital": 0.4,
+        "valorMaximo": 1000000.0,
+        "gatilhoMm": 60.0,
+        "saidaMm": 20.0,
+        "acumuladoMm": 15.0,
+        "diasComDados": 30,
+        "diasJanela": 30,
+        "estado": "Fechada",
+        "estadoNome": "Fechada",
+        "severidade": 1.0,
+        "valorCalculado": 1000000.0,
+        "explicacao": "Choveu só 15 mm (15 litros por metro quadrado), igual ou abaixo de 20 mm: seca grave. Recebe o máximo da fase: 1 000 000 AOA.",
+        "mensagemSimples": "Choveu 15 mm em 30 dias — 15 litros por metro quadrado. Para esta fase precisávamos de pelo menos 60 mm: choveu muito pouco, foi seca grave. Por isso recebe 1 000 000 AOA desta fase.",
+        "passoResumo": "Fase 1 · Estabelecimento: choveu 15 mm; saída 20 → severidade 1 → 2 500 000 × 40% × 1 = 1 000 000 AOA",
+        "passos": [
+          "Janela: 04/08/2026 a 02/09/2026 (30 dias). Dias com dados: 30 de 30.",
+          "Chuva acumulada na estação INAMET Huambo: 15 mm = 15 litros por metro quadrado.",
+          "Gatilho 60 mm (abaixo disto começa a pagar); saída 20 mm (igual ou abaixo disto paga o máximo).",
+          "15 ≤ 20 → severidade 100%",
+          "Valor = capital 2 500 000 × peso 40% × severidade 100% = 1 000 000 AOA"
+        ],
+        "leituras": [
+          {
+            "data": "2026-08-04",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-08-05",
+            "milimetros": 2.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-08-06",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-08-07",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-08-08",
+            "milimetros": 2.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-08-09",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          }
+        ],
+        "serieDiaria": [
+          {
+            "data": "2026-08-04",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          },
+          {
+            "data": "2026-08-05",
+            "mm": 2.0,
+            "acumuladoMm": 2.0
+          },
+          {
+            "data": "2026-08-06",
+            "mm": 0.0,
+            "acumuladoMm": 2.0
+          },
+          {
+            "data": "2026-08-07",
+            "mm": 0.0,
+            "acumuladoMm": 2.0
+          },
+          {
+            "data": "2026-08-08",
+            "mm": 2.0,
+            "acumuladoMm": 4.0
+          },
+          {
+            "data": "2026-08-09",
+            "mm": 0.0,
+            "acumuladoMm": 4.0
+          }
+        ]
+      },
+      {
+        "faseId": "aee11ff6-c0e2-488c-bcd0-b943ea672bdf",
+        "nome": "Fase 2 · Floração",
+        "dataInicio": "2026-09-03",
+        "dataFim": "2026-10-02",
+        "pesoCapital": 0.6,
+        "valorMaximo": 1500000.0,
+        "gatilhoMm": 90.0,
+        "saidaMm": 30.0,
+        "acumuladoMm": 40.0,
+        "diasComDados": 30,
+        "diasJanela": 30,
+        "estado": "Fechada",
+        "estadoNome": "Fechada",
+        "severidade": 0.8333,
+        "valorCalculado": 1250000.0,
+        "explicacao": "Choveu 40 mm (40 litros por metro quadrado), abaixo do gatilho de 90 mm. Recebe 1 250 000 AOA.",
+        "mensagemSimples": "Choveu 40 mm em 30 dias — 40 litros por metro quadrado. Para esta fase precisávamos de pelo menos 90 mm: choveu menos de metade. Por isso recebe 1 250 000 AOA desta fase.",
+        "passoResumo": "Fase 2 · Floração: choveu 40 mm; gatilho 90, saída 30 → severidade (90−40)/(90−30)=0,83 → 2 500 000 × 60% × 0,83 = 1 250 000 AOA",
+        "passos": [
+          "Janela: 03/09/2026 a 02/10/2026 (30 dias). Dias com dados: 30 de 30.",
+          "Chuva acumulada na estação INAMET Huambo: 40 mm = 40 litros por metro quadrado.",
+          "Gatilho 90 mm (abaixo disto começa a pagar); saída 30 mm (igual ou abaixo disto paga o máximo).",
+          "Severidade = (90 − 40) ÷ (90 − 30) = 50 ÷ 60 = 83,33%",
+          "Valor = capital 2 500 000 × peso 60% × severidade 83,33% = 1 250 000 AOA"
+        ],
+        "leituras": [
+          {
+            "data": "2026-09-03",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-09-04",
+            "milimetros": 4.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-09-05",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-09-06",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-09-07",
+            "milimetros": 4.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-09-08",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          }
+        ],
+        "serieDiaria": [
+          {
+            "data": "2026-09-03",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          },
+          {
+            "data": "2026-09-04",
+            "mm": 4.0,
+            "acumuladoMm": 4.0
+          },
+          {
+            "data": "2026-09-05",
+            "mm": 0.0,
+            "acumuladoMm": 4.0
+          },
+          {
+            "data": "2026-09-06",
+            "mm": 0.0,
+            "acumuladoMm": 4.0
+          },
+          {
+            "data": "2026-09-07",
+            "mm": 4.0,
+            "acumuladoMm": 8.0
+          },
+          {
+            "data": "2026-09-08",
+            "mm": 0.0,
+            "acumuladoMm": 8.0
+          }
+        ]
+      }
+    ],
+    "indemnizacao": {
+      "id": "802e78e8-bf8e-4970-ab2a-2e313da30cbe",
+      "valorCalculado": 2250000.0,
+      "estado": "Autorizada",
+      "estadoNome": "Autorizada",
+      "explicacao": "Fase 1 · Estabelecimento: choveu 15 mm (15 litros por metro quadrado), abaixo de 60 mm → 1 000 000 AOA. Fase 2 · Floração: choveu 40 mm (40 litros por metro quadrado), abaixo de 90 mm → 1 250 000 AOA. Total a receber: 2 250 000 AOA.",
+      "calculadaEm": "2026-12-12T01:55:31.348559Z",
+      "autorizadoPor": "Ana Luísa (NOSSA)",
+      "autorizadoEm": "2026-12-12T01:55:35.6463865Z",
+      "pagoEm": null
+    },
+    "eventosRelacionados": []
+  },
+  "linhaDoTempo": [
+    {
+      "id": "bffbac4e-a92f-4083-8470-10f760e05ea4",
+      "autor": "Motor paramétrico",
+      "perfil": "Sistema",
+      "texto": "Processo PR-0002 aberto: Autorizar 2 250 000 AOA · apólice NS-2026-A272D73C",
+      "visivelAgricultor": true,
+      "tipo": "Criacao",
+      "em": "2026-12-12T01:55:31.379209Z"
+    },
+    {
+      "id": "e937b697-f428-41b1-8844-a47afa516904",
+      "autor": "Ana Luísa (NOSSA)",
+      "perfil": "FuncionarioNossa",
+      "texto": "Suspender pagamento. Pagamento suspenso. Motivo: Confirmar o NIB da cooperativa.",
+      "visivelAgricultor": true,
+      "tipo": "Decisao",
+      "em": "2026-12-12T01:55:35.453718Z"
+    },
+    {
+      "id": "305d8e10-ccd4-4d87-bc9a-cd74f30c47c1",
+      "autor": "Ana Luísa (NOSSA)",
+      "perfil": "FuncionarioNossa",
+      "texto": "Retomar pagamento. Pagamento retomado.",
+      "visivelAgricultor": true,
+      "tipo": "Decisao",
+      "em": "2026-12-12T01:55:35.580729Z"
+    },
+    {
+      "id": "21df7aae-c431-4b8a-ab15-7963cabe8228",
+      "autor": "Motor paramétrico",
+      "perfil": "Sistema",
+      "texto": "Pagamento de 2 250 000 AOA autorizado por Ana Luísa (NOSSA).",
+      "visivelAgricultor": true,
+      "tipo": "Sistema",
+      "em": "2026-12-12T01:55:35.649198Z"
+    },
+    {
+      "id": "3bc31104-91c0-4ace-8d44-fec60f265e7c",
+      "autor": "Ana Luísa (NOSSA)",
+      "perfil": "FuncionarioNossa",
+      "texto": "Autorizar pagamento. Pagamento de 2 250 000 AOA autorizado.",
+      "visivelAgricultor": true,
+      "tipo": "Decisao",
+      "em": "2026-12-12T01:55:35.692826Z"
+    }
+  ],
+  "decisoesPossiveis": [
+    {
+      "tipo": "SuspenderPagamento",
+      "rotulo": "Suspender pagamento",
+      "exigeMotivo": true
+    },
+    {
+      "tipo": "PedirInformacao",
+      "rotulo": "Pedir informação ao agricultor",
+      "exigeMotivo": true
+    },
+    {
+      "tipo": "Encerrar",
+      "rotulo": "Encerrar caso",
+      "exigeMotivo": true
+    }
+  ]
+}
+```
+
+### 403
+
+```json
+{
+  "status": 403,
+  "detail": "Só um funcionário da NOSSA pode decidir processos."
+}
+```
+
+### 400
+
+```json
+{
+  "status": 400,
+  "detail": "A decisão \"Suspender pagamento\" exige um motivo."
+}
+```
+
+### POST /indemnizacoes/{id}/confirmar-pagamento-simulado
+
+```json
+{
+  "id": "802e78e8-bf8e-4970-ab2a-2e313da30cbe",
+  "apolice": {
+    "id": "38f3c845-18aa-4ae4-bae9-cd41421b299a",
+    "numero": "NS-2026-A272D73C"
+  },
+  "agricultor": {
+    "id": "a4e62c08-4f31-45ed-be6a-98b6f8ae75b2",
+    "nome": "[DEMO] Carteira · Fazenda Cooperativa Ngola"
+  },
+  "valorCalculado": 2250000.0,
+  "estado": "PagaSimulada",
+  "estadoNome": "Paga (simulação)",
+  "autorizadoPor": "Ana Luísa (NOSSA)",
+  "autorizadoEm": "2026-12-12T01:55:35.646386Z",
+  "pagoEm": "2026-12-12T01:55:35.8663686Z",
+  "explicacao": "Fase 1 · Estabelecimento: choveu 15 mm (15 litros por metro quadrado), abaixo de 60 mm → 1 000 000 AOA. Fase 2 · Floração: choveu 40 mm (40 litros por metro quadrado), abaixo de 90 mm → 1 250 000 AOA. Total a receber: 2 250 000 AOA.",
+  "calculadaEm": "2026-12-12T01:55:31.348559Z"
+}
+```
+
+### GET /indemnizacoes
+
+```json
+[
+  {
+    "id": "c3e5f56b-fb02-48f9-b3fe-31a63490608c",
+    "apolice": {
+      "id": "6f4d6214-35e0-4608-b189-296d40a9e3d6",
+      "numero": "NS-2026-7FB9663F"
+    },
+    "agricultor": {
+      "id": "38f96f3f-84ab-451d-85ed-017b989ddeca",
+      "nome": "[DEMO] Carteira · António Kiala"
+    },
+    "valorCalculado": 0.0,
+    "estado": "SemDireito",
+    "estadoNome": "Sem direito",
+    "autorizadoPor": null,
+    "autorizadoEm": null,
+    "pagoEm": null,
+    "explicacao": "Choveu o suficiente em todas as fases. Fase 1 · Estabelecimento: choveu 62 mm (62 litros por metro quadrado), acima de 60 mm → 0 AOA. Fase 2 · Floração: choveu 95 mm (95 litros por metro quadrado), acima de 90 mm → 0 AOA. O seguro só paga quando a chuva fica abaixo do gatilho, por isso não há indemnização.",
+    "calculadaEm": "2026-12-12T01:55:33.288793Z"
+  },
+  {
+    "id": "b183a026-bc17-44e8-9478-3ea3c8fab95c",
+    "apolice": {
+      "id": "0928b8cd-eea7-4a32-a7f9-a3146e9c03f5",
+      "numero": "NS-2026-3F8423C0"
+    },
+    "agricultor": {
+      "id": "9e1cbef4-a9ef-4b49-9bde-66cd3f8092cf",
+      "nome": "[DEMO] Carteira · Pedro Muachissengue"
+    },
+    "valorCalculado": 0.0,
+    "estado": "SemDireito",
+    "estadoNome": "Sem direito",
+    "autorizadoPor": null,
+    "autorizadoEm": null,
+    "pagoEm": null,
+    "explicacao": "Choveu o suficiente em todas as fases. Fase 1 · Estabelecimento: choveu 70 mm (70 litros por metro quadrado), acima de 60 mm → 0 AOA. Fase 2 · Floração: choveu 100 mm (100 litros por metro quadrado), acima de 90 mm → 0 AOA. O seguro só paga quando a chuva fica abaixo do gatilho, por isso não há indemnização.",
+    "calculadaEm": "2026-12-12T01:55:32.483625Z"
+  }
+]
+```
+
+### GET /painel/indicadores
+
+```json
+{
+  "referencia": {
+    "data": "2026-12-12",
+    "provincia": null,
+    "provinciaNome": null,
+    "janelaClimaDe": "2026-11-12",
+    "janelaClimaAte": "2026-12-11",
+    "nota": "Valores em AOA. Prémios recebidos e indemnizações pagas são simulados. Prémios e indemnizações nunca se somam."
+  },
+  "carteira": {
+    "agricultoresUnicos": 13,
+    "fazendas": 13,
+    "parcelas": 13,
+    "apolicesPorEstado": {
+      "Cotada": 0,
+      "AguardaPagamento": 1,
+      "Activa": 5,
+      "Recusada": 1,
+      "Encerrada": 7
+    },
+    "capitalSegurado": 2375000.0,
+    "premiosEmitidos": 456825.6,
+    "premiosRecebidosSimulados": 442982.4
+  },
+  "sinistros": {
+    "apolicesAvaliadas": 7,
+    "apolicesComIndemnizacao": 4,
+    "taxaIndemnizacao": 0.5714,
+    "indemnizacoesCalculadas": 3080000.0,
+    "autorizadas": 680000.0,
+    "pagasSimuladas": 150000.0,
+    "aguardaAutorizacao": 2250000.0,
+    "suspensas": 0,
+    "sinistralidade": 6.7422
+  },
+  "clima": {
+    "estacoes": [
+      {
+        "id": "11ac9438-8ae5-433c-ab7d-bf022e8966d1",
+        "nome": "INAMET Benguela",
+        "provincia": "Benguela",
+        "ultimaLeitura": "2026-12-11",
+        "diasComDadosJanelaActual": 30,
+        "diasJanela": 30,
+        "qualidade": "Boa"
+      },
+      {
+        "id": "77de4262-49b0-484d-a0e7-24f42cf0a0ba",
+        "nome": "INAMET Huambo",
+        "provincia": "Huambo",
+        "ultimaLeitura": "2026-12-11",
+        "diasComDadosJanelaActual": 25,
+        "diasJanela": 30,
+        "qualidade": "Boa"
+      },
+      {
+        "id": "a05219b7-e44e-4443-8cb3-1010a5a455e5",
+        "nome": "INAMET Lubango",
+        "provincia": "Huila",
+        "ultimaLeitura": "2026-12-11",
+        "diasComDadosJanelaActual": 30,
+        "diasJanela": 30,
+        "qualidade": "Boa"
+      }
+    ],
+    "alertasGgpenActivos": 0
+  },
+  "casos": {
+    "abertos": 2,
+    "porTipo": {
+      "DadosInsuficientes": 1,
+      "IndemnizacaoAcimaDoLimite": 1,
+      "Reclamacao": 0,
+      "Outro": 0
+    }
+  },
+  "porProvincia": [
+    {
+      "provincia": "Huila",
+      "provinciaNome": "Huíla",
+      "agricultores": 4,
+      "apolices": 4,
+      "capital": 500000.0,
+      "indemnizacoes": 680000.0
+    },
+    {
+      "provincia": "Huambo",
+      "provinciaNome": "Huambo",
+      "agricultores": 3,
+      "apolices": 3,
+      "capital": 500000.0,
+      "indemnizacoes": 2250000.0
+    },
+    {
+      "provincia": "Benguela",
+      "provinciaNome": "Benguela",
+      "agricultores": 2,
+      "apolices": 2,
+      "capital": 500000.0,
+      "indemnizacoes": 150000.0
+    }
+  ],
+  "formulas": {
+    "sinistralidade": "Sinistralidade = indemnizações calculadas (AOA, todas as que têm valor > 0) ÷ prémios emitidos (AOA, com imposto).",
+    "taxaIndemnizacao": "Taxa de indemnização = apólices com indemnização > 0 ÷ apólices avaliadas (encerradas).",
+    "capitalSegurado": "Capital segurado = soma do capital das apólices activas (exposição em vigor).",
+    "qualidadeDados": "Qualidade de dados = dias com leitura nos últimos 30 dias ÷ 30: Boa ≥ 80%, Fraca ≥ 50%, Insuficiente < 50%."
+  }
+}
+```
+
+### GET /estacoes/{id}/observacoes
+
+```json
+[
+  {
+    "data": "2026-12-02",
+    "milimetros": 0.0,
+    "fonte": "Simulada"
+  },
+  {
+    "data": "2026-12-03",
+    "milimetros": 4.0,
+    "fonte": "Simulada"
+  },
+  {
+    "data": "2026-12-04",
+    "milimetros": 0.0,
+    "fonte": "Simulada"
+  }
+]
+```
+
+### GET /auditoria
+
+```json
+[
+  {
+    "id": "29cd3650-1417-4934-9f9d-dd939a313c9f",
+    "em": "2026-12-12T01:55:37.514251Z",
+    "perfil": "Agricultor",
+    "actor": "Mateus Kandimba",
+    "accao": "CriarCaso",
+    "entidade": "Caso",
+    "entidadeId": "9e99eb10-607b-480e-ae84-18822eacee74",
+    "detalhe": "PR-0003 (Reclamacao) aberto: Quando recebo o dinheiro?"
+  },
+  {
+    "id": "55a32b73-9c88-4151-bdfe-9515ea925a49",
+    "em": "2026-12-12T01:55:37.273635Z",
+    "perfil": "FuncionarioNossa",
+    "actor": "Ana Luísa (NOSSA)",
+    "accao": "DecisaoCaso",
+    "entidade": "Caso",
+    "entidadeId": "3133a4c9-bae8-40f5-9a0e-47ade2ce70d9",
+    "detalhe": "PR-0001: Encerrar caso. Processo encerrado. Motivo: Dados completos; decisão emitida pelo motor."
+  },
+  {
+    "id": "1ba18afc-7200-4700-908a-e41070cc4ba6",
+    "em": "2026-12-12T01:55:36.884016Z",
+    "perfil": "Sistema",
+    "actor": "Sistema, regra automática",
+    "accao": "CalcularIndemnizacao",
+    "entidade": "Indemnizacao",
+    "entidadeId": "6b5f0cca-9ade-4e47-9647-dc4376333985",
+    "detalhe": "Apólice NS-2026-DFC4269B: 35 000 AOA → Autorizada (≤ limite de 1 000 000 AOA, regra automática)."
+  }
+]
+```
+
+### GET /apolices/{id}/explicacao (só a fase 2, 3 últimos pontos da série)
+
+```json
+{
+  "apolice": {
+    "id": "432d58e9-e4c5-42dc-98a4-409da1c2360b",
+    "numero": "NS-2026-ACA65B90",
+    "parcelaId": "33049d38-0bff-48b9-b3c3-5f5ef584621f",
+    "produtoId": "b735341a-f35d-4daf-8aba-e100249cc37d",
+    "estacaoId": "a05219b7-e44e-4443-8cb3-1010a5a455e5",
+    "capital": 500000.0,
+    "dataSementeira": "2026-10-13",
+    "estado": "Encerrada",
+    "estadoNome": "Encerrada",
+    "motivoRecusa": null,
+    "premioPuro": 21000.0,
+    "margem": 5880.0,
+    "imposto": 806.4,
+    "premioTotal": 27686.4,
+    "dataAdesao": "2026-10-16",
+    "dataActivacao": "2026-10-16"
+  },
+  "produto": {
+    "id": "b735341a-f35d-4daf-8aba-e100249cc37d",
+    "nome": "Seguro Milho Sequeiro",
+    "taxaPremio": 0.042,
+    "capitalPorHectare": 250000.0
+  },
+  "estacao": {
+    "id": "a05219b7-e44e-4443-8cb3-1010a5a455e5",
+    "nome": "INAMET Lubango",
+    "provincia": "Huila",
+    "provinciaNome": "Huíla",
+    "latitude": -14.9177,
+    "longitude": 13.4925,
+    "fonte": "Inamet"
+  },
+  "premio": {
+    "puro": 21000.0,
+    "margem": 5880.0,
+    "imposto": 806.4,
+    "total": 27686.4,
+    "passos": [
+      "Prémio puro: capital 500 000 × 4,2% = 21 000 AOA",
+      "Margem: 21 000 × 28% = 5 880 AOA",
+      "Imposto: (21 000 + 5 880) × 3% = 806,40 AOA"
+    ]
+  },
+  "fases": [
+    {
+      "faseId": "aee11ff6-c0e2-488c-bcd0-b943ea672bdf",
+      "nome": "Fase 2 · Floração",
+      "dataInicio": "2026-11-12",
+      "dataFim": "2026-12-11",
+      "pesoCapital": 0.6,
+      "valorMaximo": 300000.0,
+      "gatilhoMm": 90.0,
+      "saidaMm": 30.0,
+      "acumuladoMm": 44.0,
+      "diasComDados": 30,
+      "diasJanela": 30,
+      "estado": "Fechada",
+      "estadoNome": "Fechada",
+      "severidade": 0.7667,
+      "valorCalculado": 230000.0,
+      "explicacao": "Choveu 44 mm (44 litros por metro quadrado), abaixo do gatilho de 90 mm. Recebe 230 000 AOA.",
+      "mensagemSimples": "Choveu 44 mm em 30 dias — 44 litros por metro quadrado. Para esta fase precisávamos de pelo menos 90 mm: choveu menos de metade. Por isso recebe 230 000 AOA desta fase.",
+      "passoResumo": "Fase 2 · Floração: choveu 44 mm; gatilho 90, saída 30 → severidade (90−44)/(90−30)=0,77 → 500 000 × 60% × 0,77 = 230 000 AOA",
+      "passos": [
+        "Janela: 12/11/2026 a 11/12/2026 (30 dias). Dias com dados: 30 de 30.",
+        "Chuva acumulada na estação INAMET Lubango: 44 mm = 44 litros por metro quadrado.",
+        "Gatilho 90 mm (abaixo disto começa a pagar); saída 30 mm (igual ou abaixo disto paga o máximo)."
+      ],
+      "leituras": [
+        {
+          "data": "2026-11-12",
+          "milimetros": 0.0,
+          "fonte": "Simulada"
+        },
+        {
+          "data": "2026-11-13",
+          "milimetros": 0.0,
+          "fonte": "Simulada"
+        },
+        {
+          "data": "2026-11-14",
+          "milimetros": 0.0,
+          "fonte": "Simulada"
+        }
+      ],
+      "serieDiaria": [
+        {
+          "data": "2026-12-09",
+          "mm": 0.0,
+          "acumuladoMm": 36.0
+        },
+        {
+          "data": "2026-12-10",
+          "mm": 8.0,
+          "acumuladoMm": 44.0
+        },
+        {
+          "data": "2026-12-11",
+          "mm": 0.0,
+          "acumuladoMm": 44.0
+        }
+      ]
+    }
+  ],
+  "decisao": {
+    "estado": "ComIndemnizacao",
+    "titulo": "Vai receber 230 000 AOA",
+    "valor": 230000.0,
+    "mensagem": "Fase 1 · Estabelecimento: choveu 74 mm (74 litros por metro quadrado), acima de 60 mm → 0 AOA. Fase 2 · Floração: choveu 44 mm (44 litros por metro quadrado), abaixo de 90 mm → 230 000 AOA. Total a receber: 230 000 AOA. Pagamento autorizado automaticamente (valor até 1 000 000 AOA).",
+    "passos": [
+      "Fase 1 · Estabelecimento: choveu 74 mm; gatilho 60 → choveu o suficiente, severidade 0 → 0 AOA",
+      "Fase 2 · Floração: choveu 44 mm; gatilho 90, saída 30 → severidade (90−44)/(90−30)=0,77 → 500 000 × 60% × 0,77 = 230 000 AOA",
+      "Total: 0 + 230 000 = 230 000 AOA"
+    ],
+    "indemnizacao": {
+      "id": "4c0c7177-3e36-4e36-9dbf-46119210b18b",
+      "valorCalculado": 230000.0,
+      "estado": "Autorizada",
+      "estadoNome": "Autorizada",
+      "explicacao": "Fase 1 · Estabelecimento: choveu 74 mm (74 litros por metro quadrado), acima de 60 mm → 0 AOA. Fase 2 · Floração: choveu 44 mm (44 litros por metro quadrado), abaixo de 90 mm → 230 000 AOA. Total a receber: 230 000 AOA.",
+      "calculadaEm": "2026-12-12T01:55:27.142035Z",
+      "autorizadoPor": "Sistema, regra automática",
+      "autorizadoEm": "2026-12-12T01:55:27.142149Z",
+      "pagoEm": null
+    }
+  },
+  "fontes": [
+    {
+      "fonte": "Simulada",
+      "papel": "Decide o pagamento",
+      "quantidade": 60,
+      "descricao": "60 leituras diárias de chuva da estação INAMET Lubango (simuladas para a demonstração, no lugar do INAMET)."
+    },
+    {
+      "fonte": "GGPEN",
+      "papel": "Só aviso",
+      "quantidade": 0,
+      "descricao": "0 alertas de seca para Huíla. Não mudam o pagamento."
+    }
+  ],
+  "linhaTempo": [
+    {
+      "quando": "2026-10-13T17:00:00Z",
+      "tipo": "Chuva",
+      "fonte": "Simulada",
+      "descricao": "13/10/2026: 0 mm (0 litros por metro quadrado)."
+    },
+    {
+      "quando": "2026-10-14T17:00:00Z",
+      "tipo": "Chuva",
+      "fonte": "Simulada",
+      "descricao": "14/10/2026: 0 mm (0 litros por metro quadrado)."
+    },
+    {
+      "quando": "2026-10-15T17:00:00Z",
+      "tipo": "Chuva",
+      "fonte": "Simulada",
+      "descricao": "15/10/2026: 5 mm (5 litros por metro quadrado)."
+    }
+  ],
+  "indemnizacao": {
+    "id": "4c0c7177-3e36-4e36-9dbf-46119210b18b",
+    "valorCalculado": 230000.0,
+    "estado": "Autorizada",
+    "estadoNome": "Autorizada",
+    "explicacao": "Fase 1 · Estabelecimento: choveu 74 mm (74 litros por metro quadrado), acima de 60 mm → 0 AOA. Fase 2 · Floração: choveu 44 mm (44 litros por metro quadrado), abaixo de 90 mm → 230 000 AOA. Total a receber: 230 000 AOA.",
+    "calculadaEm": "2026-12-12T01:55:27.142035Z",
+    "autorizadoPor": "Sistema, regra automática",
+    "autorizadoEm": "2026-12-12T01:55:27.142149Z",
+    "pagoEm": null
+  }
+}
+```
+
+### POST /demo/carteira
+
+```json
+{
+  "apolices": 12,
+  "mensagem": "Carteira [DEMO] recriada. Veja GET /api/v1/painel/indicadores, GET /api/v1/indemnizacoes e GET /api/v1/casos.",
+  "itens": [
+    {
+      "codigo": "01",
+      "agricultor": "[DEMO] Carteira · Ana Mbala",
+      "provincia": "Huíla",
+      "apoliceId": "b652abe8-b530-4ef7-bea3-c53c8c7a5542",
+      "numero": "NS-2026-0FF67C48",
+      "estado": "Encerrada",
+      "capital": 750000.0,
+      "indemnizacao": 450000.0,
+      "estadoIndemnizacao": "Autorizada",
+      "nota": "Campanha anterior com seca nas duas fases → 450 000 AOA, autorizada automaticamente (abaixo do limite)."
+    },
+    {
+      "codigo": "02",
+      "agricultor": "[DEMO] Carteira · Domingos Kassoma",
+      "provincia": "Huíla",
+      "apoliceId": "8b9b5b87-4812-43f5-9495-f3ad5dab1277",
+      "numero": "NS-2026-B67526B4",
+      "estado": "Recusada",
+      "capital": 0,
+      "indemnizacao": null,
+      "estadoIndemnizacao": null,
+      "nota": "Mandioca: sem produto de seguro → pedido recusado."
+    },
+    {
+      "codigo": "03",
+      "agricultor": "[DEMO] Carteira · Luísa Tchikanha",
+      "provincia": "Huíla",
+      "apoliceId": "484e4cf3-8e44-4445-81c6-2dbf7754ed24",
+      "numero": "NS-2026-23A174D8",
+      "estado": "AguardaPagamento",
+      "capital": 250000.0,
+      "indemnizacao": null,
+      "estadoIndemnizacao": null,
+      "nota": "Pedido aceite, a aguardar o pagamento do prémio."
+    }
+  ]
+}
+```
+
+### POST /casos (Agricultor)
+
+```json
+{
+  "id": "9e99eb10-607b-480e-ae84-18822eacee74",
+  "numero": "PR-0003",
+  "tipo": "Reclamacao",
+  "tipoNome": "Reclamação",
+  "estado": "Aberto",
+  "estadoNome": "Aberto",
+  "prioridade": "Normal",
+  "origem": "Agricultor",
+  "assunto": "Quando recebo o dinheiro?",
+  "descricao": "A aplicação diz que vou receber 230 000 AOA. Quando chega?",
+  "agricultor": {
+    "id": "2f862199-0a80-4974-a259-097f14c12dbc",
+    "nome": "[DEMO] Mateus Kandimba · Cenário A"
+  },
+  "apoliceId": "432d58e9-e4c5-42dc-98a4-409da1c2360b",
+  "apoliceNumero": "NS-2026-ACA65B90",
+  "criadoEm": "2026-12-12T01:55:37.513971Z",
+  "contexto": {
+    "apolice": {
+      "id": "432d58e9-e4c5-42dc-98a4-409da1c2360b",
+      "numero": "NS-2026-ACA65B90",
+      "parcelaId": "33049d38-0bff-48b9-b3c3-5f5ef584621f",
+      "produtoId": "b735341a-f35d-4daf-8aba-e100249cc37d",
+      "estacaoId": "a05219b7-e44e-4443-8cb3-1010a5a455e5",
+      "capital": 500000.0,
+      "dataSementeira": "2026-10-13",
+      "estado": "Encerrada",
+      "estadoNome": "Encerrada",
+      "motivoRecusa": null,
+      "premioPuro": 21000.0,
+      "margem": 5880.0,
+      "imposto": 806.4,
+      "premioTotal": 27686.4,
+      "dataAdesao": "2026-10-16",
+      "dataActivacao": "2026-10-16"
+    },
+    "avaliacoes": [
+      {
+        "faseId": "e60ca628-aaf6-4af4-975a-c874839ca721",
+        "nome": "Fase 1 · Estabelecimento",
+        "dataInicio": "2026-10-13",
+        "dataFim": "2026-11-11",
+        "pesoCapital": 0.4,
+        "valorMaximo": 200000.0,
+        "gatilhoMm": 60.0,
+        "saidaMm": 20.0,
+        "acumuladoMm": 74.0,
+        "diasComDados": 30,
+        "diasJanela": 30,
+        "estado": "Fechada",
+        "estadoNome": "Fechada",
+        "severidade": 0.0,
+        "valorCalculado": 0.0,
+        "explicacao": "Choveu 74 mm (74 litros por metro quadrado), acima do gatilho de 60 mm, sem perda indemnizável.",
+        "mensagemSimples": "Choveu 74 mm em 30 dias — 74 litros por metro quadrado. Para esta fase precisávamos de pelo menos 60 mm: choveu o suficiente, por isso esta fase não paga.",
+        "passoResumo": "Fase 1 · Estabelecimento: choveu 74 mm; gatilho 60 → choveu o suficiente, severidade 0 → 0 AOA",
+        "passos": [
+          "Janela: 13/10/2026 a 11/11/2026 (30 dias). Dias com dados: 30 de 30.",
+          "Chuva acumulada na estação INAMET Lubango: 74 mm = 74 litros por metro quadrado."
+        ],
+        "leituras": [
+          {
+            "data": "2026-10-13",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-10-14",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          }
+        ],
+        "serieDiaria": [
+          {
+            "data": "2026-10-13",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          },
+          {
+            "data": "2026-10-14",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          }
+        ]
+      },
+      {
+        "faseId": "aee11ff6-c0e2-488c-bcd0-b943ea672bdf",
+        "nome": "Fase 2 · Floração",
+        "dataInicio": "2026-11-12",
+        "dataFim": "2026-12-11",
+        "pesoCapital": 0.6,
+        "valorMaximo": 300000.0,
+        "gatilhoMm": 90.0,
+        "saidaMm": 30.0,
+        "acumuladoMm": 44.0,
+        "diasComDados": 30,
+        "diasJanela": 30,
+        "estado": "Fechada",
+        "estadoNome": "Fechada",
+        "severidade": 0.7667,
+        "valorCalculado": 230000.0,
+        "explicacao": "Choveu 44 mm (44 litros por metro quadrado), abaixo do gatilho de 90 mm. Recebe 230 000 AOA.",
+        "mensagemSimples": "Choveu 44 mm em 30 dias — 44 litros por metro quadrado. Para esta fase precisávamos de pelo menos 90 mm: choveu menos de metade. Por isso recebe 230 000 AOA desta fase.",
+        "passoResumo": "Fase 2 · Floração: choveu 44 mm; gatilho 90, saída 30 → severidade (90−44)/(90−30)=0,77 → 500 000 × 60% × 0,77 = 230 000 AOA",
+        "passos": [
+          "Janela: 12/11/2026 a 11/12/2026 (30 dias). Dias com dados: 30 de 30.",
+          "Chuva acumulada na estação INAMET Lubango: 44 mm = 44 litros por metro quadrado."
+        ],
+        "leituras": [
+          {
+            "data": "2026-11-12",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          },
+          {
+            "data": "2026-11-13",
+            "milimetros": 0.0,
+            "fonte": "Simulada"
+          }
+        ],
+        "serieDiaria": [
+          {
+            "data": "2026-11-12",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          },
+          {
+            "data": "2026-11-13",
+            "mm": 0.0,
+            "acumuladoMm": 0.0
+          }
+        ]
+      }
+    ],
+    "indemnizacao": {
+      "id": "4c0c7177-3e36-4e36-9dbf-46119210b18b",
+      "valorCalculado": 230000.0,
+      "estado": "Autorizada",
+      "estadoNome": "Autorizada",
+      "explicacao": "Fase 1 · Estabelecimento: choveu 74 mm (74 litros por metro quadrado), acima de 60 mm → 0 AOA. Fase 2 · Floração: choveu 44 mm (44 litros por metro quadrado), abaixo de 90 mm → 230 000 AOA. Total a receber: 230 000 AOA.",
+      "calculadaEm": "2026-12-12T01:55:27.142035Z",
+      "autorizadoPor": "Sistema, regra automática",
+      "autorizadoEm": "2026-12-12T01:55:27.142149Z",
+      "pagoEm": null
+    },
+    "eventosRelacionados": [
+      {
+        "id": "9d2908ed-0056-4a13-afb2-6a5408ac9fcb",
+        "fonte": "Inamet",
+        "tipo": "ChuvaDiaria",
+        "provincia": "Huila",
+        "descricao": "Chuva diária · INAMET Lubango · 2026-10-11",
+        "payloadJson": "{\"estacaoId\":\"a05219b7-e44e-4443-8cb3-1010a5a455e5\",\"estacao\":\"INAMET Lubango\",\"data\":\"2026-10-11\",\"milimetros\":1,\"fonte\":\"Inamet\"}",
+        "recebidoEm": "2026-12-12T01:55:37.098228Z"
+      },
+      {
+        "id": "40f802c3-a532-4697-85ca-066d322bdaba",
+        "fonte": "Inamet",
+        "tipo": "ChuvaDiaria",
+        "provincia": "Huila",
+        "descricao": "Chuva diária · INAMET Lubango · 2026-10-10",
+        "payloadJson": "{\"estacaoId\":\"a05219b7-e44e-4443-8cb3-1010a5a455e5\",\"estacao\":\"INAMET Lubango\",\"data\":\"2026-10-10\",\"milimetros\":1,\"fonte\":\"Inamet\"}",
+        "recebidoEm": "2026-12-12T01:55:37.050441Z"
+      }
+    ]
+  },
+  "linhaDoTempo": [
+    {
+      "id": "e0d6baab-f472-4c63-83f2-ebaa0923483a",
+      "autor": "Mateus Kandimba",
+      "perfil": "Agricultor",
+      "texto": "Processo PR-0003 aberto: Quando recebo o dinheiro?",
+      "visivelAgricultor": true,
+      "tipo": "Criacao",
+      "em": "2026-12-12T01:55:37.514146Z"
+    },
+    {
+      "id": "68bd1f1f-fcbe-4afa-a41c-a9cb54021349",
+      "autor": "Mateus Kandimba",
+      "perfil": "Agricultor",
+      "texto": "A aplicação diz que vou receber 230 000 AOA. Quando chega?",
+      "visivelAgricultor": true,
+      "tipo": "Mensagem",
+      "em": "2026-12-12T01:55:37.514332Z"
+    }
+  ],
+  "decisoesPossiveis": []
+}
+```
+
+
+## P5 · Área com unidade, culturas por parcela, fonte de chuva e catálogos
+
+Todos os campos novos são **opcionais nos pedidos**; os clientes antigos (`areaHectares`, `cultura`) continuam a funcionar.
+
+### Área
+
+Pedido (fazenda e parcela, POST e PUT): `"area": { "valor": 2.5, "unidade": "km2" }` (`ha`, `m2`, `km2`; também aceita "m²", "km²", "hectares"). Sem `area`, usa `areaHectares` (= ha).
+
+Resposta: `areaHectares` (como antes, agora com 4 casas), `areaHa` (igual) e
+```json
+"areaOriginal": { "valor": 0.05, "unidade": "km2", "sigla": "km²", "hectares": 5, "texto": "0,05 km² = 5 ha" }
+```
+Erros 400: "A área deve ser maior que zero.", "A área é demasiado pequena: … dá menos de 0,0001 ha (1 m²).", "A área não pode passar 100000 ha (1000 km²). Confirme o valor e a unidade."
+
+### Fazendas e parcelas
+
+| Método | Rota | Notas |
+|---|---|---|
+| PUT | `/fazendas/{id}` | nome, área, localização. A área não pode ficar abaixo da soma das parcelas ("A área nova (… ha) é menor que a soma das parcelas (… ha).") |
+| POST | `/parcelas` | `{ fazendaId, nome, area, culturas: [{cultura, percentagemArea}], campanha? }`. Sem `culturas`, usa `cultura` = 100%. |
+| PUT | `/parcelas/{id}` | nome e área |
+| GET | `/parcelas/{id}/culturas?campanha=2026/2027` | culturas da campanha |
+| PUT | `/parcelas/{id}/culturas` | `{ campanha?, culturas: [...] }` substitui a lista; não deixa retirar uma cultura que já tenha apólice |
+
+`ParcelaResponse` ganha `campanha`, `percentagemLivre` e `culturas[]`: `{ id, cultura, culturaNome, campanha, percentagemArea, areaHa, areaOriginal, temApolice }`.
+
+Erros 400 (texto exacto): "A soma das percentagens é 110%: não pode passar 100% da parcela.", "Feijão aparece mais de uma vez. Cada cultura só pode estar uma vez por campanha.", "Esta parcela já tem 3 culturas nesta campanha (o máximo é 3).", "Feijão: a percentagem da área tem de estar entre 0 e 100.", "Feijão já tem apólice nesta campanha e não pode ser retirada da parcela."
+
+Exemplo real (P5, API local):
+```
+POST /parcelas {"area":{"valor":3,"unidade":"ha"},"culturas":[{"cultura":"Milho","percentagemArea":60},{"cultura":"Feijao","percentagemArea":40}]}
+→ 201 culturas: Milho 60% (1,8 ha) · Feijão 40% (1,2 ha) · campanha 2026/2027
+```
+
+### Cotação e apólice
+
+Pedido: `{ parcelaId, dataSementeira, capital?, parcelaCulturaId?, cultura? }`. Sem cultura, usa a de maior área da campanha.
+
+`CotacaoResponse` ganha:
+```json
+"fonteChuva": { "tipo": "ESTACAO", "id": "…", "codigo": "…", "nome": "INAMET Lubango", "distanciaKm": 7.5,
+                "precisao": "exacta", "descricao": "estação INAMET Lubango, a 7 km", "demo": false,
+                "regiaoCodigo": "R6", "regiaoNome": "Centro-Sul" },
+"regiao": { "codigo": "R6", "nome": "Centro-Sul", "inicioEpoca": "16/09", "fimEpoca": "13/05", "nota": "a confirmar com o INAMET" },
+"cultura": "Feijao", "culturaNome": "Feijão", "parcelaCulturaId": "…", "percentagemArea": 40,
+"areaSeguradaHa": 1.2, "areaSegurada": { … }, "campanha": "2026/2027"
+```
+`tipo` = `ESTACAO` ou `CHIRPS_GRADE` (célula de 0,05°; `descricao` "grelha de satélite CHIRPS, célula de cerca de 5 km (centro da célula a 4 km)"). `precisao: "aproximada"` quando a lavra não tem GPS (usa-se o centro da província). `estacao`/`distanciaEstacaoKm` continuam a vir (a célula vem como `estacao`).
+
+As fases (`fases[]` da cotação, do produto e da explicação) ganham `indice` (`AcumuladaMm`/`Cdd`/`Spi`), `indiceNome`, `unidadeIndice` e, na explicação, `valorIndice`. **Em CDD, `gatilhoMm` e `saidaMm` são dias.**
+
+`ApoliceResponse` ganha `parcelaCulturaId`, `cultura`, `culturaNome`, `fonteTipo`, `distanciaFonteKm`, `localizacaoAproximada`, `regiaoCodigo`.
+
+Novos motivos de recusa:
+- "Não conseguimos medir a chuva da sua lavra (…)": só quando não há estação no raio **e** a grelha está desligada.
+- "A sementeira a 20/06/2027 está fora da época chuvosa da região Sudeste (R7), que vai de 20/09/2027 a 12/05/2028 (aceitamos até 15 dias antes ou depois). …"
+
+### Estações e chuva
+
+| Método | Rota | Notas |
+|---|---|---|
+| GET | `/estacoes?provincia=Cuando&tipo=CHIRPS_GRADE` | `EstacaoResponse` ganha `codigo`, `tipo`, `demo`, `simulada`, `regiaoCodigo`, `regiaoNome` |
+| POST | `/estacoes/importar` | `text/csv` (ou JSON `{ "csv": "…" }`), cabeçalho `codigo,nome,provincia,latitude,longitude,fonte`; `,` ou `;`; linhas `#` ignoradas. Modelo em `docs/estacoes-template.csv`. Só funcionários (403 para Agricultor/Inspector). Resposta `{ lidas, criadas, actualizadas, erros: [{linha, motivo}], nota }`. |
+| POST | `/eventos/inamet/chuva` | aceita também `{ "fonteTipo": "CHIRPS_GRADE", "fonteId": "CHIRPS:-15.175:19.625", "data", "milimetros" }` (ou `fonteTipo: "ESTACAO"` com o código ou o id). Idempotente por (fonte, data): repetir actualiza e devolve `eventoNovo: false`, sem segunda notificação. |
+
+Exemplo real do importador:
+```
+lidas 3, criadas 1, erros: [{linha 3, "Província desconhecida: \"Atlantida\". Use uma das 21 (ex.: Huíla, Cuando, Moxico Leste)."},
+                             {linha 4, "Coordenadas fora de Angola."}]
+```
+
+### GGPEN e casos
+
+`POST /eventos/ggpen/alerta` não muda nenhum valor. Os casos das apólices cuja cobertura contém a data do alerta recebem a evidência e sobem a prioridade. `CasoDetalhe` ganha `motivoPrioridade` (ex.: "Alerta GGPEN de 03/09/2026 em Huíla"), `evidenciasGgpen[]` e `notaGgpen`.
+
+### Catálogos (`/referencias/catalogos/…`)
+
+`provincias` (21, com capital, coordenadas aproximadas, província antiga e região; versão "AO-2024-21"), `regioes` (R1–R7 com janelas "a confirmar"), `culturas` (com o produto activo, se houver), `unidades-area`, `indices`. `GET /provincias` devolve agora as 21.

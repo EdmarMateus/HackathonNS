@@ -1,0 +1,6 @@
+codigo,nome,provincia,latitude,longitude,fonte
+# Modelo para a NOSSA/INAMET carregarem a lista REAL de estações (POST /api/v1/estacoes/importar).
+# As linhas que começam por # são ignoradas. Decimais com ponto. Província: um dos 21 nomes (ex.: Huíla, Cuando, Moxico Leste).
+# fonte: INAMET (estação real) ou Simulada (exemplo). O código é a chave: voltar a importar o mesmo código actualiza a estação.
+# EXEMPLO (coordenadas fictícias, apagar antes de importar):
+# EXEMPLO-001,Estação de exemplo (apagar),Huíla,-14.9000,13.5000,Simulada
