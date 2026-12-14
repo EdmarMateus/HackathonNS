@@ -21,20 +21,31 @@ public class ApoliceService(
     INotificacaoService notificacaoService,
     IAuditoriaService auditoria,
     ICotacaoService cotacaoService,
+    IFonteChuvaService fonteChuvaService,
     IClock clock,
     IUnitOfWork unitOfWork) : IApoliceService
 {
     public async Task<ApoliceResponse> CreateAsync(CreateApoliceRequest request, CancellationToken ct)
     {
-        var cotacao = await cotacaoService.CreateAsync(
-            new CreateCotacaoRequest(request.ParcelaId, request.DataSementeira, request.Capital), ct);
+        var interna = await cotacaoService.CotarAsync(
+            new CreateCotacaoRequest(request.ParcelaId, request.DataSementeira, request.Capital, request.ParcelaCulturaId, request.Cultura), ct);
+        var cotacao = interna.Resposta;
+
+        // A célula da grelha só passa a existir na BD quando alguém contrata (a cotação não grava nada).
+        var fonte = interna.Fonte is not null && cotacao.Elegivel ? await fonteChuvaService.GarantirAsync(interna.Fonte, ct) : null;
 
         var apolice = new Apolice
         {
             Numero = NumeroApolice.Gerar(clock),
             ParcelaId = cotacao.ParcelaId,
             ProdutoId = cotacao.Produto?.Id,
-            EstacaoId = cotacao.Estacao?.Id,
+            EstacaoId = fonte?.Id ?? cotacao.Estacao?.Id,
+            ParcelaCulturaId = interna.Cultura.ParcelaCulturaId,
+            Cultura = interna.Cultura.Cultura,
+            FonteTipo = interna.Fonte?.Tipo,
+            DistanciaFonteKm = interna.Fonte?.DistanciaKm,
+            LocalizacaoAproximada = interna.Fonte?.LocalizacaoAproximada ?? false,
+            RegiaoCodigo = interna.Fonte?.RegiaoCodigo,
             Capital = cotacao.Capital,
             DataSementeira = cotacao.DataSementeira,
             DataAdesao = clock.AgoraUtc
@@ -65,7 +76,9 @@ public class ApoliceService(
             EntidadesAuditoria.Apolice, apolice.Id,
             apolice.Estado == EstadoApolice.Recusada
                 ? $"Pedido {apolice.Numero} recusado: {apolice.MotivoRecusa}"
-                : $"Apólice {apolice.Numero} criada: capital {apolice.Capital.ToValor()} AOA, prémio {apolice.PremioTotal.ToValor()} AOA.", ct);
+                : $"Apólice {apolice.Numero} criada: {interna.Cultura.Cultura.GetDescription()} ({interna.Cultura.PercentagemArea:0.##}% da parcela, " +
+                  $"{cotacao.AreaSeguradaHa.ToArea()} ha), capital {apolice.Capital.ToValor()} AOA, prémio {apolice.PremioTotal.ToValor()} AOA. " +
+                  $"Fonte de chuva: {(interna.Fonte is null ? "—" : $"{FonteChuvaMapper.Codigo(interna.Fonte.Tipo)} {interna.Fonte.Descricao()}")}.", ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         return ApoliceMapper.ToResponse(apolice, clock);

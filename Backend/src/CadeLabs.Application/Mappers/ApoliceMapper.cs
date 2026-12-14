@@ -13,5 +13,8 @@ public static class ApoliceMapper
             a.Estado, a.Estado.GetDescription(), a.MotivoRecusa,
             a.PremioPuro, a.Margem, a.Imposto, a.PremioTotal,
             clock.ParaDataLuanda(a.DataAdesao),
-            a.DataActivacao is null ? null : clock.ParaDataLuanda(a.DataActivacao.Value));
+            a.DataActivacao is null ? null : clock.ParaDataLuanda(a.DataActivacao.Value),
+            a.ParcelaCulturaId, a.Cultura, a.Cultura?.GetDescription(),
+            a.FonteTipo is null ? (a.EstacaoId is null ? null : "ESTACAO") : FonteChuvaMapper.Codigo(a.FonteTipo.Value),
+            a.DistanciaFonteKm, a.LocalizacaoAproximada, a.RegiaoCodigo);
 }

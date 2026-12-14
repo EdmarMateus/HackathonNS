@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using CadeLabs.Application.Calculators;
+using CadeLabs.Application.Calculators.Indicadores;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Models;
@@ -19,6 +20,27 @@ public static class AvaliacaoFaseMapper
         JsonSerializer.Deserialize<List<string>>(passosJson, Json) ?? [];
 
     /// <summary>Reconstrói o resultado a partir da avaliação gravada (mesmas mensagens que o cálculo).</summary>
+    /// <remarks>
+    /// Fases com outro índice (CDD, SPI): a gravação só guarda mm, por isso a frase simples, o resumo e o valor do
+    /// índice vêm do cálculo do índice com as mesmas leituras. Estado, valor, explicação e passos são os gravados.
+    /// </remarks>
+    public static ResultadoFase ToResultado(FaseCobertura f, AvaliacaoFase a, DateOnly sementeira, decimal capital,
+        decimal coberturaMinima, IReadOnlyCollection<(DateOnly Data, decimal Milimetros)> leituras, DateOnly hoje, string nomeFonte)
+    {
+        var r = ToResultado(f, a, sementeira, capital, coberturaMinima);
+        if (f.Indice == TipoIndice.AcumuladaMm)
+            return r;
+        var vivo = IndemnizacaoCalculator.AvaliarFase(f, capital, sementeira, leituras, hoje, nomeFonte, coberturaMinima);
+        return r with
+        {
+            MensagemSimples = vivo.Estado == a.Estado ? vivo.MensagemSimples : a.Explicacao,
+            PassoResumo = vivo.Estado == a.Estado ? vivo.PassoResumo : r.PassoResumo,
+            Indice = vivo.Indice,
+            ValorIndice = vivo.ValorIndice,
+            UnidadeIndice = vivo.UnidadeIndice,
+        };
+    }
+
     public static ResultadoFase ToResultado(FaseCobertura f, AvaliacaoFase a, DateOnly sementeira, decimal capital,
         decimal coberturaMinima = IndemnizacaoCalculator.CoberturaMinima)
     {
@@ -48,7 +70,8 @@ public static class AvaliacaoFaseMapper
             r.AcumuladoMm, r.DiasComDados, r.DiasJanela, r.Estado, r.Estado.GetDescription(), r.Severidade,
             r.ValorCalculado, r.Explicacao, r.MensagemSimples, r.PassoResumo, r.Passos,
             Leituras(leituras, r.DataInicio, r.DataFim),
-            SerieDiaria(leituras, r.DataInicio, r.DataFim));
+            SerieDiaria(leituras, r.DataInicio, r.DataFim),
+            r.Indice, CatalogoIndicadores.Para(r.Indice).Nome, r.ValorIndice, r.UnidadeIndice);
 
     /// <summary>Do início da janela até à última leitura recebida (máximo: fim da janela), dia a dia.</summary>
     public static IReadOnlyList<PontoSerieResponse> SerieDiaria(IEnumerable<ObservacaoChuva> leituras, DateOnly inicio, DateOnly fim)

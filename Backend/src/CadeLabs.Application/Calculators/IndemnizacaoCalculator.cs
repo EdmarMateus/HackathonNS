@@ -1,3 +1,4 @@
+using CadeLabs.Application.Calculators.Indicadores;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Models;
 using CadeLabs.Domain.Entities;
@@ -58,7 +59,120 @@ public static class IndemnizacaoCalculator
         IEnumerable<(DateOnly Data, decimal Milimetros)> leituras,
         DateOnly hoje,
         string nomeEstacao,
-        decimal coberturaMinima = CoberturaMinima)
+        decimal coberturaMinima = CoberturaMinima) => fase.Indice switch
+    {
+        TipoIndice.Cdd => AvaliarFaseCdd(fase, capital, dataSementeira, leituras.ToList(), hoje, nomeEstacao, coberturaMinima),
+        TipoIndice.Spi => AvaliarFaseIndisponivel(fase, capital, dataSementeira, leituras.ToList(), nomeEstacao),
+        _ => AvaliarFaseAcumulada(fase, capital, dataSementeira, leituras, hoje, nomeEstacao, coberturaMinima)
+    };
+
+    /// <summary>"estação INAMET Lubango" ou "grelha de satélite CHIRPS (célula …)".</summary>
+    public static string LocalFonte(string nomeFonte) =>
+        nomeFonte.StartsWith("Grelha", StringComparison.OrdinalIgnoreCase) ? "g" + nomeFonte[1..] : $"estação {nomeFonte}";
+
+    private static string PassoIndice(IIndicador i, decimal gatilho, decimal saida) =>
+        $"Índice usado: {i.Nome} ({i.Unidade}), porque {i.Porque} " +
+        (i.MaiorEPior
+            ? $"Começa a pagar acima de {gatilho:0.##} {i.Unidade}; paga o máximo com {saida:0.##} {i.Unidade} ou mais."
+            : $"Começa a pagar abaixo de {gatilho:0.##} {i.Unidade}; paga o máximo com {saida:0.##} {i.Unidade} ou menos.");
+
+    /// <summary>Janela, dias com dados e estado (comum a todos os índices). Dado em falta nunca é zero: abaixo do mínimo suspende.</summary>
+    private static (DateOnly Inicio, DateOnly Fim, int DiasJanela, int DiasComDados, EstadoAvaliacaoFase Estado, decimal Acumulado)
+        Janela(FaseCobertura fase, DateOnly dataSementeira, IReadOnlyCollection<(DateOnly Data, decimal Milimetros)> leituras, DateOnly hoje, decimal coberturaMinima)
+    {
+        var inicio = dataSementeira.AddDays(fase.DiaInicio);
+        var fim = dataSementeira.AddDays(fase.DiaFim);
+        var diasJanela = fase.DiaFim - fase.DiaInicio + 1;
+        var naJanela = leituras.Where(l => l.Data >= inicio && l.Data <= fim).ToList();
+        var diasComDados = naJanela.Select(l => l.Data).Distinct().Count();
+        var terminou = naJanela.Any(l => l.Data == fim) || hoje > fim.AddDays(ToleranciaDiasDados);
+        var cobertura = (decimal)diasComDados / diasJanela;
+        var estado = diasComDados >= diasJanela || (terminou && cobertura >= coberturaMinima)
+            ? EstadoAvaliacaoFase.Fechada
+            : terminou ? EstadoAvaliacaoFase.SuspensaDadosInsuficientes : EstadoAvaliacaoFase.EmObservacao;
+        return (inicio, fim, diasJanela, diasComDados, estado, naJanela.Sum(l => l.Milimetros));
+    }
+
+    /// <summary>CDD: gatilho e saída em dias; paga quando a sequência seca passa o gatilho.</summary>
+    private static ResultadoFase AvaliarFaseCdd(FaseCobertura fase, decimal capital, DateOnly dataSementeira,
+        IReadOnlyCollection<(DateOnly Data, decimal Milimetros)> leituras, DateOnly hoje, string nomeEstacao, decimal coberturaMinima)
+    {
+        var ind = CatalogoIndicadores.Cdd;
+        var (inicio, fim, diasJanela, diasComDados, estado, p) = Janela(fase, dataSementeira, leituras, hoje, coberturaMinima);
+        var cdd = ind.Calcular(leituras, inicio, fim).Valor;
+        var (g, s) = (fase.GatilhoMm, fase.SaidaMm);
+        var severidade = ind.Severidade(cdd, g, s);
+        var maximo = Arredondar(capital * fase.PesoCapital);
+        var valor = Arredondar(capital * fase.PesoCapital * severidade);
+        var fechada = estado == EstadoAvaliacaoFase.Fechada;
+        var suspensa = estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes;
+        var local = LocalFonte(nomeEstacao);
+        string D(decimal d) => $"{d:0.##} dia{(d == 1 ? "" : "s")}";
+
+        var passos = new List<string>
+        {
+            $"Janela: {inicio.ToData()} a {fim.ToData()} ({diasJanela} dias). Dias com dados: {diasComDados} de {diasJanela}" +
+                (fechada && diasComDados < diasJanela ? $" (≥ {coberturaMinima.ToPercentagem()}: um dia sem leitura quebra a sequência seca)." : "."),
+            $"Maior sequência de dias seguidos com menos de {IndicadorCdd.LimiarDiaSecoMm:0} mm na {local}: {D(cdd)} (chuva total {p.ToMm()}).",
+            $"Gatilho {D(g)} (acima disto começa a pagar); saída {D(s)} (igual ou acima disto paga o máximo).",
+            cdd <= g ? $"{cdd:0} ≤ {g:0.##} → severidade 0%"
+                : cdd >= s ? $"{cdd:0} ≥ {s:0.##} → severidade 100%"
+                : $"Severidade = ({cdd:0} − {g:0.##}) ÷ ({s:0.##} − {g:0.##}) = {severidade.ToPercentagem()}",
+            suspensa
+                ? $"Menos de {coberturaMinima.ToPercentagem()} dos dias com dados → decisão suspensa, sem valor."
+                : $"Valor = capital {capital.ToValor()} × peso {fase.PesoCapital.ToPercentagem()} × severidade {severidade.ToPercentagem()} = {valor.ToValor()} AOA" +
+                  (fechada ? "" : " (provisório: a fase ainda não fechou)"),
+            PassoIndice(ind, g, s)
+        };
+
+        var explicacao = estado switch
+        {
+            EstadoAvaliacaoFase.Fechada when cdd <= g => $"A maior sequência seca foi de {D(cdd)}, dentro do limite de {D(g)}: sem perda indemnizável.",
+            EstadoAvaliacaoFase.Fechada when cdd >= s => $"Houve {D(cdd)} seguidos sem chuva útil, igual ou acima de {D(s)}: seca grave. Recebe o máximo da fase: {maximo.ToValor()} AOA.",
+            EstadoAvaliacaoFase.Fechada => $"Houve {D(cdd)} seguidos sem chuva útil, acima do gatilho de {D(g)}. Recebe {valor.ToValor()} AOA.",
+            EstadoAvaliacaoFase.SuspensaDadosInsuficientes => $"Decisão suspensa: só há dados de {diasComDados} de {diasJanela} dias da {local} (mínimo {coberturaMinima.ToPercentagem()}).",
+            _ => $"Em observação: até agora a maior sequência seca é de {D(cdd)} em {diasComDados} de {diasJanela} dias. Paga se passar {D(g)}."
+        };
+        var simples = estado switch
+        {
+            EstadoAvaliacaoFase.Fechada when cdd <= g => $"Nesta fase nunca passaram mais de {D(g)} seguidos sem chuva (o máximo foi {D(cdd)}). Por isso esta fase não paga.",
+            EstadoAvaliacaoFase.Fechada => $"Houve {D(cdd)} seguidos quase sem chuva (menos de 1 mm por dia). O limite era {D(g)}. Por isso recebe {valor.ToValor()} AOA desta fase.",
+            EstadoAvaliacaoFase.SuspensaDadosInsuficientes => $"Só recebemos a chuva de {diasComDados} dos {diasJanela} dias desta fase. Sem dados suficientes não podemos decidir: a decisão fica suspensa (não é zero).",
+            _ => $"Até agora, o período mais longo sem chuva útil foi de {D(cdd)}. Esta fase paga se passar {D(g)} seguidos."
+        };
+        var resumo = suspensa
+            ? $"{fase.Nome}: só {diasComDados} de {diasJanela} dias com dados (< {coberturaMinima.ToPercentagem()}) → decisão suspensa, sem valor"
+            : $"{fase.Nome}: {D(cdd)} secos seguidos; gatilho {g:0.##}, saída {s:0.##} → severidade {severidade.ToFraccao()} → " +
+              $"{capital.ToValor()} × {fase.PesoCapital.ToPercentagem()} × {severidade.ToFraccao()} = {valor.ToValor()} AOA" + (fechada ? "" : " (provisório)");
+
+        return new ResultadoFase(inicio, fim, estado, p, diasComDados, diasJanela,
+            suspensa ? null : Math.Round(severidade, 4, MidpointRounding.AwayFromZero), maximo, fechada ? valor : null,
+            explicacao, simples, resumo, passos, TipoIndice.Cdd, cdd, ind.Unidade);
+    }
+
+    /// <summary>Índice sem dados para calcular (SPI): a fase fica em observação e nunca paga nem recusa por isso.</summary>
+    private static ResultadoFase AvaliarFaseIndisponivel(FaseCobertura fase, decimal capital, DateOnly dataSementeira,
+        IReadOnlyCollection<(DateOnly Data, decimal Milimetros)> leituras, string nomeEstacao)
+    {
+        var ind = CatalogoIndicadores.Para(fase.Indice);
+        var inicio = dataSementeira.AddDays(fase.DiaInicio);
+        var fim = dataSementeira.AddDays(fase.DiaFim);
+        var naJanela = leituras.Where(l => l.Data >= inicio && l.Data <= fim).ToList();
+        var motivo = ind.Calcular(leituras, inicio, fim).Motivo ?? IndicadorSpi.MotivoIndisponivel;
+        return new ResultadoFase(inicio, fim, EstadoAvaliacaoFase.EmObservacao, naJanela.Sum(l => l.Milimetros),
+            naJanela.Select(l => l.Data).Distinct().Count(), fase.DiaFim - fase.DiaInicio + 1, null,
+            Arredondar(capital * fase.PesoCapital), null, motivo, motivo, $"{fase.Nome}: {motivo}",
+            [$"{motivo} ({LocalFonte(nomeEstacao)})", PassoIndice(ind, fase.GatilhoMm, fase.SaidaMm)], fase.Indice, null, ind.Unidade);
+    }
+
+    private static ResultadoFase AvaliarFaseAcumulada(
+        FaseCobertura fase,
+        decimal capital,
+        DateOnly dataSementeira,
+        IEnumerable<(DateOnly Data, decimal Milimetros)> leituras,
+        DateOnly hoje,
+        string nomeEstacao,
+        decimal coberturaMinima)
     {
         var inicio = dataSementeira.AddDays(fase.DiaInicio);
         var fim = dataSementeira.AddDays(fase.DiaFim);
@@ -87,7 +201,7 @@ public static class IndemnizacaoCalculator
         {
             $"Janela: {inicio.ToData()} a {fim.ToData()} ({diasJanela} dias). Dias com dados: {diasComDados} de {diasJanela}" +
                 (fechada && diasComDados < diasJanela ? $" (≥ {coberturaMinima.ToPercentagem()}: os dias sem leitura contam 0 mm)." : "."),
-            $"Chuva acumulada na estação {nomeEstacao}: {p.ToMm()} = {p.ToLitros()} litros por metro quadrado.",
+            $"Chuva acumulada na {LocalFonte(nomeEstacao)}: {p.ToMm()} = {p.ToLitros()} litros por metro quadrado.",
             $"Gatilho {g.ToMm()} (abaixo disto começa a pagar); saída {s.ToMm()} (igual ou abaixo disto paga o máximo).",
             p >= g
                 ? $"{p.ToLitros()} ≥ {g.ToLitros()} → severidade 0%"
@@ -98,7 +212,8 @@ public static class IndemnizacaoCalculator
             suspensa
                 ? $"Menos de {coberturaMinima.ToPercentagem()} dos dias com dados → decisão suspensa, sem valor."
                 : $"Valor = capital {capital.ToValor()} × peso {fase.PesoCapital.ToPercentagem()} × severidade {severidade.ToPercentagem()} = {valor.ToValor()} AOA" +
-                  (fechada ? "" : " (provisório: a fase ainda não fechou)")
+                  (fechada ? "" : " (provisório: a fase ainda não fechou)"),
+            PassoIndice(CatalogoIndicadores.AcumuladaMm, g, s)
         };
 
         return new ResultadoFase(inicio, fim, estado, p, diasComDados, diasJanela,
@@ -108,7 +223,7 @@ public static class IndemnizacaoCalculator
             Explicacao(estado, p, g, s, maximo, valor, diasComDados, diasJanela, nomeEstacao, coberturaMinima),
             MensagemSimples(estado, p, g, s, diasComDados, diasJanela, fechada ? valor : null),
             PassoResumo(fase, estado, p, capital, severidade, valor, diasComDados, diasJanela, coberturaMinima),
-            passos);
+            passos, TipoIndice.AcumuladaMm, p, "mm");
     }
 
     public static decimal Severidade(decimal p, decimal gatilho, decimal saida) =>
@@ -129,7 +244,7 @@ public static class IndemnizacaoCalculator
             EstadoAvaliacaoFase.Fechada =>
                 $"Choveu {chuva}, abaixo do gatilho de {g.ToMm()}. Recebe {valor.ToValor()} AOA.",
             EstadoAvaliacaoFase.SuspensaDadosInsuficientes =>
-                $"Decisão suspensa: só há dados de {diasComDados} de {diasJanela} dias da estação {nomeEstacao} (mínimo {coberturaMinima.ToPercentagem()}). Nesses dias choveu {chuva}.",
+                $"Decisão suspensa: só há dados de {diasComDados} de {diasJanela} dias da {LocalFonte(nomeEstacao)} (mínimo {coberturaMinima.ToPercentagem()}). Nesses dias choveu {chuva}.",
             _ =>
                 $"Em observação: até agora choveu {chuva} em {diasComDados} de {diasJanela} dias. Para não haver perda, a fase precisa de {g.ToMm()}."
         };

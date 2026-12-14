@@ -69,6 +69,23 @@ public class CasoRegisto(
         caso.UpdatedAt = clock.AgoraUtc;
     }
 
+    public async Task<int> JuntarEvidenciaGgpenAsync(Guid apoliceId, string texto, string motivoPrioridade, CancellationToken ct)
+    {
+        var casos = await repository.ListAbertosByApoliceAsync(apoliceId, ct);
+        foreach (var caso in casos)
+        {
+            await AdicionarEventoAsync(caso, "GGPEN (alerta externo)", PerfilActor.Sistema, TipoEventoCaso.Sistema, texto, false, ct);
+            if (caso.Prioridade < PrioridadeCaso.Alta)
+            {
+                caso.Prioridade = PrioridadeCaso.Alta;
+                caso.MotivoPrioridade = motivoPrioridade.Length > 500 ? motivoPrioridade[..500] : motivoPrioridade;
+                await auditoria.RegistarSistemaAsync(AccoesAuditoria.PrioridadeCaso, EntidadesAuditoria.Caso, caso.Id,
+                    $"{caso.Numero}: prioridade subiu para Alta ({caso.MotivoPrioridade}). O valor calculado não muda.", ct);
+            }
+        }
+        return casos.Count;
+    }
+
     public async Task AnotarCasosDaApoliceAsync(Guid apoliceId, TipoCaso? tipo, string texto, bool visivelAgricultor, EstadoCaso? novoEstado, CancellationToken ct)
     {
         foreach (var caso in (await repository.ListAbertosByApoliceAsync(apoliceId, ct)).Where(c => tipo is null || c.Tipo == tipo))

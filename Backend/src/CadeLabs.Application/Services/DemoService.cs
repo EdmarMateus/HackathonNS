@@ -54,7 +54,7 @@ public partial class DemoService(
     private static readonly Perfil PerfilB = new("[DEMO] Teresa Ndala · Cenário B", "demo.cenario-b@cadelabs.ao", "DEMO000B", "923000002",
         "Lavra Demo B", "Parcela de milho", Cultura.Milho, 2m);
     private static readonly Perfil PerfilB2Cultura = new("[DEMO] Paulo Chissola · Cenário B2 (cultura sem seguro)", "demo.cenario-b2-cultura@cadelabs.ao", "DEMO0B2C", "923000003",
-        "Lavra Demo B2 cultura", "Parcela de mandioca", Cultura.Mandioca, 1m);
+        "Lavra Demo B2 cultura", "Parcela de soja", Cultura.Soja, 1m);
     private static readonly Perfil PerfilB2Prazo = new("[DEMO] Rosa Tchipa · Cenário B2 (fora do prazo)", "demo.cenario-b2-prazo@cadelabs.ao", "DEMO0B2P", "923000004",
         "Lavra Demo B2 prazo", "Parcela de milho", Cultura.Milho, 2m);
 
@@ -106,7 +106,7 @@ public partial class DemoService(
         {
             var data = inicio.AddDays(dia - 1);
             var r = await eventoProcessor.ProcessarChuvaAsync(
-                new ChuvaInametRequest(apolice.EstacaoId!.Value, data, roteiro[dia - 1]), FonteDados.Simulada, ct);
+                new ChuvaInametRequest(apolice.EstacaoId!.Value, data, roteiro[dia - 1]), OrigemDados.Simulada, ct);
             enviadas.Add(new LeituraEnviadaResponse(dia, data, roteiro[dia - 1], r.EventoNovo, r.AcumuladoMudou));
         }
 
@@ -190,7 +190,7 @@ public partial class DemoService(
                 await observacaoRepository.AddAsync(leitura, ct);
             }
             leitura.Milimetros = RoteirosChuva.Fase1[i];
-            leitura.Fonte = FonteDados.Simulada;
+            leitura.Fonte = OrigemDados.Simulada;
             leitura.RecebidoEm = clock.ParaUtc(data, new TimeOnly(18, 0));
         }
         await unitOfWork.SaveChangesAsync(ct);
@@ -222,7 +222,7 @@ public partial class DemoService(
 
         var descricao = variante == VarianteRecusa.ForaDoPrazo
             ? $"Milho semeado há {DiasSementeiraForaDoPrazo} dias: o prazo de adesão (15 dias após a sementeira) já passou."
-            : "Mandioca: ainda não existe produto de seguro para esta cultura.";
+            : "Soja: ainda não existe produto de seguro para esta cultura.";
 
         return new DemoCenarioResponse($"B2-{variante}", descricao,
             "Mostrar o campo motivoRecusa e a notificação \"Pedido de seguro recusado\".",

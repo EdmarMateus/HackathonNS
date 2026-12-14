@@ -1,5 +1,6 @@
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Models;
+using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.Validation;
 
@@ -24,6 +25,8 @@ public static class ParametrosProdutoValidator
             erros.Add("O prazo de adesão tem de estar entre 0 e 60 dias depois da sementeira.");
         if (p.MinimoCoberturaDadosPercentual is < 0.5m or > 1m)
             erros.Add("O mínimo de dias com dados tem de estar entre 0,5 e 1 (50% a 100%).");
+        if (p.RaioMaximoEstacaoKm is < 1 or > 100)
+            erros.Add("O raio máximo até à estação tem de estar entre 1 e 100 km.");
         if (p.LimiteAutorizacaoAutomatica < 0)
             erros.Add("O limite de autorização automática não pode ser negativo.");
 
@@ -60,8 +63,27 @@ public static class ParametrosProdutoValidator
                 erros.Add($"{nome}: o peso tem de estar entre 0 e 1.");
             if (f.SaidaMm < 0)
                 erros.Add($"{nome}: a saída não pode ser negativa.");
-            if (f.GatilhoMm <= f.SaidaMm)
-                erros.Add($"{nome}: o gatilho ({f.GatilhoMm.ToMm()}) tem de ser maior que a saída ({f.SaidaMm.ToMm()}).");
+            switch (f.Indice)
+            {
+                case TipoIndice.AcumuladaMm when f.GatilhoMm <= f.SaidaMm:
+                    erros.Add($"{nome}: o gatilho ({f.GatilhoMm.ToMm()}) tem de ser maior que a saída ({f.SaidaMm.ToMm()}).");
+                    break;
+                case TipoIndice.Cdd:
+                    // Dias secos seguidos: paga quando SOBE; a saída (máximo) tem de ser maior que o gatilho e caber na fase.
+                    if (f.GatilhoMm < 1 || f.GatilhoMm != decimal.Truncate(f.GatilhoMm) || f.SaidaMm != decimal.Truncate(f.SaidaMm))
+                        erros.Add($"{nome}: no índice CDD o gatilho e a saída são dias inteiros (gatilho ≥ 1).");
+                    if (f.SaidaMm <= f.GatilhoMm)
+                        erros.Add($"{nome}: no índice CDD a saída ({f.SaidaMm:0.##} dias) tem de ser maior que o gatilho ({f.GatilhoMm:0.##} dias).");
+                    if (f.SaidaMm > f.DiaFim - f.DiaInicio + 1)
+                        erros.Add($"{nome}: a saída ({f.SaidaMm:0.##} dias) não cabe na fase ({f.DiaFim - f.DiaInicio + 1} dias).");
+                    break;
+                case TipoIndice.Spi:
+                    erros.Add($"{nome}: {Calculators.Indicadores.IndicadorSpi.MotivoIndisponivel}");
+                    break;
+                case not (TipoIndice.AcumuladaMm or TipoIndice.Cdd or TipoIndice.Spi):
+                    erros.Add($"{nome}: índice desconhecido.");
+                    break;
+            }
         }
 
         if (fases.Select(f => f.Nome.Trim().ToLowerInvariant()).Distinct().Count() != fases.Count)

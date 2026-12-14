@@ -6,6 +6,10 @@ namespace CadeLabs.Application.Interfaces;
 public interface IParcelaService
 {
     Task<ParcelaResponse> CreateAsync(CreateParcelaRequest request, CancellationToken ct);
+    Task<ParcelaResponse> UpdateAsync(Guid id, UpdateParcelaRequest request, CancellationToken ct);
+    /// <summary>Substitui as culturas da parcela numa campanha (consórcio).</summary>
+    Task<ParcelaResponse> DefinirCulturasAsync(Guid id, DefinirCulturasRequest request, CancellationToken ct);
+    Task<IReadOnlyList<ParcelaCulturaResponse>> ListCulturasAsync(Guid id, string? campanha, CancellationToken ct);
     Task<ParcelaResponse> GetByIdAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<ParcelaResponse>> ListAsync(Guid? fazendaId, CancellationToken ct);
 }

@@ -17,9 +17,11 @@ public class ElegibilidadeService(IClock clock) : IElegibilidadeService
         if (c.Produto is null || !c.Produto.Activo)
             motivos.Add($"Ainda não temos seguro para a cultura {c.Cultura.GetDescription()}.");
 
-        // (2) estação meteorológica na província
-        if (c.Estacao is null)
-            motivos.Add($"Não há estação meteorológica na província {c.Provincia.GetDescription()} para medir a chuva da sua lavra.");
+        // (2) fonte de chuva: estação dentro do raio ou célula da grelha de satélite (já não basta "a província ter estação")
+        if (c.Estacao is null && c.Fonte is null)
+            motivos.Add($"Não conseguimos medir a chuva da sua lavra ({c.Provincia.GetDescription()}): não há estação meteorológica " +
+                        $"a menos de {(c.Produto?.RaioMaximoEstacaoKm ?? 30m):0.##} km nem dados de satélite para este local. " +
+                        "Confirme as coordenadas da lavra.");
 
         // (3) adesão dentro do prazo após a sementeira
         if (c.Produto is not null)
@@ -29,6 +31,16 @@ public class ElegibilidadeService(IClock clock) : IElegibilidadeService
                 motivos.Add(
                     $"O prazo para aderir terminou. Semeou a {c.DataSementeira.ToData()} e só podia aderir até " +
                     $"{prazoAte.Value.ToData()} ({c.Produto.PrazoAdesaoDiasAposSementeira} dias depois da sementeira).");
+        }
+
+        // (5) sementeira dentro da época chuvosa da região da fonte de chuva (± tolerância)
+        if (c.Regiao is { } r && !r.DentroDaEpoca(c.DataSementeira, c.ToleranciaEpocaDias))
+        {
+            var (inicio, fim) = r.EpocaMaisProxima(c.DataSementeira);
+            motivos.Add(
+                $"A sementeira a {c.DataSementeira.ToData()} está fora da época chuvosa da região {r.Nome} ({r.Codigo}), " +
+                $"que vai de {inicio.ToData()} a {fim.ToData()} (aceitamos até {c.ToleranciaEpocaDias} dias antes ou depois). " +
+                "Fora da época, a falta de chuva é normal e não é um risco que o seguro cubra.");
         }
 
         // (4) capital positivo

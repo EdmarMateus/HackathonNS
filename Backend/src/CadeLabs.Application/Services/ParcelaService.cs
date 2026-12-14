@@ -1,66 +1,209 @@
-using System.Globalization;
+using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Mappers;
 using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Services;
 
 public class ParcelaService(
     IParcelaRepository repository,
+    IParcelaCulturaRepository culturaRepository,
     IFazendaRepository fazendaRepository,
+    OpcoesCobertura opcoes,
+    IClock clock,
     IUnitOfWork unitOfWork) : IParcelaService
 {
     public async Task<ParcelaResponse> CreateAsync(CreateParcelaRequest request, CancellationToken ct)
     {
         var nome = request.Nome?.Trim();
-
         if (string.IsNullOrWhiteSpace(nome))
             throw new DomainException("O nome é obrigatório.");
 
-        if (!Enum.IsDefined(request.Cultura))
-            throw new DomainException("A cultura é inválida.");
+        var campanha = LerCampanha(request.Campanha);
+        var culturas = request.Culturas is { Count: > 0 }
+            ? request.Culturas
+            : request.Cultura is { } c ? [new CulturaParcelaRequest(c, 100m)] : throw new DomainException("Indique a cultura da parcela.");
+        ValidarCulturas(culturas);
 
-        if (request.AreaHectares <= 0)
-            throw new DomainException("A área deve ser maior que zero.");
-
+        var area = AreaMapper.Ler(request.Area, request.AreaHectares, opcoes.AreaMaximaHa);
         var fazenda = await fazendaRepository.GetByIdAsync(request.FazendaId, ct)
             ?? throw new NotFoundException("Fazenda não encontrada.");
 
         if (await repository.ExistsByNomeAsync(fazenda.Id, nome, ct))
             throw new DomainException("Já existe uma parcela com este nome nesta fazenda.");
 
-        var somaAreas = await repository.SumAreaByFazendaAsync(fazenda.Id, ct) + request.AreaHectares;
+        var somaAreas = await repository.SumAreaByFazendaAsync(fazenda.Id, ct) + area.Hectares;
         if (somaAreas > fazenda.AreaHectares)
             throw new DomainException(
-                $"A soma das áreas das parcelas ({somaAreas.ToString(CultureInfo.InvariantCulture)} ha) excede a área da fazenda ({fazenda.AreaHectares.ToString(CultureInfo.InvariantCulture)} ha).");
+                $"A soma das áreas das parcelas ({somaAreas.ToArea()} ha) excede a área da fazenda ({fazenda.AreaHectares.ToArea()} ha).");
 
         var parcela = new Parcela
         {
             Nome = nome,
-            Cultura = request.Cultura,
-            AreaHectares = request.AreaHectares,
+            // Campo antigo: a cultura com maior percentagem.
+            Cultura = culturas.OrderByDescending(x => x.PercentagemArea).First().Cultura,
+            AreaHectares = area.Hectares,
+            AreaUnidade = area.Unidade,
+            AreaValorOriginal = area.Valor,
             FazendaId = fazenda.Id
         };
-
         await repository.AddAsync(parcela, ct);
+        var itens = new List<ParcelaCultura>();
+        foreach (var x in culturas)
+        {
+            var item = new ParcelaCultura { ParcelaId = parcela.Id, Cultura = x.Cultura, Campanha = campanha, PercentagemArea = x.PercentagemArea };
+            await culturaRepository.AddAsync(item, ct);
+            itens.Add(item);
+        }
         await unitOfWork.SaveChangesAsync(ct);
-        return ToResponse(parcela);
+        return ToResponse(parcela, campanha, itens, new HashSet<Guid>());
+    }
+
+    public async Task<ParcelaResponse> UpdateAsync(Guid id, UpdateParcelaRequest request, CancellationToken ct)
+    {
+        var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
+        var nome = request.Nome?.Trim();
+        if (nome is not null)
+        {
+            if (nome.Length is 0 or > 150)
+                throw new DomainException("O nome é obrigatório (máximo 150 caracteres).");
+            if (nome != parcela.Nome && await repository.ExistsByNomeAsync(parcela.FazendaId, nome, ct))
+                throw new DomainException("Já existe uma parcela com este nome nesta fazenda.");
+            parcela.Nome = nome;
+        }
+        if (request.Area is not null || request.AreaHectares is not null)
+        {
+            var area = AreaMapper.Ler(request.Area, request.AreaHectares, opcoes.AreaMaximaHa);
+            var fazenda = await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct) ?? throw new NotFoundException("Fazenda não encontrada.");
+            var soma = await repository.SumAreaByFazendaAsync(fazenda.Id, ct) - parcela.AreaHectares + area.Hectares;
+            if (soma > fazenda.AreaHectares)
+                throw new DomainException(
+                    $"A soma das áreas das parcelas ({soma.ToArea()} ha) excede a área da fazenda ({fazenda.AreaHectares.ToArea()} ha).");
+            parcela.AreaHectares = area.Hectares;
+            parcela.AreaUnidade = area.Unidade;
+            parcela.AreaValorOriginal = area.Valor;
+        }
+        await unitOfWork.SaveChangesAsync(ct);
+        return await GetByIdAsync(parcela.Id, ct);
+    }
+
+    public async Task<ParcelaResponse> DefinirCulturasAsync(Guid id, DefinirCulturasRequest request, CancellationToken ct)
+    {
+        var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
+        var campanha = LerCampanha(request.Campanha);
+        var novas = request.Culturas ?? [];
+        if (novas.Count == 0)
+            throw new DomainException("Indique pelo menos uma cultura.");
+        ValidarCulturas(novas);
+
+        var actuais = (await culturaRepository.ListByParcelasAsync([parcela.Id], campanha, ct)).ToList();
+        var comApolice = await culturaRepository.ComApoliceAsync(actuais.Select(a => a.Id).ToList(), ct);
+
+        foreach (var a in actuais.Where(a => novas.All(n => n.Cultura != a.Cultura)))
+        {
+            if (comApolice.Contains(a.Id))
+                throw new DomainException($"{a.Cultura.GetDescription()} já tem apólice nesta campanha e não pode ser retirada da parcela.");
+            culturaRepository.Remove(a);
+            actuais.Remove(a);
+        }
+        foreach (var n in novas)
+        {
+            var existente = actuais.FirstOrDefault(a => a.Cultura == n.Cultura);
+            if (existente is null)
+            {
+                existente = new ParcelaCultura { ParcelaId = parcela.Id, Cultura = n.Cultura, Campanha = campanha };
+                await culturaRepository.AddAsync(existente, ct);
+                actuais.Add(existente);
+            }
+            else if (existente.PercentagemArea != n.PercentagemArea && comApolice.Contains(existente.Id))
+                throw new DomainException(
+                    $"{n.Cultura.GetDescription()} já tem apólice com {existente.PercentagemArea:0.##}% da área; a percentagem não pode mudar nesta campanha.");
+            existente.PercentagemArea = n.PercentagemArea;
+        }
+        parcela.Cultura = actuais.OrderByDescending(x => x.PercentagemArea).First().Cultura;
+        await unitOfWork.SaveChangesAsync(ct);
+        return ToResponse(parcela, campanha, actuais, comApolice);
+    }
+
+    public async Task<IReadOnlyList<ParcelaCulturaResponse>> ListCulturasAsync(Guid id, string? campanha, CancellationToken ct)
+    {
+        var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
+        var itens = await culturaRepository.ListByParcelasAsync([parcela.Id], campanha is null ? null : LerCampanha(campanha), ct);
+        var comApolice = await culturaRepository.ComApoliceAsync(itens.Select(i => i.Id).ToList(), ct);
+        return itens.Select(i => ToCultura(parcela, i, comApolice)).ToList();
     }
 
     public async Task<ParcelaResponse> GetByIdAsync(Guid id, CancellationToken ct)
     {
         var parcela = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Parcela não encontrada.");
-        return ToResponse(parcela);
+        return (await ComCulturasAsync([parcela], ct))[0];
     }
 
     public async Task<IReadOnlyList<ParcelaResponse>> ListAsync(Guid? fazendaId, CancellationToken ct) =>
-        (await repository.ListAsync(fazendaId, ct)).Select(ToResponse).ToList();
+        await ComCulturasAsync(await repository.ListAsync(fazendaId, ct), ct);
 
-    private static ParcelaResponse ToResponse(Parcela p) =>
-        new(p.Id, p.FazendaId, p.Nome, p.Cultura, p.Cultura.GetDescription(), p.AreaHectares);
+    private async Task<IReadOnlyList<ParcelaResponse>> ComCulturasAsync(IReadOnlyList<Parcela> parcelas, CancellationToken ct)
+    {
+        var campanha = Campanha.De(clock.Hoje);
+        var itens = await culturaRepository.ListByParcelasAsync(parcelas.Select(p => p.Id).ToList(), campanha, ct);
+        var comApolice = await culturaRepository.ComApoliceAsync(itens.Select(i => i.Id).ToList(), ct);
+        return parcelas.Select(p => ToResponse(p, campanha, itens.Where(i => i.ParcelaId == p.Id).ToList(), comApolice)).ToList();
+    }
+
+    private string LerCampanha(string? campanha)
+    {
+        if (string.IsNullOrWhiteSpace(campanha))
+            return Campanha.De(clock.Hoje);
+        var c = campanha.Trim();
+        if (!Campanha.Valida(c))
+            throw new DomainException("A campanha deve ter o formato \"2026/2027\".");
+        return c;
+    }
+
+    private void ValidarCulturas(IReadOnlyList<CulturaParcelaRequest> culturas)
+    {
+        foreach (var c in culturas)
+        {
+            if (!Enum.IsDefined(c.Cultura))
+                throw new DomainException("A cultura é inválida.");
+            if (c.PercentagemArea is <= 0 or > 100)
+                throw new DomainException($"{c.Cultura.GetDescription()}: a percentagem da área tem de estar entre 0 e 100.");
+        }
+        var repetida = culturas.GroupBy(c => c.Cultura).FirstOrDefault(g => g.Count() > 1);
+        if (repetida is not null)
+            throw new DomainException($"{repetida.Key.GetDescription()} aparece mais de uma vez. Cada cultura só pode estar uma vez por campanha.");
+        if (culturas.Count > opcoes.MaxCulturasPorParcela)
+            throw new DomainException(
+                $"Esta parcela já tem {opcoes.MaxCulturasPorParcela} culturas nesta campanha (o máximo é {opcoes.MaxCulturasPorParcela}).");
+        var soma = culturas.Sum(c => c.PercentagemArea);
+        if (soma > 100m)
+            throw new DomainException($"A soma das percentagens é {soma:0.##}%: não pode passar 100% da parcela.");
+    }
+
+    internal static ParcelaResponse ToResponse(Parcela p, string campanha, IReadOnlyList<ParcelaCultura> itens, IReadOnlySet<Guid> comApolice)
+    {
+        var culturas = itens.OrderByDescending(i => i.PercentagemArea).Select(i => ToCultura(p, i, comApolice)).ToList();
+        // Parcelas antigas sem culturas registadas nesta campanha: a cultura antiga a 100% (sem id).
+        if (culturas.Count == 0)
+            culturas.Add(new ParcelaCulturaResponse(Guid.Empty, p.Cultura, p.Cultura.GetDescription(), campanha, 100m,
+                p.AreaHectares, AreaMapper.Original(p.AreaHectares, p.AreaUnidade, p.AreaValorOriginal), false));
+        return new(p.Id, p.FazendaId, p.Nome, p.Cultura, p.Cultura.GetDescription(), p.AreaHectares, p.AreaHectares,
+            AreaMapper.Original(p.AreaHectares, p.AreaUnidade, p.AreaValorOriginal), campanha, culturas,
+            Math.Max(0m, 100m - culturas.Sum(c => c.PercentagemArea)));
+    }
+
+    private static ParcelaCulturaResponse ToCultura(Parcela p, ParcelaCultura i, IReadOnlySet<Guid> comApolice)
+    {
+        var area = AreaMapper.Fraccao(p.AreaHectares, p.AreaUnidade, i.PercentagemArea);
+        return new ParcelaCulturaResponse(i.Id, i.Cultura, i.Cultura.GetDescription(), i.Campanha, i.PercentagemArea,
+            area.Hectares, area, comApolice.Contains(i.Id));
+    }
 }

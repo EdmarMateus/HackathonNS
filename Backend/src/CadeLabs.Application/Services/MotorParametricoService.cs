@@ -54,7 +54,7 @@ public class MotorParametricoService(
 
             if (avaliacao?.Estado == EstadoAvaliacaoFase.Fechada)
             {
-                r = AvaliacaoFaseMapper.ToResultado(fase, avaliacao, s, apolice.Capital, produto.MinimoCoberturaDadosPercentual); // fase fechada não muda
+                r = AvaliacaoFaseMapper.ToResultado(fase, avaliacao, s, apolice.Capital, produto.MinimoCoberturaDadosPercentual, pontos, clock.Hoje, estacao.Nome); // fase fechada não muda
             }
             else
             {
@@ -88,7 +88,7 @@ public class MotorParametricoService(
                 if (r.Estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes && estadoAnterior != EstadoAvaliacaoFase.SuspensaDadosInsuficientes)
                     await casoRegisto.AbrirAutomaticoAsync(apolice, TipoCaso.DadosInsuficientes, PrioridadeCaso.Normal,
                         $"Dados de chuva insuficientes · {fase.Nome}",
-                        $"{r.Explicacao} A decisão desta fase fica suspensa (não é zero) até haver dados suficientes da estação {estacao.Nome}.", ct);
+                        $"{r.Explicacao} A decisão desta fase fica suspensa (não é zero) até haver dados suficientes da {IndemnizacaoCalculator.LocalFonte(estacao.Nome)}.", ct);
                 // Os dados chegaram e a fase fechou → anotar o processo aberto.
                 else if (r.Estado == EstadoAvaliacaoFase.Fechada && estadoAnterior == EstadoAvaliacaoFase.SuspensaDadosInsuficientes)
                     await casoRegisto.AnotarCasosDaApoliceAsync(apolice.Id, TipoCaso.DadosInsuficientes,

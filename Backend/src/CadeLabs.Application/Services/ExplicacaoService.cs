@@ -59,7 +59,7 @@ public class ExplicacaoService(
             {
                 var a = avaliacoes.FirstOrDefault(x => x.FaseId == fase.Id);
                 var r = a is not null
-                    ? AvaliacaoFaseMapper.ToResultado(fase, a, s, apolice.Capital, produto.MinimoCoberturaDadosPercentual)
+                    ? AvaliacaoFaseMapper.ToResultado(fase, a, s, apolice.Capital, produto.MinimoCoberturaDadosPercentual, pontos, clock.Hoje, estacao.Nome)
                     : IndemnizacaoCalculator.AvaliarFase(fase, apolice.Capital, s, pontos, clock.Hoje, estacao.Nome, produto.MinimoCoberturaDadosPercentual);
                 resultados.Add(r);
                 fases.Add(AvaliacaoFaseMapper.ToResponse(fase, r, leituras));
@@ -68,7 +68,7 @@ public class ExplicacaoService(
 
         var alertas = fazenda is null
             ? []
-            : await eventoRepository.ListAsync(FonteDados.Ggpen, TipoEvento.AlertaSeca, fazenda.Localizacao.Provincia, apolice.DataAdesao, ct);
+            : await eventoRepository.ListAsync(OrigemDados.Ggpen, TipoEvento.AlertaSeca, fazenda.Localizacao.Provincia, apolice.DataAdesao, ct);
 
         return new ExplicacaoResponse(
             ApoliceMapper.ToResponse(apolice, clock),
@@ -126,7 +126,7 @@ public class ExplicacaoService(
         var fontes = new List<FonteDadosResponse>();
         foreach (var grupo in leituras.GroupBy(l => l.Fonte).OrderBy(g => g.Key))
         {
-            var simulada = grupo.Key == FonteDados.Simulada;
+            var simulada = grupo.Key == OrigemDados.Simulada;
             fontes.Add(new FonteDadosResponse(grupo.Key.GetDescription(), "Decide o pagamento", grupo.Count(),
                 $"{grupo.Count()} leituras diárias de chuva da estação {estacao?.Nome}" +
                 (simulada ? " (simuladas para a demonstração, no lugar do INAMET)." : ".")));
@@ -135,7 +135,7 @@ public class ExplicacaoService(
             fontes.Add(new FonteDadosResponse(estacao.Fonte.GetDescription(), "Decide o pagamento", 0,
                 $"Ainda não chegaram leituras da estação {estacao.Nome}."));
 
-        fontes.Add(new FonteDadosResponse(FonteDados.Ggpen.GetDescription(), "Só aviso", alertas.Count,
+        fontes.Add(new FonteDadosResponse(OrigemDados.Ggpen.GetDescription(), "Só aviso", alertas.Count,
             $"{alertas.Count} {(alertas.Count == 1 ? "alerta" : "alertas")} de seca para {fazenda?.Localizacao.Provincia.GetDescription() ?? "a província"}. Não mudam o pagamento."));
         return fontes;
     }

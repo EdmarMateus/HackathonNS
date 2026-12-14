@@ -1,3 +1,5 @@
+using CadeLabs.Application.Adapters;
+using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +10,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddSingleton<OpcoesCobertura>(); // a API substitui pelos valores da secção "Cobertura"
+        services.AddScoped<IFonteChuvaService, FonteChuvaService>();
         services.AddScoped<IAgricultorService, AgricultorService>();
         services.AddScoped<IFazendaService, FazendaService>();
         services.AddScoped<IParcelaService, ParcelaService>();
@@ -26,6 +30,11 @@ public static class DependencyInjection
         services.AddScoped<IExplicacaoService, ExplicacaoService>();
         services.AddScoped<IPainelService, PainelService>();
         services.AddScoped<IDemoService, DemoService>();
+        services.AddSingleton<OpcoesObservacoes>();   // a API substitui pelos valores da secção "Observacoes"
+        services.AddSingleton<OpcoesFonteSimulada>(); // idem, secção "FonteSimulada"
+        services.AddScoped<IObservacaoService, ObservacaoService>();
+        services.AddScoped<IFonteDadosService, FonteDadosService>();
+        services.AddScoped<FonteSimuladaAdapter>();
         return services;
     }
 }

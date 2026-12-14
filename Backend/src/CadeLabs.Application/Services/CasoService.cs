@@ -70,7 +70,8 @@ public class CasoService(
         (await repository.ListAsync(estado, tipo, prioridade, agricultorId, ct))
             .Select(r => new CasoResumoResponse(r.Caso.Id, r.Caso.Numero, r.Caso.Tipo, r.Caso.Tipo.GetDescription(), r.Caso.Estado,
                 r.Caso.Estado.GetDescription(), r.Caso.Prioridade, r.Caso.Origem, r.Caso.Assunto,
-                new PessoaRefResponse(r.Caso.AgricultorId, r.AgricultorNome), r.Caso.ApoliceId, r.NumeroApolice, r.Caso.CreatedAt))
+                new PessoaRefResponse(r.Caso.AgricultorId, r.AgricultorNome), r.Caso.ApoliceId, r.NumeroApolice, r.Caso.CreatedAt,
+                r.Caso.MotivoPrioridade))
             .ToList();
 
     public async Task<CasoDetalheResponse> GetAsync(Guid id, CancellationToken ct)
@@ -116,7 +117,8 @@ public class CasoService(
         return new CasoDetalheResponse(caso.Id, caso.Numero, caso.Tipo, caso.Tipo.GetDescription(), caso.Estado, caso.Estado.GetDescription(),
             caso.Prioridade, caso.Origem, caso.Assunto, caso.Descricao, new PessoaRefResponse(caso.AgricultorId, resumo.AgricultorNome),
             caso.ApoliceId, resumo.NumeroApolice, caso.CreatedAt,
-            new ContextoCasoResponse(apolice, avaliacoes, indemnizacao, eventos), linha, decisoes);
+            new ContextoCasoResponse(apolice, avaliacoes, indemnizacao, eventos), linha, decisoes,
+            caso.MotivoPrioridade, eventos.Where(e => e.Fonte == OrigemDados.Ggpen).ToList());
     }
 
     public async Task<CasoDetalheResponse> AdicionarMensagemAsync(Guid id, MensagemCasoRequest request, CancellationToken ct)

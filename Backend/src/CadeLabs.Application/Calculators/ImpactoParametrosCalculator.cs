@@ -36,7 +36,7 @@ public static class ImpactoParametrosCalculator
             .Select(f => new FaseCobertura
             {
                 Nome = f.Nome, DiaInicio = f.DiaInicio, DiaFim = f.DiaFim,
-                PesoCapital = f.PesoCapital, GatilhoMm = f.GatilhoMm, SaidaMm = f.SaidaMm
+                PesoCapital = f.PesoCapital, GatilhoMm = f.GatilhoMm, SaidaMm = f.SaidaMm, Indice = f.Indice
             })
             .ToList();
 }

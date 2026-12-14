@@ -1,4 +1,6 @@
+using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Request;
+using CadeLabs.Application.Mappers;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
@@ -13,6 +15,8 @@ namespace CadeLabs.Application.Services;
 public class FazendaService(
     IFazendaRepository repository,
     IAgricultorRepository agricultorRepository,
+    IParcelaRepository parcelaRepository,
+    OpcoesCobertura opcoes,
     IUnitOfWork unitOfWork) : IFazendaService
 {
     public async Task<FazendaResponse> CreateAsync(CreateFazendaRequest request, CancellationToken ct)
@@ -25,9 +29,7 @@ public class FazendaService(
         if (nome.Length > 150)
             throw new DomainException("O nome deve ter no máximo 150 caracteres.");
 
-        if (request.AreaHectares <= 0)
-            throw new DomainException("A área deve ser maior que zero.");
-
+        var area = AreaMapper.Ler(request.Area, request.AreaHectares, opcoes.AreaMaximaHa);
         var localizacao = LocalizacaoValidator.ValidateAndNormalize(request.Localizacao);
 
         var agricultor = await agricultorRepository.GetByIdAsync(request.AgricultorId, ct)
@@ -40,11 +42,40 @@ public class FazendaService(
         {
             Nome = nome,
             Localizacao = localizacao,
-            AreaHectares = request.AreaHectares,
+            AreaHectares = area.Hectares,
+            AreaUnidade = area.Unidade,
+            AreaValorOriginal = area.Valor,
             AgricultorId = agricultor.Id
         };
 
         await repository.AddAsync(fazenda, ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return ToResponse(fazenda);
+    }
+
+    public async Task<FazendaResponse> UpdateAsync(Guid id, UpdateFazendaRequest request, CancellationToken ct)
+    {
+        var fazenda = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Fazenda não encontrada.");
+        var nome = request.Nome?.Trim();
+        if (nome is not null)
+        {
+            if (nome.Length is 0 or > 150)
+                throw new DomainException("O nome é obrigatório (máximo 150 caracteres).");
+            if (nome != fazenda.Nome && await repository.ExistsByNomeAsync(fazenda.AgricultorId, nome, ct))
+                throw new DomainException("Já existe uma fazenda com este nome para este agricultor.");
+            fazenda.Nome = nome;
+        }
+        if (request.Area is not null || request.AreaHectares is not null)
+        {
+            var area = AreaMapper.Ler(request.Area, request.AreaHectares, opcoes.AreaMaximaHa);
+            var usada = await parcelaRepository.SumAreaByFazendaAsync(fazenda.Id, ct);
+            if (area.Hectares < usada)
+                throw new DomainException(
+                    $"A área nova ({area.Hectares.ToArea()} ha) é menor que a soma das parcelas ({usada.ToArea()} ha).");
+            fazenda.AreaHectares = area.Hectares;
+            fazenda.AreaUnidade = area.Unidade;
+            fazenda.AreaValorOriginal = area.Valor;
+        }
         await unitOfWork.SaveChangesAsync(ct);
         return ToResponse(fazenda);
     }
@@ -60,7 +91,8 @@ public class FazendaService(
         (await repository.ListAsync(agricultorId, ct)).Select(ToResponse).ToList();
 
     private static FazendaResponse ToResponse(Fazenda f) =>
-        new(f.Id, f.AgricultorId, f.Nome, f.AreaHectares, ToLocalizacaoResponse(f.Localizacao));
+        new(f.Id, f.AgricultorId, f.Nome, f.AreaHectares, ToLocalizacaoResponse(f.Localizacao),
+            f.AreaHectares, AreaMapper.Original(f.AreaHectares, f.AreaUnidade, f.AreaValorOriginal));
 
     private static LocalizacaoResponse ToLocalizacaoResponse(Localizacao l) =>
         new(

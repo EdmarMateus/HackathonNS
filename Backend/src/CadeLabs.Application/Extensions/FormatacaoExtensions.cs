@@ -34,6 +34,10 @@ public static class FormatacaoExtensions
     public static string ToFraccao(this decimal valor) =>
         valor.ToString("0.00", Formato);
 
+    /// <summary>Área até 4 casas ("2,5", "0,0234").</summary>
+    public static string ToArea(this decimal valor) =>
+        valor.ToString("#,##0.####", Formato);
+
     public static string ToData(this DateOnly data) =>
         data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }

@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.Calculators;
+using CadeLabs.Application.Calculators.Indicadores;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
@@ -115,6 +117,12 @@ public partial class ProdutoService(
         if (erros.Count > 0)
             throw new DomainException(string.Join(" ", erros));
 
+        var regiaoPedida = request.RegiaoCodigo?.Trim().ToUpperInvariant() ?? produto.RegiaoCodigo;
+        if (regiaoPedida != "" && CatalogoRegioes.Obter(regiaoPedida) is null)
+            throw new DomainException($"Região desconhecida: {regiaoPedida}. Use R1 a R7 (ou vazio para todas).");
+        if (regiaoPedida != produto.RegiaoCodigo)
+            return await CriarProdutoRegionalAsync(produto, parametros, regiaoPedida, motivo, ct);
+
         var versoes = await repository.ListVersoesAsync(produto.RaizId, ct);
         if (!produto.Activo)
         {
@@ -135,6 +143,8 @@ public partial class ProdutoService(
             PrazoAdesaoDiasAposSementeira = parametros.PrazoAdesaoDiasAposSementeira,
             MinimoCoberturaDadosPercentual = parametros.MinimoCoberturaDadosPercentual,
             LimiteAutorizacaoAutomatica = parametros.LimiteAutorizacaoAutomatica,
+            RaioMaximoEstacaoKm = parametros.RaioMaximoEstacaoKm ?? produto.RaioMaximoEstacaoKm,
+            RegiaoCodigo = produto.RegiaoCodigo,
             Activo = true,
             Versao = novaVersao,
             ProdutoRaizId = produto.RaizId,
@@ -161,13 +171,60 @@ public partial class ProdutoService(
         return ToResponse(nova, 0);
     }
 
+    /// <summary>
+    /// Primeira versão de um produto só para uma região (ex.: o Sudoeste chove muito menos, um gatilho nacional fixo não serve).
+    /// Não inactiva o nacional: nas outras regiões continua a valer.
+    /// </summary>
+    private async Task<ProdutoResponse> CriarProdutoRegionalAsync(ProdutoSeguro origem, ParametrosProduto parametros, string regiao,
+        string motivo, CancellationToken ct)
+    {
+        if (regiao == "")
+            throw new DomainException("Para mudar o produto nacional, publique a partir da versão nacional activa.");
+        var existente = await repository.GetActiveByCulturaRegiaoAsync(origem.Cultura, regiao, ct);
+        if (existente is not null && existente.RegiaoCodigo == regiao)
+            throw new DomainException($"Já existe uma versão activa para a região {regiao} (v{existente.Versao}). Publique a partir dela.");
+
+        var r = CatalogoRegioes.Obter(regiao)!;
+        var nova = new ProdutoSeguro
+        {
+            Nome = $"{NomeBase(origem.Nome)} · {r.Nome}",
+            Cultura = origem.Cultura,
+            TaxaPremio = parametros.TaxaPremio,
+            MargemPercentual = parametros.MargemPercentual,
+            ImpostoPercentual = parametros.ImpostoPercentual,
+            CapitalPorHectare = parametros.CapitalPorHectare,
+            PrazoAdesaoDiasAposSementeira = parametros.PrazoAdesaoDiasAposSementeira,
+            MinimoCoberturaDadosPercentual = parametros.MinimoCoberturaDadosPercentual,
+            LimiteAutorizacaoAutomatica = parametros.LimiteAutorizacaoAutomatica,
+            RaioMaximoEstacaoKm = parametros.RaioMaximoEstacaoKm ?? origem.RaioMaximoEstacaoKm,
+            RegiaoCodigo = regiao,
+            Activo = true,
+            Versao = 1,
+            MotivoAlteracao = motivo,
+            CriadoPor = actor.Nome,
+            CreatedAt = clock.AgoraUtc,
+            Fases = ImpactoParametrosCalculator.ParaFases(parametros.Fases)
+        };
+        await repository.AddAsync(nova, ct);
+        await auditoria.RegistarAsync(AccoesAuditoria.PublicarVersaoProduto, EntidadesAuditoria.Produto, nova.Id,
+            $"{nova.Nome} publicada só para a região {r.Codigo} {r.Nome} (a partir de {origem.Nome}). Motivo: {motivo}. {Diferencas(origem, nova)}", ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return ToResponse(nova, 0);
+    }
+
     internal static ProdutoResponse ToResponse(ProdutoSeguro p, int apolicesEmVigor) =>
         new(p.Id, p.RaizId, p.Versao, p.Activo, p.Nome, p.Cultura, p.Cultura.GetDescription(), p.TaxaPremio, p.MargemPercentual,
             p.ImpostoPercentual, p.CapitalPorHectare, p.PrazoAdesaoDiasAposSementeira, p.MinimoCoberturaDadosPercentual,
             p.LimiteAutorizacaoAutomatica, p.MotivoAlteracao, p.CriadoPor ?? CriadoPorSeed, p.CreatedAt, apolicesEmVigor,
             p.Fases.OrderBy(f => f.DiaInicio)
-                .Select(f => new FaseCoberturaResponse(f.Id, f.Nome, f.DiaInicio, f.DiaFim, f.PesoCapital, f.GatilhoMm, f.SaidaMm))
-                .ToList());
+                .Select(f =>
+                {
+                    var i = CatalogoIndicadores.Para(f.Indice);
+                    return new FaseCoberturaResponse(f.Id, f.Nome, f.DiaInicio, f.DiaFim, f.PesoCapital, f.GatilhoMm, f.SaidaMm, f.Indice, i.Nome, i.Unidade);
+                })
+                .ToList(),
+            p.RegiaoCodigo, CatalogoRegioes.Obter(p.RegiaoCodigo)?.Nome ?? "Todas as regiões", p.RaioMaximoEstacaoKm,
+            p.Nome.Contains("[DEMO]"));
 
     private static ValoresPremioResponse Valores(ResultadoPremio r) => new(r.Puro, r.Margem, r.Imposto, r.Total);
 
@@ -185,6 +242,7 @@ public partial class ProdutoService(
         Comparar("prazo de adesão", antes.PrazoAdesaoDiasAposSementeira, depois.PrazoAdesaoDiasAposSementeira);
         Comparar("mínimo de dados", antes.MinimoCoberturaDadosPercentual, depois.MinimoCoberturaDadosPercentual);
         Comparar("limite de autorização", antes.LimiteAutorizacaoAutomatica, depois.LimiteAutorizacaoAutomatica);
+        Comparar("raio máximo até à estação (km)", antes.RaioMaximoEstacaoKm, depois.RaioMaximoEstacaoKm);
         var fa = antes.Fases.OrderBy(f => f.DiaInicio).ToList();
         var fd = depois.Fases.OrderBy(f => f.DiaInicio).ToList();
         if (fa.Count != fd.Count)
@@ -195,6 +253,8 @@ public partial class ProdutoService(
             Comparar($"{n}: gatilho", fa[i].GatilhoMm, fd[i].GatilhoMm);
             Comparar($"{n}: saída", fa[i].SaidaMm, fd[i].SaidaMm);
             Comparar($"{n}: peso", fa[i].PesoCapital, fd[i].PesoCapital);
+            if (fa[i].Indice != fd[i].Indice)
+                mudancas.Add($"{n}: índice {fa[i].Indice} → {fd[i].Indice}");
             if (fa[i].DiaInicio != fd[i].DiaInicio || fa[i].DiaFim != fd[i].DiaFim)
                 mudancas.Add($"{n}: dias {fa[i].DiaInicio}–{fa[i].DiaFim} → {fd[i].DiaInicio}–{fd[i].DiaFim}");
         }

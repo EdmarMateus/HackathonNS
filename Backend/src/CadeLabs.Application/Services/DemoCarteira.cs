@@ -49,8 +49,8 @@ public partial class DemoService
     [
         new("01", "[DEMO] Carteira · Ana Mbala", Lubango, Cultura.Milho, 3m, 300, ModoCarteira.Activa, (40, 30), (50, 30), false,
             "Campanha anterior com seca nas duas fases → 450 000 AOA, autorizada automaticamente (abaixo do limite)."),
-        new("02", "[DEMO] Carteira · Domingos Kassoma", Lubango, Cultura.Mandioca, 1m, 5, ModoCarteira.Elegibilidade, null, null, false,
-            "Mandioca: sem produto de seguro → pedido recusado."),
+        new("02", "[DEMO] Carteira · Domingos Kassoma", Lubango, Cultura.Soja, 1m, 5, ModoCarteira.Elegibilidade, null, null, false,
+            "Soja: sem produto de seguro → pedido recusado."),
         new("03", "[DEMO] Carteira · Luísa Tchikanha", Lubango, Cultura.Milho, 1m, 5, ModoCarteira.Elegibilidade, null, null, false,
             "Pedido aceite, a aguardar o pagamento do prémio."),
         new("04", "[DEMO] Carteira · Eduardo Sapalo", Huambo, Cultura.Milho, 2m, 25, ModoCarteira.Activa, (45, 25), null, false,
@@ -215,7 +215,7 @@ public partial class DemoService
         foreach (var (data, mm) in chuva.Where(c => !reais.Contains(c.Key)))
             await observacaoRepository.AddAsync(new ObservacaoChuva
             {
-                EstacaoId = estacaoId, Data = data, Milimetros = mm, Fonte = FonteDados.Simulada,
+                EstacaoId = estacaoId, Data = data, Milimetros = mm, Fonte = OrigemDados.Simulada,
                 RecebidoEm = clock.ParaUtc(data, new TimeOnly(18, 0))
             }, ct);
         await unitOfWork.SaveChangesAsync(ct);

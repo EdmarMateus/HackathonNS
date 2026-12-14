@@ -16,4 +16,10 @@ public interface ICasoRegisto
 
     /// <summary>Acrescenta uma entrada de sistema a todos os casos abertos da apólice (opcionalmente só de um tipo) e muda-lhes o estado.</summary>
     Task AnotarCasosDaApoliceAsync(Guid apoliceId, TipoCaso? tipo, string texto, bool visivelAgricultor, EstadoCaso? novoEstado, CancellationToken ct);
+
+    /// <summary>
+    /// Junta um alerta do GGPEN como evidência aos casos abertos da apólice e sobe a prioridade Normal/Baixa → Alta
+    /// (guarda o motivo em <c>MotivoPrioridade</c>). Nunca toca em valores nem decisões.
+    /// </summary>
+    Task<int> JuntarEvidenciaGgpenAsync(Guid apoliceId, string texto, string motivoPrioridade, CancellationToken ct);
 }

@@ -1,24 +1,43 @@
 using CadeLabs.Application.Calculators;
+using CadeLabs.Application.Calculators.Indicadores;
+using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Mappers;
 using CadeLabs.Application.Models;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.Regras;
+using CadeLabs.Domain.ValueObjects;
 
 namespace CadeLabs.Application.Services;
 
+/// <summary>Cultura que se segura numa parcela (consórcio) e a sua fracção da área.</summary>
+public record CulturaSegurada(Guid? ParcelaCulturaId, Cultura Cultura, decimal PercentagemArea, string Campanha);
+
+/// <summary>Tudo o que a cotação decidiu, para a apólice gravar sem voltar a calcular.</summary>
+public record CotacaoInterna(CotacaoResponse Resposta, FonteChuva? Fonte, CulturaSegurada Cultura, ProdutoSeguro? Produto);
+
 public class CotacaoService(
     IParcelaRepository parcelaRepository,
+    IParcelaCulturaRepository parcelaCulturaRepository,
     IFazendaRepository fazendaRepository,
     IProdutoSeguroRepository produtoRepository,
     IEstacaoMeteorologicaRepository estacaoRepository,
+    IFonteChuvaService fonteChuvaService,
     IElegibilidadeService elegibilidadeService,
+    OpcoesCobertura opcoes,
     IClock clock) : ICotacaoService
 {
-    public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct)
+    public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct) =>
+        (await CotarAsync(request, ct)).Resposta;
+
+    public async Task<CotacaoInterna> CotarAsync(CreateCotacaoRequest request, CancellationToken ct)
     {
         if (request.DataSementeira == default)
             throw new DomainException("Indique a data de sementeira.");
@@ -27,21 +46,41 @@ public class CotacaoService(
             ?? throw new NotFoundException("Parcela não encontrada.");
         var fazenda = await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct)
             ?? throw new NotFoundException("Fazenda não encontrada.");
+        var segurada = await EscolherCulturaAsync(parcela, request, ct);
 
-        var produto = await produtoRepository.GetActiveByCulturaAsync(parcela.Cultura, ct);
-        var (estacao, distanciaKm) = await EscolherEstacaoAsync(fazenda, ct);
+        // Fonte de chuva: o raio vem do produto, e o produto pode depender da região da fonte.
+        var produto = await produtoRepository.GetActiveByCulturaAsync(segurada.Cultura, ct);
+        var fonte = await fonteChuvaService.EscolherAsync(fazenda.Localizacao, produto?.RaioMaximoEstacaoKm ?? 30m, ct);
+        if (fonte is not null)
+        {
+            var regional = await produtoRepository.GetActiveByCulturaRegiaoAsync(segurada.Cultura, fonte.RegiaoCodigo, ct);
+            if (regional is not null && regional.Id != produto?.Id)
+            {
+                if (regional.RaioMaximoEstacaoKm != produto?.RaioMaximoEstacaoKm)
+                    fonte = await fonteChuvaService.EscolherAsync(fazenda.Localizacao, regional.RaioMaximoEstacaoKm, ct);
+                produto = regional;
+            }
+        }
+        var regiao = fonte is null ? null : CatalogoRegioes.Obter(fonte.RegiaoCodigo);
+        var estacao = fonte?.Id is { } fid ? await estacaoRepository.GetByIdAsync(fid, ct) : null;
 
-        decimal? capital = request.Capital ?? (produto is null ? null : parcela.AreaHectares * produto.CapitalPorHectare);
+        var areaSegurada = AreaMapper.Fraccao(parcela.AreaHectares, parcela.AreaUnidade, segurada.PercentagemArea);
+        decimal? capital = request.Capital ?? (produto is null
+            ? null
+            : Math.Round(parcela.AreaHectares * segurada.PercentagemArea / 100m * produto.CapitalPorHectare, 2, MidpointRounding.AwayFromZero));
         string? capitalExplicacao = request.Capital is not null
             ? $"Capital indicado: {request.Capital.Value.ToValor()} AOA"
             : produto is null
                 ? null
-                : $"Área {parcela.AreaHectares.ToValor()} ha × {produto.CapitalPorHectare.ToValor()} AOA por hectare = {capital!.Value.ToValor()} AOA";
+                : segurada.PercentagemArea == 100m
+                    ? $"Área {parcela.AreaHectares.ToArea()} ha × {produto.CapitalPorHectare.ToValor()} AOA por hectare = {capital!.Value.ToValor()} AOA"
+                    : $"Área {parcela.AreaHectares.ToArea()} ha × {segurada.PercentagemArea:0.##}% de {segurada.Cultura.GetDescription()} = " +
+                      $"{areaSegurada.Hectares.ToArea()} ha × {produto.CapitalPorHectare.ToValor()} AOA por hectare = {capital!.Value.ToValor()} AOA";
 
         var dataAdesao = clock.Hoje;
         var elegibilidade = elegibilidadeService.Avaliar(new ContextoElegibilidade(
-            parcela.Cultura, fazenda.Localizacao.Provincia, produto, estacao,
-            request.DataSementeira, capital, dataAdesao));
+            segurada.Cultura, fazenda.Localizacao.Provincia, produto, estacao,
+            request.DataSementeira, capital, dataAdesao, fonte, regiao, opcoes.ToleranciaEpocaDias));
 
         PremioResponse? premio = null;
         if (elegibilidade.Elegivel)
@@ -56,7 +95,7 @@ public class CotacaoService(
                 .Select(f => ToFaseCotacao(f, request.DataSementeira, capital.Value))
                 .ToList();
 
-        return new CotacaoResponse(
+        var resposta = new CotacaoResponse(
             elegibilidade.Elegivel,
             elegibilidade.Motivos,
             parcela.Id,
@@ -65,28 +104,57 @@ public class CotacaoService(
             elegibilidade.PrazoAdesaoAte,
             produto is null ? null : new ProdutoResumoResponse(produto.Id, produto.Nome, produto.TaxaPremio, produto.CapitalPorHectare),
             estacao is null ? null : EstacaoService.ToResponse(estacao),
-            distanciaKm is null ? null : Math.Round(distanciaKm.Value, 1),
+            fonte?.DistanciaKm,
             capital ?? 0,
             capitalExplicacao,
             premio,
             fases,
-            AvisoRiscoBase(estacao, distanciaKm));
+            AvisoRiscoBase(fonte),
+            fonte is null ? null : FonteChuvaMapper.ToResponse(fonte),
+            regiao is null ? null : FonteChuvaMapper.ToResponse(regiao),
+            segurada.Cultura,
+            segurada.Cultura.GetDescription(),
+            segurada.ParcelaCulturaId,
+            segurada.PercentagemArea,
+            areaSegurada.Hectares,
+            areaSegurada,
+            segurada.Campanha);
+        return new CotacaoInterna(resposta, fonte, segurada, produto);
     }
 
-    /// <summary>Estação da província da fazenda; se a fazenda tiver coordenadas, a mais próxima.</summary>
-    private async Task<(EstacaoMeteorologica?, double?)> EscolherEstacaoAsync(Fazenda fazenda, CancellationToken ct)
+    /// <summary>
+    /// Qual das culturas da parcela se segura: a indicada (id ou cultura); senão, a única; senão a cultura antiga da parcela.
+    /// As culturas são as da campanha da sementeira. Parcelas antigas sem culturas registadas: a cultura antiga a 100%.
+    /// </summary>
+    private async Task<CulturaSegurada> EscolherCulturaAsync(Parcela parcela, CreateCotacaoRequest request, CancellationToken ct)
     {
-        var estacoes = await estacaoRepository.ListByProvinciaAsync(fazenda.Localizacao.Provincia, ct);
-        if (estacoes.Count == 0)
-            return (null, null);
+        var campanha = Campanha.De(request.DataSementeira);
+        if (request.ParcelaCulturaId is { } id && id != Guid.Empty)
+        {
+            var pc = await parcelaCulturaRepository.GetByIdAsync(id, ct);
+            if (pc is null || pc.ParcelaId != parcela.Id)
+                throw new NotFoundException("Esta cultura não pertence a esta parcela.");
+            if (pc.Campanha != campanha)
+                throw new DomainException(
+                    $"{pc.Cultura.GetDescription()} está registada na campanha {pc.Campanha}, mas a sementeira de {request.DataSementeira.ToData()} é da campanha {campanha}.");
+            return new CulturaSegurada(pc.Id, pc.Cultura, pc.PercentagemArea, pc.Campanha);
+        }
 
-        var (lat, lon) = (fazenda.Localizacao.Latitude, fazenda.Localizacao.Longitude);
-        if (lat is null || lon is null)
-            return (estacoes[0], null);
+        var itens = await parcelaCulturaRepository.ListByParcelasAsync([parcela.Id], campanha, ct);
+        if (request.Cultura is { } c)
+        {
+            var pc = itens.FirstOrDefault(i => i.Cultura == c);
+            if (pc is not null)
+                return new CulturaSegurada(pc.Id, pc.Cultura, pc.PercentagemArea, pc.Campanha);
+            if (itens.Count > 0 || c != parcela.Cultura)
+                throw new DomainException($"A parcela não tem {c.GetDescription()} na campanha {campanha}. Acrescente-a às culturas da parcela.");
+            return new CulturaSegurada(null, c, 100m, campanha);
+        }
 
-        return estacoes
-            .Select(e => (e, (double?)DistanciaCalculator.Km(lat.Value, lon.Value, e.Latitude, e.Longitude)))
-            .MinBy(x => x.Item2);
+        var escolhida = itens.FirstOrDefault(i => i.Cultura == parcela.Cultura) ?? itens.FirstOrDefault();
+        return escolhida is null
+            ? new CulturaSegurada(null, parcela.Cultura, 100m, campanha)
+            : new CulturaSegurada(escolhida.Id, escolhida.Cultura, escolhida.PercentagemArea, escolhida.Campanha);
     }
 
     private static FaseCotacaoResponse ToFaseCotacao(FaseCobertura f, DateOnly sementeira, decimal capital)
@@ -94,25 +162,29 @@ public class CotacaoService(
         var inicio = sementeira.AddDays(f.DiaInicio);
         var fim = sementeira.AddDays(f.DiaFim);
         var maximo = Math.Round(capital * f.PesoCapital, 2, MidpointRounding.AwayFromZero);
+        var ind = CatalogoIndicadores.Para(f.Indice);
 
-        var mensagem =
-            $"{f.Nome} ({inicio.ToData()} a {fim.ToData()}): se chover menos de {f.GatilhoMm.ToMm()} nesta fase, começa a receber; " +
-            $"com {f.SaidaMm.ToMm()} ou menos recebe o máximo de {maximo.ToValor()} AOA.";
-        var equivalencia =
-            $"{f.GatilhoMm.ToMm()} de chuva = {f.GatilhoMm.ToLitros()} litros de água em cada metro quadrado de terra " +
-            $"(cerca de {(f.GatilhoMm / 10m).ToValor()} baldes de 10 litros).";
+        var (mensagem, equivalencia) = f.Indice switch
+        {
+            TipoIndice.Cdd => (
+                $"{f.Nome} ({inicio.ToData()} a {fim.ToData()}): se houver mais de {f.GatilhoMm:0.##} dias seguidos quase sem chuva " +
+                $"(menos de 1 mm por dia), começa a receber; com {f.SaidaMm:0.##} dias ou mais recebe o máximo de {maximo.ToValor()} AOA.",
+                $"Índice: {ind.Nome}. Um dia com menos de 1 mm conta como seco; um dia sem leitura não conta como seco."),
+            TipoIndice.Spi => ($"{f.Nome}: {IndicadorSpi.MotivoIndisponivel}", $"Índice: {ind.Nome}."),
+            _ => (
+                $"{f.Nome} ({inicio.ToData()} a {fim.ToData()}): se chover menos de {f.GatilhoMm.ToMm()} nesta fase, começa a receber; " +
+                $"com {f.SaidaMm.ToMm()} ou menos recebe o máximo de {maximo.ToValor()} AOA.",
+                $"{f.GatilhoMm.ToMm()} de chuva = {f.GatilhoMm.ToLitros()} litros de água em cada metro quadrado de terra " +
+                $"(cerca de {(f.GatilhoMm / 10m).ToValor()} baldes de 10 litros).")
+        };
 
-        return new FaseCotacaoResponse(f.Nome, inicio, fim, f.PesoCapital, maximo, f.GatilhoMm, f.SaidaMm, mensagem, equivalencia);
+        return new FaseCotacaoResponse(f.Nome, inicio, fim, f.PesoCapital, maximo, f.GatilhoMm, f.SaidaMm, mensagem, equivalencia,
+            f.Indice, ind.Nome, ind.Unidade);
     }
 
-    private static string AvisoRiscoBase(EstacaoMeteorologica? estacao, double? distanciaKm)
+    internal static string AvisoRiscoBase(FonteChuva? fonte)
     {
-        var onde = estacao is null
-            ? "numa estação meteorológica"
-            : distanciaKm is null
-                ? $"na estação {estacao.Nome}"
-                : $"na estação {estacao.Nome}, a cerca de {Math.Round(distanciaKm.Value):0} km da sua lavra";
-
+        var onde = fonte is null ? "numa estação meteorológica ou por satélite" : $"na {fonte.Descricao()}";
         return $"Este seguro paga conforme a chuva medida {onde}, e não a chuva que cai exactamente na sua lavra. " +
                "Por isso pode ter perdas e não receber, ou receber sem ter perdas.";
     }

@@ -17,4 +17,7 @@ public record ResultadoFase(
     string Explicacao,
     string MensagemSimples,
     string PassoResumo,
-    IReadOnlyList<string> Passos);
+    IReadOnlyList<string> Passos,
+    TipoIndice Indice = TipoIndice.AcumuladaMm,
+    decimal? ValorIndice = null,
+    string UnidadeIndice = "mm");
