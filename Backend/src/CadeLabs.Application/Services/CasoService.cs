@@ -53,7 +53,7 @@ public class CasoService(
         }
 
         var origem = actor.Perfil == PerfilActor.Agricultor ? OrigemCaso.Agricultor
-            : actor.Perfil == PerfilActor.FuncionarioNossa ? OrigemCaso.Funcionario : OrigemCaso.Sistema;
+            : actor.Perfil.EhFuncionarioNossa() ? OrigemCaso.Funcionario : OrigemCaso.Sistema;
         var tipo = origem == OrigemCaso.Agricultor ? TipoCaso.Reclamacao : TipoCaso.Outro;
 
         var caso = await casoRegisto.AbrirAsync(agricultor.Id, request.ApoliceId, tipo, PrioridadeCaso.Normal, origem,

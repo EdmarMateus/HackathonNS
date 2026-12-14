@@ -1831,6 +1831,36 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.ToTable("registos_auditoria", (string)null);
                 });
 
+            modelBuilder.Entity("CadeLabs.Domain.Entities.SegredoSistema", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Valor")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.ToTable("segredos_sistema", (string)null);
+                });
+
             modelBuilder.Entity("CadeLabs.Domain.Entities.TrabalhoSegundoPlano", b =>
                 {
                     b.Property<Guid>("Id")
