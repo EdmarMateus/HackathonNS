@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Domain.Enums;
@@ -10,6 +12,7 @@ namespace CadeLabs.Api.Controllers;
 /// e o texto para mostrar (nome). Um enum novo no domínio precisa do seu método aqui; o teste
 /// EnumsEndpointTests falha se faltar algum.
 /// </summary>
+[AllowAnonymous]
 [ApiController]
 [Route("api/v1")]
 [Tags("Enums")]
@@ -60,6 +63,9 @@ public class EnumsController : ControllerBase
 
     [HttpGet("perfilactor")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> PerfilActor() => Ok(EnumExtensions.ToOpcoes<PerfilActor>());
+
+    [HttpGet("perfilutilizador")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> PerfilUtilizador() => Ok(EnumExtensions.ToOpcoes<PerfilUtilizador>());
 
     [HttpGet("prioridadecaso")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> PrioridadeCaso() => Ok(EnumExtensions.ToOpcoes<PrioridadeCaso>());

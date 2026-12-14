@@ -1,0 +1,180 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Threading.RateLimiting;
+using CadeLabs.Api.Middlewares;
+using CadeLabs.Application.DTOs.Request;
+using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Seguranca;
+using CadeLabs.Domain.Enums;
+using CadeLabs.Domain.Exceptions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace CadeLabs.Api.Seguranca;
+
+/// <summary>O cabeçalho X-Demo-Perfil só existe em Development e Testing. Em produção (ou outro ambiente) fica desligado.</summary>
+public static class ModoDemo
+{
+    public const string AmbienteTestes = "Testing";
+
+    public static bool Permitido(IHostEnvironment ambiente) => Permitido(ambiente.EnvironmentName);
+
+    public static bool Permitido(string ambiente) =>
+        string.Equals(ambiente, Environments.Development, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ambiente, AmbienteTestes, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Constrói a identidade com as mesmas claims do token (sub, perfil, agricultorId, name).</summary>
+public static class Identidades
+{
+    public static ClaimsIdentity Criar(string sub, PerfilUtilizador perfil, string? nome, Guid? agricultorId, string esquema)
+    {
+        var claims = new List<Claim>
+        {
+            new(PerfisAcesso.ClaimSub, sub),
+            new(PerfisAcesso.ClaimPerfil, perfil.ToString()),
+            new(PerfisAcesso.ClaimNome, nome ?? perfil.ToString())
+        };
+        if (agricultorId is { } a) claims.Add(new Claim(PerfisAcesso.ClaimAgricultorId, a.ToString()));
+        return new ClaimsIdentity(claims, esquema, PerfisAcesso.ClaimNome, PerfisAcesso.ClaimPerfil);
+    }
+}
+
+/// <summary>
+/// Desenvolvimento e testes: X-Demo-Perfil (Cliente|Gestor|Operador|Inspector; aceita Agricultor e FuncionarioNossa),
+/// X-Demo-Utilizador e X-Demo-AgricultorId passam a claims, sem token. Nunca registado em produção.
+/// </summary>
+public class DemoAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    public const string Esquema = "Demo";
+    public const string CabecalhoPerfil = "X-Demo-Perfil";
+    public const string CabecalhoUtilizador = "X-Demo-Utilizador";
+    public const string CabecalhoAgricultorId = "X-Demo-AgricultorId";
+    private const int MaxNome = 100;
+
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue(CabecalhoPerfil, out var valor))
+            return Task.FromResult(AuthenticateResult.NoResult());
+        if (PerfisAcesso.Interpretar(valor.ToString()) is not { } perfil)
+            return Task.FromResult(AuthenticateResult.Fail("X-Demo-Perfil desconhecido."));
+        Guid? agricultorId = Guid.TryParse(Request.Headers[CabecalhoAgricultorId].ToString(), out var a) ? a : null;
+        var nome = Limpar(Request.Headers[CabecalhoUtilizador].ToString());
+        var identidade = Identidades.Criar($"demo:{perfil}", perfil, nome, agricultorId, Esquema);
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identidade), Esquema)));
+    }
+
+    private static string? Limpar(string valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
+        try { valor = Uri.UnescapeDataString(valor); } catch (UriFormatException) { /* fica como veio */ }
+        var limpo = new string(valor.Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (limpo.Length == 0) return null;
+        return limpo.Length > MaxNome ? limpo[..MaxNome] : limpo;
+    }
+}
+
+/// <summary>Adaptador local de desenvolvimento: emite JWT HS256 assinados pela própria API.</summary>
+public class AutenticacaoLocalProvider(ChaveAssinaturaJwt chave, OpcoesAutenticacao opcoes, IClock clock, IHostEnvironment ambiente)
+    : IAutenticacaoProvider
+{
+    public Task<TokenResponse> EmitirAsync(PedidoTokenRequest pedido, CancellationToken ct)
+    {
+        if (!Activo(opcoes, ambiente))
+            throw new AccaoNaoPermitidaException("O emissor local de tokens está desligado neste ambiente.");
+        if (!string.IsNullOrEmpty(opcoes.EmissorLocal.Senha) && !SenhaCerta(pedido.Senha, opcoes.EmissorLocal.Senha))
+            throw new AccaoNaoPermitidaException("Credenciais inválidas.");
+        ValidacaoPedidoToken.Validar(pedido);
+        var assinatura = chave.Chave ?? throw new InvalidOperationException("Chave de assinatura ainda não inicializada.");
+
+        var agora = clock.AgoraUtc;
+        var expira = agora.AddMinutes(Math.Max(1, opcoes.MinutosValidade));
+        var nome = pedido.Utilizador.Trim();
+        var identidade = Identidades.Criar($"local:{nome}", pedido.Perfil, nome, pedido.AgricultorId, "local");
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Subject = identidade,
+            Issuer = opcoes.Emissor,
+            Audience = opcoes.Audiencia,
+            IssuedAt = agora,
+            NotBefore = agora,
+            Expires = expira,
+            SigningCredentials = new SigningCredentials(assinatura, SecurityAlgorithms.HmacSha256)
+        });
+        return Task.FromResult(new TokenResponse(token, "Bearer", expira, pedido.Perfil));
+    }
+
+    /// <summary>Por omissão só em Development/Testing; noutro ambiente exige Activo=true e uma Senha configurada.</summary>
+    public static bool Activo(OpcoesAutenticacao opcoes, IHostEnvironment ambiente) =>
+        ModoDemo.Permitido(ambiente)
+            ? opcoes.EmissorLocal.Activo ?? true
+            : opcoes.EmissorLocal.Activo == true && !string.IsNullOrEmpty(opcoes.EmissorLocal.Senha);
+
+    private static bool SenhaCerta(string? dada, string esperada) =>
+        dada is not null && CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(dada)), SHA256.HashData(Encoding.UTF8.GetBytes(esperada)));
+}
+
+public static class SegurancaExtensions
+{
+    public const string EsquemaAuto = "Auto";
+
+    public static IServiceCollection AddSegurancaApi(this IServiceCollection services, IConfiguration configuracao, IHostEnvironment ambiente)
+    {
+        var opcoes = configuracao.GetSection("Autenticacao").Get<OpcoesAutenticacao>() ?? new();
+        services.AddSingleton(opcoes);
+        services.AddSingleton<ChaveAssinaturaJwt>();
+        services.AddHostedService<InicializadorChaveAssinatura>();
+        services.AddScoped<IAutenticacaoProvider, AutenticacaoLocalProvider>();
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler, RespostaAutorizacao>();
+
+        var demo = ModoDemo.Permitido(ambiente);
+        var auth = services.AddAuthentication(EsquemaAuto)
+            .AddPolicyScheme(EsquemaAuto, EsquemaAuto, o => o.ForwardDefaultSelector = ctx =>
+                demo && ctx.Request.Headers.ContainsKey(DemoAuthenticationHandler.CabecalhoPerfil)
+                    ? DemoAuthenticationHandler.Esquema : JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, o =>
+            {
+                o.MapInboundClaims = false;
+                o.RequireHttpsMetadata = !demo;
+                o.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = opcoes.Emissor,
+                    ValidAudience = opcoes.Audiencia,
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    NameClaimType = PerfisAcesso.ClaimNome,
+                    RoleClaimType = PerfisAcesso.ClaimPerfil,
+                    ClockSkew = TimeSpan.FromMinutes(1)
+                };
+            });
+        if (demo)
+            auth.AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.Esquema, null);
+
+        // A chave só existe depois do arranque: resolve-se em cada validação.
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<ChaveAssinaturaJwt>((o, chave) =>
+            o.TokenValidationParameters.IssuerSigningKeyResolver = (_, _, _, _) => chave.Chave is { } k ? [k] : []);
+
+        services.AddAuthorization(o =>
+        {
+            foreach (var (nome, perfis) in Politicas.Matriz)
+                o.AddPolicy(nome, p => p.RequireAuthenticatedUser().RequireClaim(PerfisAcesso.ClaimPerfil, perfis.Select(x => x.ToString())));
+            o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+        });
+
+        services.AddRateLimiter(o => o.AddPolicy(Politicas.LimitePublico, http =>
+            RateLimitPartition.GetFixedWindowLimiter($"publico:{http.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, opcoes.PedidosPublicosPorMinuto), Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+            })));
+        return services;
+    }
+}

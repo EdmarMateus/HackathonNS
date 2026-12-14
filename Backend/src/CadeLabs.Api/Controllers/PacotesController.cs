@@ -60,6 +60,7 @@ public class PacotesController(IPacoteImportacaoService service, OpcoesUploads u
     }
 
     /// <summary>Resumo do pacote: por estação o período, a completude, os zeros suspeitos e os alertas; possíveis duplicados; progresso do trabalho.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("pacotes/{id:guid}/resumo")]
     public async Task<ActionResult<PacoteResponse>> Resumo(Guid id, CancellationToken ct) => Ok(await service.ResumoAsync(id, ct));
 

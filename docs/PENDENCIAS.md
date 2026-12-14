@@ -150,3 +150,12 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - província da pasta verificada só pela distância à capital (≤ 300 km, `Pacotes:DistanciaMaximaCapitalKm`); faltam os polígonos das províncias;
   - possíveis duplicados comparados só dentro do pacote; falta comparar com estações de pacotes anteriores;
   - `docs/datasets-nossa.md` (resultado do pacote real e perguntas à NOSSA) fica para o P12.
+- TODO(P13), segurança e perfis (feature/seguranca-perfis), fora do mínimo:
+  - TODO(P13a): âmbito do Cliente nos endpoints por id de casos, mensagens, notificações e cotações (hoje: listagens com `agricultorId` pelo filtro global, `GET /apolices/{id}` e `/explicacao`); fazendas e parcelas ficam só para Gestor/Operador até lá;
+  - TODO(P13b): adaptador dos serviços de autenticação da organização (`IAutenticacaoProvider`), por configuração; credenciais de sistema para as entradas INAMET/GGPEN (hoje `PodeCarregarDados`);
+  - TODO(P13c): endpoints de missões do Inspector (`PodeVerMissoes` existe, sem endpoints; o Inspector recebe 403 em tudo);
+  - TODO(P13d): dois arranques em simultâneo sem chave configurada podem gerar duas chaves (o índice único recusa a segunda; falta reler);
+  - TODO(P13e): `UseForwardedHeaders` com os proxies do Render (esquema e IP reais para HTTPS e limitação por IP);
+  - TODO(P13f): telefone e documento (Nif) mascarados nas respostas e nos logs;
+  - TODO(P13g): `tools/verificar_segredos` (procura segredos no código e no histórico git);
+  - `docs/seguranca.md` (matriz de acessos por endpoint e rotação de segredos) fica para o P12.

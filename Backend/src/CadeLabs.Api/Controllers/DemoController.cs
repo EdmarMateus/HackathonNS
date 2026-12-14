@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.Demo;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
@@ -6,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CadeLabs.Api.Controllers;
 
 /// <summary>Cenários de demonstração. Tudo o que criam fica num agricultor "[DEMO] ...".</summary>
+[Authorize(Policy = Politicas.PodeConfigurar)]
 [ApiController]
 [Route("api/v1/demo")]
 public class DemoController(IDemoService service) : ControllerBase

@@ -16,11 +16,13 @@ namespace CadeLabs.Api.Controllers;
 public class EstacoesController(IEstacaoService service) : ControllerBase
 {
     /// <summary>Estações e células da grelha. Filtros: ?provincia=Huila&amp;tipo=ESTACAO|CHIRPS_GRADE.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<EstacaoResponse>>> List([FromQuery] Provincia? provincia, [FromQuery] string? tipo, CancellationToken ct) =>
         Ok(await service.ListAsync(provincia, tipo, ct));
 
     /// <summary>Leituras diárias de chuva (mm) entre de e ate (AAAA-MM-DD). Por omissão, os últimos 60 dias.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("{id:guid}/observacoes")]
     public async Task<ActionResult<IReadOnlyList<LeituraResponse>>> Observacoes(
         Guid id, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, CancellationToken ct) =>

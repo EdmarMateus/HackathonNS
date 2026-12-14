@@ -20,6 +20,7 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     /// inspeccionados e validados antes de a fonte poder ser comparada; só decide depois do gate de homologação.
     /// Ex.: { "codigo": "INAMET-EVENTO", "nome": "INAMET, entrega do evento", "tipo": "Estacao", "licenca": "..." }.
     /// </summary>
+    [Authorize(Policy = Politicas.PodeConfigurar)]
     [HttpPost("fontes")]
     public async Task<ActionResult<FonteResponse>> Criar(CriarFonteRequest request, CancellationToken ct) =>
         StatusCode(StatusCodes.Status201Created, await service.CriarAsync(request, ct));
@@ -29,6 +30,7 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     /// estimada: discordância). A linha fica Proposta e é a que o gate de homologação lê.
     /// Ex.: /fontes/{id}/margens?contra={inametId}&amp;regiao=CentroSul&amp;inicio=2025-10-01&amp;fim=2026-03-31.
     /// </summary>
+    [Authorize(Policy = Politicas.PodeConfigurar)]
     [HttpPost("fontes/{id:guid}/margens")]
     public async Task<ActionResult<MargemErroFonteResponse>> CalcularMargem(Guid id, [FromQuery] Guid? contra, [FromQuery] RegiaoClimatica? regiao,
         [FromQuery] DateOnly? inicio, [FromQuery] DateOnly? fim, CancellationToken ct)
@@ -43,16 +45,19 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     }
 
     /// <summary>Margens de erro gravadas para a fonte (mais recentes primeiro).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("fontes/{id:guid}/margens")]
     public async Task<ActionResult<IReadOnlyList<MargemErroFonteResponse>>> Margens(Guid id, CancellationToken ct) =>
         Ok(await service.ListMargensAsync(id, ct));
 
     /// <summary>Fontes de dados de chuva, com papel, estado e se estão activas.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("fontes")]
     public async Task<ActionResult<IReadOnlyList<FonteResponse>>> List(CancellationToken ct) =>
         Ok(await service.ListAsync(ct));
 
     /// <summary>Activa/desactiva uma fonte e muda o estado ou o papel. Ex.: { "activa": true, "estado": "Provisoria", "motivo": "..." }.</summary>
+    [Authorize(Policy = Politicas.PodeHomologar)]
     [HttpPut("fontes/{id:guid}/estado")]
     public async Task<ActionResult<FonteResponse>> AlterarEstado(Guid id, AlterarEstadoFonteRequest request, CancellationToken ct) =>
         Ok(await service.AlterarEstadoAsync(id, request, ct));
@@ -78,6 +83,7 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     /// Compara duas fontes por pêntada nos locais da região: mm das duas, diferença (A − B), viés médio, correlação
     /// e pêntadas em falta. Ex.: /fontes/{id}/comparacao?contra={outraId}&amp;regiao=CentroSul&amp;inicio=2025-10-01&amp;fim=2026-03-31.
     /// </summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("fontes/{id:guid}/comparacao")]
     public async Task<ActionResult<ComparacaoFontesResponse>> Comparacao(Guid id, [FromQuery] Guid? contra, [FromQuery] RegiaoClimatica? regiao,
         [FromQuery] DateOnly? inicio, [FromQuery] DateOnly? fim, CancellationToken ct)
@@ -92,6 +98,7 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     }
 
     /// <summary>Que fonte serve cada província, por papel e prioridade. Filtros: ?regiao=CentroSul&amp;provincia=Huila.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("atribuicoes")]
     public async Task<ActionResult<IReadOnlyList<AtribuicaoFonteResponse>>> Atribuicoes(
         [FromQuery] RegiaoClimatica? regiao, [FromQuery] Provincia? provincia, CancellationToken ct) =>
@@ -103,6 +110,7 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     /// Sair de Sombra para Principal, Contingencia ou Confirmacao passa pelo gate de homologação: a margem gravada
     /// (margemErroFonteId ou a mais recente da região) tem de cumprir os critérios em parâmetros actuariais.
     /// </summary>
+    [Authorize(Policy = Politicas.PodeConfigurar)]
     [HttpPut("atribuicoes/{id:guid}/papel")]
     public async Task<ActionResult<AtribuicaoFonteResponse>> AlterarPapel(Guid id, AlterarPapelAtribuicaoRequest request, CancellationToken ct) =>
         Ok(await service.AlterarPapelAtribuicaoAsync(id, request, ct));
@@ -111,6 +119,7 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     /// Chuva acumulada usada nas decisões, por pêntada, segundo os papéis das fontes na província (Principal e, se faltar,
     /// Contingência). Confirmação e Sombra só se comparam. Ex.: /consenso?provincia=Huila&amp;localId=...&amp;inicio=...&amp;fim=...
     /// </summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("consenso")]
     public async Task<ActionResult<ConsensoResponse>> Consenso([FromQuery] Provincia? provincia, [FromQuery] Guid? localId,
         [FromQuery] DateOnly? inicio, [FromQuery] DateOnly? fim, CancellationToken ct)
@@ -125,6 +134,7 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     }
 
     /// <summary>Esquema JSON de um contrato de observação (ex.: observacao_v1), tal como está em Backend/docs/contratos.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("contratos/{nome}")]
     public ActionResult Contrato(string nome, [FromServices] IRegistoContratos contratos)
     {

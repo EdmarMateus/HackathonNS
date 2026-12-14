@@ -1,73 +1,41 @@
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using CadeLabs.Domain.Enums;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace CadeLabs.Api.Seguranca;
 
 /// <summary>
-/// Políticas nomeadas. Os endpoints referem só o nome da política; quem a satisfaz decide-se aqui.
-/// O P13 (autenticação a sério) define os perfis Gestor e Operador e actualiza esta lista, sem mexer nos endpoints.
+/// Políticas nomeadas. Os endpoints referem só o nome; os perfis aceites por cada política decidem-se aqui (matriz única).
+/// Sem política no endpoint aplica-se a de reserva: qualquer utilizador autenticado. Públicos só com [AllowAnonymous].
 /// </summary>
 public static class Politicas
 {
-    /// <summary>Uploads e importações (lotes, pacotes, camadas, observações, estações) e exportações de dados importados.</summary>
+    /// <summary>Uploads, importações e validação de lotes de dados.</summary>
     public const string PodeCarregarDados = "PodeCarregarDados";
+    /// <summary>Homologar fontes e modelos.</summary>
+    public const string PodeHomologar = "PodeHomologar";
+    /// <summary>Configurar produtos, fontes, mapeamentos e parâmetros; registar recursos de dados.</summary>
+    public const string PodeConfigurar = "PodeConfigurar";
+    /// <summary>Decidir eventos em revisão, casos e indemnizações.</summary>
+    public const string PodeDecidir = "PodeDecidir";
+    /// <summary>Ver e gerir a carteira (agricultores, fazendas, parcelas, apólices, painel, auditoria, dados).</summary>
+    public const string PodeVerCarteira = "PodeVerCarteira";
+    /// <summary>Endpoints que o Cliente também usa (sempre limitados aos seus dados).</summary>
+    public const string PodeVerDadosProprios = "PodeVerDadosProprios";
+    /// <summary>Missões de inspecção atribuídas. TODO(P13c): endpoints de missões ainda não existem.</summary>
+    public const string PodeVerMissoes = "PodeVerMissoes";
 
-    /// <summary>Perfis aceites por PodeCarregarDados. Por agora só FuncionarioNossa (P13: Gestor e Operador).</summary>
-    public static readonly PerfilActor[] PerfisPodeCarregarDados = [PerfilActor.FuncionarioNossa];
+    public static readonly IReadOnlyDictionary<string, PerfilUtilizador[]> Matriz = new Dictionary<string, PerfilUtilizador[]>
+    {
+        [PodeCarregarDados] = [PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
+        [PodeHomologar] = [PerfilUtilizador.Gestor],
+        [PodeConfigurar] = [PerfilUtilizador.Gestor],
+        [PodeDecidir] = [PerfilUtilizador.Operador],
+        [PodeVerCarteira] = [PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
+        [PodeVerDadosProprios] = [PerfilUtilizador.Cliente, PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
+        [PodeVerMissoes] = [PerfilUtilizador.Inspector, PerfilUtilizador.Gestor]
+    };
 
     /// <summary>Limitação de pedidos dos uploads (por actor e IP).</summary>
     public const string LimiteUploads = "uploads";
-}
-
-/// <summary>
-/// Esquema de autenticação da demonstração: o mesmo X-Demo-Perfil do DemoActorMiddleware passa a claim de papel, para as
-/// políticas poderem decidir. Não é autenticação (o P13 substitui-o); sem cabeçalho o actor é o Sistema.
-/// </summary>
-public class DemoAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
-    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-{
-    public const string Esquema = "Demo";
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-    {
-        var actor = Context.RequestServices.GetRequiredService<ActorContext>();
-        var identidade = new ClaimsIdentity([new Claim(ClaimTypes.Name, actor.Nome), new Claim(ClaimTypes.Role, actor.Perfil.ToString())], Esquema);
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identidade), Esquema)));
-    }
-
-    protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
-    {
-        Response.StatusCode = StatusCodes.Status403Forbidden;
-        Response.ContentType = "application/problem+json; charset=utf-8";
-        var problema = new ProblemDetails
-        {
-            Status = 403,
-            Title = "Sem permissão",
-            Detail = $"Esta operação exige a política {Politicas.PodeCarregarDados} (perfis aceites: " +
-                     $"{string.Join(", ", Politicas.PerfisPodeCarregarDados)}). Envie o perfil no cabeçalho X-Demo-Perfil."
-        };
-        problema.Extensions["codigo"] = "SEM_PERMISSAO";
-        await Response.WriteAsync(JsonSerializer.Serialize(problema, Json));
-    }
-
-    protected override Task HandleChallengeAsync(AuthenticationProperties properties) => HandleForbiddenAsync(properties);
-}
-
-public static class AutorizacaoExtensions
-{
-    public static IServiceCollection AddPoliticasDemo(this IServiceCollection services)
-    {
-        services.AddAuthentication(DemoAuthenticationHandler.Esquema)
-            .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.Esquema, null);
-        services.AddAuthorization(o => o.AddPolicy(Politicas.PodeCarregarDados,
-            p => p.RequireRole(Politicas.PerfisPodeCarregarDados.Select(x => x.ToString()))));
-        return services;
-    }
+    /// <summary>Limitação de pedidos dos endpoints públicos (por IP).</summary>
+    public const string LimitePublico = "publico";
 }

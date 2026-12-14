@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.Calculators.Indicadores;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
@@ -10,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
+[AllowAnonymous]
 [ApiController]
 [Route("api/v1")]
 [CadeLabs.Api.Infra.CacheCurta(CadeLabs.Application.Interfaces.IVersoesRecursos.Catalogos)]

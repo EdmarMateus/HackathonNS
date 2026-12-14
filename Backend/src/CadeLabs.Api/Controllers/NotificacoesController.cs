@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
+[Authorize(Policy = Politicas.PodeVerDadosProprios)]
 [ApiController]
 [Route("api/v1/notificacoes")]
 public class NotificacoesController(INotificacaoService service) : ControllerBase

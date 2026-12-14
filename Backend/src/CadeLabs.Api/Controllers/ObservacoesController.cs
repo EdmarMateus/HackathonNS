@@ -72,6 +72,7 @@ public class ObservacoesController(IObservacaoService service) : ControllerBase
     }
 
     /// <summary>Observações de um local entre inicio e fim (AAAA-MM-DD, máximo 366 dias), de todas as fontes.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ObservacaoPrecipitacaoResponse>>> List(
         [FromQuery] Guid? localId, [FromQuery] DateOnly? inicio, [FromQuery] DateOnly? fim, CancellationToken ct)

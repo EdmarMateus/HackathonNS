@@ -25,10 +25,12 @@ public class CamadasController(ICamadaGeograficaService service) : ControllerBas
         return camada.Nova ? StatusCode(StatusCodes.Status201Created, camada) : Ok(camada);
     }
 
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("camadas")]
     public async Task<ActionResult<IReadOnlyList<CamadaGeograficaResponse>>> List(CancellationToken ct) => Ok(await service.ListAsync(ct));
 
     /// <summary>O ponto (?latitude=&amp;longitude=) está dentro de algum polígono da camada? A fronteira conta como dentro.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("camadas/{id:guid}/contem")]
     public async Task<ActionResult<PontoNaCamadaResponse>> Contem(Guid id, [FromQuery] double? latitude, [FromQuery] double? longitude, CancellationToken ct)
     {
@@ -38,6 +40,7 @@ public class CamadasController(ICamadaGeograficaService service) : ControllerBas
     }
 
     /// <summary>Valida o ponto da parcela contra os limites da camada (?camadaId=).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("parcelas/{id:guid}/limites")]
     public async Task<ActionResult<PontoNaCamadaResponse>> LimitesParcela(Guid id, [FromQuery] Guid? camadaId, CancellationToken ct) =>
         camadaId is null

@@ -2,9 +2,16 @@ using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.Interfaces;
 
-/// <summary>Quem fez o pedido (cabeçalhos X-Demo-Perfil e X-Demo-Utilizador). Sem cabeçalhos: Sistema.</summary>
+/// <summary>Quem fez o pedido, tirado do token (claims sub, perfil, agricultorId e name). Sem token: Sistema.</summary>
 public interface IActorContext
 {
+    /// <summary>Perfil registado na auditoria (Cliente aparece como Agricultor).</summary>
     PerfilActor Perfil { get; }
     string Nome { get; }
+
+    /// <summary>Claim "sub" do token; null para o Sistema.</summary>
+    string? Sub => null;
+
+    /// <summary>Claim "agricultorId": só preenchida para o perfil Cliente.</summary>
+    Guid? AgricultorId => null;
 }
