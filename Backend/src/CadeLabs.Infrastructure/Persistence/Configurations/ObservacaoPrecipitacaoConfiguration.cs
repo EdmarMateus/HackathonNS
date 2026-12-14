@@ -1,0 +1,25 @@
+using CadeLabs.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CadeLabs.Infrastructure.Persistence.Configurations;
+
+public class ObservacaoPrecipitacaoConfiguration : IEntityTypeConfiguration<ObservacaoPrecipitacao>
+{
+    public void Configure(EntityTypeBuilder<ObservacaoPrecipitacao> builder)
+    {
+        builder.ToTable("observacoes_precipitacao");
+        builder.HasKey(x => x.Id);
+        // 4 casas: guarda o valor como veio (sem arredondar na entrada). Nulo = em falta.
+        builder.Property(x => x.Milimetros).HasPrecision(12, 4);
+        builder.Property(x => x.Granularidade).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Qualidade).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(x => x.HashOrigem).HasMaxLength(64).IsRequired();
+        builder.HasOne<FonteDados>().WithMany().HasForeignKey(x => x.FonteDadosId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<VersaoConjuntoDados>().WithMany().HasForeignKey(x => x.VersaoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<LocalObservacao>().WithMany().HasForeignKey(x => x.LocalObservacaoId).OnDelete(DeleteBehavior.Restrict);
+        // Idempotência: fonte + versão + local + período.
+        builder.HasIndex(x => new { x.FonteDadosId, x.VersaoId, x.LocalObservacaoId, x.Inicio, x.Fim }).IsUnique();
+        builder.HasIndex(x => new { x.LocalObservacaoId, x.Inicio });
+    }
+}
