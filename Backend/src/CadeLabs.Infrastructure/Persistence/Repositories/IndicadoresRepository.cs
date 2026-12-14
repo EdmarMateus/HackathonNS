@@ -37,7 +37,7 @@ public class IndicadoresRepository(AppDbContext context) : IIndicadoresRepositor
             .ToListAsync(ct);
 
         var alertas = await context.EventosRecebidos.AsNoTracking()
-            .CountAsync(e => e.Fonte == FonteDados.Ggpen && e.Tipo == TipoEvento.AlertaSeca && e.RecebidoEm >= alertasDesde
+            .CountAsync(e => e.Fonte == OrigemDados.Ggpen && e.Tipo == TipoEvento.AlertaSeca && e.RecebidoEm >= alertasDesde
                              && (provincia == null || e.Provincia == provincia), ct);
 
         var casosQ = context.Casos.AsNoTracking().Where(c => c.Estado != EstadoCaso.Concluido);

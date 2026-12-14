@@ -27,8 +27,11 @@ public class ProdutoSeguroConfiguration : IEntityTypeConfiguration<ProdutoSeguro
         builder.Ignore(x => x.RaizId);
         builder.HasIndex(x => x.Nome).IsUnique();
         builder.HasIndex(x => new { x.ProdutoRaizId, x.Versao }).IsUnique();
-        // Só uma versão activa por cultura.
-        builder.HasIndex(x => x.Cultura, "ux_produtos_seguro_cultura_activo").IsUnique().HasFilter("\"Activo\" = TRUE");
+        // "" = todas as regiões (produto nacional); "R5" = só a região Sudoeste.
+        builder.Property(x => x.RegiaoCodigo).HasMaxLength(4).IsRequired().HasDefaultValue(string.Empty);
+        builder.Property(x => x.RaioMaximoEstacaoKm).HasPrecision(6, 2).HasDefaultValue(30m).HasSentinel(-1m);
+        // Só uma versão activa por cultura E região (substitui o índice antigo só por cultura; com RegiaoCodigo = '' é o mesmo).
+        builder.HasIndex(x => new { x.Cultura, x.RegiaoCodigo }, "ux_produtos_seguro_cultura_regiao_activo").IsUnique().HasFilter("\"Activo\" = TRUE");
         builder.HasIndex(x => x.Cultura);
     }
 }

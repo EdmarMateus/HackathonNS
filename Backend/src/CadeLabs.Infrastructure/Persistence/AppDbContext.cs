@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Agricultor> Agricultores => Set<Agricultor>();
     public DbSet<Fazenda> Fazendas => Set<Fazenda>();
     public DbSet<Parcela> Parcelas => Set<Parcela>();
+    public DbSet<ParcelaCultura> ParcelaCulturas => Set<ParcelaCultura>();
     public DbSet<ProdutoSeguro> ProdutosSeguro => Set<ProdutoSeguro>();
     public DbSet<FaseCobertura> FasesCobertura => Set<FaseCobertura>();
     public DbSet<EstacaoMeteorologica> EstacoesMeteorologicas => Set<EstacaoMeteorologica>();
@@ -22,6 +23,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RegistoAuditoria> RegistosAuditoria => Set<RegistoAuditoria>();
     public DbSet<Caso> Casos => Set<Caso>();
     public DbSet<CasoEvento> CasoEventos => Set<CasoEvento>();
+    public DbSet<FonteDados> FontesDados => Set<FonteDados>();
+    public DbSet<VersaoConjuntoDados> VersoesConjuntoDados => Set<VersaoConjuntoDados>();
+    public DbSet<LocalObservacao> LocaisObservacao => Set<LocalObservacao>();
+    public DbSet<ObservacaoPrecipitacao> ObservacoesPrecipitacao => Set<ObservacaoPrecipitacao>();
+    public DbSet<AtribuicaoFonte> AtribuicoesFonte => Set<AtribuicaoFonte>();
+    public DbSet<FicheiroRecebido> FicheirosRecebidos => Set<FicheiroRecebido>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

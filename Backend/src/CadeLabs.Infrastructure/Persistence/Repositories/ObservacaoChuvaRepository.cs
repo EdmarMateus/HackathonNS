@@ -21,6 +21,6 @@ public class ObservacaoChuvaRepository(AppDbContext context) : IObservacaoChuvaR
 
     public Task<int> DeleteSimuladasAsync(Guid estacaoId, DateOnly de, DateOnly ate, CancellationToken ct) =>
         context.ObservacoesChuva
-            .Where(o => o.EstacaoId == estacaoId && o.Fonte == FonteDados.Simulada && o.Data >= de && o.Data <= ate)
+            .Where(o => o.EstacaoId == estacaoId && o.Fonte == OrigemDados.Simulada && o.Data >= de && o.Data <= ate)
             .ExecuteDeleteAsync(ct);
 }

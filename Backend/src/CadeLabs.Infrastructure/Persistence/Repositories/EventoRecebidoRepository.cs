@@ -7,7 +7,7 @@ namespace CadeLabs.Infrastructure.Persistence.Repositories;
 
 public class EventoRecebidoRepository(AppDbContext context) : IEventoRecebidoRepository
 {
-    public Task<EventoRecebido?> GetAsync(FonteDados fonte, TipoEvento tipo, string descricao, CancellationToken ct) =>
+    public Task<EventoRecebido?> GetAsync(OrigemDados fonte, TipoEvento tipo, string descricao, CancellationToken ct) =>
         context.EventosRecebidos.FirstOrDefaultAsync(e => e.Fonte == fonte && e.Tipo == tipo && e.Descricao == descricao, ct);
 
     public async Task<IReadOnlyList<EventoRecebido>> ListRecentesAsync(int limite, CancellationToken ct) =>
@@ -16,7 +16,7 @@ public class EventoRecebidoRepository(AppDbContext context) : IEventoRecebidoRep
             .Take(limite)
             .ToListAsync(ct);
 
-    public async Task<IReadOnlyList<EventoRecebido>> ListAsync(FonteDados fonte, TipoEvento tipo, Provincia provincia, DateTime desde, CancellationToken ct) =>
+    public async Task<IReadOnlyList<EventoRecebido>> ListAsync(OrigemDados fonte, TipoEvento tipo, Provincia provincia, DateTime desde, CancellationToken ct) =>
         await context.EventosRecebidos.AsNoTracking()
             .Where(e => e.Fonte == fonte && e.Tipo == tipo && e.Provincia == provincia && e.RecebidoEm >= desde)
             .OrderBy(e => e.RecebidoEm)

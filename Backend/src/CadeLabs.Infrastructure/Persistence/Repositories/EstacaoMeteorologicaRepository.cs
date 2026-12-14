@@ -21,4 +21,19 @@ public class EstacaoMeteorologicaRepository(AppDbContext context) : IEstacaoMete
             .Where(e => e.Provincia == provincia)
             .OrderBy(e => e.Nome)
             .ToListAsync(ct);
+
+    public Task<EstacaoMeteorologica?> GetByCodigoAsync(string codigo, CancellationToken ct) =>
+        context.EstacoesMeteorologicas.AsNoTracking().FirstOrDefaultAsync(e => e.Codigo == codigo, ct);
+
+    public async Task<IReadOnlyList<EstacaoMeteorologica>> ListEstacoesAsync(CancellationToken ct) =>
+        await context.EstacoesMeteorologicas.AsNoTracking()
+            .Where(e => e.Tipo == TipoFonteChuva.Estacao)
+            .OrderBy(e => e.Nome)
+            .ToListAsync(ct);
+
+    public Task<EstacaoMeteorologica?> GetForUpdateByCodigoAsync(string codigo, CancellationToken ct) =>
+        context.EstacoesMeteorologicas.FirstOrDefaultAsync(e => e.Codigo == codigo, ct);
+
+    public async Task AddAsync(EstacaoMeteorologica estacao, CancellationToken ct) =>
+        await context.EstacoesMeteorologicas.AddAsync(estacao, ct);
 }

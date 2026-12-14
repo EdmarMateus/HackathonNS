@@ -38,6 +38,7 @@ public class DemoRepository(AppDbContext context) : IDemoRepository
         await context.Indemnizacoes.Where(i => apoliceIds.Contains(i.ApoliceId)).ExecuteDeleteAsync(ct);
         await context.AvaliacoesFase.Where(a => apoliceIds.Contains(a.ApoliceId)).ExecuteDeleteAsync(ct);
         await context.Apolices.Where(a => parcelaIds.Contains(a.ParcelaId)).ExecuteDeleteAsync(ct);
+        await context.ParcelaCulturas.Where(pc => parcelaIds.Contains(pc.ParcelaId)).ExecuteDeleteAsync(ct);
         await context.Parcelas.Where(p => fazendaIds.Contains(p.FazendaId)).ExecuteDeleteAsync(ct);
         await context.Fazendas.Where(f => agricultorIds.Contains(f.AgricultorId)).ExecuteDeleteAsync(ct);
         var removidos = await context.Agricultores.Where(a => agricultorIds.Contains(a.Id)).ExecuteDeleteAsync(ct);

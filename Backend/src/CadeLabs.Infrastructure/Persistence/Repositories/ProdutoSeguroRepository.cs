@@ -42,6 +42,16 @@ public class ProdutoSeguroRepository(AppDbContext context) : IProdutoSeguroRepos
         context.ProdutosSeguro.AsNoTracking()
             .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
             .Where(p => p.Cultura == cultura && p.Activo)
-            .OrderBy(p => p.Nome)
+            .OrderBy(p => p.RegiaoCodigo).ThenBy(p => p.Nome) // "" (nacional) primeiro
             .FirstOrDefaultAsync(ct);
+
+    public async Task<ProdutoSeguro?> GetActiveByCulturaRegiaoAsync(Cultura cultura, string? regiaoCodigo, CancellationToken ct)
+    {
+        var regiao = regiaoCodigo ?? string.Empty;
+        var candidatos = await context.ProdutosSeguro.AsNoTracking()
+            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
+            .Where(p => p.Cultura == cultura && p.Activo && (p.RegiaoCodigo == regiao || p.RegiaoCodigo == ""))
+            .ToListAsync(ct);
+        return candidatos.OrderByDescending(p => p.RegiaoCodigo == regiao && regiao != "").ThenBy(p => p.Nome).FirstOrDefault();
+    }
 }

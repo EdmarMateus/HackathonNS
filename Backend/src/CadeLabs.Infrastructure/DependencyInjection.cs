@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<IAgricultorRepository, AgricultorRepository>();
         services.AddScoped<IFazendaRepository, FazendaRepository>();
         services.AddScoped<IParcelaRepository, ParcelaRepository>();
+        services.AddScoped<IParcelaCulturaRepository, ParcelaCulturaRepository>();
         services.AddScoped<IProdutoSeguroRepository, ProdutoSeguroRepository>();
         services.AddScoped<IEstacaoMeteorologicaRepository, EstacaoMeteorologicaRepository>();
         services.AddScoped<IApoliceRepository, ApoliceRepository>();
@@ -33,6 +34,12 @@ public static class DependencyInjection
         services.AddScoped<IRegistoAuditoriaRepository, RegistoAuditoriaRepository>();
         services.AddScoped<ICasoRepository, CasoRepository>();
         services.AddScoped<IIndicadoresRepository, IndicadoresRepository>();
+        services.AddScoped<IFonteDadosRepository, FonteDadosRepository>();
+        services.AddScoped<IVersaoConjuntoDadosRepository, VersaoConjuntoDadosRepository>();
+        services.AddScoped<ILocalObservacaoRepository, LocalObservacaoRepository>();
+        services.AddScoped<IObservacaoPrecipitacaoRepository, ObservacaoPrecipitacaoRepository>();
+        services.AddScoped<IAtribuicaoFonteRepository, AtribuicaoFonteRepository>();
+        services.AddScoped<IFicheiroRecebidoRepository, FicheiroRecebidoRepository>();
         services.AddScoped<DadosReferenciaSeeder>();
         services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());
         services.AddSingleton(TimeProvider.System);

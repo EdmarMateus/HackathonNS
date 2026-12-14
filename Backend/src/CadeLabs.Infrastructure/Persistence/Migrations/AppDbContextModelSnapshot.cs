@@ -77,6 +77,10 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Cultura")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<DateTime?>("DataActivacao")
                         .HasColumnType("timestamp with time zone");
 
@@ -86,6 +90,9 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("DataSementeira")
                         .HasColumnType("date");
 
+                    b.Property<double?>("DistanciaFonteKm")
+                        .HasColumnType("double precision");
+
                     b.Property<Guid?>("EstacaoId")
                         .HasColumnType("uuid");
 
@@ -94,9 +101,18 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("FonteTipo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<decimal>("Imposto")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
+
+                    b.Property<bool>("LocalizacaoAproximada")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<decimal>("Margem")
                         .HasPrecision(14, 2)
@@ -110,6 +126,9 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<Guid?>("ParcelaCulturaId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("ParcelaId")
                         .HasColumnType("uuid");
@@ -125,6 +144,10 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ProdutoId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("RegiaoCodigo")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -135,11 +158,59 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.HasIndex("Numero")
                         .IsUnique();
 
+                    b.HasIndex("ParcelaCulturaId");
+
                     b.HasIndex("ParcelaId");
 
                     b.HasIndex("ProdutoId");
 
                     b.ToTable("apolices", (string)null);
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.AtribuicaoFonte", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FonteDadosId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Papel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Prioridade")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Provincia")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("RegiaoClimatica")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("RegiaoValidada")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FonteDadosId");
+
+                    b.HasIndex("Provincia", "FonteDadosId", "Papel")
+                        .IsUnique();
+
+                    b.ToTable("atribuicoes_fonte", (string)null);
                 });
 
             modelBuilder.Entity("CadeLabs.Domain.Entities.AvaliacaoFase", b =>
@@ -230,6 +301,10 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<string>("MotivoPrioridade")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Numero")
                         .IsRequired()
@@ -328,8 +403,17 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Demo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Fonte")
                         .IsRequired()
@@ -352,15 +436,28 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Estacao");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasFilter("\"Codigo\" IS NOT NULL");
+
                     b.HasIndex("Nome")
                         .IsUnique();
 
                     b.HasIndex("Provincia");
+
+                    b.HasIndex("Tipo");
 
                     b.ToTable("estacoes_meteorologicas", (string)null);
                 });
@@ -429,6 +526,13 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasPrecision(8, 2)
                         .HasColumnType("numeric(8,2)");
 
+                    b.Property<string>("Indice")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("AcumuladaMm");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -466,8 +570,19 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("AreaHectares")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)");
+
+                    b.Property<string>("AreaUnidade")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Ha");
+
+                    b.Property<decimal?>("AreaValorOriginal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -486,6 +601,118 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("fazendas", (string)null);
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.FicheiroRecebido", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Contrato")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("RecebidoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecebidoPor")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Hash")
+                        .IsUnique();
+
+                    b.ToTable("ficheiros_recebidos", (string)null);
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.FonteDados", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustoNota")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Justificacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Licenca")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Papel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ResolucaoTemporal")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("fontes_dados", (string)null);
                 });
 
             modelBuilder.Entity("CadeLabs.Domain.Entities.Indemnizacao", b =>
@@ -534,6 +761,42 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.HasIndex("ApoliceId");
 
                     b.ToTable("indemnizacoes", (string)null);
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.LocalObservacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("locais_observacao", (string)null);
                 });
 
             modelBuilder.Entity("CadeLabs.Domain.Entities.Notificacao", b =>
@@ -622,6 +885,67 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.ToTable("observacoes_chuva", (string)null);
                 });
 
+            modelBuilder.Entity("CadeLabs.Domain.Entities.ObservacaoPrecipitacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Fim")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("FonteDadosId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Granularidade")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("HashOrigem")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("IngeridaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Inicio")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("LocalObservacaoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Milimetros")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<string>("Qualidade")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("VersaoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VersaoId");
+
+                    b.HasIndex("LocalObservacaoId", "Inicio");
+
+                    b.HasIndex("FonteDadosId", "VersaoId", "LocalObservacaoId", "Inicio", "Fim")
+                        .IsUnique();
+
+                    b.ToTable("observacoes_precipitacao", (string)null);
+                });
+
             modelBuilder.Entity("CadeLabs.Domain.Entities.Parcela", b =>
                 {
                     b.Property<Guid>("Id")
@@ -629,8 +953,19 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("AreaHectares")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)");
+
+                    b.Property<string>("AreaUnidade")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Ha");
+
+                    b.Property<decimal?>("AreaValorOriginal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -657,6 +992,43 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("parcelas", (string)null);
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.ParcelaCultura", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Campanha")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Cultura")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("ParcelaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("PercentagemArea")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParcelaId", "Campanha", "Cultura")
+                        .IsUnique();
+
+                    b.ToTable("parcela_culturas", (string)null);
                 });
 
             modelBuilder.Entity("CadeLabs.Domain.Entities.ProdutoSeguro", b =>
@@ -719,6 +1091,19 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ProdutoRaizId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("RaioMaximoEstacaoKm")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(30m);
+
+                    b.Property<string>("RegiaoCodigo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasDefaultValue("");
+
                     b.Property<decimal>("TaxaPremio")
                         .HasPrecision(9, 6)
                         .HasColumnType("numeric(9,6)");
@@ -741,7 +1126,7 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProdutoRaizId", "Versao")
                         .IsUnique();
 
-                    b.HasIndex(new[] { "Cultura" }, "ux_produtos_seguro_cultura_activo")
+                    b.HasIndex(new[] { "Cultura", "RegiaoCodigo" }, "ux_produtos_seguro_cultura_regiao_activo")
                         .IsUnique()
                         .HasFilter("\"Activo\" = TRUE");
 
@@ -800,11 +1185,52 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.ToTable("registos_auditoria", (string)null);
                 });
 
+            modelBuilder.Entity("CadeLabs.Domain.Entities.VersaoConjuntoDados", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("FonteDadosId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("PublicadaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Versao")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FonteDadosId", "Versao")
+                        .IsUnique();
+
+                    b.ToTable("versoes_conjunto_dados", (string)null);
+                });
+
             modelBuilder.Entity("CadeLabs.Domain.Entities.Apolice", b =>
                 {
                     b.HasOne("CadeLabs.Domain.Entities.EstacaoMeteorologica", null)
                         .WithMany()
                         .HasForeignKey("EstacaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CadeLabs.Domain.Entities.ParcelaCultura", null)
+                        .WithMany()
+                        .HasForeignKey("ParcelaCulturaId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CadeLabs.Domain.Entities.Parcela", null)
@@ -817,6 +1243,15 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ProdutoId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.AtribuicaoFonte", b =>
+                {
+                    b.HasOne("CadeLabs.Domain.Entities.FonteDados", null)
+                        .WithMany()
+                        .HasForeignKey("FonteDadosId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CadeLabs.Domain.Entities.AvaliacaoFase", b =>
@@ -962,11 +1397,50 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CadeLabs.Domain.Entities.ObservacaoPrecipitacao", b =>
+                {
+                    b.HasOne("CadeLabs.Domain.Entities.FonteDados", null)
+                        .WithMany()
+                        .HasForeignKey("FonteDadosId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CadeLabs.Domain.Entities.LocalObservacao", null)
+                        .WithMany()
+                        .HasForeignKey("LocalObservacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CadeLabs.Domain.Entities.VersaoConjuntoDados", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CadeLabs.Domain.Entities.Parcela", b =>
                 {
                     b.HasOne("CadeLabs.Domain.Entities.Fazenda", null)
                         .WithMany()
                         .HasForeignKey("FazendaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.ParcelaCultura", b =>
+                {
+                    b.HasOne("CadeLabs.Domain.Entities.Parcela", null)
+                        .WithMany()
+                        .HasForeignKey("ParcelaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.VersaoConjuntoDados", b =>
+                {
+                    b.HasOne("CadeLabs.Domain.Entities.FonteDados", null)
+                        .WithMany()
+                        .HasForeignKey("FonteDadosId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -21,6 +21,11 @@ public class ApoliceConfiguration : IEntityTypeConfiguration<Apolice>
         builder.HasOne<Parcela>().WithMany().HasForeignKey(x => x.ParcelaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ProdutoSeguro>().WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<EstacaoMeteorologica>().WithMany().HasForeignKey(x => x.EstacaoId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(x => x.Cultura).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.FonteTipo).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.RegiaoCodigo).HasMaxLength(4);
+        builder.Property(x => x.LocalizacaoAproximada).HasDefaultValue(false);
+        builder.HasOne<ParcelaCultura>().WithMany().HasForeignKey(x => x.ParcelaCulturaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.Numero).IsUnique();
     }
 }

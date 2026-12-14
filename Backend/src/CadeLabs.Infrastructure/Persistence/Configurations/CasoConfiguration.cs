@@ -17,6 +17,7 @@ public class CasoConfiguration : IEntityTypeConfiguration<Caso>
         builder.Property(x => x.Origem).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.Assunto).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Descricao).HasMaxLength(4000).IsRequired();
+        builder.Property(x => x.MotivoPrioridade).HasMaxLength(500);
         builder.HasOne<Agricultor>().WithMany().HasForeignKey(x => x.AgricultorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Apolice>().WithMany().HasForeignKey(x => x.ApoliceId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.Sequencia).IsUnique();
