@@ -14,7 +14,7 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
     /// <summary>Chuva de um dia numa estação. Repetir o mesmo dia actualiza a leitura (não duplica).</summary>
     [HttpPost("inamet/chuva")]
     public async Task<ActionResult<IngestaoResponse>> ChuvaInamet(ChuvaInametRequest request, CancellationToken ct) =>
-        Ok(await processor.ProcessarChuvaAsync(request, FonteDados.Inamet, ct));
+        Ok(await processor.ProcessarChuvaAsync(request, OrigemDados.Inamet, ct));
 
     /// <summary>Alerta de seca numa província. Notifica quem tem apólice activa lá; não paga nada.</summary>
     [HttpPost("ggpen/alerta")]

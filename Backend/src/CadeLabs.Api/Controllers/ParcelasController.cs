@@ -23,4 +23,19 @@ public class ParcelasController(IParcelaService service) : ControllerBase
         var created = await service.CreateAsync(request, ct);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
+
+    /// <summary>Alterar nome e/ou área.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<ParcelaResponse>> Update(Guid id, UpdateParcelaRequest request, CancellationToken ct) =>
+        Ok(await service.UpdateAsync(id, request, ct));
+
+    /// <summary>Culturas da parcela (todas as campanhas, ou só ?campanha=2026/2027).</summary>
+    [HttpGet("{id:guid}/culturas")]
+    public async Task<ActionResult<IReadOnlyList<ParcelaCulturaResponse>>> Culturas(Guid id, [FromQuery] string? campanha, CancellationToken ct) =>
+        Ok(await service.ListCulturasAsync(id, campanha, ct));
+
+    /// <summary>Substitui as culturas de uma campanha (consórcio). Soma ≤ 100%, sem repetir, no máximo 3 (configurável).</summary>
+    [HttpPut("{id:guid}/culturas")]
+    public async Task<ActionResult<ParcelaResponse>> DefinirCulturas(Guid id, DefinirCulturasRequest request, CancellationToken ct) =>
+        Ok(await service.DefinirCulturasAsync(id, request, ct));
 }
