@@ -1,0 +1,254 @@
+/*
+ * P4 · acabamento: cor com significado, tipografia do front anterior,
+ * disposição sem sobreposições (container queries) e movimento contido.
+ * Carregado por último: sobrepõe componentes.css e layout.css.
+ */
+
+/* ---------- Tipografia ---------- */
+body { font-size: 1.0625rem; letter-spacing: -0.003em; }
+h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; }
+h3 { font-weight: 700; }
+/* Números: mono com zero cortado, tabulares. Nunca truncar valores nem datas. */
+.valor, .num, .destaque-valor, .valor-monetario .valor, .pluvio-dados .valor, .formula ol, .lt-detalhe, .passos-mini, .contador {
+  font-family: var(--fonte-num);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: 'tnum' 1, 'zero' 1;
+  letter-spacing: -0.01em;
+}
+.valor-monetario.grande .valor { font-family: var(--fonte-num); font-weight: 500; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); }
+.valor, .num { white-space: nowrap; }
+.formula-geral code, .info-indicador code { font-family: var(--fonte-num); background: var(--superficie-2); }
+a { color: var(--floresta-2); }
+:focus-visible { outline-color: var(--agua); }
+
+/* ---------- Cabeçalho: verde floresta com acento milho ---------- */
+.topo { background: var(--floresta); color: #fff; border-bottom: 3px solid var(--milho); }
+.topo .marca { color: #fff; }
+.topo .marca svg { color: var(--milho); }
+.topo .marca .secundario { color: #cfe3d9; }
+.topo .secundario, .topo .pequeno { color: #d7e7df; }
+.topo .seletor-perfil, .topo .seletor-perfil em { color: #d7e7df; }
+.topo .seletor-perfil select { background: var(--superficie); color: var(--tinta); border-color: #9fbfb1; }
+.topo .sino { color: #fff; }
+.topo .sino.active { background: rgb(255 255 255 / 0.14); }
+.topo .contador { background: var(--milho); color: var(--tinta); }
+.topo .badge { white-space: normal; }
+
+/* ---------- Superfícies ---------- */
+.bloco { background: var(--superficie); border: 1px solid var(--linhas); box-shadow: var(--sombra-leve); }
+.lateral, .shell-agricultor .lateral, .shell-trabalho .lateral, .nav-baixo { background: var(--superficie); }
+.painel-contexto { background: var(--superficie-2); }
+.contexto-movel { background: var(--superficie-2); }
+.tarefa { border: 0; border-left: 6px solid var(--milho); background: var(--superficie); box-shadow: var(--sombra-leve); }
+.nav-lateral a.active { background: var(--floresta-suave); color: var(--floresta); box-shadow: inset 4px 0 0 var(--milho); }
+.nav-baixo a.active { color: var(--floresta); box-shadow: inset 0 3px 0 var(--milho); }
+.passos li.actual { border-color: var(--milho); }
+.passos li.feito { border-color: var(--floresta-2); }
+.perfil-opcao.activo { border-color: var(--floresta-2); background: var(--floresta-suave); }
+.lista-avisos li.nova { border-left-color: var(--milho); }
+.ponto-novo { color: var(--milho-texto); }
+.mensagens li { background: var(--superficie-2); }
+.mensagens .msg-Agricultor { background: var(--agua-suave); }
+.estado-vazio { background: var(--superficie); }
+
+/* ---------- Botões (hover só com rato) ---------- */
+.botao:hover { background: var(--chuva); border-color: var(--chuva); }
+.botao.botao-sec:hover { background: var(--superficie); }
+.item-lista:hover, .lista-escolha button:hover { border-color: var(--linhas); }
+.destaque:hover { background: var(--superficie); }
+.nav-lateral a:hover { background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .botao { transition: background-color 160ms var(--curva), border-color 160ms var(--curva); }
+  .botao:not(:disabled):hover { background: var(--floresta); border-color: var(--floresta); }
+  .botao.botao-sec:not(:disabled):hover { background: var(--floresta-suave); }
+  .botao.botao-perigo:not(:disabled):hover { background: var(--laterite-suave); }
+  .item-lista:hover, .lista-escolha button:hover { border-color: var(--floresta-2); }
+  .destaque:hover { background: var(--superficie-2); }
+  .nav-lateral a:not(.active):hover { background: var(--superficie-2); }
+}
+.botao.botao-perigo { color: var(--laterite-texto); border-color: var(--laterite); }
+
+/* ---------- Chips de estado: fundo suave + ícone + texto (≥ 4,5:1) ---------- */
+.badge { flex-shrink: 0; }
+.badge-chuva { background: var(--agua-suave); color: var(--agua-texto); border-color: #b7d6f2; }
+.badge-milho { background: var(--milho-suave); color: var(--milho-texto); border-color: #f3d48c; }
+.badge-folha { background: var(--folha-suave); color: var(--folha-texto); border-color: #a9dcc5; }
+.badge-laterite { background: var(--laterite-suave); color: var(--laterite-texto); border-color: #f2b6c0; }
+.badge-neutro { background: var(--superficie-2); color: var(--tinta-2); border-color: var(--linhas); }
+
+/* Mensagens e avisos */
+.mensagem-simples { background: var(--agua-suave); border-color: var(--agua); }
+.mensagem-simples > svg { color: var(--agua-texto); }
+.mensagem-simples.tom-milho > svg { color: var(--milho-texto); }
+.mensagem-simples.tom-folha > svg { color: var(--folha-texto); }
+.mensagem-simples.tom-laterite > svg { color: var(--laterite-texto); }
+.aviso-risco { border-color: var(--laranja); background: var(--aviso-fundo); }
+.aviso-risco h3, .aviso-risco h3 svg { color: var(--aviso-texto); }
+.aviso-texto { color: var(--aviso-texto); }
+.erro-texto, .campo-erro, .estado-erro h3, .recusa h2, .erros-lista, .consola-registo .falhou { color: var(--laterite-texto); }
+.ok-texto { color: var(--folha-texto); }
+.faixa-mock { background: var(--milho); color: var(--tinta); }
+.faixa-acordar { background: var(--floresta-2); color: #fff; }
+/* PAGAMENTO SIMULADO: escuro com texto claro, sempre */
+.faixa-pagamento { background: var(--tinta); color: #fff; border-left: 6px solid var(--milho); }
+
+/* ---------- Pluviómetro: zonas com as cores de zona (sempre com rótulo) ---------- */
+.zona-ok { fill: var(--zona-normal); opacity: 0.22; }
+.zona-parte { fill: var(--zona-seca); opacity: 0.28; }
+.zona-max { fill: var(--zona-seca-grave); opacity: 0.22; }
+.pluvio-agua { fill: var(--agua); }
+.pluvio-saida { stroke: var(--zona-seca-grave); }
+.pluvio-marcador line { stroke: var(--agua-texto); }
+.pluvio-valor-actual { font-family: var(--fonte-num); font-weight: 500; fill: var(--agua-texto); }
+.pluvio-escala text, .pluvio-unidade { font-family: var(--fonte-num); }
+.pluvio-zona { font-style: normal; font-weight: 600; }
+/* Enche UMA vez ao entrar (350 ms); actualizações frequentes não animam. */
+.pluvio-nivel, .pluvio-marcador { transition: none; }
+.pluvio-nivel.encher { animation: encher 360ms var(--curva) both; }
+input[type='range'] { accent-color: var(--slider); }
+.linha-acumulado { stroke: var(--agua); }
+.ponto-actual { fill: var(--agua-texto); }
+.barra-dia, .chave-barra { fill: var(--agua); background: var(--agua); }
+.chave-linha { background: var(--agua); }
+.barra-activas, .chave-activas { background: var(--zona-normal); }
+
+/* ---------- KPI do funcionário: faixa de cor por tipo ---------- */
+.destaques { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.destaque { min-width: 0; border-left: 0; border-top: 5px solid var(--linhas); border-radius: var(--raio-pequeno); background: var(--superficie); box-shadow: var(--sombra-leve); }
+.destaque-valor { font-size: clamp(1.15rem, 0.9rem + 1vw, 1.55rem); font-weight: 500; overflow-wrap: anywhere; white-space: normal; }
+.destaque-valor .valor { white-space: normal; }
+.kpi-capital { border-top-color: var(--kpi-capital); }
+.kpi-calculado { border-top-color: var(--kpi-calculado); }
+.kpi-autorizado { border-top-color: var(--kpi-autorizado); }
+.kpi-pago { border-top-color: var(--kpi-pago); }
+.kpi-sinistralidade { border-top-color: var(--kpi-sinistralidade); }
+
+/* ---------- Disposição sem sobreposições ---------- */
+.principal, .principal > *, .pilha > *, .pilha-g > *, .linha > *, .duas-colunas > *, .calculo-grelha > *, .cenario-grelha > * { min-width: 0; }
+.icone, svg.icone, .sino, .botao svg, .item-lista > svg { flex-shrink: 0; }
+.quebrar, .contexto dd, .ultimo-aviso, .lista-escolha strong, .item-lista strong, code { overflow-wrap: anywhere; }
+.item-lista .pilha > span { display: block; }
+.item-lista .pilha > * + * { margin-top: 4px; }
+
+/* O cartão decide pela SUA largura (container queries), não pela do ecrã. */
+.bloco, .cenario-fase, .pluvio-fase, .pilha-g > section { container-type: inline-size; }
+.pluviometro { grid-template-columns: minmax(0, 1fr); }
+.pluvio-svg { max-width: 280px; }
+@container (min-width: 520px) {
+  .pluviometro { grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); }
+}
+.cenario-grelha, .calculo-grelha { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .cenario-grelha, .calculo-grelha { grid-template-columns: minmax(0, 1fr); } }
+@container (min-width: 640px) {
+  .cenario-grelha, .calculo-grelha { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
+}
+.formula li, .formula ol { overflow-wrap: anywhere; }
+
+/* Coluna de contexto só a partir de 1200 px; entre 1024 e 1199 o contexto fica em faixa. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .shell-agricultor { grid-template-columns: 232px minmax(0, 1fr); }
+  .shell-agricultor .painel-contexto { display: none; }
+  .shell-agricultor .contexto-movel { display: block; grid-column: 2; }
+  .shell-agricultor .contexto.compacto { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .shell-agricultor { grid-template-columns: 240px minmax(0, 1fr) 300px; }
+}
+
+/* ---------- Tabelas: scroll horizontal com sombra indicativa ---------- */
+.tabela-rolar {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--superficie) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--superficie) 30%, transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(7 26 20 / 0.18), transparent) left / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(7 26 20 / 0.18), transparent) right / 10px 100% no-repeat scroll;
+  box-shadow: none !important;
+}
+.tabela td { overflow-wrap: anywhere; }
+.tabela td.num, .tabela th.num { overflow-wrap: normal; }
+.tabela .accoes { min-width: 200px; }
+.tabela-indemnizacoes td:first-child { min-width: 12rem; }
+.passos-mini { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; white-space: nowrap; }
+.passos-mini .secundario { display: inline-block; min-width: 9.5em; font-family: var(--fonte-corpo); }
+.celula-detalhe { max-width: 34ch; }
+.linha-expandir summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; color: var(--floresta-2); font-weight: 700; }
+
+/* ---------- Diálogo de confirmação ---------- */
+.dialogo { width: min(520px, calc(100vw - 32px)); border: 0; border-radius: var(--raio); padding: var(--esp-5); box-shadow: var(--sombra); color: var(--tinta); background: var(--superficie); }
+.dialogo::backdrop { background: rgb(7 26 20 / 0.55); }
+.dialogo h2 { margin-bottom: var(--esp-3); }
+.dialogo-corpo { display: grid; gap: var(--esp-3); }
+.dialogo-corpo .resumo > div { grid-template-columns: 8rem 1fr; }
+.dialogo-accoes { display: flex; flex-wrap: wrap; gap: var(--esp-3); margin-top: var(--esp-5); }
+.dialogo[open] { animation: aparecer 200ms var(--curva); }
+@keyframes aparecer { from { opacity: 0; transform: scale(0.95); } }
+
+/* ---------- Toasts: transições (não keyframes), máximo 2, sem tapar botões ---------- */
+.toasts { top: 76px; bottom: auto; right: 16px; pointer-events: none; }
+.toast {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: var(--esp-2);
+  border-left-color: var(--agua); animation: none;
+  transition: opacity 220ms var(--curva), transform 220ms var(--curva);
+  opacity: 1; transform: none;
+}
+@starting-style { .toast { opacity: 0; transform: translateY(-6px); } }
+.toast > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast.tom-folha { border-left-color: var(--zona-normal); }
+.toast.tom-laterite { border-left-color: var(--zona-seca-grave); }
+.toast.tom-milho { border-left-color: var(--milho); }
+.toast-fechar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+@media (max-width: 1023px) { .toasts { top: auto; bottom: 140px; } }
+
+/* ---------- Passos do simulador: fade curto entre passos ---------- */
+.passo-conteudo { animation: fade 180ms var(--curva); }
+@keyframes fade { from { opacity: 0; } }
+
+/* ---------- Movimento reduzido: sem deslocamento, só fade curto ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pluvio-nivel.encher { animation: none; }
+  .dialogo[open] { animation: fade 120ms linear; }
+  @starting-style { .toast { opacity: 0; transform: none; } }
+  .toast { transition: opacity 120ms linear; }
+}
+
+/* ---------- Dados de pior caso (dev): marca visível ---------- */
+.faixa-pior-caso { background: var(--violeta-suave); color: var(--violeta-texto); }
+
+/* Cabeçalhos de tabela podem partir em duas linhas (evita colunas enormes a ~1040 px). */
+.tabela thead th { white-space: normal; min-width: 6ch; vertical-align: bottom; }
+
+/* Tabelas fora de .tabela-rolar (Visão geral, Parâmetros, Províncias): num cartão estreito
+   passam a deslocar-se na horizontal em vez de alargar a página (390 px). */
+@container (max-width: 560px) {
+  table.tabela:not(.tabela-indicadores) { display: block; overflow-x: auto; max-width: 100%; }
+}
+/* Tabela de duas colunas (rótulo/valor): os valores podem partir em espaços ("12/12/2026 a 10/01/2027"). */
+.tabela-indicadores td, .tabela-indicadores td.num { white-space: normal; overflow-wrap: normal; }
+/* Números das fases e tabela de indicadores com valores extremos (999 999 999,00 AOA) a 320 px:
+   partem em espaços em vez de alargar o cartão. Nunca se truncam. */
+.numeros-fase { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.numeros-fase > div { min-width: 0; }
+.numeros-fase dd, .numeros-fase dd.valor, .tabela-indicadores .valor { white-space: normal; }
+.tabela-indicadores { table-layout: fixed; width: 100%; }
+.info-indicador code { white-space: normal; overflow-wrap: anywhere; }
+/* Rótulos .sr-only (position: absolute) dentro de tabelas com scroll escapavam ao recorte e
+   alargavam a página: o contentor de scroll passa a ser o bloco de contenção. */
+.tabela-rolar { position: relative; }
+/* Indicadores num cartão muito estreito (320 px): mais espaço para o valor; os espaços dos
+   montantes são inquebráveis, por isso, só aqui, o número pode partir. */
+@container (max-width: 360px) {
+  .tabela-indicadores th { width: 50%; }
+  .tabela-indicadores td { font-size: 0.875rem; }
+  .tabela-indicadores .valor { overflow-wrap: anywhere; }
+}
+/* Menu lateral do funcionário (≥ 1024 px): os itens partem em duas linhas em vez de serem cortados. */
+@media (min-width: 1024px) { .shell-trabalho .nav-lateral a { white-space: normal; } }
+/* Cabeçalhos de colunas numéricas na fonte do corpo; só os valores usam a mono. */
+.tabela th.num { font-family: var(--fonte-corpo); letter-spacing: normal; }
+/* Quando a grelha do cenário/cálculo está em 2 colunas (cartão ≥ 640 px), cada célula tem
+   metade da largura: o pluviómetro fica numa coluna (desenho por cima, dados por baixo) e não
+   invade o deslizador nem "A conta" (visto a 768–1280 px com a coluna de contexto). */
+@container (min-width: 640px) {
+  .cenario-grelha .pluviometro, .calculo-grelha .pluviometro { grid-template-columns: minmax(0, 1fr); }
+}

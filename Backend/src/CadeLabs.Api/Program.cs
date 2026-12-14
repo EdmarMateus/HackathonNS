@@ -25,6 +25,9 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 builder.Services.AddScoped<ActorContext>();
 builder.Services.AddScoped<IActorContext>(sp => sp.GetRequiredService<ActorContext>());
 builder.Services.AddApplication();
+builder.Services.AddSingleton(builder.Configuration.GetSection("Cobertura").Get<CadeLabs.Application.Configuracao.OpcoesCobertura>() ?? new());
+builder.Services.AddSingleton(builder.Configuration.GetSection("Observacoes").Get<CadeLabs.Application.Configuracao.OpcoesObservacoes>() ?? new());
+builder.Services.AddSingleton(builder.Configuration.GetSection("FonteSimulada").Get<CadeLabs.Application.Configuracao.OpcoesFonteSimulada>() ?? new());
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
@@ -52,3 +55,6 @@ app.MapGet("/ready", async (AppDbContext db, CancellationToken ct) =>      // co
     await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503));
 
 app.Run();
+
+/// <summary>Visível para os testes de integração (WebApplicationFactory).</summary>
+public partial class Program;

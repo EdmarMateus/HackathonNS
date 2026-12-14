@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CadeLabs.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,6 +11,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         try { await next(context); }
         catch (NotFoundException ex) { await WriteAsync(context, 404, ex.Message); }
         catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message); }
+        catch (ValidacaoException ex) { await WriteValidacaoAsync(context, ex); }
         catch (DomainException ex) { await WriteAsync(context, 400, ex.Message); }
         catch (Exception ex)
         {
@@ -18,9 +20,32 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         }
     }
 
+    /// <summary>400 com a lista de erros por campo e o código estável em "codigo".</summary>
+    private static Task WriteValidacaoAsync(HttpContext context, ValidacaoException ex)
+    {
+        context.Response.StatusCode = 400;
+        var problema = new ValidationProblemDetails(ex.Erros.ToDictionary(e => e.Key, e => e.Value))
+        {
+            Status = 400,
+            Title = "Pedido inválido",
+            Detail = ex.Message
+        };
+        problema.Extensions["codigo"] = ex.Codigo;
+        return EscreverAsync(context, problema);
+    }
+
     private static Task WriteAsync(HttpContext context, int status, string detail)
     {
         context.Response.StatusCode = status;
-        return context.Response.WriteAsJsonAsync(new ProblemDetails { Status = status, Detail = detail });
+        return EscreverAsync(context, new ProblemDetails { Status = status, Detail = detail });
+    }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Serializa para texto (não para o PipeWriter): funciona igual em qualquer servidor/runtime.</summary>
+    private static Task EscreverAsync<T>(HttpContext context, T problema) where T : ProblemDetails
+    {
+        context.Response.ContentType = "application/problem+json; charset=utf-8";
+        return context.Response.WriteAsync(JsonSerializer.Serialize(problema, Json));
     }
 }

@@ -13,8 +13,22 @@ public class DemoActorMiddleware(RequestDelegate next)
     public const string CabecalhoUtilizador = "X-Demo-Utilizador";
     private const int MaxNome = 100;
 
+    public const string NomeSistemaDemo = "Sistema (demo)";
+
     public Task InvokeAsync(HttpContext context, ActorContext actor)
     {
+        // A consola de demonstração cria dados em nome de várias pessoas (cenários, carteira):
+        // o autor é sempre o sistema, nunca o utilizador que estava com a sessão aberta.
+        // O mesmo para as entradas INAMET/GGPEN (sistemas externos, simulados na demo).
+        if (context.Request.Path.StartsWithSegments("/api/v1/demo", StringComparison.OrdinalIgnoreCase)
+            || (HttpMethods.IsPost(context.Request.Method)
+                && context.Request.Path.StartsWithSegments("/api/v1/eventos", StringComparison.OrdinalIgnoreCase)))
+        {
+            actor.Perfil = PerfilActor.Sistema;
+            actor.Nome = NomeSistemaDemo;
+            return next(context);
+        }
+
         var perfilTexto = context.Request.Headers[CabecalhoPerfil].ToString().Trim();
         if (Enum.TryParse<PerfilActor>(perfilTexto, ignoreCase: true, out var perfil) && Enum.IsDefined(perfil)
             && !int.TryParse(perfilTexto, out _))
