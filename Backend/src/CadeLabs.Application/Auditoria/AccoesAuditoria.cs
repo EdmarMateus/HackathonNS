@@ -27,6 +27,8 @@ public static class AccoesAuditoria
     public const string RevisaoRelatorio = "RevisaoRelatorio";
     public const string ImportarObservacoes = "ImportarObservacoes";
     public const string AlterarEstadoFonte = "AlterarEstadoFonte";
+    public const string AlterarPapelAtribuicao = "AlterarPapelAtribuicao";
+    public const string CriarLocalObservacao = "CriarLocalObservacao";
 }
 
 public static class EntidadesAuditoria
@@ -41,4 +43,6 @@ public static class EntidadesAuditoria
     public const string Parcela = "Parcela";
     public const string Observacao = "Observacao";
     public const string FonteDados = "FonteDados";
+    public const string AtribuicaoFonte = "AtribuicaoFonte";
+    public const string LocalObservacao = "LocalObservacao";
 }

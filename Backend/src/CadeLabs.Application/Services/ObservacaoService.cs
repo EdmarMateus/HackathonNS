@@ -1,13 +1,16 @@
 using System.Security.Cryptography;
 using System.Text;
-using CadeLabs.Application.Adapters;
+using System.Text.Json.Nodes;
 using CadeLabs.Application.Auditoria;
+using CadeLabs.Application.Calculators;
 using CadeLabs.Application.Configuracao;
+using CadeLabs.Application.Contratos;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Models;
 using CadeLabs.Application.Seguranca;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
@@ -16,12 +19,18 @@ using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Services;
 
+/// <summary>
+/// Ingestão de observações. Não conhece nenhuma fonte nem formato: lê com o adaptador que o IAdapterFactory resolve,
+/// valida cada documento contra o esquema do contrato (IRegistoContratos) e só depois aplica as regras e grava.
+/// </summary>
 public class ObservacaoService(
     IFonteDadosRepository fontes,
     IVersaoConjuntoDadosRepository versoes,
     ILocalObservacaoRepository locais,
     IObservacaoPrecipitacaoRepository observacoes,
     IFicheiroRecebidoRepository ficheiros,
+    IAdapterFactory adaptadores,
+    IRegistoContratos contratos,
     IAuditoriaService auditoria,
     IActorContext actor,
     IClock clock,
@@ -31,46 +40,115 @@ public class ObservacaoService(
     public const string CodigoImportacaoInvalida = "IMPORTACAO_INVALIDA";
     public const int MaxDiasConsulta = 366;
 
-    public async Task<IngestaoObservacoesResponse> ImportarCsvAsync(string nomeFicheiro, byte[] conteudo, CancellationToken ct)
+    public async Task<IngestaoObservacoesResponse> ImportarAsync(string nomeFicheiro, byte[] conteudo, CancellationToken ct)
     {
         Permissoes.ExigirFuncionario(actor, "importar observações de chuva");
+        var texto = Texto(conteudo);
+        var leitura = await adaptadores.Criar(opcoes.AdaptadorImportacao).LerAsync(new PedidoLeitura(null, texto), ct);
+        var lote = Validar(leitura);
+        return await GravarAsync(nomeFicheiro, conteudo, leitura.Contrato, lote, ct);
+    }
+
+    public async Task<IngestaoObservacoesResponse> IngerirDaFonteAsync(Guid fonteId, Guid? localId, DateOnly? inicio, DateOnly? fim,
+        string? nomeFicheiro, byte[]? conteudo, CancellationToken ct)
+    {
+        Permissoes.ExigirFuncionario(actor, "ingerir observações de uma fonte");
+        var fonte = await fontes.GetByIdAsync(fonteId, ct) ?? throw new NotFoundException("Fonte de dados não encontrada.");
+        if (inicio is { } i && fim is { } f)
+        {
+            if (f < i) throw new ValidacaoException("PERIODO_INVALIDO", "fim", "O fim tem de ser igual ou posterior ao início.");
+            if (PeriodoObservacao.Dias(i, f) > MaxDiasConsulta)
+                throw new ValidacaoException("PERIODO_LONGO_DEMAIS", "fim", $"No máximo {MaxDiasConsulta} dias por pedido.");
+        }
+        LocalObservacao? local = null;
+        if (localId is { } id)
+            local = await locais.GetByIdAsync(id, ct) ?? throw new NotFoundException("Local de observação não encontrado.");
+
+        var texto = conteudo is { Length: > 0 } ? Texto(conteudo) : null;
+        var leitura = await adaptadores.Criar(fonte).LerAsync(new PedidoLeitura(fonte, texto, local, inicio, fim), ct);
+        var lote = Validar(leitura);
+        var outras = lote.Where(o => !o.Fonte.Equals(fonte.Codigo, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (outras.Count > 0)
+            throw new ValidacaoException(CodigoImportacaoInvalida, "Há observações de outra fonte: nada foi gravado.",
+                outras.Take(20).ToDictionary(o => $"{o.Origem}: fonte",
+                    o => new[] { $"FONTE_DIFERENTE: esperava {fonte.Codigo}, veio {o.Fonte}." }));
+        if (lote.Count == 0)
+            throw new ValidacaoException("SEM_OBSERVACOES", "observacoes", $"O adaptador {fonte.TipoAdapter} não devolveu observações para este pedido.");
+
+        // O bruto é o ficheiro recebido ou, num adaptador que vai buscar dados, o que ele devolveu (já no contrato).
+        var bruto = conteudo is { Length: > 0 }
+            ? conteudo
+            : Encoding.UTF8.GetBytes(new JsonObject
+            {
+                ["contrato"] = leitura.Contrato,
+                ["observacoes"] = new JsonArray(leitura.Documentos.Select(d => (JsonNode)d.Documento.DeepClone()).ToArray())
+            }.ToJsonString());
+        return await GravarAsync(nomeFicheiro ?? $"{fonte.Codigo}-{fonte.TipoAdapter}.json", bruto, leitura.Contrato, lote, ct);
+    }
+
+    private string Texto(byte[] conteudo)
+    {
         if (conteudo.Length == 0)
             throw new ValidacaoException("FICHEIRO_VAZIO", "ficheiro", "O ficheiro está vazio.");
         if (conteudo.Length > opcoes.MaxBytesPorFicheiro)
             throw new ValidacaoException("FICHEIRO_GRANDE_DEMAIS", "ficheiro", $"O ficheiro tem mais de {opcoes.MaxBytesPorFicheiro} bytes.");
-
-        var hash = Convert.ToHexString(SHA256.HashData(conteudo)).ToLowerInvariant();
-        string texto;
-        try { texto = new UTF8Encoding(false, true).GetString(conteudo); }
+        try { return new UTF8Encoding(false, true).GetString(conteudo); }
         catch (DecoderFallbackException)
         { throw new ValidacaoException("CODIFICACAO_INVALIDA", "ficheiro", "O ficheiro não está em UTF-8."); }
+    }
 
-        var leitura = new ImportadorFicheiroAdapter(texto, opcoes).Ler();
-        if (leitura.Erros.Count > 0)
-            throw new ValidacaoException(CodigoImportacaoInvalida, "O ficheiro tem erros: nada foi gravado.", leitura.Erros);
+    /// <summary>Erros de formato do adaptador e esquema do contrato, documento a documento. Tudo ou nada.</summary>
+    private IReadOnlyList<ObservacaoContrato> Validar(LeituraFonte leitura)
+    {
+        var erros = leitura.Erros.ToDictionary(e => e.Key, e => e.Value.ToList());
+        var lote = new List<ObservacaoContrato>();
+        if (leitura.Documentos.Count > 0)
+        {
+            var contrato = contratos.Obter(leitura.Contrato);
+            foreach (var d in leitura.Documentos)
+            {
+                var (obs, e) = contrato.Converter(d);
+                foreach (var (campo, mensagens) in e)
+                {
+                    if (!erros.TryGetValue(campo, out var l)) erros[campo] = l = [];
+                    l.AddRange(mensagens);
+                }
+                if (obs is not null) lote.Add(obs);
+            }
+        }
+        if (erros.Count > 0)
+            throw new ValidacaoException(CodigoImportacaoInvalida, "O ficheiro tem erros: nada foi gravado.",
+                erros.ToDictionary(e => e.Key, e => e.Value.ToArray()));
+        return lote;
+    }
 
+    private async Task<IngestaoObservacoesResponse> GravarAsync(string nomeFicheiro, byte[] bruto, string contrato,
+        IReadOnlyList<ObservacaoContrato> lote, CancellationToken ct)
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(bruto)).ToLowerInvariant();
         IngestaoObservacoesResponse resposta = null!;
         await unitOfWork.ExecutarEmTransacaoAsync(async () =>
         {
             var ficheiroNovo = !await ficheiros.ExistsByHashAsync(hash, ct);
             if (ficheiroNovo)
             {
+                var nome = string.IsNullOrWhiteSpace(nomeFicheiro) ? "observacoes" : nomeFicheiro.Trim();
                 await ficheiros.AddAsync(new FicheiroRecebido
                 {
                     Hash = hash,
-                    Nome = string.IsNullOrWhiteSpace(nomeFicheiro) ? "observacoes.csv" : nomeFicheiro.Trim()[..Math.Min(nomeFicheiro.Trim().Length, 200)],
-                    Contrato = ObservacaoV1.Contrato,
-                    Conteudo = conteudo,
+                    Nome = nome[..Math.Min(nome.Length, 200)],
+                    Contrato = contrato,
+                    Conteudo = bruto,
                     RecebidoEm = clock.AgoraUtc,
                     RecebidoPor = actor.Nome
                 }, ct);
             }
-            resposta = (await IngerirAsync(leitura.Observacoes, hash, ct)) with { FicheiroNovo = ficheiroNovo };
+            resposta = (await IngerirAsync(lote, hash, ct)) with { FicheiroNovo = ficheiroNovo };
         }, ct);
         return resposta;
     }
 
-    public async Task<IngestaoObservacoesResponse> IngerirAsync(IReadOnlyList<ObservacaoV1> lote, string hashOrigem, CancellationToken ct)
+    public async Task<IngestaoObservacoesResponse> IngerirAsync(IReadOnlyList<ObservacaoContrato> lote, string hashOrigem, CancellationToken ct)
     {
         if (lote.Count == 0)
             throw new ValidacaoException("SEM_OBSERVACOES", "observacoes", "Não há observações para ingerir.");
@@ -78,9 +156,9 @@ public class ObservacaoService(
             throw new ValidacaoException("HASH_EM_FALTA", "hashOrigem", "Cada observação tem de indicar o hash do ficheiro de origem.");
 
         var erros = new Dictionary<string, List<string>>();
-        void Erro(ObservacaoV1 o, string campo, string codigo, string mensagem)
+        void Erro(ObservacaoContrato o, string campo, string codigo, string mensagem)
         {
-            var chave = o.Linha is { } l ? $"linha {l}: {campo}" : $"{o.Local} {o.Inicio:yyyy-MM-dd}: {campo}";
+            var chave = $"{o.Origem}: {campo}";
             if (!erros.TryGetValue(chave, out var lista)) erros[chave] = lista = [];
             lista.Add($"{codigo}: {mensagem}");
         }
@@ -88,50 +166,80 @@ public class ObservacaoService(
         // 1. Validar tudo antes de gravar (tudo ou nada).
         var fontesPorCodigo = new Dictionary<string, FonteDados?>(StringComparer.OrdinalIgnoreCase);
         var locaisPorCodigo = new Dictionary<string, LocalObservacao?>(StringComparer.OrdinalIgnoreCase);
-        var validas = new List<(ObservacaoV1 O, FonteDados F, LocalObservacao L, Granularidade G)>();
+        var locaisNovos = new Dictionary<string, LocalObservacao>(StringComparer.OrdinalIgnoreCase);
+        var validas = new List<(ObservacaoContrato O, FonteDados F, LocalObservacao L, Granularidade G)>();
         foreach (var o in lote)
         {
             if (!fontesPorCodigo.TryGetValue(o.Fonte, out var fonte))
-                fontesPorCodigo[o.Fonte] = fonte = await fontes.GetByCodigoAsync(o.Fonte.Trim(), ct);
-            if (!locaisPorCodigo.TryGetValue(o.Local, out var local))
-                locaisPorCodigo[o.Local] = local = await locais.GetByCodigoAsync(o.Local.Trim(), ct);
+                fontesPorCodigo[o.Fonte] = fonte = await fontes.GetByCodigoAsync(o.Fonte, ct);
+            if (!locaisPorCodigo.TryGetValue(o.Local.Codigo, out var local))
+                locaisPorCodigo[o.Local.Codigo] = local = await locais.GetByCodigoAsync(o.Local.Codigo, ct);
 
             var ok = true;
             if (fonte is null) { Erro(o, "fonte", "FONTE_DESCONHECIDA", $"Não há nenhuma fonte com o código \"{o.Fonte}\" (ver GET /api/v1/fontes)."); ok = false; }
-            if (local is null) { Erro(o, "local", "LOCAL_DESCONHECIDO", $"Não há nenhum local de observação com o código \"{o.Local}\"."); ok = false; }
-            if (string.IsNullOrWhiteSpace(o.Versao) || o.Versao.Trim().Length > 40) { Erro(o, "versao", "VERSAO_INVALIDA", "Versão vazia ou com mais de 40 caracteres."); ok = false; }
 
-            var granularidade = PeriodoObservacao.Classificar(o.Inicio, o.Fim);
-            if (granularidade is null)
+            local ??= locaisNovos.GetValueOrDefault(o.Local.Codigo);
+            if (local is null)
             {
-                Erro(o, "fim", "PERIODO_INVALIDO", "O período tem de ser um dia (início = fim) ou uma pêntada (1–5, 6–10, 11–15, 16–20, 21–25, 26–fim do mês).");
+                if (!CatalogoProvincias.DentroDeAngola(o.Local.Latitude, o.Local.Longitude))
+                { Erro(o, "local", "LOCAL_FORA_DE_ANGOLA", $"As coordenadas de {o.Local.Codigo} estão fora de Angola."); ok = false; }
+                else locaisNovos[o.Local.Codigo] = local = NovoLocal(o.Local);
+            }
+            else if (!MesmoLocal(local, o.Local))
+            {
+                Erro(o, "local", "LOCAL_DIFERENTE",
+                    $"O local {o.Local.Codigo} já existe como {local.Tipo} em ({local.Latitude}, {local.Longitude}); " +
+                    $"chegou como {o.Local.Tipo} em ({o.Local.Latitude}, {o.Local.Longitude}). Um código é um só sítio.");
                 ok = false;
             }
-            else if (fonte is not null && granularidade != fonte.ResolucaoTemporal)
+
+            Granularidade? granularidade = null;
+            if (o.InicioUtc.TimeOfDay != TimeSpan.Zero || o.FimUtc.TimeOfDay != TimeSpan.Zero)
             {
-                Erro(o, "fim", "GRANULARIDADE_DIFERENTE_DA_FONTE",
-                    $"A fonte {fonte.Codigo} publica valores {fonte.ResolucaoTemporal.GetDescription().ToLowerInvariant()}s; esta linha é {granularidade.Value.GetDescription().ToLowerInvariant()}.");
+                Erro(o, "inicio", "PERIODO_NAO_ALINHADO",
+                    "Início e fim têm de ser às 00:00:00Z. Uma fonte cujo dia começa a outra hora indica a data do dia de observação (no mapeamento).");
                 ok = false;
             }
-
-            if (o.Milimetros is { } mm)
+            else
             {
-                var limite = opcoes.LimiteMmPorDia * PeriodoObservacao.Dias(o.Inicio, o.Fim);
-                if (mm < 0) { Erro(o, "mm", "MM_NEGATIVO", "A chuva acumulada não pode ser negativa."); ok = false; }
-                else if (o.Inicio <= o.Fim && mm > limite)
-                { Erro(o, "mm", "MM_FORA_DO_PLAUSIVEL", $"{mm.ToMm()} passa o limite de plausibilidade ({limite.ToMm()} para o período)."); ok = false; }
-                if (mm.Scale > opcoes.MaxCasasDecimaisMm)
-                { Erro(o, "mm", "MM_CASAS_DECIMAIS", $"No máximo {opcoes.MaxCasasDecimaisMm} casas decimais (o valor não é arredondado na entrada)."); ok = false; }
+                granularidade = o.FimUtc > o.InicioUtc ? PeriodoObservacao.Classificar(o.DataInicio, o.DataFim) : null;
+                if (granularidade is null)
+                {
+                    Erro(o, "fim", "PERIODO_INVALIDO",
+                        "O período (fim excluído) tem de ser um dia, uma pêntada (1–5, 6–10, 11–15, 16–20, 21–25, 26–fim) ou uma década (1–10, 11–20, 21–fim).");
+                    ok = false;
+                }
+                else if (granularidade != o.Granularidade)
+                {
+                    Erro(o, "granularidade", "GRANULARIDADE_INCOERENTE",
+                        $"Declarada {o.Granularidade.GetDescription().ToLowerInvariant()}, mas o período é {granularidade.Value.GetDescription().ToLowerInvariant()}.");
+                    ok = false;
+                }
+                else if (fonte is not null && granularidade != fonte.ResolucaoTemporal)
+                {
+                    Erro(o, "granularidade", "GRANULARIDADE_DIFERENTE_DA_FONTE",
+                        $"A fonte {fonte.Codigo} publica valores com granularidade {fonte.ResolucaoTemporal.GetDescription().ToLowerInvariant()}; esta é {granularidade.Value.GetDescription().ToLowerInvariant()}.");
+                    ok = false;
+                }
             }
+
+            if (o.Milimetros is { } mm && granularidade is not null)
+            {
+                var limite = opcoes.LimiteMmPorDia * PeriodoObservacao.Dias(o.DataInicio, o.DataFim);
+                if (mm > limite)
+                { Erro(o, "milimetros", "MM_FORA_DO_PLAUSIVEL", $"{mm.ToMm()} passa o limite de plausibilidade ({limite.ToMm()} para o período)."); ok = false; }
+            }
+            if (o.Milimetros is { } mm2 && mm2.Scale > opcoes.MaxCasasDecimaisMm)
+            { Erro(o, "milimetros", "MM_CASAS_DECIMAIS", $"No máximo {opcoes.MaxCasasDecimaisMm} casas decimais (o valor não é arredondado na entrada)."); ok = false; }
 
             if (ok) validas.Add((o, fonte!, local!, granularidade!.Value));
         }
 
         // Duplicados no próprio lote: a mesma chave com valores diferentes é ambígua.
-        foreach (var grupo in validas.GroupBy(v => (v.F.Id, Versao: v.O.Versao.Trim(), v.L.Id, v.O.Inicio, v.O.Fim)).Where(g => g.Count() > 1))
+        foreach (var grupo in validas.GroupBy(v => (v.F.Id, v.O.VersaoConjunto, Local: v.L.Codigo.ToUpperInvariant(), v.O.DataInicio, v.O.DataFim)).Where(g => g.Count() > 1))
             if (grupo.Select(v => v.O.Milimetros).Distinct().Count() > 1)
                 foreach (var v in grupo.Skip(1))
-                    Erro(v.O, "mm", "DUPLICADO_COM_VALOR_DIFERENTE", "O mesmo local e período aparece mais de uma vez com valores diferentes.");
+                    Erro(v.O, "milimetros", "DUPLICADO_COM_VALOR_DIFERENTE", "O mesmo local e período aparece mais de uma vez com valores diferentes.");
 
         // 2. Comparar com o que já está gravado (mesma fonte, versão, local e período).
         var versoesPorChave = new Dictionary<(Guid, string), VersaoConjuntoDados?>();
@@ -143,25 +251,24 @@ public class ObservacaoService(
         }
 
         var existentes = new Dictionary<(Guid VersaoId, Guid LocalId, DateOnly, DateOnly), ObservacaoPrecipitacao>();
-        foreach (var porLocal in validas.GroupBy(v => v.L.Id))
+        foreach (var porLocal in validas.Where(v => !locaisNovos.ContainsKey(v.L.Codigo)).GroupBy(v => v.L.Id))
         {
-            var lista = await observacoes.ListAsync(porLocal.Key, porLocal.Min(v => v.O.Inicio), porLocal.Max(v => v.O.Fim), ct);
+            var lista = await observacoes.ListAsync(porLocal.Key, porLocal.Min(v => v.O.DataInicio), porLocal.Max(v => v.O.DataFim), ct);
             foreach (var e in lista) existentes[(e.VersaoId, e.LocalObservacaoId, e.Inicio, e.Fim)] = e;
         }
 
-        var aGravar = new List<(ObservacaoV1 O, FonteDados F, LocalObservacao L, Granularidade G)>();
+        var aGravar = new List<(ObservacaoContrato O, FonteDados F, LocalObservacao L, Granularidade G)>();
         var jaExistentes = 0;
-        var chavesVistas = new HashSet<(Guid, string, Guid, DateOnly, DateOnly)>();
+        var chavesVistas = new HashSet<(Guid, string, string, DateOnly, DateOnly)>();
         foreach (var v in validas)
         {
-            var versaoTexto = v.O.Versao.Trim();
-            if (!chavesVistas.Add((v.F.Id, versaoTexto, v.L.Id, v.O.Inicio, v.O.Fim))) { jaExistentes++; continue; }
-            var versao = await Versao(v.F.Id, versaoTexto);
-            if (versao is not null && existentes.TryGetValue((versao.Id, v.L.Id, v.O.Inicio, v.O.Fim), out var gravada))
+            if (!chavesVistas.Add((v.F.Id, v.O.VersaoConjunto, v.L.Codigo.ToUpperInvariant(), v.O.DataInicio, v.O.DataFim))) { jaExistentes++; continue; }
+            var versao = await Versao(v.F.Id, v.O.VersaoConjunto);
+            if (versao is not null && existentes.TryGetValue((versao.Id, v.L.Id, v.O.DataInicio, v.O.DataFim), out var gravada))
             {
                 if (gravada.Milimetros == v.O.Milimetros) { jaExistentes++; continue; }
-                Erro(v.O, "mm", "CONFLITO_MESMA_VERSAO",
-                    $"Já existe um valor diferente para este local e período na versão {versaoTexto} ({Texto(gravada.Milimetros)}). " +
+                Erro(v.O, "milimetros", "CONFLITO_MESMA_VERSAO",
+                    $"Já existe um valor diferente para este local e período na versão {v.O.VersaoConjunto} ({Texto(gravada.Milimetros)}). " +
                     "Uma versão publicada não muda: uma correcção chega como versão nova.");
                 continue;
             }
@@ -173,17 +280,26 @@ public class ObservacaoService(
                 erros.ToDictionary(e => e.Key, e => e.Value.ToArray()));
 
         // 3. Gravar.
+        var criados = locaisNovos.Values.Where(l => aGravar.Any(v => ReferenceEquals(v.L, l))).ToList();
+        foreach (var novo in criados)
+        {
+            await locais.AddAsync(novo, ct);
+            await auditoria.RegistarAsync(AccoesAuditoria.CriarLocalObservacao, EntidadesAuditoria.LocalObservacao, novo.Id,
+                $"Antes: não existia. Depois: {novo.Tipo} {novo.Codigo} em ({novo.Latitude}, {novo.Longitude}), altitude " +
+                $"{(novo.Altitude is { } alt ? $"{alt} m" : "desconhecida")}, região {novo.Regiao?.GetDescription() ?? "por atribuir"} " +
+                "(da capital de província mais próxima, a confirmar com o INAMET). Criado pela ingestão do contrato.", ct);
+        }
+
         var agora = clock.AgoraUtc;
         var emFalta = 0;
         foreach (var v in aGravar)
         {
-            var versaoTexto = v.O.Versao.Trim();
-            var versao = await Versao(v.F.Id, versaoTexto);
+            var versao = await Versao(v.F.Id, v.O.VersaoConjunto);
             if (versao is null)
             {
-                versao = new VersaoConjuntoDados { FonteDadosId = v.F.Id, Versao = versaoTexto, Estado = EstadoVersao.Preliminar };
+                versao = new VersaoConjuntoDados { FonteDadosId = v.F.Id, Versao = v.O.VersaoConjunto, Estado = EstadoVersao.Preliminar };
                 await versoes.AddAsync(versao, ct);
-                versoesPorChave[(v.F.Id, versaoTexto)] = versao;
+                versoesPorChave[(v.F.Id, v.O.VersaoConjunto)] = versao;
             }
             if (v.O.Milimetros is null) emFalta++;
             await observacoes.AddAsync(new ObservacaoPrecipitacao
@@ -191,22 +307,25 @@ public class ObservacaoService(
                 FonteDadosId = v.F.Id,
                 VersaoId = versao.Id,
                 LocalObservacaoId = v.L.Id,
-                Inicio = v.O.Inicio,
-                Fim = v.O.Fim,
+                Inicio = v.O.DataInicio,
+                Fim = v.O.DataFim,
                 Granularidade = v.G,
                 Milimetros = v.O.Milimetros,
-                Qualidade = Qualidade(v.O.Milimetros, versao.Estado),
+                Qualidade = v.O.Qualidade,
                 IngeridaEm = agora,
-                HashOrigem = hashOrigem
+                HashOrigem = hashOrigem,
+                HashBruto = v.O.HashBruto
             }, ct);
         }
 
-        var mensagem = $"{lote.Count} lidas: {aGravar.Count} gravadas ({emFalta} em falta, sem valor), {jaExistentes} já existiam e foram ignoradas.";
+        var contratosLidos = string.Join(", ", lote.Select(o => o.Contrato).Distinct());
+        var mensagem = $"{lote.Count} lidas: {aGravar.Count} gravadas ({emFalta} em falta, sem valor), {jaExistentes} já existiam e foram ignoradas" +
+                       (criados.Count > 0 ? $"; {criados.Count} locais novos." : ".");
         await auditoria.RegistarAsync(AccoesAuditoria.ImportarObservacoes, EntidadesAuditoria.Observacao, null,
-            $"Ingestão {ObservacaoV1.Contrato}, ficheiro sha256 {hashOrigem}. Antes: {jaExistentes} destas observações já gravadas. " +
+            $"Ingestão {contratosLidos}, ficheiro sha256 {hashOrigem}. Antes: {jaExistentes} destas observações já gravadas. " +
             $"Depois: {aGravar.Count} novas ({emFalta} em falta). Fontes: {string.Join(", ", aGravar.Select(v => v.F.Codigo).Distinct())}.", ct);
         await unitOfWork.SaveChangesAsync(ct);
-        return new IngestaoObservacoesResponse(hashOrigem, true, lote.Count, aGravar.Count, jaExistentes, emFalta, mensagem);
+        return new IngestaoObservacoesResponse(hashOrigem, true, lote.Count, aGravar.Count, jaExistentes, emFalta, mensagem, contratosLidos, criados.Count);
     }
 
     public async Task<IReadOnlyList<ObservacaoPrecipitacaoResponse>> ListAsync(Guid localId, DateOnly inicio, DateOnly fim, CancellationToken ct)
@@ -226,15 +345,29 @@ public class ObservacaoService(
             var f = porFonte[o.FonteDadosId];
             var v = porVersao[o.VersaoId];
             return new ObservacaoPrecipitacaoResponse(o.Id, f.Codigo, f.Nome, v.Versao, v.Estado, local.Codigo, o.Inicio, o.Fim,
-                o.Granularidade, o.Milimetros, o.Qualidade, o.IngeridaEm, o.HashOrigem, Explicar(o, f, v));
+                o.Granularidade, o.Milimetros, o.MilimetrosCalibrados, o.Qualidade, o.IngeridaEm, o.HashOrigem, o.HashBruto, Explicar(o, f, v));
         }).ToList();
     }
 
-    /// <summary>Qualidade à entrada. Atrasado e Divergente são marcados mais tarde (comparação entre fontes).</summary>
-    public static QualidadeObservacao Qualidade(decimal? milimetros, EstadoVersao estadoVersao) =>
-        milimetros is null ? QualidadeObservacao.EmFalta
-        : estadoVersao == EstadoVersao.Final ? QualidadeObservacao.Actualizado
-        : QualidadeObservacao.Preliminar;
+    private bool MesmoLocal(LocalObservacao existente, LocalContrato recebido) =>
+        existente.Tipo == recebido.Tipo
+        && Math.Abs(existente.Latitude - recebido.Latitude) <= opcoes.ToleranciaCoordenadasGraus
+        && Math.Abs(existente.Longitude - recebido.Longitude) <= opcoes.ToleranciaCoordenadasGraus;
+
+    /// <summary>Local novo. Região: a da capital de província mais próxima ([A CONFIRMAR] com os polígonos do INAMET).</summary>
+    private static LocalObservacao NovoLocal(LocalContrato l)
+    {
+        var provincia = CatalogoProvincias.Todas.MinBy(p => DistanciaCalculator.Km(l.Latitude, l.Longitude, p.Latitude, p.Longitude))!;
+        return new LocalObservacao
+        {
+            Tipo = l.Tipo,
+            Codigo = l.Codigo,
+            Latitude = l.Latitude,
+            Longitude = l.Longitude,
+            Altitude = l.Altitude,
+            Regiao = CatalogoProvincias.RegiaoClimatica(provincia.Provincia)
+        };
+    }
 
     private static string Texto(decimal? mm) => mm is { } v ? v.ToMm() : "em falta";
 
@@ -242,8 +375,9 @@ public class ObservacaoService(
     {
         var periodo = o.Inicio == o.Fim ? $"em {o.Inicio.ToData()}" : $"de {o.Inicio.ToData()} a {o.Fim.ToData()}";
         var origem = $"{f.Nome}, versão {v.Versao} ({v.Estado.GetDescription().ToLowerInvariant()})";
+        var calibrado = o.MilimetrosCalibrados is { } c ? $" Valor calibrado (homologado): {c.ToMm()}; o original não muda." : "";
         return o.Milimetros is { } mm
-            ? $"Chuva acumulada {periodo}: {mm.ToMm()} ({origem})."
+            ? $"Chuva acumulada {periodo}: {mm.ToMm()} ({origem}).{calibrado}"
             : $"Chuva acumulada {periodo}: sem valor, em falta na fonte ({origem}). Não é contada como zero.";
     }
 }
