@@ -1,0 +1,31 @@
+using System.ComponentModel;
+
+namespace CadeLabs.Domain.Enums;
+
+/// <summary>Ciclo de um trabalho em segundo plano. Pendente → EmCurso → Concluido | Falhou | Cancelado (com novas tentativas pelo meio).</summary>
+public enum EstadoTrabalho
+{
+    [Description("Pendente")] Pendente = 1,
+    [Description("Em curso")] EmCurso = 2,
+    [Description("Concluído")] Concluido = 3,
+    [Description("Falhou")] Falhou = 4,
+    [Description("Cancelado")] Cancelado = 5
+}
+
+/// <summary>O que um trabalho faz. Cada tipo tem um executor registado.</summary>
+public enum TipoTrabalho
+{
+    /// <summary>Importa um ficheiro canónico observacao_v1 em massa (COPY para staging, depois INSERT idempotente).</summary>
+    [Description("Importar observações")] ImportarObservacoes = 1,
+    /// <summary>Recalcula AcumuladoPentada a partir das observações diárias e das pêntadas publicadas.</summary>
+    [Description("Recalcular pêntadas")] RecalcularPentadas = 2,
+    /// <summary>Recalcula a climatologia (média e percentis por pêntada do ano) na janela da normal.</summary>
+    [Description("Recalcular climatologia")] RecalcularClimatologia = 3
+}
+
+/// <summary>O que a licença de um ficheiro recebido permite. Restrito: usa-se nos cálculos, mas nunca sai em exportações.</summary>
+public enum UsoPermitido
+{
+    [Description("Livre (pode exportar-se)")] Livre = 1,
+    [Description("Restrito (não sai em exportações)")] Restrito = 2
+}

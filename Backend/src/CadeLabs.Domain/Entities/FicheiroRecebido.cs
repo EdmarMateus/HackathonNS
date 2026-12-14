@@ -1,4 +1,5 @@
 using CadeLabs.Domain.Entities.Common;
+using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Domain.Entities;
 
@@ -12,4 +13,7 @@ public class FicheiroRecebido : BaseEntity
     public byte[] Conteudo { get; set; } = [];
     public DateTime RecebidoEm { get; set; }
     public string RecebidoPor { get; set; } = string.Empty;
+    public long TamanhoBytes { get; set; }
+    /// <summary>Restrito: entra nos cálculos, mas as observações deste ficheiro nunca saem em exportações.</summary>
+    public UsoPermitido UsoPermitido { get; set; } = UsoPermitido.Restrito;
 }
