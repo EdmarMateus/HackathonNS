@@ -13,4 +13,9 @@ public interface IFonteDadosService
     Task<AtribuicaoFonteResponse> AlterarPapelAtribuicaoAsync(Guid id, AlterarPapelAtribuicaoRequest request, CancellationToken ct);
     /// <summary>Compara duas fontes por pêntada nos locais da região: mm das duas, diferença, viés médio e correlação.</summary>
     Task<ComparacaoFontesResponse> CompararAsync(Guid fonteId, Guid contraFonteId, RegiaoClimatica regiao, DateOnly inicio, DateOnly fim, CancellationToken ct);
+    /// <summary>Fonte nova (ex.: entregue no evento): Quarentena, papel Sombra, adaptador ImportadorFicheiro. Auditada.</summary>
+    Task<FonteResponse> CriarAsync(CriarFonteRequest request, CancellationToken ct);
+    /// <summary>Corre a comparação e grava o resultado como MargemErroFonte (estado Proposta). É esta linha que o gate lê.</summary>
+    Task<MargemErroFonteResponse> CalcularMargemAsync(Guid fonteId, Guid contraFonteId, RegiaoClimatica regiao, DateOnly inicio, DateOnly fim, CancellationToken ct);
+    Task<IReadOnlyList<MargemErroFonteResponse>> ListMargensAsync(Guid fonteId, CancellationToken ct);
 }

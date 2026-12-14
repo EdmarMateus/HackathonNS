@@ -7,7 +7,8 @@ public record LinhaComparacaoResponse(string LocalCodigo, DateOnly Inicio, DateO
 
 /// <param name="ViesMedio">Média de A − B, em mm (1 casa).</param>
 /// <param name="Correlacao">Pearson (4 casas); nula com menos de 3 pares.</param>
-public record ResumoComparacaoResponse(int Pentadas, int PentadasComparadas, int PentadasEmFalta, decimal? ViesMedio, double? Correlacao);
+public record ResumoComparacaoResponse(int Pentadas, int PentadasComparadas, int PentadasEmFalta, decimal? ViesMedio, double? Correlacao,
+    decimal? EamMm, decimal? RmseMm, decimal CompletudePct);
 
 /// <param name="Metodo">Como se calculou, para a cadeia de explicação.</param>
 /// <param name="Explicacao">Resumo em texto simples.</param>

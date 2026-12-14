@@ -29,6 +29,19 @@ public static class AccoesAuditoria
     public const string AlterarEstadoFonte = "AlterarEstadoFonte";
     public const string AlterarPapelAtribuicao = "AlterarPapelAtribuicao";
     public const string CriarLocalObservacao = "CriarLocalObservacao";
+    public const string ConfirmarLocalObservacao = "ConfirmarLocalObservacao";
+    public const string CriarFonte = "CriarFonte";
+    public const string CriarAtribuicaoFonte = "CriarAtribuicaoFonte";
+    public const string ReceberLote = "ReceberLote";
+    public const string InspeccionarLote = "InspeccionarLote";
+    public const string ValidarLote = "ValidarLote";
+    public const string AceitarLote = "AceitarLote";
+    public const string ReverterLote = "ReverterLote";
+    public const string RejeitarLote = "RejeitarLote";
+    public const string CriarMapeamento = "CriarMapeamento";
+    public const string CalcularMargemFonte = "CalcularMargemFonte";
+    public const string AlterarParametroActuarial = "AlterarParametroActuarial";
+    public const string ReceberCamadaGeografica = "ReceberCamadaGeografica";
 }
 
 public static class EntidadesAuditoria
@@ -45,4 +58,9 @@ public static class EntidadesAuditoria
     public const string FonteDados = "FonteDados";
     public const string AtribuicaoFonte = "AtribuicaoFonte";
     public const string LocalObservacao = "LocalObservacao";
+    public const string LoteImportacao = "LoteImportacao";
+    public const string MapeamentoFonte = "MapeamentoFonte";
+    public const string MargemErroFonte = "MargemErroFonte";
+    public const string ParametroActuarial = "ParametroActuarial";
+    public const string CamadaGeografica = "CamadaGeografica";
 }

@@ -7,8 +7,13 @@ namespace CadeLabs.Tests;
 /// <summary>Repositórios em memória para as fontes e observações de chuva.</summary>
 public class FontesObservacoesFalsos :
     IFonteDadosRepository, IVersaoConjuntoDadosRepository, ILocalObservacaoRepository,
-    IObservacaoPrecipitacaoRepository, IAtribuicaoFonteRepository, IFicheiroRecebidoRepository
+    IObservacaoPrecipitacaoRepository, IAtribuicaoFonteRepository, IFicheiroRecebidoRepository,
+    ILoteImportacaoRepository, IMapeamentoFonteRepository, IParametroActuarialRepository, IMargemErroFonteRepository
 {
+    public List<LoteImportacao> Lotes { get; } = [];
+    public List<MapeamentoFonte> Mapeamentos { get; } = [];
+    public List<ParametroActuarial> Parametros { get; } = [];
+    public List<MargemErroFonte> Margens { get; } = [];
     public List<FonteDados> Fontes { get; } = [];
     public List<VersaoConjuntoDados> Versoes { get; } = [];
     public List<LocalObservacao> Locais { get; } = [];
@@ -60,7 +65,7 @@ public class FontesObservacoesFalsos :
         Task.FromResult<IReadOnlyList<AtribuicaoFonte>>(Atribuicoes.Select(a => new AtribuicaoFonte
         {
             Id = a.Id, Provincia = a.Provincia, RegiaoClimatica = a.RegiaoClimatica, FonteDadosId = a.FonteDadosId,
-            Papel = a.Papel, Prioridade = a.Prioridade, RegiaoValidada = a.RegiaoValidada
+            Papel = a.Papel, Prioridade = a.Prioridade, RegiaoValidada = a.RegiaoValidada, MargemErroFonteId = a.MargemErroFonteId
         }).ToList());
     Task<AtribuicaoFonte?> IAtribuicaoFonteRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Atribuicoes.FirstOrDefault(a => a.Id == id));
     public Task<bool> ExistsAsync(Provincia provincia, Guid fonteDadosId, PapelFonte papel, CancellationToken ct) =>
@@ -68,4 +73,39 @@ public class FontesObservacoesFalsos :
 
     public Task<bool> ExistsByHashAsync(string hash, CancellationToken ct) => Task.FromResult(Ficheiros.Any(f => f.Hash == hash));
     public Task AddAsync(FicheiroRecebido ficheiro, CancellationToken ct) { Ficheiros.Add(ficheiro); return Task.CompletedTask; }
+
+    public Task AddAsync(AtribuicaoFonte atribuicao, CancellationToken ct) { Atribuicoes.Add(atribuicao); return Task.CompletedTask; }
+    public Task<FicheiroRecebido?> GetByHashAsync(string hash, CancellationToken ct) => Task.FromResult(Ficheiros.FirstOrDefault(f => f.Hash == hash));
+    public Task AddAsync(FonteDados fonte, CancellationToken ct) { Fontes.Add(fonte); return Task.CompletedTask; }
+    Task<IReadOnlyList<LocalObservacao>> ILocalObservacaoRepository.ListAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<LocalObservacao>>(Locais.OrderBy(l => l.Codigo).ToList());
+    public Task<int> CountByLoteAsync(Guid loteId, CancellationToken ct) => Task.FromResult(Observacoes.Count(o => o.LoteImportacaoId == loteId));
+    public Task<int> RemoveByLoteAsync(Guid loteId, CancellationToken ct) => Task.FromResult(Observacoes.RemoveAll(o => o.LoteImportacaoId == loteId));
+
+    Task<LoteImportacao?> ILoteImportacaoRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Lotes.FirstOrDefault(l => l.Id == id));
+    public Task<LoteImportacao?> GetByFonteEHashAsync(Guid fonteDadosId, string hashSha256, CancellationToken ct) =>
+        Task.FromResult(Lotes.FirstOrDefault(l => l.FonteDadosId == fonteDadosId && l.HashSha256 == hashSha256));
+    Task<IReadOnlyList<LoteImportacao>> ILoteImportacaoRepository.ListAsync(Guid? fonteDadosId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<LoteImportacao>>(Lotes.Where(l => fonteDadosId is null || l.FonteDadosId == fonteDadosId).ToList());
+    public Task AddAsync(LoteImportacao lote, CancellationToken ct) { Lotes.Add(lote); return Task.CompletedTask; }
+
+    Task<MapeamentoFonte?> IMapeamentoFonteRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Mapeamentos.FirstOrDefault(m => m.Id == id));
+    public Task<int> UltimaVersaoAsync(Guid fonteDadosId, CancellationToken ct) =>
+        Task.FromResult(Mapeamentos.Where(m => m.FonteDadosId == fonteDadosId).Select(m => m.Versao).DefaultIfEmpty(0).Max());
+    Task<IReadOnlyList<MapeamentoFonte>> IMapeamentoFonteRepository.ListByFonteAsync(Guid fonteDadosId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<MapeamentoFonte>>(Mapeamentos.Where(m => m.FonteDadosId == fonteDadosId).OrderBy(m => m.Versao).ToList());
+    public Task AddAsync(MapeamentoFonte mapeamento, CancellationToken ct) { Mapeamentos.Add(mapeamento); return Task.CompletedTask; }
+
+    Task<ParametroActuarial?> IParametroActuarialRepository.GetByCodigoAsync(string codigo, CancellationToken ct) =>
+        Task.FromResult(Parametros.FirstOrDefault(x => x.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase)));
+    Task<IReadOnlyList<ParametroActuarial>> IParametroActuarialRepository.ListAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ParametroActuarial>>(Parametros.ToList());
+    public Task AddAsync(ParametroActuarial parametro, CancellationToken ct) { Parametros.Add(parametro); return Task.CompletedTask; }
+
+    Task<MargemErroFonte?> IMargemErroFonteRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Margens.FirstOrDefault(m => m.Id == id));
+    public Task<MargemErroFonte?> GetUltimaAsync(Guid fonteDadosId, RegiaoClimatica regiao, CancellationToken ct) =>
+        Task.FromResult(Margens.LastOrDefault(m => m.FonteDadosId == fonteDadosId && m.Regiao == regiao));
+    Task<IReadOnlyList<MargemErroFonte>> IMargemErroFonteRepository.ListByFonteAsync(Guid fonteDadosId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<MargemErroFonte>>(Margens.Where(m => m.FonteDadosId == fonteDadosId).Reverse().ToList());
+    public Task AddAsync(MargemErroFonte margem, CancellationToken ct) { Margens.Add(margem); return Task.CompletedTask; }
 }

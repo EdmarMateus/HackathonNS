@@ -48,7 +48,7 @@ public class PapeisConsensoCalibracaoTests
     private static ConsensoService Consenso(FontesObservacoesFalsos repo) => new(repo, repo, repo, repo, repo);
 
     private static FonteDadosService Fontes(FontesObservacoesFalsos repo, AuditoriaFalsa auditoria) =>
-        new(repo, repo, repo, repo, repo, auditoria, new ActorFalso(), new OpcoesObservacoes(), new UnitOfWorkFalso());
+        new(repo, repo, repo, repo, repo, repo, repo, auditoria, new ActorFalso(), new RelogioFixo(new DateOnly(2026, 6, 1)), new OpcoesObservacoes(), new UnitOfWorkFalso());
 
     [Fact]
     public async Task FonteEmSombra_EComparadaMasNaoAlteraOConsenso()

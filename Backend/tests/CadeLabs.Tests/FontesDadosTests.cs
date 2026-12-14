@@ -25,7 +25,7 @@ public class FontesDadosTests
     }
 
     private static FonteDadosService Servico(FontesObservacoesFalsos repo, AuditoriaFalsa auditoria, PerfilActor perfil = PerfilActor.FuncionarioNossa) =>
-        new(repo, repo, repo, repo, repo, auditoria, new ActorFalso(perfil), new OpcoesObservacoes(), new UnitOfWorkFalso());
+        new(repo, repo, repo, repo, repo, repo, repo, auditoria, new ActorFalso(perfil), new RelogioFixo(new DateOnly(2026, 6, 1)), new OpcoesObservacoes(), new UnitOfWorkFalso());
 
     [Fact]
     public async Task ComInametInactivo_OChirpsEOPrincipal_ActivarOInametPassaOPrincipal()

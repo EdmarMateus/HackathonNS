@@ -12,6 +12,38 @@ namespace CadeLabs.Api.Controllers;
 [Route("api/v1")]
 public class FontesController(IFonteDadosService service, IObservacaoService observacoes, IConsensoService consenso) : ControllerBase
 {
+    /// <summary>
+    /// Regista uma fonte nova (ex.: entregue no evento). Entra em Quarentena e em papel Sombra: os lotes são recebidos,
+    /// inspeccionados e validados antes de a fonte poder ser comparada; só decide depois do gate de homologação.
+    /// Ex.: { "codigo": "INAMET-EVENTO", "nome": "INAMET, entrega do evento", "tipo": "Estacao", "licenca": "..." }.
+    /// </summary>
+    [HttpPost("fontes")]
+    public async Task<ActionResult<FonteResponse>> Criar(CriarFonteRequest request, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, await service.CriarAsync(request, ct));
+
+    /// <summary>
+    /// Calcula e grava a margem de erro da fonte numa região contra outra fonte (estações INAMET: erro; outra fonte
+    /// estimada: discordância). A linha fica Proposta e é a que o gate de homologação lê.
+    /// Ex.: /fontes/{id}/margens?contra={inametId}&amp;regiao=CentroSul&amp;inicio=2025-10-01&amp;fim=2026-03-31.
+    /// </summary>
+    [HttpPost("fontes/{id:guid}/margens")]
+    public async Task<ActionResult<MargemErroFonteResponse>> CalcularMargem(Guid id, [FromQuery] Guid? contra, [FromQuery] RegiaoClimatica? regiao,
+        [FromQuery] DateOnly? inicio, [FromQuery] DateOnly? fim, CancellationToken ct)
+    {
+        var erros = new Dictionary<string, string[]>();
+        if (contra is null) erros["contra"] = ["CAMPO_OBRIGATORIO: Indique a fonte de referência (contra)."];
+        if (regiao is null) erros["regiao"] = ["CAMPO_OBRIGATORIO: Indique a região (ex.: CentroSul)."];
+        if (inicio is null) erros["inicio"] = ["CAMPO_OBRIGATORIO: Indique o início (AAAA-MM-DD)."];
+        if (fim is null) erros["fim"] = ["CAMPO_OBRIGATORIO: Indique o fim (AAAA-MM-DD)."];
+        if (erros.Count > 0) throw new ValidacaoException("PARAMETROS_EM_FALTA", "Faltam parâmetros.", erros);
+        return StatusCode(StatusCodes.Status201Created, await service.CalcularMargemAsync(id, contra!.Value, regiao!.Value, inicio!.Value, fim!.Value, ct));
+    }
+
+    /// <summary>Margens de erro gravadas para a fonte (mais recentes primeiro).</summary>
+    [HttpGet("fontes/{id:guid}/margens")]
+    public async Task<ActionResult<IReadOnlyList<MargemErroFonteResponse>>> Margens(Guid id, CancellationToken ct) =>
+        Ok(await service.ListMargensAsync(id, ct));
+
     /// <summary>Fontes de dados de chuva, com papel, estado e se estão activas.</summary>
     [HttpGet("fontes")]
     public async Task<ActionResult<IReadOnlyList<FonteResponse>>> List(CancellationToken ct) =>
@@ -63,6 +95,8 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     /// <summary>
     /// Muda o papel de uma fonte numa província (Principal, Confirmacao, Contingencia, Sombra, Desactivada).
     /// Ex.: { "papel": "Sombra", "motivo": "..." }. O motivo é obrigatório e fica na auditoria com o antes e o depois.
+    /// Sair de Sombra para Principal, Contingencia ou Confirmacao passa pelo gate de homologação: a margem gravada
+    /// (margemErroFonteId ou a mais recente da região) tem de cumprir os critérios em parâmetros actuariais.
     /// </summary>
     [HttpPut("atribuicoes/{id:guid}/papel")]
     public async Task<ActionResult<AtribuicaoFonteResponse>> AlterarPapel(Guid id, AlterarPapelAtribuicaoRequest request, CancellationToken ct) =>
