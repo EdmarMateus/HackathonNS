@@ -25,6 +25,7 @@ public class VolumeController(ITrabalhoService trabalhos, IImportacaoMassaServic
     OpcoesUploads opcoesUploads) : ControllerBase
 {
     /// <summary>Estado de um trabalho: percentagem, mensagens e, se ainda não terminou, o cabeçalho Retry-After (segundos).</summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
     [HttpGet("trabalhos/{id:guid}")]
     public async Task<ActionResult<TrabalhoResponse>> Trabalho(Guid id, CancellationToken ct)
     {
@@ -34,11 +35,13 @@ public class VolumeController(ITrabalhoService trabalhos, IImportacaoMassaServic
     }
 
     /// <summary>Trabalhos, mais recentes primeiro, por páginas (?cursor= da página anterior, ?limite=, ?estado=).</summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
     [HttpGet("trabalhos")]
     public async Task<ActionResult<PaginaResponse<TrabalhoResponse>>> Trabalhos([FromQuery] EstadoTrabalho? estado, [FromQuery] string? cursor,
         [FromQuery] int? limite, CancellationToken ct) => Ok(await trabalhos.ListAsync(estado, cursor, limite, ct));
 
     /// <summary>Cancela um trabalho Pendente; um trabalho EmCurso pára no próximo ponto de progresso. Audita.</summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
     [HttpPost("trabalhos/{id:guid}/cancelar")]
     public async Task<ActionResult<TrabalhoResponse>> Cancelar(Guid id, [FromQuery] string? motivo, CancellationToken ct) =>
         Ok(await trabalhos.CancelarAsync(id, motivo, ct));
@@ -104,16 +107,19 @@ public class VolumeController(ITrabalhoService trabalhos, IImportacaoMassaServic
     }
 
     /// <summary>Acumulado de uma janela (inicio..fim, incluídos) de um local, por fonte (?fonteId= se houver várias).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("locais-observacao/{id:guid}/acumulado")]
     public async Task<ActionResult<AcumuladoJanelaResponse>> Acumulado(Guid id, [FromQuery] Guid? fonteId, [FromQuery] DateOnly inicio,
         [FromQuery] DateOnly fim, CancellationToken ct) => Ok(await consultas.AcumuladoAsync(id, fonteId, inicio, fim, ct));
 
     /// <summary>Climatologia por pêntada do ano (média e percentis da normal), pré-calculada por trabalho.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("locais-observacao/{id:guid}/climatologia")]
     public async Task<ActionResult<IReadOnlyList<ClimatologiaResponse>>> Climatologia(Guid id, [FromQuery] Guid? fonteId, CancellationToken ct) =>
         Ok(await consultas.ClimatologiaAsync(id, fonteId, ct));
 
     /// <summary>Mapa: acumulado de cada local de uma fonte na janela. Cache curta + ETag (304 se não mudou).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("mapa/locais")]
     [CacheCurta(IVersoesRecursos.Mapa)]
     public async Task<ActionResult<MapaResponse>> Mapa([FromQuery] Guid fonteId, [FromQuery] DateOnly inicio, [FromQuery] DateOnly fim,

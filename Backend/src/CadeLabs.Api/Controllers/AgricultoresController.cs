@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
@@ -5,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
+[Authorize(Policy = Politicas.PodeVerCarteira)]
 [ApiController]
 [Route("api/v1/agricultores")]
 public class AgricultoresController(IAgricultorService service) : ControllerBase
