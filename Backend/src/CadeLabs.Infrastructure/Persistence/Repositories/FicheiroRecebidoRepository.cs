@@ -9,6 +9,9 @@ public class FicheiroRecebidoRepository(AppDbContext context) : IFicheiroRecebid
     public Task<bool> ExistsByHashAsync(string hash, CancellationToken ct) =>
         context.FicheirosRecebidos.AnyAsync(f => f.Hash == hash, ct);
 
+    public Task<FicheiroRecebido?> GetByHashAsync(string hash, CancellationToken ct) =>
+        context.FicheirosRecebidos.AsNoTracking().FirstOrDefaultAsync(f => f.Hash == hash, ct);
+
     public async Task AddAsync(FicheiroRecebido ficheiro, CancellationToken ct) =>
         await context.FicheirosRecebidos.AddAsync(ficheiro, ct);
 }

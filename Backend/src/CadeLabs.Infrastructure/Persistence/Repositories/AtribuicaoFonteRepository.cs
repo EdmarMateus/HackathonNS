@@ -7,6 +7,8 @@ namespace CadeLabs.Infrastructure.Persistence.Repositories;
 
 public class AtribuicaoFonteRepository(AppDbContext context) : IAtribuicaoFonteRepository
 {
+    public async Task AddAsync(AtribuicaoFonte atribuicao, CancellationToken ct) => await context.AtribuicoesFonte.AddAsync(atribuicao, ct);
+
     public async Task<IReadOnlyList<AtribuicaoFonte>> ListAsync(CancellationToken ct) =>
         await context.AtribuicoesFonte.AsNoTracking().ToListAsync(ct);
 

@@ -14,4 +14,6 @@ public class FonteDadosRepository(AppDbContext context) : IFonteDadosRepository
 
     public Task<FonteDados?> GetByCodigoAsync(string codigo, CancellationToken ct) =>
         context.FontesDados.AsNoTracking().FirstOrDefaultAsync(f => f.Codigo.ToUpper() == codigo.ToUpper(), ct);
+
+    public async Task AddAsync(FonteDados fonte, CancellationToken ct) => await context.FontesDados.AddAsync(fonte, ct);
 }
