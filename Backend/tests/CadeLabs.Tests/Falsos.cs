@@ -3,6 +3,7 @@ using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.ValueObjects;
 
 namespace CadeLabs.Tests;
 
@@ -58,6 +59,9 @@ public class ProdutoRepositorioFalso : IProdutoSeguroRepository
     public Task<ProdutoSeguro?> GetActiveByCulturaAsync(Cultura cultura, CancellationToken ct) =>
         Task.FromResult(Produtos.FirstOrDefault(p => p.Cultura == cultura && p.Activo));
     public Task<ProdutoSeguro?> GetForUpdateAsync(Guid id, CancellationToken ct) => GetByIdAsync(id, ct);
+    public Task<ProdutoSeguro?> GetActiveByCulturaRegiaoAsync(Cultura cultura, string? regiaoCodigo, CancellationToken ct) =>
+        Task.FromResult(Produtos.Where(p => p.Cultura == cultura && p.Activo && (p.RegiaoCodigo == (regiaoCodigo ?? "") || p.RegiaoCodigo == ""))
+            .OrderByDescending(p => p.RegiaoCodigo != "").FirstOrDefault());
     public Task<IReadOnlyList<ProdutoSeguro>> ListVersoesAsync(Guid raizId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ProdutoSeguro>>(Produtos.Where(p => p.RaizId == raizId).OrderByDescending(p => p.Versao).ToList());
     public Task<IReadOnlyDictionary<Guid, int>> CountApolicesActivasAsync(CancellationToken ct) =>
@@ -97,7 +101,7 @@ public class ObservacaoRepositorioFalso : IObservacaoChuvaRepository
         Task.FromResult<IReadOnlyList<ObservacaoChuva>>(Observacoes.Where(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate).ToList());
     public Task AddAsync(ObservacaoChuva observacao, CancellationToken ct) { Observacoes.Add(observacao); return Task.CompletedTask; }
     public Task<int> DeleteSimuladasAsync(Guid estacaoId, DateOnly de, DateOnly ate, CancellationToken ct) =>
-        Task.FromResult(Observacoes.RemoveAll(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate && o.Fonte == FonteDados.Simulada));
+        Task.FromResult(Observacoes.RemoveAll(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate && o.Fonte == OrigemDados.Simulada));
 }
 
 public class IndemnizacaoRepositorioFalso(ApoliceRepositorioFalso apolices) : IIndemnizacaoRepository
@@ -154,6 +158,9 @@ public class CasoRegistoFalso : ICasoRegisto
             : await AbrirAsync(Guid.Empty, apolice.Id, tipo, prioridade, OrigemCaso.Sistema, assunto, descricao, "Motor", PerfilActor.Sistema, ct);
     public Task AdicionarEventoAsync(Caso caso, string autor, PerfilActor perfil, TipoEventoCaso tipo, string texto, bool visivelAgricultor, CancellationToken ct) =>
         Task.CompletedTask;
+    public List<(Guid ApoliceId, string Texto, string Motivo)> EvidenciasGgpen { get; } = [];
+    public Task<int> JuntarEvidenciaGgpenAsync(Guid apoliceId, string texto, string motivoPrioridade, CancellationToken ct)
+    { EvidenciasGgpen.Add((apoliceId, texto, motivoPrioridade)); return Task.FromResult(1); }
     public Task AnotarCasosDaApoliceAsync(Guid apoliceId, TipoCaso? tipo, string texto, bool visivelAgricultor, EstadoCaso? novoEstado, CancellationToken ct)
     { Anotacoes.Add((apoliceId, tipo, texto, novoEstado)); return Task.CompletedTask; }
 }
@@ -179,4 +186,53 @@ public static class Fixtures
             new FaseCobertura { Nome = "Fase 2 · Floração", DiaInicio = 30, DiaFim = 59, PesoCapital = 0.60m, GatilhoMm = 90m, SaidaMm = 30m }
         ]
     };
+}
+
+public class EstacaoRepositorioFalso : IEstacaoMeteorologicaRepository
+{
+    public List<EstacaoMeteorologica> Estacoes { get; } = [];
+
+    public Task<EstacaoMeteorologica?> GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Estacoes.FirstOrDefault(e => e.Id == id));
+    public Task<EstacaoMeteorologica?> GetByNomeAsync(string nome, CancellationToken ct) => Task.FromResult(Estacoes.FirstOrDefault(e => e.Nome == nome));
+    public Task<IReadOnlyList<EstacaoMeteorologica>> ListAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<EstacaoMeteorologica>>(Estacoes.ToList());
+    public Task<IReadOnlyList<EstacaoMeteorologica>> ListByProvinciaAsync(Provincia provincia, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<EstacaoMeteorologica>>(Estacoes.Where(e => e.Provincia == provincia).ToList());
+    public Task<EstacaoMeteorologica?> GetByCodigoAsync(string codigo, CancellationToken ct) => Task.FromResult(Estacoes.FirstOrDefault(e => e.Codigo == codigo));
+    public Task<IReadOnlyList<EstacaoMeteorologica>> ListEstacoesAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<EstacaoMeteorologica>>(Estacoes.Where(e => e.Tipo == TipoFonteChuva.Estacao).ToList());
+    public Task<EstacaoMeteorologica?> GetForUpdateByCodigoAsync(string codigo, CancellationToken ct) => GetByCodigoAsync(codigo, ct);
+    public Task AddAsync(EstacaoMeteorologica estacao, CancellationToken ct) { Estacoes.Add(estacao); return Task.CompletedTask; }
+}
+
+public class FazendaRepositorioFalso : IFazendaRepository
+{
+    public List<Fazenda> Fazendas { get; } = [];
+    public Task<Fazenda?> GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Fazendas.FirstOrDefault(f => f.Id == id));
+    public Task<IReadOnlyList<Fazenda>> ListAsync(Guid? agricultorId, CancellationToken ct) => Task.FromResult<IReadOnlyList<Fazenda>>(Fazendas.ToList());
+    public Task<bool> ExistsByNomeAsync(Guid agricultorId, string nome, CancellationToken ct) => Task.FromResult(Fazendas.Any(f => f.AgricultorId == agricultorId && f.Nome == nome));
+    public Task AddAsync(Fazenda fazenda, CancellationToken ct) { Fazendas.Add(fazenda); return Task.CompletedTask; }
+}
+
+public class ParcelaRepositorioFalso : IParcelaRepository
+{
+    public List<Parcela> Parcelas { get; } = [];
+    public Task<Parcela?> GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Parcelas.FirstOrDefault(p => p.Id == id));
+    public Task<IReadOnlyList<Parcela>> ListAsync(Guid? fazendaId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Parcela>>(Parcelas.Where(p => fazendaId is null || p.FazendaId == fazendaId).ToList());
+    public Task<bool> ExistsByNomeAsync(Guid fazendaId, string nome, CancellationToken ct) => Task.FromResult(Parcelas.Any(p => p.FazendaId == fazendaId && p.Nome == nome));
+    public Task<decimal> SumAreaByFazendaAsync(Guid fazendaId, CancellationToken ct) => Task.FromResult(Parcelas.Where(p => p.FazendaId == fazendaId).Sum(p => p.AreaHectares));
+    public Task AddAsync(Parcela parcela, CancellationToken ct) { Parcelas.Add(parcela); return Task.CompletedTask; }
+}
+
+public class ParcelaCulturaRepositorioFalso : IParcelaCulturaRepository
+{
+    public List<ParcelaCultura> Itens { get; } = [];
+    public HashSet<Guid> ComApolice { get; } = [];
+    public Task<ParcelaCultura?> GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Itens.FirstOrDefault(i => i.Id == id));
+    public Task<IReadOnlyList<ParcelaCultura>> ListByParcelasAsync(IReadOnlyCollection<Guid> parcelaIds, string? campanha, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ParcelaCultura>>(Itens.Where(i => parcelaIds.Contains(i.ParcelaId) && (campanha is null || i.Campanha == campanha)).ToList());
+    public Task<IReadOnlySet<Guid>> ComApoliceAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlySet<Guid>>(ids.Where(ComApolice.Contains).ToHashSet());
+    public Task AddAsync(ParcelaCultura item, CancellationToken ct) { Itens.Add(item); return Task.CompletedTask; }
+    public void Remove(ParcelaCultura item) => Itens.Remove(item);
 }

@@ -23,7 +23,7 @@ public class ElegibilidadeServiceTests
     {
         Nome = "INAMET Lubango",
         Provincia = Provincia.Huila,
-        Fonte = FonteDados.Inamet
+        Fonte = OrigemDados.Inamet
     };
 
     private static ContextoElegibilidade Contexto(
@@ -61,12 +61,15 @@ public class ElegibilidadeServiceTests
     }
 
     [Fact]
-    public void SemEstacaoNaProvincia_Recusa()
+    public void SemFonteDeChuva_Recusa()
     {
+        // P5: já não basta "a província não tem estação"; só recusa quando não há estação no raio NEM grelha.
         var r = _service.Avaliar(Contexto(semEstacao: true));
 
         Assert.False(r.Elegivel);
-        Assert.Equal(["Não há estação meteorológica na província Huíla para medir a chuva da sua lavra."], r.Motivos);
+        var motivo = Assert.Single(r.Motivos);
+        Assert.Contains("Não conseguimos medir a chuva da sua lavra (Huíla)", motivo);
+        Assert.Contains("a menos de 30 km", motivo);
     }
 
     [Fact]
