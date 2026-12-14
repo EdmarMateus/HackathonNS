@@ -31,6 +31,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Trabalhos:WorkerActivo", "false");     // os testes do motor conduzem-no à mão
         builder.UseSetting("Uploads:PedidosPorMinuto", "100000");  // a limitação de pedidos tem teste próprio
         builder.UseSetting("Logging:Formato", "simples");
+        builder.UseSetting("Autenticacao:IteracoesPbkdf2", "1000");   // 600 000 em produção
+        builder.UseSetting("Autenticacao:Demo:Activo", "true");       // emissor local e utilizadores de demonstração
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();

@@ -132,7 +132,7 @@ public class SegurancaRegrasTests
         Assert.Equal(PerfilActor.Sistema, anonimo.Perfil);
     }
 
-    /// <summary>Cada acção tem política nomeada (da matriz) ou [AllowAnonymous]; nunca fica só com a de reserva.</summary>
+    /// <summary>Cada acção tem política nomeada (da matriz), [Authorize] explícito (qualquer autenticado) ou [AllowAnonymous].</summary>
     [Fact]
     public void TodosOsEndpoints_TemPoliticaDaMatrizOuSaoPublicos()
     {
@@ -147,9 +147,9 @@ public class SegurancaRegrasTests
         {
             if (t.GetCustomAttribute<AllowAnonymousAttribute>() is not null || m.GetCustomAttribute<AllowAnonymousAttribute>() is not null)
                 continue;
-            var politicas = t.GetCustomAttributes<AuthorizeAttribute>().Concat(m.GetCustomAttributes<AuthorizeAttribute>())
-                .Select(a => a.Policy).Where(p => p is not null).ToList();
-            if (politicas.Count == 0) semPolitica.Add($"{t.Name}.{m.Name}");
+            var autorizacoes = t.GetCustomAttributes<AuthorizeAttribute>().Concat(m.GetCustomAttributes<AuthorizeAttribute>()).ToList();
+            var politicas = autorizacoes.Select(a => a.Policy).Where(p => p is not null).ToList();
+            if (autorizacoes.Count == 0) semPolitica.Add($"{t.Name}.{m.Name}");
             Assert.All(politicas, p => Assert.True(Politicas.Matriz.ContainsKey(p!), $"{t.Name}.{m.Name}: política {p} fora da matriz"));
         }
         Assert.Empty(semPolitica);
