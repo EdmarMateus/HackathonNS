@@ -19,7 +19,8 @@ public record CasoResumoResponse(
     PessoaRefResponse Agricultor,
     Guid? ApoliceId,
     string? ApoliceNumero,
-    DateTime CriadoEm);
+    DateTime CriadoEm,
+    string? MotivoPrioridade = null);
 
 public record CasoDetalheResponse(
     Guid Id,
@@ -38,7 +39,10 @@ public record CasoDetalheResponse(
     DateTime CriadoEm,
     ContextoCasoResponse Contexto,
     IReadOnlyList<CasoEventoResponse> LinhaDoTempo,
-    IReadOnlyList<DecisaoPossivelResponse> DecisoesPossiveis);
+    IReadOnlyList<DecisaoPossivelResponse> DecisoesPossiveis,
+    string? MotivoPrioridade = null,
+    IReadOnlyList<EventoResponse>? EvidenciasGgpen = null,
+    string NotaGgpen = "Os alertas do GGPEN são evidência para a análise e podem subir a prioridade; nunca entram no cálculo do pagamento.");
 
 public record ContextoCasoResponse(
     ApoliceResponse? Apolice,

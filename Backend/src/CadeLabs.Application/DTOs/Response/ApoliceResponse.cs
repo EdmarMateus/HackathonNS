@@ -18,4 +18,11 @@ public record ApoliceResponse(
     decimal Imposto,
     decimal PremioTotal,
     DateOnly DataAdesao,
-    DateOnly? DataActivacao);
+    DateOnly? DataActivacao,
+    Guid? ParcelaCulturaId = null,
+    Cultura? Cultura = null,
+    string? CulturaNome = null,
+    string? FonteTipo = null,
+    double? DistanciaFonteKm = null,
+    bool LocalizacaoAproximada = false,
+    string? RegiaoCodigo = null);

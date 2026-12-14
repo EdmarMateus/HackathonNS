@@ -4,7 +4,7 @@ namespace CadeLabs.Application.DTOs.Response;
 
 public record EventoResponse(
     Guid Id,
-    FonteDados Fonte,
+    OrigemDados Fonte,
     TipoEvento Tipo,
     Provincia? Provincia,
     string Descricao,

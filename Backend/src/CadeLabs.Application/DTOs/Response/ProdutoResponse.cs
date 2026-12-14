@@ -22,4 +22,8 @@ public record ProdutoResponse(
     string CriadoPor,
     DateTime CriadoEm,
     int ApolicesEmVigor,
-    IReadOnlyList<FaseCoberturaResponse> Fases);
+    IReadOnlyList<FaseCoberturaResponse> Fases,
+    string RegiaoCodigo = "",
+    string RegiaoNome = "Todas as regiões",
+    decimal RaioMaximoEstacaoKm = 30m,
+    bool Demo = false);

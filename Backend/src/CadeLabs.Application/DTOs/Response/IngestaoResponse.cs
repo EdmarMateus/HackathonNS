@@ -9,7 +9,7 @@ public record IngestaoResponse(
     string EstacaoNome,
     DateOnly Data,
     decimal Milimetros,
-    FonteDados Fonte,
+    OrigemDados Fonte,
     bool AcumuladoMudou,
     string ExplicacaoSimples,
     IReadOnlyList<ApoliceAvaliadaResponse> ApolicesAvaliadas,
