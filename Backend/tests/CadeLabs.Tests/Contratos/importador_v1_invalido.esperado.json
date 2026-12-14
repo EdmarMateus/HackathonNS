@@ -1,0 +1,10 @@
+{
+  "_comentario": "Cada linha inválida tem de dar este código no campo indicado (chave = '<linha>: <campo>').",
+  "linha 2: qualidade": "ESQUEMA_INVALIDO",
+  "linha 3: inicio": "ESQUEMA_INVALIDO",
+  "linha 4: local.tipo": "ESQUEMA_INVALIDO",
+  "linha 5: granularidade": "ESQUEMA_INVALIDO",
+  "linha 6: hashBruto": "ESQUEMA_INVALIDO",
+  "linha 7: inicio": "DATA_INVALIDA",
+  "linha 8: qualidade": "ESQUEMA_INVALIDO"
+}

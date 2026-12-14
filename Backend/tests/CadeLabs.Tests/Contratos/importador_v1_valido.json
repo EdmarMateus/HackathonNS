@@ -1,0 +1,17 @@
+{
+  "contrato": "observacao_v1",
+  "observacoes": [
+    { "fonte": "CHIRPS", "versaoConjunto": "v3.0-final",
+      "local": { "tipo": "Estacao", "codigo": "INAMET-LUBANGO", "latitude": -14.9177, "longitude": 13.4925, "altitude": 1760 },
+      "inicio": "2026-11-01T00:00:00Z", "fim": "2026-11-02T00:00:00Z", "granularidade": "Diaria",
+      "milimetros": 12.5, "qualidade": "Actualizado", "hashBruto": "81922a77e82f1342ff4614178b5e60dc8c30656caf68dd96aea998e78b45f3da" },
+    { "fonte": "CHIRPS", "versaoConjunto": "v3.0-final",
+      "local": { "tipo": "Estacao", "codigo": "INAMET-LUBANGO", "latitude": -14.9177, "longitude": 13.4925, "altitude": 1760 },
+      "inicio": "2026-11-02T00:00:00Z", "fim": "2026-11-03T00:00:00Z", "granularidade": "Diaria",
+      "milimetros": null, "qualidade": "EmFalta", "hashBruto": "81922a77e82f1342ff4614178b5e60dc8c30656caf68dd96aea998e78b45f3da" },
+    { "fonte": "PENTADAS", "versaoConjunto": "v1",
+      "local": { "tipo": "Celula", "codigo": "CHIRPS:-14.925:13.475", "latitude": -14.925, "longitude": 13.475, "altitude": null },
+      "inicio": "2026-11-01T00:00:00Z", "fim": "2026-11-06T00:00:00Z", "granularidade": "Pentada",
+      "milimetros": 0, "qualidade": "Preliminar", "hashBruto": "b2b8a2de09bddfe6f1ce8a82027138785bf893c18b9add9bbeb0a0cdeed51bf0" }
+  ]
+}

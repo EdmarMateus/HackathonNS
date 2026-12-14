@@ -1,0 +1,8 @@
+[
+  { "fonte": "SIMULADA", "versaoConjunto": "cenarios-teste", "localTipo": "Estacao", "localCodigo": "INAMET-LUBANGO", "latitude": -14.9177, "longitude": 13.4925, "altitude": null,
+    "inicio": "2026-11-01T00:00:00Z", "fim": "2026-11-02T00:00:00Z", "granularidade": "Diaria", "milimetros": 1.5, "qualidade": "Preliminar", "hashBruto": "74fff7fe4ed15f9ab1e57033bb3aedc2fa4aad6cb3fec05e5b042957117db29b", "dataInicio": "2026-11-01", "dataFim": "2026-11-01" },
+  { "fonte": "SIMULADA", "versaoConjunto": "cenarios-teste", "localTipo": "Estacao", "localCodigo": "INAMET-LUBANGO", "latitude": -14.9177, "longitude": 13.4925, "altitude": null,
+    "inicio": "2026-11-02T00:00:00Z", "fim": "2026-11-03T00:00:00Z", "granularidade": "Diaria", "milimetros": null, "qualidade": "EmFalta", "hashBruto": "74fff7fe4ed15f9ab1e57033bb3aedc2fa4aad6cb3fec05e5b042957117db29b", "dataInicio": "2026-11-02", "dataFim": "2026-11-02" },
+  { "fonte": "SIMULADA", "versaoConjunto": "cenarios-teste", "localTipo": "Estacao", "localCodigo": "INAMET-LUBANGO", "latitude": -14.9177, "longitude": 13.4925, "altitude": null,
+    "inicio": "2026-11-03T00:00:00Z", "fim": "2026-11-04T00:00:00Z", "granularidade": "Diaria", "milimetros": 0, "qualidade": "Preliminar", "hashBruto": "74fff7fe4ed15f9ab1e57033bb3aedc2fa4aad6cb3fec05e5b042957117db29b", "dataInicio": "2026-11-03", "dataFim": "2026-11-03" }
+]

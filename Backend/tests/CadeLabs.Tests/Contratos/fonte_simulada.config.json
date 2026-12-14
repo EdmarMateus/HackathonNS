@@ -1,0 +1,7 @@
+{
+  "fonte": "SIMULADA",
+  "versao": "cenarios-teste",
+  "cenarios": [
+    { "nome": "Contrato da fonte simulada", "local": "INAMET-LUBANGO", "inicio": "2026-11-01", "milimetros": [1.5, null, 0] }
+  ]
+}

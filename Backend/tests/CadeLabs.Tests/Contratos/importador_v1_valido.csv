@@ -1,0 +1,5 @@
+fonte,versaoConjunto,localTipo,localCodigo,latitude,longitude,altitude,inicio,fim,granularidade,milimetros,qualidade,hashBruto
+# Exemplo do contrato observacao_v1 (CSV). Linhas "#" são ignoradas. Fim excluído: um dia vai de 00:00Z a 00:00Z do dia seguinte.
+CHIRPS,v3.0-final,Estacao,INAMET-LUBANGO,-14.9177,13.4925,1760,2026-11-01T00:00:00Z,2026-11-02T00:00:00Z,Diaria,12.5,Actualizado,81922a77e82f1342ff4614178b5e60dc8c30656caf68dd96aea998e78b45f3da
+CHIRPS,v3.0-final,Estacao,INAMET-LUBANGO,-14.9177,13.4925,1760,2026-11-02T00:00:00Z,2026-11-03T00:00:00Z,Diaria,NA,EmFalta,81922a77e82f1342ff4614178b5e60dc8c30656caf68dd96aea998e78b45f3da
+PENTADAS,v1,Celula,CHIRPS:-14.925:13.475,-14.925,13.475,,2026-11-01T00:00:00Z,2026-11-06T00:00:00Z,Pentada,0,Preliminar,b2b8a2de09bddfe6f1ce8a82027138785bf893c18b9add9bbeb0a0cdeed51bf0
