@@ -30,6 +30,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AtribuicaoFonte> AtribuicoesFonte => Set<AtribuicaoFonte>();
     public DbSet<FicheiroRecebido> FicheirosRecebidos => Set<FicheiroRecebido>();
     public DbSet<CalibracaoFonte> CalibracoesFonte => Set<CalibracaoFonte>();
+    public DbSet<LoteImportacao> LotesImportacao => Set<LoteImportacao>();
+    public DbSet<MapeamentoFonte> MapeamentosFonte => Set<MapeamentoFonte>();
+    public DbSet<ParametroActuarial> ParametrosActuariais => Set<ParametroActuarial>();
+    public DbSet<MargemErroFonte> MargensErroFonte => Set<MargemErroFonte>();
+    public DbSet<CamadaGeografica> CamadasGeograficas => Set<CamadaGeografica>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
