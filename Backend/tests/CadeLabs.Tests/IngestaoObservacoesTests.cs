@@ -1,64 +1,59 @@
 using System.Text;
-using CadeLabs.Application.Adapters;
 using CadeLabs.Application.Auditoria;
-using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.Services;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Regras;
+using static CadeLabs.Tests.ContratoV1Teste;
 
 namespace CadeLabs.Tests;
 
 /// <summary>Ingestão de observações (contrato observacao_v1): idempotência, valores em falta, validação tudo-ou-nada.</summary>
 public class IngestaoObservacoesTests
 {
-    private const string Cabecalho = "fonte,local,inicio,fim,mm,versao";
-
     private static (ObservacaoService Servico, FontesObservacoesFalsos Repo, AuditoriaFalsa Auditoria, UnitOfWorkFalso Uow) Montar(
         PerfilActor perfil = PerfilActor.FuncionarioNossa)
     {
         var repo = FontesObservacoesFalsos.ComDados();
         var auditoria = new AuditoriaFalsa();
         var uow = new UnitOfWorkFalso();
-        var servico = new ObservacaoService(repo, repo, repo, repo, repo, auditoria, new ActorFalso(perfil),
-            new RelogioFixo(new DateOnly(2026, 12, 14)), new OpcoesObservacoes(), uow);
-        return (servico, repo, auditoria, uow);
+        return (Servico(repo, auditoria, uow, perfil), repo, auditoria, uow);
     }
-
-    private static byte[] Csv(params string[] linhas) => Encoding.UTF8.GetBytes(string.Join("\n", [Cabecalho, .. linhas]));
 
     [Fact]
     public async Task ImportarOMesmoCsvDuasVezes_NaoDuplica()
     {
         var (servico, repo, _, _) = Montar();
         var csv = Csv(
-            "CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,12.5,v3-prelim",
-            "CHIRPS,INAMET-LUBANGO,2026-11-02,2026-11-02,0,v3-prelim",
-            "CHIRPS,INAMET-LUBANGO,2026-11-03,2026-11-03,,v3-prelim");
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "12.5", "v3-prelim"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-02", "2026-11-02", "0", "v3-prelim"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-03", "2026-11-03", "", "v3-prelim"));
 
-        var r1 = await servico.ImportarCsvAsync("a.csv", csv, CancellationToken.None);
-        var r2 = await servico.ImportarCsvAsync("a.csv", csv, CancellationToken.None);
+        var r1 = await servico.ImportarAsync("a.csv", csv, CancellationToken.None);
+        var r2 = await servico.ImportarAsync("a.csv", csv, CancellationToken.None);
 
         Assert.Equal(3, r1.Gravadas);
         Assert.True(r1.FicheiroNovo);
+        Assert.Equal("observacao_v1", r1.Contrato);
         Assert.Equal(0, r2.Gravadas);
         Assert.Equal(3, r2.JaExistentes);
         Assert.False(r2.FicheiroNovo);
         Assert.Equal(3, repo.Observacoes.Count);
         Assert.Single(repo.Ficheiros);
+        Assert.Equal("observacao_v1", repo.Ficheiros[0].Contrato);
         Assert.Single(repo.Versoes);
         Assert.Equal(r1.HashOrigem, r2.HashOrigem);
-        Assert.Equal(64, r1.HashOrigem.Length);
+        Assert.All(repo.Observacoes, o => Assert.Equal(Hash, o.HashBruto));
     }
 
     [Fact]
-    public async Task CelulaVazia_FicaEmFaltaENuncaZero()
+    public async Task MilimetrosNull_FicaEmFaltaENuncaZero()
     {
         var (servico, repo, _, _) = Montar();
-        var r = await servico.ImportarCsvAsync("a.csv", Csv(
-            "CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,,v3",
-            "CHIRPS,INAMET-LUBANGO,2026-11-02,2026-11-02,NA,v3",
-            "CHIRPS,INAMET-LUBANGO,2026-11-03,2026-11-03,0,v3"), CancellationToken.None);
+        var r = await servico.ImportarAsync("a.csv", Csv(
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "", "v3"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-02", "2026-11-02", "NA", "v3"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-03", "2026-11-03", "0", "v3")), CancellationToken.None);
 
         Assert.Equal(2, r.EmFalta);
         var vazia = repo.Observacoes.Single(o => o.Inicio.Day == 1);
@@ -72,17 +67,31 @@ public class IngestaoObservacoesTests
     }
 
     [Fact]
+    public async Task FimExcluido_UmDiaEPentadaGuardamOUltimoDiaIncluido()
+    {
+        var (servico, repo, _, _) = Montar();
+        await servico.ImportarAsync("a.csv", Csv(
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "1", "v3"),
+            Linha("PENTADAS", "INAMET-LUBANGO", "2026-11-26", "2026-11-30", "7", "v1")), CancellationToken.None);
+
+        var dia = repo.Observacoes.Single(o => o.Granularidade == Granularidade.Diaria);
+        var pentada = repo.Observacoes.Single(o => o.Granularidade == Granularidade.Pentada);
+        Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 1)), (dia.Inicio, dia.Fim));
+        Assert.Equal((new DateOnly(2026, 11, 26), new DateOnly(2026, 11, 30)), (pentada.Inicio, pentada.Fim));
+    }
+
+    [Fact]
     public async Task MesmoPeriodoComOutroValorNaMesmaVersao_ERecusadoENadaEGravado()
     {
         var (servico, repo, _, _) = Montar();
-        await servico.ImportarCsvAsync("a.csv", Csv("CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,12.5,v3"), CancellationToken.None);
+        await servico.ImportarAsync("a.csv", Csv(Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "12.5", "v3")), CancellationToken.None);
 
-        var ex = await Assert.ThrowsAsync<ValidacaoException>(() => servico.ImportarCsvAsync("b.csv", Csv(
-            "CHIRPS,INAMET-LUBANGO,2026-11-02,2026-11-02,4,v3",
-            "CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,13,v3"), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<ValidacaoException>(() => servico.ImportarAsync("b.csv", Csv(
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-02", "2026-11-02", "4", "v3"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "13", "v3")), CancellationToken.None));
 
         Assert.Equal(ObservacaoService.CodigoImportacaoInvalida, ex.Codigo);
-        Assert.Contains(ex.Erros, e => e.Key == "linha 3: mm" && e.Value[0].StartsWith("CONFLITO_MESMA_VERSAO"));
+        Assert.Contains(ex.Erros, e => e.Key == "linha 3: milimetros" && e.Value[0].StartsWith("CONFLITO_MESMA_VERSAO"));
         Assert.Single(repo.Observacoes); // a linha boa (dia 2) também não foi gravada: tudo ou nada
     }
 
@@ -90,10 +99,10 @@ public class IngestaoObservacoesTests
     public async Task VersaoNovaDoMesmoPeriodo_EGravadaAoLado()
     {
         var (servico, repo, _, _) = Montar();
-        await servico.ImportarCsvAsync("a.csv", Csv("CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,12.5,v3-prelim"), CancellationToken.None);
-        repo.Versoes.Add(new() { FonteDadosId = repo.Fontes[0].Id, Versao = "v3-final", Estado = EstadoVersao.Final });
+        await servico.ImportarAsync("a.csv", Csv(Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "12.5", "v3-prelim")), CancellationToken.None);
 
-        var r = await servico.ImportarCsvAsync("b.csv", Csv("CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,13.1,v3-final"), CancellationToken.None);
+        var r = await servico.ImportarAsync("b.csv", Csv(
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "13.1", "v3-final", qualidade: "Actualizado")), CancellationToken.None);
 
         Assert.Equal(1, r.Gravadas);
         Assert.Equal(2, repo.Observacoes.Count);
@@ -104,41 +113,86 @@ public class IngestaoObservacoesTests
     public async Task ErrosSaoListadosPorLinhaECampo_ComCodigosEstaveis()
     {
         var (servico, repo, _, _) = Montar();
-        var ex = await Assert.ThrowsAsync<ValidacaoException>(() => servico.ImportarCsvAsync("a.csv", Csv(
-            "XPTO,INAMET-LUBANGO,2026-11-01,2026-11-01,1,v1",
-            "CHIRPS,NAO-EXISTE,2026-11-01,2026-11-01,1,v1",
-            "CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-03,1,v1",
-            "CHIRPS,INAMET-LUBANGO,2026-11-04,2026-11-04,-2,v1",
-            "CHIRPS,INAMET-LUBANGO,2026-11-05,2026-11-05,1.23456,v1",
-            "CHIRPS,INAMET-LUBANGO,2026-11-06,2026-11-06,2500,v1",
-            "PENTADAS,INAMET-LUBANGO,2026-11-06,2026-11-06,1,v1"), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<ValidacaoException>(() => servico.ImportarAsync("a.csv", Csv(
+            Linha("XPTO", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "1", "v1"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-03", "1", "v1", granularidade: "Diaria"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-05", "2026-11-05", "1.23456", "v1"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-06", "2026-11-06", "2500", "v1"),
+            Linha("PENTADAS", "INAMET-LUBANGO", "2026-11-06", "2026-11-06", "1", "v1"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-05", "1", "v1", granularidade: "Diaria"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-08", "2026-11-08", "1", "v1", lat: -9.0, lon: 14.0),
+            Linha("CHIRPS", "FORA", "2026-11-09", "2026-11-09", "1", "v1", lat: 40.0, lon: -8.0)), CancellationToken.None));
 
-        string Codigo(string chave) => ex.Erros[chave][0].Split(':')[0];
+        string Codigo(string chave) => ex.Erros.TryGetValue(chave, out var v) ? v[0].Split(':')[0] : $"[sem {chave}; há: {string.Join(" | ", ex.Erros.Keys)}]";
         Assert.Equal("FONTE_DESCONHECIDA", Codigo("linha 2: fonte"));
-        Assert.Equal("LOCAL_DESCONHECIDO", Codigo("linha 3: local"));
-        Assert.Equal("PERIODO_INVALIDO", Codigo("linha 4: fim"));
-        Assert.Equal("MM_NEGATIVO", Codigo("linha 5: mm"));
-        Assert.Equal("MM_CASAS_DECIMAIS", Codigo("linha 6: mm"));
-        Assert.Equal("MM_FORA_DO_PLAUSIVEL", Codigo("linha 7: mm"));
-        Assert.Equal("GRANULARIDADE_DIFERENTE_DA_FONTE", Codigo("linha 8: fim"));
+        Assert.Equal("PERIODO_INVALIDO", Codigo("linha 3: fim"));
+        Assert.Equal("MM_CASAS_DECIMAIS", Codigo("linha 4: milimetros"));
+        Assert.Equal("MM_FORA_DO_PLAUSIVEL", Codigo("linha 5: milimetros"));
+        Assert.Equal("GRANULARIDADE_DIFERENTE_DA_FONTE", Codigo("linha 6: granularidade"));
+        Assert.Equal("GRANULARIDADE_INCOERENTE", Codigo("linha 7: granularidade"));
+        Assert.Equal("LOCAL_DIFERENTE", Codigo("linha 8: local"));
+        Assert.Equal("LOCAL_FORA_DE_ANGOLA", Codigo("linha 9: local"));
         Assert.Empty(repo.Observacoes);
     }
 
     [Fact]
-    public async Task FormatoInvalido_NaoChegaAoServico()
+    public async Task ForaDoEsquema_ERecusadoAntesDasRegras()
+    {
+        var (servico, repo, _, _) = Montar();
+        var ex = await Assert.ThrowsAsync<ValidacaoException>(() => servico.ImportarAsync("a.csv", Csv(
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-04", "2026-11-04", "-2", "v1"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-07", "2026-11-07", "", "v1", qualidade: "Preliminar"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-08", "2026-11-08", "0", "v1", qualidade: "EmFalta")), CancellationToken.None));
+
+        Assert.StartsWith("ESQUEMA_INVALIDO", ex.Erros["linha 2: milimetros"][0]); // mínimo 0
+        Assert.Contains(ex.Erros, e => e.Key.StartsWith("linha 3") && e.Value[0].StartsWith("ESQUEMA_INVALIDO")); // null exige EmFalta
+        Assert.Contains(ex.Erros, e => e.Key.StartsWith("linha 4") && e.Value[0].StartsWith("ESQUEMA_INVALIDO")); // EmFalta exige null, nunca 0
+        Assert.Empty(repo.Observacoes);
+    }
+
+    [Fact]
+    public async Task FormatoForaDoContrato_ERecusadoPeloEsquema()
     {
         var (servico, _, _, _) = Montar();
-        var ex = await Assert.ThrowsAsync<ValidacaoException>(() => servico.ImportarCsvAsync("a.csv",
-            Encoding.UTF8.GetBytes("fonte;local;inicio;fim;mm;versao\nCHIRPS;INAMET-LUBANGO;01/11/2026;2026-11-01;1,5;v1"), CancellationToken.None));
-        Assert.StartsWith("DATA_INVALIDA", ex.Erros["linha 2: inicio"][0]);
-        Assert.StartsWith("MM_INVALIDO", ex.Erros["linha 2: mm"][0]);
+        // Separador ";" com vírgula decimal e data dd/MM/aaaa: o contrato só aceita ponto decimal e UTC ISO 8601.
+        var linha = Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "MM", "v1")
+            .Replace("2026-11-01T00:00:00Z", "01/11/2026").Replace(',', ';').Replace(";MM;", ";1,5;");
+        var ex = await Assert.ThrowsAsync<ValidacaoException>(() =>
+            servico.ImportarAsync("a.csv", Encoding.UTF8.GetBytes($"{Cabecalho.Replace(',', ';')}\n{linha}"), CancellationToken.None));
+        Assert.StartsWith("ESQUEMA_INVALIDO", ex.Erros["linha 2: inicio"][0]);
+        Assert.StartsWith("ESQUEMA_INVALIDO", ex.Erros["linha 2: milimetros"][0]);
+    }
+
+    [Fact]
+    public async Task CabecalhoAntigoDe6Colunas_ERecusadoComAsColunasDoContrato()
+    {
+        var (servico, _, _, _) = Montar();
+        var ex = await Assert.ThrowsAsync<ValidacaoException>(() => servico.ImportarAsync("a.csv",
+            Encoding.UTF8.GetBytes("fonte,local,inicio,fim,mm,versao\nCHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,1,v1"), CancellationToken.None));
+        Assert.StartsWith("COLUNAS_EM_FALTA", ex.Erros["cabecalho"][0]);
+    }
+
+    [Fact]
+    public async Task LocalNovo_ECriadoComRegiaoEAuditado()
+    {
+        var (servico, repo, auditoria, _) = Montar();
+        var r = await servico.ImportarAsync("a.csv", Csv(
+            Linha("CHIRPS", "CHIRPS:-14.925:13.475", "2026-11-01", "2026-11-01", "2", "v3", tipo: "Celula", lat: -14.925, lon: 13.475),
+            Linha("CHIRPS", "CHIRPS:-14.925:13.475", "2026-11-02", "2026-11-02", "3", "v3", tipo: "Celula", lat: -14.925, lon: 13.475)), CancellationToken.None);
+
+        Assert.Equal(1, r.LocaisCriados);
+        var celula = repo.Locais.Single(l => l.Codigo == "CHIRPS:-14.925:13.475");
+        Assert.Equal(TipoLocalObservacao.Celula, celula.Tipo);
+        Assert.Equal(RegiaoClimatica.CentroSul, celula.Regiao); // capital mais próxima: Lubango (Huíla, R6)
+        Assert.Contains(auditoria.Registos, a => a.Accao == AccoesAuditoria.CriarLocalObservacao && a.Id == celula.Id);
+        Assert.All(repo.Observacoes, o => Assert.Equal(celula.Id, o.LocalObservacaoId));
     }
 
     [Fact]
     public async Task Importacao_FicaNaAuditoriaComOHash()
     {
         var (servico, _, auditoria, uow) = Montar();
-        var r = await servico.ImportarCsvAsync("a.csv", Csv("CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,3,v1"), CancellationToken.None);
+        var r = await servico.ImportarAsync("a.csv", Csv(Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "3", "v1")), CancellationToken.None);
         var registo = Assert.Single(auditoria.Registos);
         Assert.Equal(AccoesAuditoria.ImportarObservacoes, registo.Accao);
         Assert.Contains(r.HashOrigem, registo.Detalhe);
@@ -150,21 +204,22 @@ public class IngestaoObservacoesTests
     {
         var (servico, _, _, _) = Montar(PerfilActor.Agricultor);
         await Assert.ThrowsAsync<AccaoNaoPermitidaException>(() =>
-            servico.ImportarCsvAsync("a.csv", Csv("CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,3,v1"), CancellationToken.None));
+            servico.ImportarAsync("a.csv", Csv(Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "3", "v1")), CancellationToken.None));
     }
 
     [Fact]
     public async Task Listagem_ExplicaEmTextoSimplesEMantemOValorEmFalta()
     {
         var (servico, repo, _, _) = Montar();
-        await servico.ImportarCsvAsync("a.csv", Csv(
-            "CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,12.5,v3",
-            "CHIRPS,INAMET-LUBANGO,2026-11-02,2026-11-02,,v3"), CancellationToken.None);
+        await servico.ImportarAsync("a.csv", Csv(
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "12.5", "v3"),
+            Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-02", "2026-11-02", "", "v3")), CancellationToken.None);
 
         var lista = await servico.ListAsync(repo.Locais[0].Id, new(2026, 11, 1), new(2026, 11, 30), CancellationToken.None);
 
         Assert.Equal(2, lista.Count);
         Assert.Equal("Chuva acumulada em 01/11/2026: 12,5 mm (CHIRPS v3, versão v3 (preliminar)).", lista[0].Explicacao);
+        Assert.Equal(Hash, lista[0].HashBruto);
         Assert.Null(lista[1].Milimetros);
         Assert.Contains("Não é contada como zero", lista[1].Explicacao);
     }
@@ -175,39 +230,15 @@ public class IngestaoObservacoesTests
     [InlineData("2026-11-26", "2026-11-30", Granularidade.Pentada)]
     [InlineData("2026-12-26", "2026-12-31", Granularidade.Pentada)]
     [InlineData("2027-02-26", "2027-02-28", Granularidade.Pentada)]
+    [InlineData("2026-11-01", "2026-11-10", Granularidade.Decada)]
+    [InlineData("2026-11-11", "2026-11-20", Granularidade.Decada)]
+    [InlineData("2026-12-21", "2026-12-31", Granularidade.Decada)]
+    [InlineData("2027-02-21", "2027-02-28", Granularidade.Decada)]
     [InlineData("2026-11-02", "2026-11-06", null)]
     [InlineData("2026-11-01", "2026-11-04", null)]
     [InlineData("2026-11-05", "2026-11-01", null)]
     [InlineData("2026-11-28", "2026-12-02", null)]
-    public void PeriodoObservacao_ClassificaDiaEPentada(string inicio, string fim, Granularidade? esperado) =>
+    [InlineData("2026-11-21", "2026-11-29", null)]
+    public void PeriodoObservacao_ClassificaDiaPentadaEDecada(string inicio, string fim, Granularidade? esperado) =>
         Assert.Equal(esperado, PeriodoObservacao.Classificar(DateOnly.Parse(inicio), DateOnly.Parse(fim)));
-
-    [Fact]
-    public async Task FonteSimulada_DevolveOsCenariosDoLocalNoPeriodo()
-    {
-        var adaptador = new FonteSimuladaAdapter(new OpcoesFonteSimulada());
-        var lubango = new Domain.Entities.LocalObservacao { Codigo = "INAMET-LUBANGO" };
-
-        var obs = await adaptador.ObterObservacoesAsync(lubango, new(2026, 11, 1), new(2026, 11, 30), CancellationToken.None);
-        var outro = await adaptador.ObterObservacoesAsync(new() { Codigo = "OUTRO" }, new(2026, 11, 1), new(2026, 11, 30), CancellationToken.None);
-
-        Assert.Equal(30, obs.Count);
-        Assert.Equal(74m, obs.Sum(o => o.Milimetros)); // Fase 1 da demo: 74 mm
-        Assert.All(obs, o => Assert.Equal("SIMULADA", o.Fonte));
-        Assert.Empty(outro);
-    }
-
-    [Fact]
-    public async Task ImportadorFicheiro_FiltraPorLocalEPeriodo()
-    {
-        var csv = string.Join("\n", Cabecalho,
-            "CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,1,v1",
-            "CHIRPS,INAMET-LUBANGO,2026-12-01,2026-12-01,2,v1",
-            "CHIRPS,INAMET-HUAMBO,2026-11-01,2026-11-01,3,v1");
-        var adaptador = new ImportadorFicheiroAdapter(csv, new OpcoesObservacoes());
-
-        var obs = await adaptador.ObterObservacoesAsync(new() { Codigo = "inamet-lubango" }, new(2026, 11, 1), new(2026, 11, 30), CancellationToken.None);
-
-        Assert.Equal(1m, Assert.Single(obs).Milimetros);
-    }
 }

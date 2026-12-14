@@ -1,5 +1,6 @@
 using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.Calculators;
+using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.Services;
 using CadeLabs.Domain.Entities;
@@ -24,7 +25,7 @@ public class FontesDadosTests
     }
 
     private static FonteDadosService Servico(FontesObservacoesFalsos repo, AuditoriaFalsa auditoria, PerfilActor perfil = PerfilActor.FuncionarioNossa) =>
-        new(repo, repo, auditoria, new ActorFalso(perfil), new UnitOfWorkFalso());
+        new(repo, repo, repo, repo, repo, auditoria, new ActorFalso(perfil), new OpcoesObservacoes(), new UnitOfWorkFalso());
 
     [Fact]
     public async Task ComInametInactivo_OChirpsEOPrincipal_ActivarOInametPassaOPrincipal()

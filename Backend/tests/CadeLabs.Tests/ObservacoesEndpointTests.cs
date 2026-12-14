@@ -47,12 +47,10 @@ public class ApiFactory : WebApplicationFactory<Program>
 public class ObservacoesEndpointTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private const string Csv = """
-        fonte,local,inicio,fim,mm,versao
-        CHIRPS,INAMET-LUBANGO,2026-11-01,2026-11-01,12.5,v3-prelim
-        CHIRPS,INAMET-LUBANGO,2026-11-02,2026-11-02,,v3-prelim
-        CHIRPS,INAMET-LUBANGO,2026-11-03,2026-11-03,0,v3-prelim
-        """;
+    private static readonly string Csv = Encoding.UTF8.GetString(ContratoV1Teste.Csv(
+        ContratoV1Teste.Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "12.5", "v3-prelim"),
+        ContratoV1Teste.Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-02", "2026-11-02", "", "v3-prelim"),
+        ContratoV1Teste.Linha("CHIRPS", "INAMET-LUBANGO", "2026-11-03", "2026-11-03", "0", "v3-prelim")));
 
     private readonly ApiFactory _factory = new();
     private HttpClient _http = null!;
@@ -116,7 +114,8 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     [Fact]
     public async Task CsvInvalido_Devolve400ProblemDetailsComCodigoEErrosPorLinha()
     {
-        var r = await ImportarAsync("fonte,local,inicio,fim,mm,versao\nNAO-EXISTE,INAMET-LUBANGO,2026-11-01,2026-11-01,1,v1");
+        var r = await ImportarAsync(Encoding.UTF8.GetString(ContratoV1Teste.Csv(
+            ContratoV1Teste.Linha("NAO-EXISTE", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "1", "v1"))));
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal("application/problem+json", r.Content.Headers.ContentType?.MediaType);
@@ -155,6 +154,101 @@ public class ObservacoesEndpointTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
 
         Assert.Equal(FontesObservacoesSeed.Inamet, await PrincipalNaHuila());
+    }
+
+    [Fact]
+    public async Task ImportarJson_DoContratoV1_Funciona()
+    {
+        static object Obs(string codigo, string tipo, double lat, double lon, int dia, decimal? mm) => new
+        {
+            fonte = "CHIRPS", versaoConjunto = "v3-final",
+            local = new { tipo, codigo, latitude = lat, longitude = lon, altitude = (double?)null },
+            inicio = $"2026-11-{dia:00}T00:00:00Z", fim = $"2026-11-{dia + 1:00}T00:00:00Z", granularidade = "Diaria",
+            milimetros = mm, qualidade = mm is null ? "EmFalta" : "Actualizado", hashBruto = ContratoV1Teste.Hash
+        };
+        var envelope = new
+        {
+            contrato = "observacao_v1",
+            observacoes = new[]
+            {
+                Obs("INAMET-LUBANGO", "Estacao", -14.9177, 13.4925, 1, 12.5m),
+                Obs("INAMET-LUBANGO", "Estacao", -14.9177, 13.4925, 2, null),
+                Obs("CELULA-TESTE", "Celula", -14.925, 13.475, 1, 0m)
+            }
+        };
+        var r = await _http.PostAsync("/api/v1/observacoes/importar",
+            new StringContent(JsonSerializer.Serialize(envelope), Encoding.UTF8, "application/json"));
+
+        var corpo = await r.Content.ReadAsStringAsync();
+        Assert.True(r.StatusCode == HttpStatusCode.OK, corpo);
+        var i = JsonSerializer.Deserialize<IngestaoObservacoesResponse>(corpo, Json)!;
+        Assert.Equal((3, 1, 1, "observacao_v1"), (i.Gravadas, i.EmFalta, i.LocaisCriados, i.Contrato)); // CELULA-TESTE é nova
+    }
+
+    [Fact]
+    public async Task EsquemaDoContrato_EServidoTalComoEstaEmDocs()
+    {
+        var r = await _http.GetAsync("/api/v1/contratos/observacao_v1");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync());
+        Assert.Equal("observacao_v1", doc.RootElement.GetProperty("title").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _http.GetAsync("/api/v1/contratos/observacao_v9")).StatusCode);
+    }
+
+    [Fact]
+    public async Task IngerirFonteSimulada_PeloAdaptadorDaConfiguracao()
+    {
+        var fontes = (await _http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!;
+        var simulada = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Simulada);
+        Assert.Equal("FonteSimulada", simulada.TipoAdapter);
+        Assert.All(fontes.Where(f => f.Codigo != FontesObservacoesSeed.Simulada), f => Assert.Equal("ImportadorFicheiro", f.TipoAdapter));
+        var local = await LocalIdAsync("INAMET-LUBANGO");
+
+        var r = await _http.PostAsync($"/api/v1/fontes/{simulada.Id}/ingerir?localId={local}&inicio=2026-11-01&fim=2026-11-30", null);
+        var corpo = await r.Content.ReadAsStringAsync();
+        Assert.True(r.StatusCode == HttpStatusCode.OK, corpo);
+        Assert.Equal(30, JsonSerializer.Deserialize<IngestaoObservacoesResponse>(corpo, Json)!.Gravadas);
+
+        var repetir = await _http.PostAsync($"/api/v1/fontes/{simulada.Id}/ingerir?localId={local}&inicio=2026-11-01&fim=2026-11-30", null);
+        Assert.Equal(0, (await repetir.Content.ReadFromJsonAsync<IngestaoObservacoesResponse>(Json))!.Gravadas);
+    }
+
+    [Fact]
+    public async Task MudarPapelPorPut_ExigeMotivoEFicaNaAuditoria()
+    {
+        var huila = (await _http.GetFromJsonAsync<List<AtribuicaoFonteResponse>>("/api/v1/atribuicoes?provincia=Huila", Json))!;
+        var chirps = huila.Single(a => a.FonteCodigo == FontesObservacoesSeed.Chirps && a.Papel == PapelFonte.Principal);
+
+        var semMotivo = await _http.PutAsJsonAsync($"/api/v1/atribuicoes/{chirps.Id}/papel", new { papel = "Sombra" });
+        Assert.Equal(HttpStatusCode.BadRequest, semMotivo.StatusCode);
+        using (var doc = JsonDocument.Parse(await semMotivo.Content.ReadAsStringAsync()))
+            Assert.Equal("MOTIVO_OBRIGATORIO", doc.RootElement.GetProperty("codigo").GetString());
+
+        var put = await _http.PutAsJsonAsync($"/api/v1/atribuicoes/{chirps.Id}/papel", new { papel = "Sombra", motivo = "Teste de sombra." });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        Assert.Equal(PapelFonte.Sombra, (await put.Content.ReadFromJsonAsync<AtribuicaoFonteResponse>(Json))!.Papel);
+
+        using var scope = _factory.Services.CreateScope();
+        var bd = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var registo = await bd.RegistosAuditoria.SingleAsync(r => r.EntidadeId == chirps.Id);
+        Assert.Contains("Antes: CHIRPS em Huíla", registo.Detalhe);
+        Assert.Contains("Motivo: Teste de sombra.", registo.Detalhe);
+    }
+
+    [Fact]
+    public async Task Comparacao_SemParametros400_ComParametros200()
+    {
+        var fontes = (await _http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!;
+        var chirps = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Chirps);
+        var era5 = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Era5Land);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _http.GetAsync($"/api/v1/fontes/{chirps.Id}/comparacao")).StatusCode);
+        var r = await _http.GetAsync($"/api/v1/fontes/{chirps.Id}/comparacao?contra={era5.Id}&regiao=CentroSul&inicio=2026-11-01&fim=2026-11-30");
+        var corpo = await r.Content.ReadAsStringAsync();
+        Assert.True(r.StatusCode == HttpStatusCode.OK, corpo);
+        var c = JsonSerializer.Deserialize<ComparacaoFontesResponse>(corpo, Json)!;
+        Assert.NotEmpty(c.Locais); // locais do seed com região R6
+        Assert.Equal(c.Locais.Count * 6, c.Resumo.Pentadas);
     }
 
     [Fact]

@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Ficheiros de exemplo dos testes de contrato, com o resultado esperado ao lado. -->
+    <None Include="Contratos\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\CadeLabs.Api\CadeLabs.Api.csproj" />
     <ProjectReference Include="..\..\src\CadeLabs.Application\CadeLabs.Application.csproj" />
     <ProjectReference Include="..\..\src\CadeLabs.Domain\CadeLabs.Domain.csproj" />
