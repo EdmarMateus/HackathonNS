@@ -40,6 +40,19 @@ public static class DependencyInjection
         services.AddScoped<IOnboardingFonteService, OnboardingFonteService>();
         services.AddScoped<IParametroActuarialService, ParametroActuarialService>();
         services.AddScoped<ICamadaGeograficaService, CamadaGeograficaService>();
+        // P1e: trabalhos em segundo plano, importação em massa, pré-cálculos e consultas.
+        services.AddSingleton<OpcoesTrabalhos>();     // a API substitui pelos valores das secções "Trabalhos", "Uploads", "Climatologia" e "Consultas"
+        services.AddSingleton<OpcoesUploads>();
+        services.AddSingleton<OpcoesClimatologia>();
+        services.AddSingleton<OpcoesConsultas>();
+        services.AddSingleton<IVersoesRecursos, VersoesRecursos>();
+        services.AddScoped<Trabalhos.TrabalhoService>();
+        services.AddScoped<Trabalhos.ITrabalhoService>(sp => sp.GetRequiredService<Trabalhos.TrabalhoService>());
+        services.AddScoped<Volume.IImportacaoMassaService, Volume.ImportacaoMassaService>();
+        services.AddScoped<Volume.IConsultasVolumeService, Volume.ConsultasVolumeService>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.ImportarObservacoesExecutor>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.RecalcularPentadasExecutor>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.RecalcularClimatologiaExecutor>();
         // Contratos de observação (várias versões em paralelo) e adaptadores, resolvidos pela chave FonteDados.TipoAdapter.
         services.AddSingleton<IContratoObservacao, ContratoObservacaoV1>();
         services.AddSingleton<IRegistoContratos, RegistoContratos>();

@@ -42,6 +42,11 @@ public static class AccoesAuditoria
     public const string CalcularMargemFonte = "CalcularMargemFonte";
     public const string AlterarParametroActuarial = "AlterarParametroActuarial";
     public const string ReceberCamadaGeografica = "ReceberCamadaGeografica";
+    public const string ReceberFicheiro = "ReceberFicheiro";
+    public const string AlterarUsoFicheiro = "AlterarUsoFicheiro";
+    public const string ExportarObservacoes = "ExportarObservacoes";
+    public const string ImportarObservacoesMassa = "ImportarObservacoesMassa";
+    public const string CancelarTrabalho = "CancelarTrabalho";
 }
 
 public static class EntidadesAuditoria
@@ -63,4 +68,6 @@ public static class EntidadesAuditoria
     public const string MargemErroFonte = "MargemErroFonte";
     public const string ParametroActuarial = "ParametroActuarial";
     public const string CamadaGeografica = "CamadaGeografica";
+    public const string FicheiroRecebido = "FicheiroRecebido";
+    public const string Trabalho = "TrabalhoSegundoPlano";
 }
