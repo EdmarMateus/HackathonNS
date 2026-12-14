@@ -1,0 +1,23 @@
+{
+  "_comentario": "Exemplo para tools/extrair_para_canonico.py. Copie, ajuste com o que a fonte confirmou e guarde junto ao ficheiro recebido. Nada disto vive no código.",
+  "fonte": "INAMET-EVENTO",
+  "versaoConjunto": "entrega-2026-12",
+  "qualidade": "Preliminar",
+  "unidade": "mm",
+  "codigosEmFalta": ["-9999", "-99", "NA"],
+  "pontos": [
+    { "codigo": "EVT-LUBANGO", "tipo": "Estacao", "latitude": -14.9177, "longitude": 13.4925, "altitude": 1760 },
+    { "codigo": "EVT-HUAMBO", "tipo": "Estacao", "latitude": -12.7761, "longitude": 15.7392 }
+  ],
+  "xlsx": {
+    "folha": "Dados",
+    "linhaCabecalho": 1,
+    "colunaEstacao": "Estação",
+    "colunaData": "Data",
+    "colunaValor": "Chuva (mm)",
+    "formatoData": "%d/%m/%Y",
+    "estacoes": { "LUB01": "EVT-LUBANGO", "HBO02": "EVT-HUAMBO" }
+  },
+  "netcdf": { "variavel": "precip", "tempo": "time", "lat": "lat", "lon": "lon", "unidadesEsperadas": "mm/day" },
+  "geotiff": { "banda": 1 }
+}

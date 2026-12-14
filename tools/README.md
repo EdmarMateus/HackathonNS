@@ -83,3 +83,27 @@ A extracção pode ser retomada. Cada ficheiro lido fica em `.cache/` e uma nova
 ### Erro dos dados
 
 Esta ferramenta só extrai. Não afirma nenhuma precisão das fontes: viés, erro absoluto médio, RMSE e correlação por fonte e região medem-se contra estações (INAMET) quando houver séries, e o risco de base estima-se no backtest.
+
+## extrair_para_canonico.py
+
+Converte formatos que o backend .NET não lê para o CSV canónico `observacao_v1`, que se envia com `POST /api/v1/lotes` (ver [`docs/fonte-no-dia.md`](../docs/fonte-no-dia.md)). O backend só ingere o canónico.
+
+| Entrada | Como se lê | Dependência |
+|---|---|---|
+| `.xlsx` | Tabela longa (estação, data, valor) numa folha; nomes das colunas e formato de data na configuração | `openpyxl` |
+| `.nc` (NetCDF) | Grelha diária (tempo, lat, lon); célula mais próxima de cada ponto, sem interpolação; confere `units` com `unidadesEsperadas` | `netCDF4` |
+| `.tif` (GeoTIFF) | Um ficheiro por dia (`--data`); píxel que contém cada ponto; `nodata` = falta; só WGS84 | `rasterio` |
+
+CSV e JSON não passam por aqui: vão directamente para `POST /api/v1/lotes` e o mapeamento faz o resto (incluindo acumulados desde as 00h, que este script recusa de propósito).
+
+Tudo o que é interpretação vem de um JSON de configuração, nunca do código: fonte, versão, unidade (`mm`, `polegadas`, `m`, `cm`), códigos de falta, pontos (código e coordenadas), folha/colunas, variável/eixos e banda. Exemplo: [`extrair_para_canonico.exemplo.json`](extrair_para_canonico.exemplo.json).
+
+```bash
+python3 extrair_para_canonico.py --config entrega.json --entrada chuva.xlsx --saida chuva_canonico.csv
+python3 extrair_para_canonico.py --config entrega.json --entrada precip.nc --saida precip_canonico.csv
+python3 extrair_para_canonico.py --config entrega.json --entrada chirps_2026-11-01.tif --data 2026-11-01 --saida dia.csv
+python3 -m unittest -v test_extrair_para_canonico.py   # funções puras, só biblioteca padrão
+```
+
+Regras: falta fica vazia com qualidade `EmFalta` (nunca zero); um negativo que não seja código de falta, um texto que não seja número, uma estação sem ponto ou o mesmo dia com dois valores param a extracção com um código (`VALOR_NEGATIVO`, `VALOR_ILEGIVEL`, `ESTACAO_EM_FALTA`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`). O `hashBruto` de cada linha é o sha256 do ficheiro original; o CSV traz em `#` a origem e a configuração usada.
+
