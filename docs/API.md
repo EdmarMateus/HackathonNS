@@ -1547,3 +1547,19 @@ lidas 3, criadas 1, erros: [{linha 3, "Província desconhecida: \"Atlantida\". U
 ### Catálogos (`/referencias/catalogos/…`)
 
 `provincias` (21, com capital, coordenadas aproximadas, província antiga e região; versão "AO-2024-21"), `regioes` (R1–R7 com janelas "a confirmar"), `culturas` (com o produto activo, se houver), `unidades-area`, `indices`. `GET /provincias` devolve agora as 21.
+
+## P2 · Fontes substituíveis (contrato, adaptadores, papéis, calibração)
+
+Guia completo: [`substituir-fonte.md`](substituir-fonte.md). Esquema: `Backend/docs/contratos/observacao_v1.json`.
+
+| Método | Rota | Notas |
+|---|---|---|
+| POST | `/observacoes/importar` | CSV ou JSON `observacao_v1` (multipart `ficheiro`, `text/csv` ou `application/json`). Validação por esquema e depois pelas regras; tudo ou nada; idempotente |
+| GET | `/observacoes?localId&inicio&fim` | Inclui `milimetrosCalibrados` e `hashBruto` |
+| POST | `/fontes/{id}/ingerir?localId&inicio&fim` | Ingestão pelo adaptador da fonte (`TipoAdapter`), ex.: `FonteSimulada` |
+| GET | `/fontes/{id}/comparacao?contra&regiao&inicio&fim` | Por pêntada: mm A, mm B, diferença; resumo com viés médio, correlação e pêntadas em falta |
+| PUT | `/atribuicoes/{id}/papel` | `{ "papel": "Principal\|Confirmacao\|Contingencia\|Sombra\|Desactivada", "motivo": "…" }`; auditado |
+| GET | `/consenso?provincia&localId&inicio&fim` | Valor por pêntada, a fonte que decidiu e as outras (confirmação/sombra) com a diferença |
+| GET | `/contratos/{nome}` | Esquema JSON do contrato (`application/schema+json`) |
+
+Códigos novos: `ESQUEMA_INVALIDO`, `DATA_INVALIDA`, `CONTRATO_DESCONHECIDO`, `CONTRATO_EM_FALTA`, `COLUNAS_EM_FALTA`, `ADAPTADOR_DESCONHECIDO`, `ADAPTADOR_EM_FALTA`, `LOCAL_DIFERENTE`, `LOCAL_FORA_DE_ANGOLA`, `GRANULARIDADE_DIFERENTE_DA_FONTE`, `PAPEL_INVALIDO`, `ATRIBUICAO_DUPLICADA`, `MESMA_FONTE`, `PERIODO_LONGO_DEMAIS`, `REGIAO_INVALIDA`.
