@@ -15,6 +15,8 @@ public record FonteResponse(
     string? Licenca,
     string? CustoNota,
     string? Justificacao,
+    string TipoAdapter,
+    string? ConfigJson,
     string Resumo);
 
 /// <param name="Efectiva">Esta fonte é a que está a servir este papel nesta província (primeira elegível por prioridade).</param>

@@ -1,5 +1,6 @@
 using CadeLabs.Application.Adapters;
 using CadeLabs.Application.Configuracao;
+using CadeLabs.Application.Contratos;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +35,12 @@ public static class DependencyInjection
         services.AddSingleton<OpcoesFonteSimulada>(); // idem, secção "FonteSimulada"
         services.AddScoped<IObservacaoService, ObservacaoService>();
         services.AddScoped<IFonteDadosService, FonteDadosService>();
-        services.AddScoped<FonteSimuladaAdapter>();
+        services.AddScoped<IConsensoService, ConsensoService>();
+        // Contratos de observação (várias versões em paralelo) e adaptadores, resolvidos pela chave FonteDados.TipoAdapter.
+        services.AddSingleton<IContratoObservacao, ContratoObservacaoV1>();
+        services.AddSingleton<IRegistoContratos, RegistoContratos>();
+        services.AddScoped<IFonteClimaticaAdapter, ImportadorFicheiroAdapter>();
+        services.AddScoped<IFonteClimaticaAdapter, FonteSimuladaAdapter>();
         return services;
     }
 }
