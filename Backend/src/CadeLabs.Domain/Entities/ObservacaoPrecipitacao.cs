@@ -29,4 +29,6 @@ public class ObservacaoPrecipitacao : BaseEntity
     /// </summary>
     public decimal? MilimetrosCalibrados { get; set; }
     public Guid? CalibracaoId { get; set; }
+    /// <summary>Lote de onde veio (onboarding de fonte). Reverter o lote apaga só as observações com este Id.</summary>
+    public Guid? LoteImportacaoId { get; set; }
 }

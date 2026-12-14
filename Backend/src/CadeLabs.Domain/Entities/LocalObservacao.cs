@@ -17,4 +17,8 @@ public class LocalObservacao : BaseEntity
     /// [A CONFIRMAR] com os polígonos do INAMET: hoje vem da província do seed ou da capital de província mais próxima.
     /// </summary>
     public RegiaoClimatica? Regiao { get; set; }
+    /// <summary>Província declarada pela fonte (tabela de estações do mapeamento). Nula se não declarada.</summary>
+    public Provincia? Provincia { get; set; }
+    /// <summary>Estações novas chegam PorValidar até alguém confirmar onde estão. As do seed estão validadas.</summary>
+    public EstadoLocalObservacao Estado { get; set; } = EstadoLocalObservacao.Validado;
 }

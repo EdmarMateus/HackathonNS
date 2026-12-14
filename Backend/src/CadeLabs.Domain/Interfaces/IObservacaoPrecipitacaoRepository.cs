@@ -12,4 +12,7 @@ public interface IObservacaoPrecipitacaoRepository
     Task<IReadOnlyList<ObservacaoPrecipitacao>> ListAsync(IReadOnlyCollection<Guid> fonteIds, IReadOnlyCollection<Guid> localIds,
         DateOnly inicio, DateOnly fim, CancellationToken ct);
     Task AddAsync(ObservacaoPrecipitacao observacao, CancellationToken ct);
+    Task<int> CountByLoteAsync(Guid loteImportacaoId, CancellationToken ct);
+    /// <summary>Apaga as observações deste lote (e só essas). Devolve quantas apagou.</summary>
+    Task<int> RemoveByLoteAsync(Guid loteImportacaoId, CancellationToken ct);
 }

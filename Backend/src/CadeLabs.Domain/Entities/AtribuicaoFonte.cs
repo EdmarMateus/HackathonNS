@@ -16,4 +16,6 @@ public class AtribuicaoFonte : BaseEntity
     public int Prioridade { get; set; }
     /// <summary>Falso enquanto o INAMET não confirmar que a província pertence a esta região.</summary>
     public bool RegiaoValidada { get; set; }
+    /// <summary>Margem de erro (linha gravada) usada na última decisão que tirou a fonte de sombra. Nula se nunca passou pelo gate.</summary>
+    public Guid? MargemErroFonteId { get; set; }
 }
