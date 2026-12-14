@@ -1,0 +1,87 @@
+{
+  "_comentario": "Mapeamento das fontes e pontos para tools/extrair_chuva.py. Fonte nova = nova entrada aqui, nunca um if no código. URLs confirmados nas páginas oficiais em 2026-12-14 (ver tools/README.md).",
+
+  "contrato": "observacao_v1",
+  "colunas": ["fonte", "local", "inicio", "fim", "mm", "versao"],
+  "inicio_por_omissao": "1981-01-01",
+  "resolucao_celula_graus": 0.05,
+  "prefixo_celula": "CHIRPS:",
+  "max_linhas_por_ficheiro": 20000,
+  "casas_decimais_mm": 4,
+  "user_agent": "extrair-chuva/1.0 (python-urllib)",
+  "limite_mb_sem_confirmacao": 500,
+
+  "fontes": {
+    "chirps": {
+      "codigo": "CHIRPS",
+      "nome": "CHIRPS v3.0 (pêntadas, África)",
+      "granularidade": "pentada",
+      "licenca": "CC BY 4.0 (Creative Commons Attribution 4.0 International)",
+      "citacao": "Climate Hazards Center Infrared Precipitation with Stations version 3 (CHIRPS3) Data Repository, https://doi.org/10.15780/G2JQ0P (2025). Funk, C. et al. (2026), Sci Data 13, 718, https://doi.org/10.1038/s41597-026-07096-4",
+      "pagina_oficial": "https://www.chc.ucsb.edu/data/chirps3",
+      "url_final": "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/pentads/africa/tifs/",
+      "url_prelim": "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/prelim/pentads/africa/tifs/",
+      "padrao_ficheiro": "chirps-v3.0.{ano}.{mes:02d}.{pentada}.tif",
+      "versao_final": "v3.0-final",
+      "versao_prelim": "v3.0-prelim",
+      "unidade": "mm por pêntada",
+      "codigos_em_falta": [-9999.0],
+      "valor_minimo_valido": 0.0,
+      "inicio_dados": "1981-01-01",
+      "pausa_entre_ficheiros_s": 0.3,
+      "kb_lidos_por_ficheiro_estimado": 60
+    },
+    "era5land": {
+      "codigo": "ERA5LAND",
+      "nome": "ERA5-Land hourly time-series (Copernicus C3S)",
+      "granularidade": "diaria",
+      "licenca": "CC BY 4.0 (licença CC-BY do Copernicus Climate Data Store)",
+      "citacao": "ERA5-Land hourly time-series data from 1950 to present, Copernicus Climate Change Service (C3S) Climate Data Store, https://doi.org/10.24381/ee82e357. Muñoz-Sabater, J. et al. (2021), Earth Syst. Sci. Data 13, 4349-4383, https://doi.org/10.5194/essd-13-4349-2021",
+      "pagina_oficial": "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-timeseries",
+      "dataset": "reanalysis-era5-land-timeseries",
+      "url_formulario": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-land-timeseries/form.json",
+      "variavel": "total_precipitation",
+      "colunas_tempo": ["valid_time", "time", "date"],
+      "colunas_valor": ["tp", "total_precipitation"],
+      "versao": "ts-doi-ee82e357",
+      "unidade_origem": "m (acumulado desde as 00 UTC; o passo das 00 UTC fecha as 24 h do dia anterior)",
+      "factor_para_mm": 1000,
+      "inicio_dia_utc_horas": 0,
+      "tolerancia_negativa_m": 0.00001,
+      "inicio_dados": "1950-01-02",
+      "mb_por_ponto_estimado": 15
+    },
+    "tamsat": {
+      "codigo": "TAMSAT",
+      "nome": "TAMSAT v3.1 (diário, África)",
+      "granularidade": "diaria",
+      "licenca": "CC BY 4.0 (Creative Commons Attribution 4.0 International); TAMSAT Data Policy",
+      "citacao": "Maidment, R. et al. (2017), Sci Data 4, 170063, https://doi.org/10.1038/sdata.2017.63. Tarnavsky, E. et al. (2014), J. Appl. Meteor. Climatol., https://doi.org/10.1175/JAMC-D-14-0016.1. Maidment, R. et al. (2014), J. Geophys. Res., https://doi.org/10.1002/2014JD021927",
+      "pagina_oficial": "https://ourresearch.reading.ac.uk/tamsat/rainfall/",
+      "url_base": "https://gws-access.jasmin.ac.uk/public/tamsat/rfe/data/v3.1/daily/",
+      "padrao_ficheiro": "{ano}/{mes:02d}/rfe{ano}_{mes:02d}_{dia:02d}.v3.1.nc",
+      "variavel": "rfe",
+      "versao": "v3.1-rfe",
+      "unidade": "mm por dia (atributo units do ficheiro)",
+      "inicio_dia_utc": "06:15 (atributo day_begins do ficheiro)",
+      "codigos_em_falta": [-9999.0],
+      "valor_minimo_valido": 0.0,
+      "inicio_dados": "1983-01-01",
+      "mb_por_ficheiro_estimado": 1.3,
+      "pausa_entre_ficheiros_s": 0.2
+    }
+  },
+
+  "pontos": [
+    { "id": "R1", "tipo": "regiao", "nome": "R1 Noroeste",     "lat": -7.893,  "lon": 13.866, "metodo": "Média das capitais de Bengo, Cabinda, Cuanza Norte, Icolo e Bengo, Luanda, Uíge e Zaire (CatalogoProvincias). [A CONFIRMAR] centróide real com os polígonos do INAMET." },
+    { "id": "R2", "tipo": "regiao", "nome": "R2 Nordeste",     "lat": -8.860,  "lon": 19.189, "metodo": "Média das capitais de Lunda Norte, Lunda Sul e Malanje. [A CONFIRMAR]" },
+    { "id": "R3", "tipo": "regiao", "nome": "R3 Centro-Oeste", "lat": -11.875, "lon": 13.675, "metodo": "A média das capitais de Benguela e Cuanza Sul (-11.892, 13.625) cai no mar (CHIRPS -9999); usada a célula CHIRPS em terra mais próxima, a 5,8 km. [A CONFIRMAR]" },
+    { "id": "R4", "tipo": "regiao", "nome": "R4 Centro-Leste", "lat": -11.834, "lon": 21.415, "metodo": "Média das capitais de Moxico e Moxico Leste. [A CONFIRMAR]" },
+    { "id": "R5", "tipo": "regiao", "nome": "R5 Sudoeste",     "lat": -16.131, "lon": 13.942, "metodo": "Média das capitais de Cunene e Namibe. [A CONFIRMAR]" },
+    { "id": "R6", "tipo": "regiao", "nome": "R6 Centro-Sul",   "lat": -13.359, "lon": 15.388, "metodo": "Média das capitais de Bié, Huambo e Huíla. [A CONFIRMAR]" },
+    { "id": "R7", "tipo": "regiao", "nome": "R7 Sudeste",      "lat": -15.224, "lon": 19.026, "metodo": "Média das capitais de Cuando e Cubango. [A CONFIRMAR]" },
+    { "id": "T1", "tipo": "teste", "nome": "Teste Lubango",    "lat": -14.925, "lon": 13.475, "metodo": "Célula usada nos testes do backend (cenário A da demo). [A CONFIRMAR]" },
+    { "id": "T2", "tipo": "teste", "nome": "Teste Huambo",     "lat": -12.7761, "lon": 15.7392, "metodo": "Estação de exemplo INAMET-HUAMBO (cenário B da demo). [A CONFIRMAR]" },
+    { "id": "T3", "tipo": "teste", "nome": "Teste Ondjiva",    "lat": -17.067, "lon": 15.733, "metodo": "Capital do Cunene, sul semiárido (contraste com T1 e T2). [A CONFIRMAR]" }
+  ]
+}

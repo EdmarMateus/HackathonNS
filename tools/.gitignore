@@ -1,0 +1,5 @@
+# Cache das leituras e CSV gerados: dados, não código.
+.cache/
+saida/
+.venv/
+__pycache__/

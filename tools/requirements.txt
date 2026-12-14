@@ -1,0 +1,5 @@
+# Dependências de tools/extrair_chuva.py (Python 3.10+). Versões testadas em 2026-12-14.
+rasterio==1.4.4   # CHIRPS: leitura parcial de GeoTIFF por HTTP (inclui GDAL)
+netCDF4==1.7.4    # TAMSAT
+numpy==2.2.6
+cdsapi==0.7.7     # ERA5-Land (precisa de ~/.cdsapirc, fora do repositório)
