@@ -42,6 +42,12 @@ public static class DependencyInjection
         services.AddScoped<IAtribuicaoFonteRepository, AtribuicaoFonteRepository>();
         services.AddScoped<IFicheiroRecebidoRepository, FicheiroRecebidoRepository>();
         services.AddScoped<IAdapterFactory, AdapterFactory>();
+        services.AddScoped<ILoteImportacaoRepository, LoteImportacaoRepository>();
+        services.AddScoped<IMapeamentoFonteRepository, MapeamentoFonteRepository>();
+        services.AddScoped<IParametroActuarialRepository, ParametroActuarialRepository>();
+        services.AddScoped<IMargemErroFonteRepository, MargemErroFonteRepository>();
+        services.AddScoped<ICamadaGeograficaRepository, CamadaGeograficaRepository>();
+        services.AddSingleton<IGeoService, Geo.GeoServicePlano>();
         services.AddScoped<DadosReferenciaSeeder>();
         services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());
         services.AddSingleton(TimeProvider.System);

@@ -8,7 +8,10 @@ namespace CadeLabs.Infrastructure.Persistence.Repositories;
 public class LocalObservacaoRepository(AppDbContext context) : ILocalObservacaoRepository
 {
     public Task<LocalObservacao?> GetByIdAsync(Guid id, CancellationToken ct) =>
-        context.LocaisObservacao.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id, ct);
+        context.LocaisObservacao.FirstOrDefaultAsync(l => l.Id == id, ct);
+
+    public async Task<IReadOnlyList<LocalObservacao>> ListAsync(CancellationToken ct) =>
+        await context.LocaisObservacao.AsNoTracking().OrderBy(l => l.Codigo).ToListAsync(ct);
 
     public Task<LocalObservacao?> GetByCodigoAsync(string codigo, CancellationToken ct) =>
         context.LocaisObservacao.AsNoTracking().FirstOrDefaultAsync(l => l.Codigo.ToUpper() == codigo.ToUpper(), ct);

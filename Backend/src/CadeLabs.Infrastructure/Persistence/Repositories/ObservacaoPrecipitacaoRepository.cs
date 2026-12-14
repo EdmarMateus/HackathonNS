@@ -25,4 +25,14 @@ public class ObservacaoPrecipitacaoRepository(AppDbContext context) : IObservaca
 
     public async Task AddAsync(ObservacaoPrecipitacao observacao, CancellationToken ct) =>
         await context.ObservacoesPrecipitacao.AddAsync(observacao, ct);
+
+    public Task<int> CountByLoteAsync(Guid loteImportacaoId, CancellationToken ct) =>
+        context.ObservacoesPrecipitacao.CountAsync(o => o.LoteImportacaoId == loteImportacaoId, ct);
+
+    public async Task<int> RemoveByLoteAsync(Guid loteImportacaoId, CancellationToken ct)
+    {
+        var doLote = await context.ObservacoesPrecipitacao.Where(o => o.LoteImportacaoId == loteImportacaoId).ToListAsync(ct);
+        context.ObservacoesPrecipitacao.RemoveRange(doLote);
+        return doLote.Count;
+    }
 }
