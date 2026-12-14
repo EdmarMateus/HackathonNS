@@ -1,3 +1,4 @@
+using CadeLabs.Application.Seguranca;
 using CadeLabs.Application.Calculators;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
@@ -21,12 +22,14 @@ public class ExplicacaoService(
     IAvaliacaoFaseRepository avaliacaoRepository,
     IIndemnizacaoRepository indemnizacaoRepository,
     IEventoRecebidoRepository eventoRepository,
-    IClock clock) : IExplicacaoService
+    IClock clock,
+    IActorContext actor) : IExplicacaoService
 {
     public async Task<ExplicacaoResponse> GetAsync(Guid apoliceId, CancellationToken ct)
     {
         var apolice = await apoliceRepository.GetByIdAsync(apoliceId, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
+        EscopoCliente.ExigirDono(actor, await apoliceRepository.GetAgricultorIdAsync(apoliceId, ct), "Apólice");
         var parcela = await parcelaRepository.GetByIdAsync(apolice.ParcelaId, ct);
         var fazenda = parcela is null ? null : await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct);
         var produto = apolice.ProdutoId is null ? null : await produtoRepository.GetByIdAsync(apolice.ProdutoId.Value, ct);

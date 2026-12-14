@@ -1,3 +1,4 @@
+using CadeLabs.Application.Seguranca;
 using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
@@ -23,7 +24,8 @@ public class ApoliceService(
     ICotacaoService cotacaoService,
     IFonteChuvaService fonteChuvaService,
     IClock clock,
-    IUnitOfWork unitOfWork) : IApoliceService
+    IUnitOfWork unitOfWork,
+    IActorContext actor) : IApoliceService
 {
     public async Task<ApoliceResponse> CreateAsync(CreateApoliceRequest request, CancellationToken ct)
     {
@@ -125,6 +127,7 @@ public class ApoliceService(
     {
         var apolice = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
+        EscopoCliente.ExigirDono(actor, await repository.GetAgricultorIdAsync(id, ct), "Apólice");
         return ApoliceMapper.ToResponse(apolice, clock);
     }
 
