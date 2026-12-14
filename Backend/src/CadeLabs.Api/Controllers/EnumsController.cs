@@ -102,4 +102,29 @@ public class EnumsController : ControllerBase
 
     [HttpGet("unidadearea")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> UnidadeArea() => Ok(EnumExtensions.ToOpcoes<UnidadeArea>());
+
+    // Onboarding de fontes (P1d).
+    [HttpGet("escopoparametro")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EscopoParametro() => Ok(EnumExtensions.ToOpcoes<EscopoParametro>());
+
+    [HttpGet("estadolocalobservacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoLocalObservacao() => Ok(EnumExtensions.ToOpcoes<EstadoLocalObservacao>());
+
+    [HttpGet("estadolote")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoLote() => Ok(EnumExtensions.ToOpcoes<EstadoLote>());
+
+    [HttpGet("estadomapeamento")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoMapeamento() => Ok(EnumExtensions.ToOpcoes<EstadoMapeamento>());
+
+    [HttpGet("estadomargem")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoMargem() => Ok(EnumExtensions.ToOpcoes<EstadoMargem>());
+
+    [HttpGet("estadoparametro")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoParametro() => Ok(EnumExtensions.ToOpcoes<EstadoParametro>());
+
+    [HttpGet("formatomapeamento")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> FormatoMapeamento() => Ok(EnumExtensions.ToOpcoes<FormatoMapeamento>());
+
+    [HttpGet("referenciamargem")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> ReferenciaMargem() => Ok(EnumExtensions.ToOpcoes<ReferenciaMargem>());
 }

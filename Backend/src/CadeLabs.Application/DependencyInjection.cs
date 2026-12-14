@@ -36,6 +36,10 @@ public static class DependencyInjection
         services.AddScoped<IObservacaoService, ObservacaoService>();
         services.AddScoped<IFonteDadosService, FonteDadosService>();
         services.AddScoped<IConsensoService, ConsensoService>();
+        services.AddSingleton<OpcoesOnboarding>();    // a API substitui pelos valores da secção "Onboarding"
+        services.AddScoped<IOnboardingFonteService, OnboardingFonteService>();
+        services.AddScoped<IParametroActuarialService, ParametroActuarialService>();
+        services.AddScoped<ICamadaGeograficaService, CamadaGeograficaService>();
         // Contratos de observação (várias versões em paralelo) e adaptadores, resolvidos pela chave FonteDados.TipoAdapter.
         services.AddSingleton<IContratoObservacao, ContratoObservacaoV1>();
         services.AddSingleton<IRegistoContratos, RegistoContratos>();
