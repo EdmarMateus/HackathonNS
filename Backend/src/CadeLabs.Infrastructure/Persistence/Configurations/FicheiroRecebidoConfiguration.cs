@@ -1,4 +1,5 @@
 using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,5 +17,8 @@ public class FicheiroRecebidoConfiguration : IEntityTypeConfiguration<FicheiroRe
         builder.Property(x => x.Conteudo).IsRequired();
         builder.Property(x => x.RecebidoPor).HasMaxLength(150).IsRequired();
         builder.HasIndex(x => x.Hash).IsUnique();
+        // Ficheiros anteriores ao P1e ficam Restritos (não saem em exportações) até alguém decidir o contrário.
+        builder.Property(x => x.UsoPermitido).HasConversion<string>().HasMaxLength(20).IsRequired()
+            .HasDefaultValue(UsoPermitido.Restrito).HasSentinel(UsoPermitido.Restrito);
     }
 }

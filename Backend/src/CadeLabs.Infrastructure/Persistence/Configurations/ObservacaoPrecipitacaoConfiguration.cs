@@ -25,6 +25,11 @@ public class ObservacaoPrecipitacaoConfiguration : IEntityTypeConfiguration<Obse
         // Idempotência: fonte + versão + local + período.
         builder.HasIndex(x => new { x.FonteDadosId, x.VersaoId, x.LocalObservacaoId, x.Inicio, x.Fim }).IsUnique();
         builder.HasIndex(x => new { x.LocalObservacaoId, x.Inicio });
+        // P1e: janela de um local por fonte, mapa (fonte + datas) e BRIN na data (barato e eficaz numa tabela que cresce por data).
+        builder.HasIndex(x => new { x.LocalObservacaoId, x.FonteDadosId, x.Inicio });
+        builder.HasIndex(x => new { x.FonteDadosId, x.Inicio });
+        builder.HasIndex(x => x.Inicio).HasMethod("brin").HasDatabaseName("IX_observacoes_precipitacao_Inicio_brin");
+        builder.HasIndex(x => x.HashOrigem);
         builder.HasOne<LoteImportacao>().WithMany().HasForeignKey(x => x.LoteImportacaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.LoteImportacaoId);
     }

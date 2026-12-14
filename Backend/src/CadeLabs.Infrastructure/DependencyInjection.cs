@@ -48,6 +48,12 @@ public static class DependencyInjection
         services.AddScoped<IMargemErroFonteRepository, MargemErroFonteRepository>();
         services.AddScoped<ICamadaGeograficaRepository, CamadaGeograficaRepository>();
         services.AddSingleton<IGeoService, Geo.GeoServicePlano>();
+        // P1e: fila de trabalhos, pré-cálculos, consultas, ficheiros e importação em massa.
+        services.AddScoped<ITrabalhoRepository, TrabalhoRepository>();
+        services.AddScoped<IRepositorioVolume, RepositorioVolume>();
+        services.AddScoped<IConsultasVolume, ConsultasVolume>();
+        services.AddScoped<IArmazenamentoFicheiros, Volume.ArmazenamentoFicheiros>();
+        services.AddScoped<IImportadorObservacoesMassa, Volume.ImportadorObservacoesMassa>();
         services.AddScoped<DadosReferenciaSeeder>();
         services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());
         services.AddSingleton(TimeProvider.System);

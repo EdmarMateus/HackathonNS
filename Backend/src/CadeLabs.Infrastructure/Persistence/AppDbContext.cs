@@ -1,3 +1,4 @@
+using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Entities.Common;
 using CadeLabs.Domain.Interfaces;
@@ -5,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CadeLabs.Infrastructure.Persistence;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
+/// <param name="versoes">Para invalidar a cache de catálogos e mapa quando mudam (opcional: fora da API não há cache).</param>
+public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecursos? versoes = null) : DbContext(options), IUnitOfWork
 {
     public DbSet<Agricultor> Agricultores => Set<Agricultor>();
     public DbSet<Fazenda> Fazendas => Set<Fazenda>();
@@ -35,6 +37,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ParametroActuarial> ParametrosActuariais => Set<ParametroActuarial>();
     public DbSet<MargemErroFonte> MargensErroFonte => Set<MargemErroFonte>();
     public DbSet<CamadaGeografica> CamadasGeograficas => Set<CamadaGeografica>();
+    public DbSet<TrabalhoSegundoPlano> Trabalhos => Set<TrabalhoSegundoPlano>();
+    public DbSet<AcumuladoPentada> AcumuladosPentada => Set<AcumuladoPentada>();
+    public DbSet<ClimatologiaPentada> ClimatologiasPentada => Set<ClimatologiaPentada>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
@@ -51,12 +56,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         await tx.CommitAsync(ct);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken ct = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
         foreach (var entry in ChangeTracker.Entries<BaseEntity>()
                      .Where(e => e.State == EntityState.Modified))
             entry.Entity.UpdatedAt = DateTime.UtcNow;
+        // Concorrência optimista da fila: cada gravação muda a versão; quem gravar com a versão antiga perde.
+        foreach (var entry in ChangeTracker.Entries<TrabalhoSegundoPlano>().Where(e => e.State == EntityState.Modified))
+            entry.Entity.Versao = Guid.NewGuid();
 
-        return base.SaveChangesAsync(ct);
+        var mudados = ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(e => e.Entity.GetType()).ToHashSet();
+        var r = await base.SaveChangesAsync(ct);
+        if (versoes is not null)
+        {
+            if (mudados.Overlaps(TiposMapa)) versoes.Invalidar(IVersoesRecursos.Mapa);
+            if (mudados.Overlaps(TiposCatalogos)) versoes.Invalidar(IVersoesRecursos.Catalogos);
+        }
+        return r;
     }
+
+    private static readonly Type[] TiposMapa =
+        [typeof(ObservacaoPrecipitacao), typeof(LocalObservacao), typeof(VersaoConjuntoDados), typeof(FonteDados)];
+    private static readonly Type[] TiposCatalogos =
+        [typeof(ProdutoSeguro), typeof(FonteDados), typeof(ParametroActuarial), typeof(CamadaGeografica), typeof(EstacaoMeteorologica)];
 }
