@@ -123,26 +123,38 @@ public static class FontesObservacoesSeed
 
         var locais = await context.LocaisObservacao.Select(l => l.Codigo).ToListAsync(ct);
         var regiaoPorCodigo = new Dictionary<string, RegiaoClimatica>();
+        var provinciaPorCodigo = new Dictionary<string, Provincia>();
         foreach (var (codigo, lat, lon, provincia) in Estacoes)
         {
             regiaoPorCodigo[codigo] = Regiao(provincia);
+            provinciaPorCodigo[codigo] = provincia;
             if (!locais.Contains(codigo))
                 context.LocaisObservacao.Add(new LocalObservacao
-                    { Tipo = TipoLocalObservacao.Estacao, Codigo = codigo, Latitude = lat, Longitude = lon, Regiao = Regiao(provincia) });
+                {
+                    Tipo = TipoLocalObservacao.Estacao, Codigo = codigo, Latitude = lat, Longitude = lon,
+                    Regiao = Regiao(provincia), Provincia = provincia, Estado = EstadoLocalObservacao.Validado
+                });
         }
         // Uma célula da grelha no ponto de referência de cada capital de província.
         foreach (var p in CatalogoProvincias.Todas)
         {
             var (codigo, cLat, cLon) = FonteChuva.Celula(p.Latitude, p.Longitude, resolucaoGrelhaGraus);
             regiaoPorCodigo[codigo] = Regiao(p.Provincia);
+            provinciaPorCodigo[codigo] = p.Provincia;
             if (locais.Contains(codigo)) continue;
             locais.Add(codigo);
             context.LocaisObservacao.Add(new LocalObservacao
-                { Tipo = TipoLocalObservacao.Celula, Codigo = codigo, Latitude = cLat, Longitude = cLon, Regiao = Regiao(p.Provincia) });
+            {
+                Tipo = TipoLocalObservacao.Celula, Codigo = codigo, Latitude = cLat, Longitude = cLon,
+                Regiao = Regiao(p.Provincia), Provincia = p.Provincia, Estado = EstadoLocalObservacao.Validado
+            });
         }
-        // Locais gravados antes da região: completa só os que estão sem região.
-        foreach (var l in await context.LocaisObservacao.Where(l => l.Regiao == null).ToListAsync(ct))
-            if (regiaoPorCodigo.TryGetValue(l.Codigo, out var r)) l.Regiao = r;
+        // Locais gravados antes da região ou da província: completa só os que estão em falta.
+        foreach (var l in await context.LocaisObservacao.Where(l => l.Regiao == null || l.Provincia == null).ToListAsync(ct))
+        {
+            if (l.Regiao is null && regiaoPorCodigo.TryGetValue(l.Codigo, out var r)) l.Regiao = r;
+            if (l.Provincia is null && provinciaPorCodigo.TryGetValue(l.Codigo, out var pr)) l.Provincia = pr;
+        }
 
         await context.SaveChangesAsync(ct);
     }
