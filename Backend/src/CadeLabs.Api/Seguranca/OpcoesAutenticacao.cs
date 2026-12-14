@@ -16,9 +16,8 @@ public class OpcoesAutenticacao
     public int PedidosPublicosPorMinuto { get; set; } = 20;
 }
 
+/// <summary>O emissor local só existe com Autenticacao:Demo:Activo; fora de Development/Testing exige ainda a Senha.</summary>
 public class OpcoesEmissorLocal
 {
-    /// <summary>null → activo só em Development/Testing. Em produção só com true e Senha configurada.</summary>
-    public bool? Activo { get; set; }
     public string? Senha { get; set; }
 }

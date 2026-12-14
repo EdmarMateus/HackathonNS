@@ -1,0 +1,31 @@
+namespace CadeLabs.Application.Configuracao;
+
+/// <summary>
+/// Contas de utilizador (secção "Autenticacao"). Arranca sem nada configurado. As palavras-passe do Gestor inicial e
+/// dos utilizadores de demonstração só vêm de variáveis de ambiente ou user-secrets, nunca do appsettings.
+/// </summary>
+public class OpcoesContas
+{
+    /// <summary>Iterações PBKDF2-HMAC-SHA256 das novas palavras-passe (os hashes antigos sobem ao entrar).</summary>
+    public int IteracoesPbkdf2 { get; set; } = 600_000;
+    public int MinimoCaracteresPalavraPasse { get; set; } = 10;
+    /// <summary>Palavras que, sem os dígitos e símbolos à volta, não podem ser a palavra-passe.</summary>
+    public string[] PalavrasProibidas { get; set; } =
+        ["password", "palavrapasse", "senha", "qwerty", "azerty", "admin", "cadelabs", "nossa", "seguro", "angola", "letmein", "bemvindo"];
+    public OpcoesGestorInicial GestorInicial { get; set; } = new();
+    public OpcoesDemoContas Demo { get; set; } = new();
+}
+
+public class OpcoesGestorInicial
+{
+    public string? Email { get; set; }
+    public string? PalavraPasse { get; set; }
+}
+
+/// <summary>Utilizadores de demonstração (um por perfil) e emissor local de tokens. Desligado por omissão.</summary>
+public class OpcoesDemoContas
+{
+    public bool Activo { get; set; }
+    /// <summary>Palavra-passe comum aos utilizadores de demonstração. Sem ela: aleatória e escrita no log só em desenvolvimento.</summary>
+    public string? PalavraPasse { get; set; }
+}

@@ -42,6 +42,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<AcumuladoPentada> AcumuladosPentada => Set<AcumuladoPentada>();
     public DbSet<ClimatologiaPentada> ClimatologiasPentada => Set<ClimatologiaPentada>();
     public DbSet<SegredoSistema> SegredosSistema => Set<SegredoSistema>();
+    public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

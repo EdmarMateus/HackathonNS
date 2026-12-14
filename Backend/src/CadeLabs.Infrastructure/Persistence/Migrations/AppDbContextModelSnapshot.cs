@@ -1947,6 +1947,66 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.ToTable("trabalhos_segundo_plano", (string)null);
                 });
 
+            modelBuilder.Entity("CadeLabs.Domain.Entities.Utilizador", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AgricultorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("BloqueadoAte")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("NomeCompleto")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Perfil")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TentativasFalhadas")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UltimoLoginEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgricultorId")
+                        .IsUnique();
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("utilizadores", (string)null);
+                });
+
             modelBuilder.Entity("CadeLabs.Domain.Entities.VersaoConjuntoDados", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2302,6 +2362,14 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ParcelaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.Utilizador", b =>
+                {
+                    b.HasOne("CadeLabs.Domain.Entities.Agricultor", null)
+                        .WithMany()
+                        .HasForeignKey("AgricultorId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CadeLabs.Domain.Entities.VersaoConjuntoDados", b =>

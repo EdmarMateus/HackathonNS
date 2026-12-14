@@ -17,3 +17,9 @@ public class ValidacaoException(string codigo, string mensagem, IReadOnlyDiction
     public ValidacaoException(string codigo, string campo, string mensagem)
         : this(codigo, mensagem, new Dictionary<string, string[]> { [campo] = [$"{codigo}: {mensagem}"] }) { }
 }
+
+/// <summary>Autenticação recusada. A API devolve 401 com a extensão "codigo" (ex.: CREDENCIAIS_INVALIDAS).</summary>
+public class AutenticacaoException(string codigo, string mensagem) : DomainException(mensagem)
+{
+    public string Codigo { get; } = codigo;
+}

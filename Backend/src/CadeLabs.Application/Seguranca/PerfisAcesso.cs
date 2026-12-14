@@ -19,6 +19,16 @@ public static class PerfisAcesso
         _ => throw new ArgumentOutOfRangeException(nameof(perfil), perfil, "Perfil desconhecido.")
     };
 
+    /// <summary>Inverso de <see cref="ParaActor"/> (FuncionarioNossa, dos registos antigos, conta como Gestor). Sistema → null.</summary>
+    public static PerfilUtilizador? DeActor(PerfilActor perfil) => perfil switch
+    {
+        PerfilActor.Agricultor => PerfilUtilizador.Cliente,
+        PerfilActor.Gestor or PerfilActor.FuncionarioNossa => PerfilUtilizador.Gestor,
+        PerfilActor.Operador => PerfilUtilizador.Operador,
+        PerfilActor.Inspector => PerfilUtilizador.Inspector,
+        _ => null
+    };
+
     /// <summary>
     /// Lê um perfil escrito por extenso (claim ou cabeçalho X-Demo-Perfil de desenvolvimento). Aceita também os nomes
     /// anteriores ao P13 (Agricultor → Cliente, FuncionarioNossa → Gestor). Números e textos desconhecidos → null.

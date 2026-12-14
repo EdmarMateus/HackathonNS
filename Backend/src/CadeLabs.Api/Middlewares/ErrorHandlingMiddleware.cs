@@ -12,6 +12,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         catch (NotFoundException ex) { await WriteAsync(context, 404, ex.Message); }
         catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message); }
         catch (ValidacaoException ex) { await WriteValidacaoAsync(context, ex); }
+        catch (AutenticacaoException ex) { await WriteAsync(context, 401, ex.Message, ex.Codigo); }
         catch (DomainException ex) { await WriteAsync(context, 400, ex.Message); }
         catch (Exception ex)
         {
@@ -34,10 +35,12 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         return EscreverAsync(context, problema);
     }
 
-    private static Task WriteAsync(HttpContext context, int status, string detail)
+    private static Task WriteAsync(HttpContext context, int status, string detail, string? codigo = null)
     {
         context.Response.StatusCode = status;
-        return EscreverAsync(context, new ProblemDetails { Status = status, Detail = detail });
+        var problema = new ProblemDetails { Status = status, Detail = detail };
+        if (codigo is not null) problema.Extensions["codigo"] = codigo;
+        return EscreverAsync(context, problema);
     }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

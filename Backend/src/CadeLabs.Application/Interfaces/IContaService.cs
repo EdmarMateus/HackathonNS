@@ -1,0 +1,14 @@
+using CadeLabs.Application.DTOs.Request;
+using CadeLabs.Application.DTOs.Response;
+
+namespace CadeLabs.Application.Interfaces;
+
+public interface IContaService
+{
+    Task<UtilizadorResponse> RegistarClienteAsync(RegistarClienteRequest request, CancellationToken ct);
+    Task<SessaoResponse> EntrarAsync(EntrarRequest request, CancellationToken ct);
+    Task<EuResponse> EuAsync(CancellationToken ct);
+    Task AlterarPalavraPasseAsync(AlterarPalavraPasseRequest request, CancellationToken ct);
+    Task<UtilizadorResponse> CriarUtilizadorAsync(CriarUtilizadorRequest request, CancellationToken ct);
+    Task<UtilizadorResponse> MudarEstadoAsync(Guid id, MudarEstadoUtilizadorRequest request, CancellationToken ct);
+}

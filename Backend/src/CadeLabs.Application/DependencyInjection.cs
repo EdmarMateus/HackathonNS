@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddSingleton<OpcoesCobertura>(); // a API substitui pelos valores da secção "Cobertura"
         services.AddScoped<IFonteChuvaService, FonteChuvaService>();
         services.AddScoped<IAgricultorService, AgricultorService>();
+        services.AddScoped<IContaService, ContaService>();
         services.AddScoped<IFazendaService, FazendaService>();
         services.AddScoped<IParcelaService, ParcelaService>();
         services.AddScoped<IElegibilidadeService, ElegibilidadeService>();

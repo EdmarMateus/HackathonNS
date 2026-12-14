@@ -52,6 +52,7 @@ public static class DependencyInjection
         // P1e: fila de trabalhos, pré-cálculos, consultas, ficheiros e importação em massa.
         services.AddScoped<ITrabalhoRepository, TrabalhoRepository>();
         services.AddScoped<ISegredoSistemaRepository, SegredoSistemaRepository>();
+        services.AddScoped<IUtilizadorRepository, UtilizadorRepository>();
         services.AddScoped<IRepositorioVolume, RepositorioVolume>();
         services.AddScoped<IConsultasVolume, ConsultasVolume>();
         services.AddScoped<IArmazenamentoFicheiros, Volume.ArmazenamentoFicheiros>();

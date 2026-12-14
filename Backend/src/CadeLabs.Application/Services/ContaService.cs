@@ -1,0 +1,206 @@
+using System.Net.Mail;
+using CadeLabs.Application.Configuracao;
+using CadeLabs.Application.DTOs.Request;
+using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Seguranca;
+using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
+using CadeLabs.Domain.Exceptions;
+using CadeLabs.Domain.Interfaces;
+
+namespace CadeLabs.Application.Services;
+
+/// <summary>
+/// Contas: registo de Clientes, entrada, quem sou, alteração de palavra-passe e gestão de contas internas pelo Gestor.
+/// Nunca regista palavras-passe nem tokens (nem nos logs, nem na auditoria).
+/// </summary>
+public class ContaService(
+    IUtilizadorRepository utilizadores,
+    IAgricultorRepository agricultores,
+    IEmissorTokens emissor,
+    IMatrizPermissoes matriz,
+    IAuditoriaService auditoria,
+    IActorContext actor,
+    IClock clock,
+    OpcoesContas opcoes,
+    IUnitOfWork unitOfWork) : IContaService
+{
+    public const string CredenciaisInvalidas = "CREDENCIAIS_INVALIDAS";
+    public const string RegistoIndisponivel = "REGISTO_INDISPONIVEL";
+    private const int MaxNome = 150;
+
+    public async Task<UtilizadorResponse> RegistarClienteAsync(RegistarClienteRequest request, CancellationToken ct)
+    {
+        var email = PoliticaPalavraPasse.NormalizarEmail(request.Email);
+        var nome = request.NomeCompleto?.Trim() ?? string.Empty;
+        var nif = request.Nif?.Trim().ToUpperInvariant() ?? string.Empty;
+        var erros = ValidarDados(email, nome, request.PalavraPasse);
+        if (nif.Length is 0 or > 20 || !nif.All(char.IsLetterOrDigit))
+            erros["nif"] = ["O NIF é inválido."];
+        Lancar(erros);
+
+        // A mesma resposta para todos os conflitos: o registo não serve para descobrir contas ou agricultores.
+        if (await utilizadores.GetByEmailAsync(email, ct) is not null)
+            throw Indisponivel();
+        var agricultor = await agricultores.GetByEmailAsync(email, ct);
+        if (agricultor is not null)
+        {
+            // Liga só se o NIF também bater certo e o agricultor ainda não tiver conta.
+            // TODO(P13b): confirmar o email antes de ligar (recuperação e verificação por email ficam para depois).
+            if (!string.Equals(agricultor.Nif, nif, StringComparison.OrdinalIgnoreCase)
+                || await utilizadores.ExisteParaAgricultorAsync(agricultor.Id, ct))
+                throw Indisponivel();
+        }
+        else
+        {
+            if (await agricultores.ExistsByNifAsync(nif, ct))
+                throw Indisponivel();
+            agricultor = new Agricultor { Nome = nome, Email = email, Nif = nif, Telefone = request.Telefone?.Trim() };
+            await agricultores.AddAsync(agricultor, ct);
+        }
+
+        var utilizador = Novo(email, nome, PerfilUtilizador.Cliente, agricultor.Id, request.PalavraPasse);
+        await utilizadores.AddAsync(utilizador, ct);
+        await auditoria.RegistarAsync("ContaCriada", nameof(Utilizador), utilizador.Id,
+            $"Registo de Cliente (agricultor {agricultor.Id}).", ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return ToResponse(utilizador);
+    }
+
+    public async Task<SessaoResponse> EntrarAsync(EntrarRequest request, CancellationToken ct)
+    {
+        var email = PoliticaPalavraPasse.NormalizarEmail(request.Email);
+        var palavraPasse = request.PalavraPasse ?? string.Empty;
+        var utilizador = email.Length == 0 ? null : await utilizadores.GetByEmailAsync(email, ct);
+        if (utilizador is null)
+        {
+            HashPalavraPasse.VerificarFalso(palavraPasse, opcoes.IteracoesPbkdf2);
+            throw Credenciais();
+        }
+        if (!HashPalavraPasse.Verificar(palavraPasse, utilizador.PasswordHash))
+            throw Credenciais();
+        // Só depois da palavra-passe certa: dizer que a conta está inactiva não revela nada a quem não a conhece.
+        if (utilizador.Estado != EstadoUtilizador.Activo)
+            throw new AutenticacaoException("CONTA_INACTIVA", "Esta conta está bloqueada ou desactivada.");
+
+        if (HashPalavraPasse.PrecisaActualizar(utilizador.PasswordHash, opcoes.IteracoesPbkdf2))
+            utilizador.PasswordHash = HashPalavraPasse.Gerar(palavraPasse, opcoes.IteracoesPbkdf2);
+        utilizador.UltimoLoginEm = clock.AgoraUtc;
+        await unitOfWork.SaveChangesAsync(ct);
+
+        var token = emissor.EmitirAcesso(utilizador.Id.ToString(), utilizador.Perfil, utilizador.NomeCompleto, utilizador.AgricultorId);
+        return new SessaoResponse(token.Token, "Bearer", token.ExpiraEm, utilizador.Perfil);
+    }
+
+    public async Task<EuResponse> EuAsync(CancellationToken ct)
+    {
+        if (await UtilizadorActualAsync(ct) is { } u)
+            return new EuResponse(u.Id, u.Email, u.NomeCompleto, u.Perfil, u.AgricultorId, matriz.Para(u.Perfil));
+        // Tokens do emissor local e cabeçalho X-Demo-Perfil (desenvolvimento): sem conta, vem tudo das claims.
+        var perfil = PerfisAcesso.DeActor(actor.Perfil)
+            ?? throw new AutenticacaoException("NAO_AUTENTICADO", "Sem utilizador autenticado.");
+        return new EuResponse(null, null, actor.Nome, perfil, actor.AgricultorId, matriz.Para(perfil));
+    }
+
+    public async Task AlterarPalavraPasseAsync(AlterarPalavraPasseRequest request, CancellationToken ct)
+    {
+        var u = await UtilizadorActualAsync(ct)
+            ?? throw new AccaoNaoPermitidaException("Só uma conta registada pode alterar a palavra-passe.");
+        if (!HashPalavraPasse.Verificar(request.PalavraPasseActual ?? string.Empty, u.PasswordHash))
+            throw new ValidacaoException("PALAVRA_PASSE_ACTUAL_ERRADA", "palavraPasseActual", "A palavra-passe actual não está certa.");
+        var erros = PoliticaPalavraPasse.Validar(request.PalavraPasseNova, u.Email, opcoes).ToList();
+        if (request.PalavraPasseNova == request.PalavraPasseActual)
+            erros.Add("A nova palavra-passe tem de ser diferente da actual.");
+        if (erros.Count > 0)
+            throw new ValidacaoException("PALAVRA_PASSE_FRACA", "Palavra-passe inválida.",
+                new Dictionary<string, string[]> { ["palavraPasseNova"] = [.. erros] });
+
+        u.PasswordHash = HashPalavraPasse.Gerar(request.PalavraPasseNova!, opcoes.IteracoesPbkdf2);
+        u.UpdatedAt = clock.AgoraUtc;
+        await auditoria.RegistarAsync("PalavraPasseAlterada", nameof(Utilizador), u.Id, "Palavra-passe alterada pelo próprio.", ct);
+        await unitOfWork.SaveChangesAsync(ct);
+    }
+
+    public async Task<UtilizadorResponse> CriarUtilizadorAsync(CriarUtilizadorRequest request, CancellationToken ct)
+    {
+        var email = PoliticaPalavraPasse.NormalizarEmail(request.Email);
+        var nome = request.NomeCompleto?.Trim() ?? string.Empty;
+        var erros = ValidarDados(email, nome, request.PalavraPasse);
+        if (!Enum.IsDefined(request.Perfil) || request.Perfil == PerfilUtilizador.Cliente)
+            erros["perfil"] = ["Indique Gestor, Operador ou Inspector (os Clientes registam-se em /auth/registar)."];
+        Lancar(erros);
+        if (await utilizadores.GetByEmailAsync(email, ct) is not null)
+            throw new ValidacaoException("EMAIL_EM_USO", "email", "Já existe uma conta com este email.");
+
+        var utilizador = Novo(email, nome, request.Perfil, null, request.PalavraPasse);
+        await utilizadores.AddAsync(utilizador, ct);
+        await auditoria.RegistarAsync("ContaCriada", nameof(Utilizador), utilizador.Id, $"Conta {request.Perfil} criada pelo Gestor.", ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return ToResponse(utilizador);
+    }
+
+    public async Task<UtilizadorResponse> MudarEstadoAsync(Guid id, MudarEstadoUtilizadorRequest request, CancellationToken ct)
+    {
+        var motivo = request.Motivo?.Trim() ?? string.Empty;
+        if (!Enum.IsDefined(request.Estado))
+            throw new ValidacaoException("ESTADO_INVALIDO", "estado", "Estado desconhecido.");
+        if (motivo.Length is < 3 or > 500)
+            throw new ValidacaoException("MOTIVO_OBRIGATORIO", "motivo", "Indique o motivo (3 a 500 caracteres).");
+        var u = await utilizadores.GetByIdAsync(id, ct) ?? throw new NotFoundException("Utilizador não encontrado.");
+        if (actor.Sub == u.Id.ToString())
+            throw new AccaoNaoPermitidaException("Não pode mudar o estado da sua própria conta.");
+
+        var antes = u.Estado;
+        u.Estado = request.Estado;
+        if (request.Estado == EstadoUtilizador.Activo)
+        {
+            u.TentativasFalhadas = 0;
+            u.BloqueadoAte = null;
+        }
+        u.UpdatedAt = clock.AgoraUtc;
+        await auditoria.RegistarAsync("EstadoUtilizadorAlterado", nameof(Utilizador), u.Id, $"{antes} → {u.Estado}. Motivo: {motivo}", ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return ToResponse(u);
+    }
+
+    private async Task<Utilizador?> UtilizadorActualAsync(CancellationToken ct) =>
+        Guid.TryParse(actor.Sub, out var id) ? await utilizadores.GetByIdAsync(id, ct) : null;
+
+    private Utilizador Novo(string email, string nome, PerfilUtilizador perfil, Guid? agricultorId, string palavraPasse) => new()
+    {
+        Email = email,
+        NomeCompleto = nome,
+        Perfil = perfil,
+        AgricultorId = agricultorId,
+        Estado = EstadoUtilizador.Activo,
+        PasswordHash = HashPalavraPasse.Gerar(palavraPasse, opcoes.IteracoesPbkdf2),
+        CreatedAt = clock.AgoraUtc
+    };
+
+    private Dictionary<string, string[]> ValidarDados(string email, string nome, string? palavraPasse)
+    {
+        var erros = new Dictionary<string, string[]>();
+        if (email.Length is 0 or > MaxNome || !MailAddress.TryCreate(email, out _))
+            erros["email"] = ["O email é inválido."];
+        if (nome.Length is < 2 or > MaxNome)
+            erros["nomeCompleto"] = [$"Indique o nome completo (2 a {MaxNome} caracteres)."];
+        if (PoliticaPalavraPasse.Validar(palavraPasse, email, opcoes) is { Count: > 0 } p)
+            erros["palavraPasse"] = [.. p];
+        return erros;
+    }
+
+    private static void Lancar(Dictionary<string, string[]> erros)
+    {
+        if (erros.Count > 0)
+            throw new ValidacaoException("DADOS_CONTA_INVALIDOS", "Dados da conta inválidos.", erros);
+    }
+
+    private static AutenticacaoException Credenciais() => new(CredenciaisInvalidas, "Email ou palavra-passe errados.");
+
+    private static ValidacaoException Indisponivel() =>
+        new(RegistoIndisponivel, "email", "Não foi possível registar com estes dados. Se já tem conta, entre; se não, contacte a NOSSA.");
+
+    public static UtilizadorResponse ToResponse(Utilizador u) =>
+        new(u.Id, u.Email, u.NomeCompleto, u.Perfil, u.AgricultorId, u.Estado, u.CreatedAt, u.UltimoLoginEm);
+}

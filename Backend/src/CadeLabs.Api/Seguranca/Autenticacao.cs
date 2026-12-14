@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Threading.RateLimiting;
 using CadeLabs.Api.Middlewares;
+using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
@@ -83,23 +84,16 @@ public class DemoAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptio
     }
 }
 
-/// <summary>Adaptador local de desenvolvimento: emite JWT HS256 assinados pela própria API.</summary>
-public class AutenticacaoLocalProvider(ChaveAssinaturaJwt chave, OpcoesAutenticacao opcoes, IClock clock, IHostEnvironment ambiente)
-    : IAutenticacaoProvider
+/// <summary>Assina os access tokens (HS256) com a chave actual. Claims: sub, perfil, agricultorId, name, jti, iss, aud, exp.</summary>
+public class EmissorTokensJwt(ChaveAssinaturaJwt chave, OpcoesAutenticacao opcoes, IClock clock) : IEmissorTokens
 {
-    public Task<TokenResponse> EmitirAsync(PedidoTokenRequest pedido, CancellationToken ct)
+    public TokenAcessoEmitido EmitirAcesso(string sub, PerfilUtilizador perfil, string nome, Guid? agricultorId)
     {
-        if (!Activo(opcoes, ambiente))
-            throw new AccaoNaoPermitidaException("O emissor local de tokens está desligado neste ambiente.");
-        if (!string.IsNullOrEmpty(opcoes.EmissorLocal.Senha) && !SenhaCerta(pedido.Senha, opcoes.EmissorLocal.Senha))
-            throw new AccaoNaoPermitidaException("Credenciais inválidas.");
-        ValidacaoPedidoToken.Validar(pedido);
         var assinatura = chave.Chave ?? throw new InvalidOperationException("Chave de assinatura ainda não inicializada.");
-
         var agora = clock.AgoraUtc;
         var expira = agora.AddMinutes(Math.Max(1, opcoes.MinutosValidade));
-        var nome = pedido.Utilizador.Trim();
-        var identidade = Identidades.Criar($"local:{nome}", pedido.Perfil, nome, pedido.AgricultorId, "local");
+        var identidade = Identidades.Criar(sub, perfil, nome, agricultorId, "local");
+        identidade.AddClaim(new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")));
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Subject = identidade,
@@ -110,14 +104,38 @@ public class AutenticacaoLocalProvider(ChaveAssinaturaJwt chave, OpcoesAutentica
             Expires = expira,
             SigningCredentials = new SigningCredentials(assinatura, SecurityAlgorithms.HmacSha256)
         });
-        return Task.FromResult(new TokenResponse(token, "Bearer", expira, pedido.Perfil));
+        return new TokenAcessoEmitido(token, expira);
+    }
+}
+
+/// <summary>Lê a matriz de Politicas.cs (só leitura).</summary>
+public class MatrizPermissoes : IMatrizPermissoes
+{
+    public IReadOnlyList<string> Para(PerfilUtilizador perfil) =>
+        Politicas.Matriz.Where(m => m.Value.Contains(perfil)).Select(m => m.Key).OrderBy(x => x).ToList();
+}
+
+/// <summary>
+/// Emissor local do P13 (token para qualquer perfil, sem conta). Só existe enquanto Autenticacao:Demo:Activo estiver ligado;
+/// fora de Development/Testing exige ainda Autenticacao:EmissorLocal:Senha.
+/// </summary>
+public class AutenticacaoLocalProvider(IEmissorTokens emissor, OpcoesAutenticacao opcoes, OpcoesContas contas, IHostEnvironment ambiente)
+    : IAutenticacaoProvider
+{
+    public Task<TokenResponse> EmitirAsync(PedidoTokenRequest pedido, CancellationToken ct)
+    {
+        if (!Activo(opcoes, contas, ambiente))
+            throw new AccaoNaoPermitidaException("O emissor local de tokens está desligado neste ambiente.");
+        if (!string.IsNullOrEmpty(opcoes.EmissorLocal.Senha) && !SenhaCerta(pedido.Senha, opcoes.EmissorLocal.Senha))
+            throw new AccaoNaoPermitidaException("Credenciais inválidas.");
+        ValidacaoPedidoToken.Validar(pedido);
+        var nome = pedido.Utilizador.Trim();
+        var token = emissor.EmitirAcesso($"local:{nome}", pedido.Perfil, nome, pedido.AgricultorId);
+        return Task.FromResult(new TokenResponse(token.Token, "Bearer", token.ExpiraEm, pedido.Perfil));
     }
 
-    /// <summary>Por omissão só em Development/Testing; noutro ambiente exige Activo=true e uma Senha configurada.</summary>
-    public static bool Activo(OpcoesAutenticacao opcoes, IHostEnvironment ambiente) =>
-        ModoDemo.Permitido(ambiente)
-            ? opcoes.EmissorLocal.Activo ?? true
-            : opcoes.EmissorLocal.Activo == true && !string.IsNullOrEmpty(opcoes.EmissorLocal.Senha);
+    public static bool Activo(OpcoesAutenticacao opcoes, OpcoesContas contas, IHostEnvironment ambiente) =>
+        contas.Demo.Activo && (ModoDemo.Permitido(ambiente) || !string.IsNullOrEmpty(opcoes.EmissorLocal.Senha));
 
     private static bool SenhaCerta(string? dada, string esperada) =>
         dada is not null && CryptographicOperations.FixedTimeEquals(
@@ -132,8 +150,12 @@ public static class SegurancaExtensions
     {
         var opcoes = configuracao.GetSection("Autenticacao").Get<OpcoesAutenticacao>() ?? new();
         services.AddSingleton(opcoes);
+        services.AddSingleton(configuracao.GetSection("Autenticacao").Get<OpcoesContas>() ?? new());
         services.AddSingleton<ChaveAssinaturaJwt>();
         services.AddHostedService<InicializadorChaveAssinatura>();
+        services.AddHostedService<SemeadorContas>();   // depois da chave
+        services.AddSingleton<IEmissorTokens, EmissorTokensJwt>();
+        services.AddSingleton<IMatrizPermissoes, MatrizPermissoes>();
         services.AddScoped<IAutenticacaoProvider, AutenticacaoLocalProvider>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, RespostaAutorizacao>();
 
