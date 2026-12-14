@@ -15,7 +15,7 @@ public class OnboardingEndpointTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _factory.SemearAsync();
-        _http = _factory.CreateClient();
+        _http = _factory.CreateClientFuncionario();
     }
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();

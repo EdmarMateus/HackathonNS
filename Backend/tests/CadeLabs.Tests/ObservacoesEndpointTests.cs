@@ -28,6 +28,9 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", "Host=nao-usado;Database=nao-usado");
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
+        builder.UseSetting("Trabalhos:WorkerActivo", "false");     // os testes do motor conduzem-no à mão
+        builder.UseSetting("Uploads:PedidosPorMinuto", "100000");  // a limitação de pedidos tem teste próprio
+        builder.UseSetting("Logging:Formato", "simples");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
@@ -35,6 +38,14 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(_bd)
                 .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
         });
+    }
+
+    /// <summary>Cliente com o perfil que satisfaz a política PodeCarregarDados (uploads e importações).</summary>
+    public HttpClient CreateClientFuncionario()
+    {
+        var http = CreateClient();
+        http.DefaultRequestHeaders.Add("X-Demo-Perfil", "FuncionarioNossa");
+        return http;
     }
 
     public async Task SemearAsync()
@@ -58,7 +69,7 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _factory.SemearAsync();
-        _http = _factory.CreateClient();
+        _http = _factory.CreateClientFuncionario();
     }
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
