@@ -15,5 +15,6 @@ public class AtribuicaoFonteConfiguration : IEntityTypeConfiguration<AtribuicaoF
         builder.Property(x => x.Papel).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.HasOne<FonteDados>().WithMany().HasForeignKey(x => x.FonteDadosId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.Provincia, x.FonteDadosId, x.Papel }).IsUnique();
+        builder.HasOne<MargemErroFonte>().WithMany().HasForeignKey(x => x.MargemErroFonteId).OnDelete(DeleteBehavior.Restrict);
     }
 }

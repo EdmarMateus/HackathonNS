@@ -13,6 +13,9 @@ public class LocalObservacaoConfiguration : IEntityTypeConfiguration<LocalObserv
         builder.Property(x => x.Codigo).HasMaxLength(80).IsRequired();
         builder.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.Regiao).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.Provincia).HasConversion<string>().HasMaxLength(30);
+        // Os locais que já existem (seed e ingestões anteriores) ficam validados.
+        builder.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20).IsRequired(); // linhas antigas: "Validado" (na migração)
         builder.HasIndex(x => x.Codigo).IsUnique();
         builder.HasIndex(x => x.Regiao);
     }
