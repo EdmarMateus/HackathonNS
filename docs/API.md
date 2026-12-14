@@ -1563,3 +1563,34 @@ Guia completo: [`substituir-fonte.md`](substituir-fonte.md). Esquema: `Backend/d
 | GET | `/contratos/{nome}` | Esquema JSON do contrato (`application/schema+json`) |
 
 Códigos novos: `ESQUEMA_INVALIDO`, `DATA_INVALIDA`, `CONTRATO_DESCONHECIDO`, `CONTRATO_EM_FALTA`, `COLUNAS_EM_FALTA`, `ADAPTADOR_DESCONHECIDO`, `ADAPTADOR_EM_FALTA`, `LOCAL_DIFERENTE`, `LOCAL_FORA_DE_ANGOLA`, `GRANULARIDADE_DIFERENTE_DA_FONTE`, `PAPEL_INVALIDO`, `ATRIBUICAO_DUPLICADA`, `MESMA_FONTE`, `PERIODO_LONGO_DEMAIS`, `REGIAO_INVALIDA`.
+
+## P1d · Onboarding de uma fonte nova (lotes, mapeamentos, gate)
+
+Guia do dia: [`fonte-no-dia.md`](fonte-no-dia.md). Nenhuma rota conhece o nome da fonte nem o formato: tudo vem do mapeamento.
+
+| Método | Rota | Notas |
+|---|---|---|
+| POST | `/fontes` | `{ "codigo", "nome", "tipo": "Estacao\|Grelha\|Reanalise", "resolucaoTemporal"?, "licenca"? }` → 201, Quarentena, papel Sombra |
+| POST | `/lotes?fonteId=&nome=` | Ficheiro bruto (multipart `ficheiro` + `fonteId`, ou corpo). Guarda o original com sha256; lote `EmQuarentena`. O mesmo ficheiro devolve o mesmo lote (200) |
+| GET | `/lotes?fonteId=` · `/lotes/{id}` | Lista; um lote com o último relatório |
+| POST | `/lotes/{id}/inspeccionar` | Formato, separador, colunas prováveis, datas (e se são ambíguas), locais, unidade provável, códigos de falta suspeitos, duplicados, saltos, negativos e acima do tecto; cria o mapeamento proposto (Rascunho) e a lista `porConfirmar` |
+| GET | `/mapeamentos?fonteId=` · `/mapeamentos/{id}` | Versões do mapeamento |
+| PUT | `/mapeamentos/{id}` | `{ "config": {…}, "formato"?, "estado"?, "motivo" }` → 201 com a versão seguinte (a anterior não muda) |
+| POST | `/lotes/{id}/validar?mapeamentoId=` | Em seco: relatório (contagens, exemplos, completude por local) sem escrever observações. Sem erros → `Validado` |
+| POST | `/lotes/{id}/aceitar?mapeamentoId=` | Escreve as observações `observacao_v1` ligadas ao lote; fonte em Sombra nas províncias dos locais; estações novas `PorValidar` |
+| POST | `/lotes/{id}/reverter` | `{ "motivo" }`: apaga só as observações do lote; o original fica |
+| POST | `/lotes/{id}/rejeitar` | `{ "motivo" }` (lotes não aceites) |
+| GET | `/locais-observacao?estado=PorValidar` | Estações novas por confirmar |
+| POST | `/locais-observacao/{id}/confirmar` | `{ "motivo", "latitude"?, "longitude"?, "provincia"? }` |
+| POST | `/fontes/{id}/margens?contra&regiao&inicio&fim` | Corre a comparação e grava uma `MargemErroFonte` (Proposta): viés, EAM, RMSE, correlação, N, completude, método. Contra estações: erro; contra outra fonte estimada: discordância |
+| GET | `/fontes/{id}/margens` | Margens gravadas |
+| PUT | `/atribuicoes/{id}/papel` | Sair de Sombra para Principal/Contingencia/Confirmacao passa pelo **gate**: `margemErroFonteId` (ou a última da região) contra os 5 parâmetros `FONTE_GATE_*`. Guarda o Id da margem; fonte passa a Provisória |
+| GET | `/parametros` · `/parametros/{codigo}` | Parâmetros actuariais (valor, estado Ilustrativo/Provisorio/Calibrado/Oficial, versão, validade) |
+| PUT | `/parametros/{codigo}` | `{ "valor"?, "estado"?, …, "motivo" }`: sobe a versão; auditado |
+| POST | `/camadas?nome=&origem=` | GeoJSON (Polygon/MultiPolygon, ordem `[lon, lat]`) guardado com hash |
+| GET | `/camadas` · `/camadas/{id}/contem?latitude&longitude` | Ponto dentro? (fronteira conta como dentro; buraco é fora) |
+| GET | `/parcelas/{id}/limites?camadaId=` | Valida o ponto da parcela (coordenadas da fazenda) contra a camada |
+
+Enums novos (cada um com o seu GET em `/api/v1/{nome}`): `estadolote`, `formatomapeamento`, `estadomapeamento`, `estadolocalobservacao`, `escopoparametro`, `estadoparametro`, `referenciamargem`, `estadomargem`.
+
+Códigos novos: `FICHEIRO_GRANDE_DEMAIS`, `MAPEAMENTO_INVALIDO`, `MAPEAMENTO_EM_FALTA`, `MAPEAMENTO_DE_OUTRA_FONTE`, `CODIFICACAO_INVALIDA`, `LOTE_NAO_VALIDADO`, `LOTE_COM_ERROS`, `LOTE_NAO_ACEITE`, `LOTE_ACEITE`, `LOTE_REJEITADO`, `FONTE_DUPLICADA`, `FONTE_INVALIDA`, `MOTIVO_OBRIGATORIO`, `MARGEM_EM_FALTA`, `MARGEM_DE_OUTRA_REGIAO`, `MARGEM_DE_OUTRA_FONTE`, `PARAMETRO_EM_FALTA`, `GATE_NAO_CUMPRIDO`, `GEOJSON_INVALIDO`, `GEOJSON_SEM_POLIGONOS`, `SEM_COORDENADAS`, `COORDENADAS_INCOMPLETAS`. No relatório (por linha, com exemplos): `VALOR_NEGATIVO`, `ACIMA_DO_TETO`, `VALOR_ILEGIVEL`, `DATA_ILEGIVEL`, `DIA_INEXISTENTE`, `DIA_REPETIDO`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`, `ACUMULADO_DECRESCENTE`, `DIA_INCOMPLETO`, `ESTACAO_SEM_COORDENADAS`, `LOCAL_FORA_DE_ANGOLA`, `LOCAL_FORA_DA_PROVINCIA`, `LOCAIS_NO_MESMO_PONTO`, `ESTACAO_NOVA_POR_VALIDAR`, `SALTO_IMPROVAVEL`, `UNIDADE_SUSPEITA`, `LACUNAS`.
