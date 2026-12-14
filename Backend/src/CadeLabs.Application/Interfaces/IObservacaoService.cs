@@ -21,9 +21,11 @@ public interface IObservacaoService
     /// <summary>
     /// Valida as regras e grava observações já normalizadas. Idempotente por fonte + versão + local + período:
     /// repetir não duplica; o mesmo período com outro valor na mesma versão é recusado (CONFLITO_MESMA_VERSAO).
-    /// Valor em falta fica EmFalta, nunca zero. Locais novos são criados a partir do contrato.
+    /// Valor em falta fica EmFalta, nunca zero. Locais novos são criados a partir do contrato, Por validar.
+    /// Com <see cref="OpcoesIngestao.Seco"/> não grava nada e devolve o que gravaria.
     /// </summary>
-    Task<IngestaoObservacoesResponse> IngerirAsync(IReadOnlyList<ObservacaoContrato> observacoes, string hashOrigem, CancellationToken ct);
+    Task<IngestaoObservacoesResponse> IngerirAsync(IReadOnlyList<ObservacaoContrato> observacoes, string hashOrigem, CancellationToken ct,
+        OpcoesIngestao? opcoesIngestao = null);
 
     Task<IReadOnlyList<ObservacaoPrecipitacaoResponse>> ListAsync(Guid localId, DateOnly inicio, DateOnly fim, CancellationToken ct);
 }

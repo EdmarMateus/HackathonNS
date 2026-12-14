@@ -45,3 +45,11 @@ public record LeituraFonte(string Contrato, IReadOnlyList<DocumentoObservacao> D
 /// <see cref="Fonte"/> é nulo quando o ficheiro traz várias fontes (importação genérica).
 /// </summary>
 public record PedidoLeitura(FonteDados? Fonte, string? Conteudo = null, LocalObservacao? Local = null, DateOnly? Inicio = null, DateOnly? Fim = null);
+
+/// <summary>
+/// Opções de uma ingestão. Seco: valida tudo contra as regras e o que já está gravado, mas não escreve nada
+/// (o onboarding usa-o para o relatório). LoteImportacaoId: as observações ficam ligadas ao lote (para o reverter).
+/// ProvinciaPorLocal: província declarada pela fonte para os locais novos.
+/// </summary>
+public record OpcoesIngestao(Guid? LoteImportacaoId = null, bool Seco = false,
+    IReadOnlyDictionary<string, CadeLabs.Domain.Enums.Provincia>? ProvinciaPorLocal = null);

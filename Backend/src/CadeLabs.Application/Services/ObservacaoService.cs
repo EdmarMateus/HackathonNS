@@ -148,8 +148,10 @@ public class ObservacaoService(
         return resposta;
     }
 
-    public async Task<IngestaoObservacoesResponse> IngerirAsync(IReadOnlyList<ObservacaoContrato> lote, string hashOrigem, CancellationToken ct)
+    public async Task<IngestaoObservacoesResponse> IngerirAsync(IReadOnlyList<ObservacaoContrato> lote, string hashOrigem, CancellationToken ct,
+        OpcoesIngestao? opcoesIngestao = null)
     {
+        var oi = opcoesIngestao ?? new OpcoesIngestao();
         if (lote.Count == 0)
             throw new ValidacaoException("SEM_OBSERVACOES", "observacoes", "Não há observações para ingerir.");
         if (string.IsNullOrWhiteSpace(hashOrigem))
@@ -183,7 +185,7 @@ public class ObservacaoService(
             {
                 if (!CatalogoProvincias.DentroDeAngola(o.Local.Latitude, o.Local.Longitude))
                 { Erro(o, "local", "LOCAL_FORA_DE_ANGOLA", $"As coordenadas de {o.Local.Codigo} estão fora de Angola."); ok = false; }
-                else locaisNovos[o.Local.Codigo] = local = NovoLocal(o.Local);
+                else locaisNovos[o.Local.Codigo] = local = NovoLocal(o.Local, oi.ProvinciaPorLocal?.GetValueOrDefault(o.Local.Codigo));
             }
             else if (!MesmoLocal(local, o.Local))
             {
@@ -279,15 +281,21 @@ public class ObservacaoService(
             throw new ValidacaoException(CodigoImportacaoInvalida, "Há observações inválidas: nada foi gravado.",
                 erros.ToDictionary(e => e.Key, e => e.Value.ToArray()));
 
-        // 3. Gravar.
+        // 3. Gravar (ou, em seco, só dizer o que se gravaria).
         var criados = locaisNovos.Values.Where(l => aGravar.Any(v => ReferenceEquals(v.L, l))).ToList();
+        if (oi.Seco)
+            return new IngestaoObservacoesResponse(hashOrigem, false, lote.Count, aGravar.Count, jaExistentes,
+                aGravar.Count(v => v.O.Milimetros is null),
+                $"Em seco: {aGravar.Count} seriam gravadas, {jaExistentes} já existem; {criados.Count} locais novos. Nada foi escrito.",
+                string.Join(", ", lote.Select(o => o.Contrato).Distinct()), criados.Count);
         foreach (var novo in criados)
         {
             await locais.AddAsync(novo, ct);
             await auditoria.RegistarAsync(AccoesAuditoria.CriarLocalObservacao, EntidadesAuditoria.LocalObservacao, novo.Id,
                 $"Antes: não existia. Depois: {novo.Tipo} {novo.Codigo} em ({novo.Latitude}, {novo.Longitude}), altitude " +
                 $"{(novo.Altitude is { } alt ? $"{alt} m" : "desconhecida")}, região {novo.Regiao?.GetDescription() ?? "por atribuir"} " +
-                "(da capital de província mais próxima, a confirmar com o INAMET). Criado pela ingestão do contrato.", ct);
+                (novo.Provincia is { } pv ? $"(da província declarada, {pv.GetDescription()}). " : "(da capital de província mais próxima, a confirmar com o INAMET). ") +
+                $"Estado: por validar. Criado pela ingestão do contrato{(oi.LoteImportacaoId is { } lid ? $" (lote {lid})" : "")}.", ct);
         }
 
         var agora = clock.AgoraUtc;
@@ -314,7 +322,8 @@ public class ObservacaoService(
                 Qualidade = v.O.Qualidade,
                 IngeridaEm = agora,
                 HashOrigem = hashOrigem,
-                HashBruto = v.O.HashBruto
+                HashBruto = v.O.HashBruto,
+                LoteImportacaoId = oi.LoteImportacaoId
             }, ct);
         }
 
@@ -322,7 +331,7 @@ public class ObservacaoService(
         var mensagem = $"{lote.Count} lidas: {aGravar.Count} gravadas ({emFalta} em falta, sem valor), {jaExistentes} já existiam e foram ignoradas" +
                        (criados.Count > 0 ? $"; {criados.Count} locais novos." : ".");
         await auditoria.RegistarAsync(AccoesAuditoria.ImportarObservacoes, EntidadesAuditoria.Observacao, null,
-            $"Ingestão {contratosLidos}, ficheiro sha256 {hashOrigem}. Antes: {jaExistentes} destas observações já gravadas. " +
+            $"Ingestão {contratosLidos}, ficheiro sha256 {hashOrigem}{(oi.LoteImportacaoId is { } loteId ? $", lote {loteId}" : "")}. Antes: {jaExistentes} destas observações já gravadas. " +
             $"Depois: {aGravar.Count} novas ({emFalta} em falta). Fontes: {string.Join(", ", aGravar.Select(v => v.F.Codigo).Distinct())}.", ct);
         await unitOfWork.SaveChangesAsync(ct);
         return new IngestaoObservacoesResponse(hashOrigem, true, lote.Count, aGravar.Count, jaExistentes, emFalta, mensagem, contratosLidos, criados.Count);
@@ -354,10 +363,13 @@ public class ObservacaoService(
         && Math.Abs(existente.Latitude - recebido.Latitude) <= opcoes.ToleranciaCoordenadasGraus
         && Math.Abs(existente.Longitude - recebido.Longitude) <= opcoes.ToleranciaCoordenadasGraus;
 
-    /// <summary>Local novo. Região: a da capital de província mais próxima ([A CONFIRMAR] com os polígonos do INAMET).</summary>
-    private static LocalObservacao NovoLocal(LocalContrato l)
+    /// <summary>
+    /// Local novo, Por validar. Região: a da província declarada pela fonte ou, sem ela, a da capital de província mais
+    /// próxima ([A CONFIRMAR] com os polígonos do INAMET).
+    /// </summary>
+    private static LocalObservacao NovoLocal(LocalContrato l, Provincia? declarada)
     {
-        var provincia = CatalogoProvincias.Todas.MinBy(p => DistanciaCalculator.Km(l.Latitude, l.Longitude, p.Latitude, p.Longitude))!;
+        var provincia = declarada ?? CatalogoProvincias.Todas.MinBy(p => DistanciaCalculator.Km(l.Latitude, l.Longitude, p.Latitude, p.Longitude))!.Provincia;
         return new LocalObservacao
         {
             Tipo = l.Tipo,
@@ -365,7 +377,9 @@ public class ObservacaoService(
             Latitude = l.Latitude,
             Longitude = l.Longitude,
             Altitude = l.Altitude,
-            Regiao = CatalogoProvincias.RegiaoClimatica(provincia.Provincia)
+            Regiao = CatalogoProvincias.RegiaoClimatica(provincia),
+            Provincia = declarada,
+            Estado = EstadoLocalObservacao.PorValidar
         };
     }
 
