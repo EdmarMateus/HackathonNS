@@ -1,0 +1,14 @@
+{
+  "descricao": "Longo, uma linha por dia, em mm. Vazio e NA são falta (nunca zero); 0 é um zero medido.",
+  "erros": 0,
+  "observacoes": [
+    { "local": "EVT-HUAMBO", "data": "2026-01-01", "mm": 3.0 },
+    { "local": "EVT-HUAMBO", "data": "2026-01-02", "mm": null },
+    { "local": "EVT-HUAMBO", "data": "2026-01-03", "mm": 15.2 },
+    { "local": "EVT-HUAMBO", "data": "2026-01-04", "mm": 0.4 },
+    { "local": "EVT-LUBANGO", "data": "2026-01-01", "mm": 12.5 },
+    { "local": "EVT-LUBANGO", "data": "2026-01-02", "mm": 0 },
+    { "local": "EVT-LUBANGO", "data": "2026-01-03", "mm": null },
+    { "local": "EVT-LUBANGO", "data": "2026-01-04", "mm": 7.3 }
+  ]
+}

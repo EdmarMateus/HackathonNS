@@ -1,0 +1,8 @@
+{
+  "descricao": "Acumulado desde as 00h, leituras de 6 em 6 horas. Desacumula-se pela diferença com a leitura anterior do mesmo dia; a leitura das 00:00 fecha o dia anterior. Dia 1: 2 + 3 + 0 + 3 = 8 mm; dia 2: 1 + 0 + 3 + 0 = 4 mm. Somar as leituras daria 20 e 10 (errado).",
+  "erros": 0,
+  "observacoes": [
+    { "local": "EVT-NDALATANDO", "data": "2026-01-01", "mm": 8.0 },
+    { "local": "EVT-NDALATANDO", "data": "2026-01-02", "mm": 4.0 }
+  ]
+}

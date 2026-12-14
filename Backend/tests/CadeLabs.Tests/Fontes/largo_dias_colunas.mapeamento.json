@@ -1,0 +1,14 @@
+{
+  "separador": ";",
+  "decimal": ",",
+  "linhasSaltar": 1,
+  "layout": "Largo",
+  "colunas": { "estacao": "Estacao", "ano": "Ano", "mes": "Mes" },
+  "colunasDias": "D{dia:00}",
+  "unidade": "mm",
+  "codigosEmFalta": ["", "-99"],
+  "versaoConjunto": "evento-largo",
+  "estacoes": {
+    "CUITO7": { "codigo": "EVT-CUITO", "latitude": -12.3833, "longitude": 16.9333, "provincia": "Bie" }
+  }
+}

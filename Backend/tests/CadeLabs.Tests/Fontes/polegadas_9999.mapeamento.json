@@ -1,0 +1,11 @@
+{
+  "layout": "Longo",
+  "colunas": { "estacao": "station_id", "data": "obs_date", "valor": "rain_in" },
+  "formatoData": "dd/MM/yyyy",
+  "unidade": "polegadas",
+  "codigosEmFalta": ["-9999", ""],
+  "versaoConjunto": "evento-polegadas",
+  "estacoes": {
+    "EVT9": { "codigo": "EVT-MENONGUE", "latitude": -14.6585, "longitude": 17.6910, "provincia": "Cubango" }
+  }
+}

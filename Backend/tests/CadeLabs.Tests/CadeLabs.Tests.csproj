@@ -25,6 +25,7 @@
   <ItemGroup>
     <!-- Ficheiros de exemplo dos testes de contrato, com o resultado esperado ao lado. -->
     <None Include="Contratos\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fontes\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
