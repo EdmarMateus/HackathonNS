@@ -63,7 +63,7 @@ public class OnboardingFonteService(
             if (!await ficheiros.ExistsByHashAsync(hash, ct))
                 await ficheiros.AddAsync(new FicheiroRecebido
                 {
-                    Hash = hash, Nome = nome, Contrato = ContratoBruto, Conteudo = conteudo, RecebidoEm = clock.AgoraUtc, RecebidoPor = actor.Nome
+                    Hash = hash, Nome = nome, Contrato = ContratoBruto, Conteudo = conteudo, TamanhoBytes = conteudo.LongLength, RecebidoEm = clock.AgoraUtc, RecebidoPor = actor.Nome
                 }, ct);
             lote = new LoteImportacao
             {
