@@ -127,4 +127,13 @@ public class EnumsController : ControllerBase
 
     [HttpGet("referenciamargem")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> ReferenciaMargem() => Ok(EnumExtensions.ToOpcoes<ReferenciaMargem>());
+
+    [HttpGet("estadotrabalho")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoTrabalho() => Ok(EnumExtensions.ToOpcoes<EstadoTrabalho>());
+
+    [HttpGet("tipotrabalho")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoTrabalho() => Ok(EnumExtensions.ToOpcoes<TipoTrabalho>());
+
+    [HttpGet("usopermitido")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> UsoPermitido() => Ok(EnumExtensions.ToOpcoes<UsoPermitido>());
 }

@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
@@ -16,6 +19,8 @@ public class LotesController(IOnboardingFonteService service) : ControllerBase
     /// Recebe um ficheiro bruto de uma fonte (multipart "ficheiro" ou o corpo, com ?fonteId=...&amp;nome=...). Guarda o original
     /// imutável com hash e cria o lote EmQuarentena. O mesmo ficheiro para a mesma fonte devolve o mesmo lote (200 em vez de 201).
     /// </summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
+    [EnableRateLimiting(Politicas.LimiteUploads)]
     [HttpPost("lotes")]
     [RequestSizeLimit(30 * 1024 * 1024)]
     public async Task<ActionResult<LoteResponse>> Receber([FromQuery] Guid? fonteId, [FromQuery] string? nome, CancellationToken ct)

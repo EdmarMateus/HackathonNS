@@ -12,6 +12,7 @@ namespace CadeLabs.Api.Controllers;
 
 [ApiController]
 [Route("api/v1")]
+[CadeLabs.Api.Infra.CacheCurta(CadeLabs.Application.Interfaces.IVersoesRecursos.Catalogos)]
 public class ReferenciasController(IProdutoService produtoService) : ControllerBase
 {
     [HttpGet("provincias")]

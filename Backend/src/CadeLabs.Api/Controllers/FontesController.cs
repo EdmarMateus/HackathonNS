@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
@@ -58,6 +61,8 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
     /// Lê a fonte com o seu adaptador (TipoAdapter + ConfigJson) e ingere o resultado. Adaptadores de ficheiro: envie o ficheiro
     /// (multipart "ficheiro" ou corpo). Adaptadores que vão buscar dados (ex.: FonteSimulada): ?localId=&amp;inicio=&amp;fim=.
     /// </summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
+    [EnableRateLimiting(Politicas.LimiteUploads)]
     [HttpPost("fontes/{id:guid}/ingerir")]
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<ActionResult<IngestaoObservacoesResponse>> Ingerir(Guid id, [FromQuery] Guid? localId,

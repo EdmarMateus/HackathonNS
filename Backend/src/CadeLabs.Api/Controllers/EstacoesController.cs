@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using System.Text;
 using System.Text.Json;
 using CadeLabs.Application.DTOs.Response;
@@ -27,6 +30,8 @@ public class EstacoesController(IEstacaoService service) : ControllerBase
     /// Importa a lista real de estações (NOSSA/INAMET). Corpo text/csv com o cabeçalho de docs/estacoes-template.csv,
     /// ou JSON { "csv": "..." }. Upsert pelo código.
     /// </summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
+    [EnableRateLimiting(Politicas.LimiteUploads)]
     [HttpPost("importar")]
     [Consumes("text/csv", "text/plain", "application/json")]
     public async Task<ActionResult<ImportacaoEstacoesResponse>> Importar(CancellationToken ct)

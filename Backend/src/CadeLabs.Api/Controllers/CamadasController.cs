@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Exceptions;
@@ -11,6 +14,8 @@ namespace CadeLabs.Api.Controllers;
 public class CamadasController(ICamadaGeograficaService service) : ControllerBase
 {
     /// <summary>Recebe um GeoJSON (multipart "ficheiro" ou corpo) com ?nome=&amp;origem=GGPEN. Ordem das coordenadas: [longitude, latitude].</summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
+    [EnableRateLimiting(Politicas.LimiteUploads)]
     [HttpPost("camadas")]
     [RequestSizeLimit(30 * 1024 * 1024)]
     public async Task<ActionResult<CamadaGeograficaResponse>> Receber([FromQuery] string? nome, [FromQuery] string? origem, CancellationToken ct)
