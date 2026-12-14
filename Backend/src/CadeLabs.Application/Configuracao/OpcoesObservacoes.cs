@@ -1,0 +1,55 @@
+namespace CadeLabs.Application.Configuracao;
+
+/// <summary>
+/// Leitura e validação de observações (secção "Observacoes" do appsettings). Os valores por omissão arrancam sem configuração.
+/// O formato do ficheiro (datas, códigos de valor em falta) fica aqui e não no código (regra 20).
+/// </summary>
+public class OpcoesObservacoes
+{
+    /// <summary>Formatos de data aceites, por ordem.</summary>
+    public string[] FormatosData { get; set; } = ["yyyy-MM-dd"];
+    /// <summary>Textos que significam "valor em falta" na coluna mm (a célula vazia é sempre em falta).</summary>
+    public string[] CodigosEmFalta { get; set; } = ["NA", "NaN", "-999", "-9999"];
+    /// <summary>
+    /// Limite de plausibilidade por dia, só para apanhar erros grosseiros (unidade trocada, vírgula a mais).
+    /// 2000 mm/dia fica acima do recorde mundial medido (1825 mm em 24 h, Foc-Foc, Reunião, 1966; registo da OMM).
+    /// </summary>
+    public decimal LimiteMmPorDia { get; set; } = 2000m;
+    /// <summary>Casas decimais aceites em mm. Não se arredonda na entrada: valores com mais casas são recusados.</summary>
+    public int MaxCasasDecimaisMm { get; set; } = 4;
+    public int MaxLinhasPorFicheiro { get; set; } = 20_000;
+    public int MaxBytesPorFicheiro { get; set; } = 5 * 1024 * 1024;
+}
+
+/// <summary>Cenários da fonte simulada (secção "FonteSimulada"). Por omissão, os roteiros de chuva da demo.</summary>
+public class OpcoesFonteSimulada
+{
+    public string Fonte { get; set; } = "SIMULADA";
+    public string Versao { get; set; } = "cenarios-v1";
+    public List<CenarioChuvaSimulada> Cenarios { get; set; } =
+    [
+        new()
+        {
+            Nome = "Seca na floração (cenário A da demo)",
+            Local = "INAMET-LUBANGO",
+            Inicio = new DateOnly(2026, 11, 1),
+            Milimetros = [.. Demo.RoteirosChuva.Fase1.Concat(Demo.RoteirosChuva.Fase2CenarioA).Select(m => (decimal?)m)]
+        },
+        new()
+        {
+            Nome = "Chuva normal (cenário B da demo)",
+            Local = "INAMET-HUAMBO",
+            Inicio = new DateOnly(2026, 11, 1),
+            Milimetros = [.. Demo.RoteirosChuva.Fase1.Concat(Demo.RoteirosChuva.Fase2CenarioB).Select(m => (decimal?)m)]
+        }
+    ];
+}
+
+/// <summary>Chuva diária a partir de <see cref="Inicio"/> (um valor por dia; nulo = em falta).</summary>
+public class CenarioChuvaSimulada
+{
+    public string Nome { get; set; } = string.Empty;
+    public string Local { get; set; } = string.Empty;
+    public DateOnly Inicio { get; set; }
+    public List<decimal?> Milimetros { get; set; } = [];
+}
