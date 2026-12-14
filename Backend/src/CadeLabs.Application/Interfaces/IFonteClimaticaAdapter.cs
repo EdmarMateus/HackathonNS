@@ -1,14 +1,16 @@
 using CadeLabs.Application.Models;
-using CadeLabs.Domain.Entities;
 
 namespace CadeLabs.Application.Interfaces;
 
 /// <summary>
-/// Traduz uma fonte de chuva para o contrato observacao_v1. Uma fonte nova (CHIRPS, IMERG, TAMSAT, ERA5)
-/// é um adaptador novo mais configuração; os services só conhecem esta interface.
+/// Traduz uma fonte de chuva para um contrato de observação (hoje observacao_v1). Uma fonte nova é uma FonteDados com
+/// um <see cref="TipoAdapter"/> existente e o seu ConfigJson; os services só conhecem esta interface e o IAdapterFactory.
+/// O adaptador conhece o formato; não valida regras de negócio (isso é do serviço de ingestão).
 /// </summary>
 public interface IFonteClimaticaAdapter
 {
-    /// <summary>Observações do local cujo período cai dentro de [inicio, fim].</summary>
-    Task<IReadOnlyList<ObservacaoV1>> ObterObservacoesAsync(LocalObservacao local, DateOnly inicio, DateOnly fim, CancellationToken ct);
+    /// <summary>Chave estável (ex.: "ImportadorFicheiro") guardada em FonteDados.TipoAdapter.</summary>
+    string TipoAdapter { get; }
+
+    Task<LeituraFonte> LerAsync(PedidoLeitura pedido, CancellationToken ct);
 }

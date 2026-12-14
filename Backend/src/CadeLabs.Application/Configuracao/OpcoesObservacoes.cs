@@ -2,12 +2,19 @@ namespace CadeLabs.Application.Configuracao;
 
 /// <summary>
 /// Leitura e validação de observações (secção "Observacoes" do appsettings). Os valores por omissão arrancam sem configuração.
-/// O formato do ficheiro (datas, códigos de valor em falta) fica aqui e não no código (regra 20).
+/// Os códigos de valor em falta ficam aqui e não no código (regra 20). O formato das datas é o do contrato (UTC, ISO 8601).
 /// </summary>
 public class OpcoesObservacoes
 {
-    /// <summary>Formatos de data aceites, por ordem.</summary>
-    public string[] FormatosData { get; set; } = ["yyyy-MM-dd"];
+    /// <summary>Adaptador usado por POST /observacoes/importar (ficheiros já no contrato, com várias fontes).</summary>
+    public string AdaptadorImportacao { get; set; } = "ImportadorFicheiro";
+    /// <summary>
+    /// Diferença máxima, em graus, entre as coordenadas de um local já registado e as que chegam no contrato.
+    /// 0,0001° ≈ 11 m: só apanha o mesmo código usado para um sítio diferente, não arredondamentos de escrita.
+    /// </summary>
+    public double ToleranciaCoordenadasGraus { get; set; } = 0.0001;
+    /// <summary>Período máximo de GET /fontes/{id}/comparacao (10 anos de pêntadas, limite de desempenho).</summary>
+    public int MaxDiasComparacao { get; set; } = 3660;
     /// <summary>Textos que significam "valor em falta" na coluna mm (a célula vazia é sempre em falta).</summary>
     public string[] CodigosEmFalta { get; set; } = ["NA", "NaN", "-999", "-9999"];
     /// <summary>

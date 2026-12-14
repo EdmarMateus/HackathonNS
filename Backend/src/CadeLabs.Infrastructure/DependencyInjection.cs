@@ -1,5 +1,6 @@
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Infrastructure.Adapters;
 using CadeLabs.Infrastructure.Persistence;
 using CadeLabs.Infrastructure.Persistence.Repositories;
 using CadeLabs.Infrastructure.Persistence.Seed;
@@ -40,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IObservacaoPrecipitacaoRepository, ObservacaoPrecipitacaoRepository>();
         services.AddScoped<IAtribuicaoFonteRepository, AtribuicaoFonteRepository>();
         services.AddScoped<IFicheiroRecebidoRepository, FicheiroRecebidoRepository>();
+        services.AddScoped<IAdapterFactory, AdapterFactory>();
         services.AddScoped<DadosReferenciaSeeder>();
         services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());
         services.AddSingleton(TimeProvider.System);
