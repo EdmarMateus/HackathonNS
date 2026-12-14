@@ -28,6 +28,11 @@ public class ProdutoSeguro : BaseEntity
     /// <summary>Indemnizações acima deste valor (AOA) precisam de autorização de um funcionário.</summary>
     public decimal LimiteAutorizacaoAutomatica { get; set; } = 1_000_000m;
 
+    /// <summary>Região climática onde esta versão se aplica ("R5"); vazio = todas as regiões (produto nacional).</summary>
+    public string RegiaoCodigo { get; set; } = string.Empty;
+    /// <summary>Distância máxima (km) a uma estação para usar a estação; acima disto usa a grelha de satélite. Valor de exemplo: 30.</summary>
+    public decimal RaioMaximoEstacaoKm { get; set; } = 30m;
+
     public Guid RaizId => ProdutoRaizId ?? Id;
     public List<FaseCobertura> Fases { get; set; } = [];
 }

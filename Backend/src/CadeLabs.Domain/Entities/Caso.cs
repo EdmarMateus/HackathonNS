@@ -11,6 +11,8 @@ public class Caso : BaseEntity
     public TipoCaso Tipo { get; set; }
     public EstadoCaso Estado { get; set; } = EstadoCaso.Aberto;
     public PrioridadeCaso Prioridade { get; set; } = PrioridadeCaso.Normal;
+    /// <summary>Porque a prioridade subiu (ex.: alerta do GGPEN na mesma província). O alerta nunca muda o valor a pagar.</summary>
+    public string? MotivoPrioridade { get; set; }
     public OrigemCaso Origem { get; set; }
     public Guid AgricultorId { get; set; }
     public Guid? ApoliceId { get; set; }

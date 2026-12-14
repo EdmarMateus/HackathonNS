@@ -4,3 +4,16 @@ public class DomainException(string mensagem) : Exception(mensagem);
 public class NotFoundException(string mensagem) : DomainException(mensagem);
 /// <summary>O perfil de quem pediu não pode fazer esta acção (403).</summary>
 public class AccaoNaoPermitidaException(string mensagem) : DomainException(mensagem);
+/// <summary>
+/// Pedido inválido com código estável (ex.: IMPORTACAO_INVALIDA) e erros por campo.
+/// A API devolve-o como ValidationProblemDetails (400) com a extensão "codigo".
+/// </summary>
+public class ValidacaoException(string codigo, string mensagem, IReadOnlyDictionary<string, string[]> erros)
+    : DomainException(mensagem)
+{
+    public string Codigo { get; } = codigo;
+    public IReadOnlyDictionary<string, string[]> Erros { get; } = erros;
+
+    public ValidacaoException(string codigo, string campo, string mensagem)
+        : this(codigo, mensagem, new Dictionary<string, string[]> { [campo] = [$"{codigo}: {mensagem}"] }) { }
+}

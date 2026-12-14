@@ -5,7 +5,7 @@ namespace CadeLabs.Domain.Entities;
 
 public class EventoRecebido : BaseEntity
 {
-    public FonteDados Fonte { get; set; }
+    public OrigemDados Fonte { get; set; }
     public TipoEvento Tipo { get; set; }
     public Provincia? Provincia { get; set; }
     public string Descricao { get; set; } = string.Empty;

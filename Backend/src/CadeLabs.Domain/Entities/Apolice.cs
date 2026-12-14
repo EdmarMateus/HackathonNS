@@ -9,8 +9,18 @@ public class Apolice : BaseEntity
     public Guid ParcelaId { get; set; }
     /// <summary>Nulo quando a apólice é recusada por não haver produto.</summary>
     public Guid? ProdutoId { get; set; }
-    /// <summary>Nulo quando a apólice é recusada por não haver estação.</summary>
+    /// <summary>Estação ou célula da grelha de onde vem a chuva. Nulo quando a apólice é recusada por não haver fonte.</summary>
     public Guid? EstacaoId { get; set; }
+    /// <summary>Cultura segurada na parcela (consórcio). Nulo nas apólices antigas (= cultura da parcela).</summary>
+    public Guid? ParcelaCulturaId { get; set; }
+    public Cultura? Cultura { get; set; }
+    /// <summary>Tipo da fonte de chuva (EstacaoId aponta para a estação ou para a célula da grelha).</summary>
+    public TipoFonteChuva? FonteTipo { get; set; }
+    public double? DistanciaFonteKm { get; set; }
+    /// <summary>A lavra não tinha GPS: a distância foi medida a partir do centro da província.</summary>
+    public bool LocalizacaoAproximada { get; set; }
+    /// <summary>Região climática da fonte de chuva escolhida.</summary>
+    public string? RegiaoCodigo { get; set; }
     public decimal Capital { get; set; }
     public DateOnly DataSementeira { get; set; }
     public EstadoApolice Estado { get; set; }

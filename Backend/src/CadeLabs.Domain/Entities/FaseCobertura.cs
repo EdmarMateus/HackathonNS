@@ -1,4 +1,5 @@
 using CadeLabs.Domain.Entities.Common;
+using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Domain.Entities;
 
@@ -11,8 +12,10 @@ public class FaseCobertura : BaseEntity
     public int DiaFim { get; set; }
     /// <summary>Fracção do capital atribuída a esta fase (0,40 = 40%).</summary>
     public decimal PesoCapital { get; set; }
-    /// <summary>Abaixo deste acumulado começa a pagar.</summary>
+    /// <summary>Índice desta fase. Registos antigos: chuva acumulada.</summary>
+    public TipoIndice Indice { get; set; } = TipoIndice.AcumuladaMm;
+    /// <summary>Limiar onde começa a pagar, na unidade do índice (mm para chuva acumulada: paga ABAIXO; dias para CDD: paga ACIMA).</summary>
     public decimal GatilhoMm { get; set; }
-    /// <summary>Igual ou abaixo deste acumulado paga o máximo da fase.</summary>
+    /// <summary>Limiar onde paga o máximo da fase, na unidade do índice.</summary>
     public decimal SaidaMm { get; set; }
 }

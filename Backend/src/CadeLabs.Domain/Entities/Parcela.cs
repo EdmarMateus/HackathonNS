@@ -6,7 +6,13 @@ namespace CadeLabs.Domain.Entities;
 public class Parcela : BaseEntity
 {
     public string Nome { get; set; } = string.Empty;
+    /// <summary>Cultura principal (campo antigo). As culturas por campanha estão em <see cref="ParcelaCultura"/>.</summary>
     public Cultura Cultura { get; set; }
+    /// <summary>Sempre em hectares (4 casas). É o valor que o prémio, o capital e o simulador usam.</summary>
     public decimal AreaHectares { get; set; }
+    /// <summary>Unidade em que a área foi introduzida (só para mostrar). Registos antigos: ha.</summary>
+    public UnidadeArea AreaUnidade { get; set; } = UnidadeArea.Ha;
+    /// <summary>Valor tal como foi introduzido, na <see cref="AreaUnidade"/>. Nulo nos registos antigos (= AreaHectares).</summary>
+    public decimal? AreaValorOriginal { get; set; }
     public Guid FazendaId { get; set; }
 }

@@ -8,6 +8,6 @@ public class ObservacaoChuva : BaseEntity
     public Guid EstacaoId { get; set; }
     public DateOnly Data { get; set; }
     public decimal Milimetros { get; set; }
-    public FonteDados Fonte { get; set; }
+    public OrigemDados Fonte { get; set; }
     public DateTime RecebidoEm { get; set; } = DateTime.UtcNow;
 }
