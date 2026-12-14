@@ -45,7 +45,9 @@ builder.Services.AddSingleton(builder.Configuration.GetSection("Onboarding").Get
 builder.Services.AddSingleton(builder.Configuration.GetSection("Pacotes").Get<CadeLabs.Application.Configuracao.OpcoesPacotes>() ?? new());
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddVolumeApi(builder.Configuration); // P1e: trabalhos, uploads, cache, compressão, limitação de pedidos
-builder.Services.AddPoliticasDemo();                  // política PodeCarregarDados (o P13 troca os perfis, não os endpoints)
+builder.Services.AddSegurancaApi(builder.Configuration, builder.Environment); // P13: JWT, X-Demo-Perfil só em dev/testes, políticas por perfil
+builder.Services.AddScoped<EscopoClienteFilter>();
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<EscopoClienteFilter>());
 
 var app = builder.Build();
 
@@ -56,26 +58,36 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     await scope.ServiceProvider.GetRequiredService<DadosReferenciaSeeder>().SeedAsync(); // depois das migrações
 }
 
+if (!ModoDemo.Permitido(app.Environment))
+{
+    app.UseHsts();
+    // O Render termina o TLS no proxy: só redirecciona se houver porta HTTPS configurada (HTTPS_PORT / https_port).
+    if (!string.IsNullOrEmpty(app.Configuration["HTTPS_PORT"] ?? app.Configuration["https_port"]))
+        app.UseHttpsRedirection();
+    // TODO(P13e): UseForwardedHeaders com KnownProxies do Render, para o esquema e o IP reais (limitação por IP).
+}
+
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseResponseCompression();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors();
-app.UseMiddleware<DemoActorMiddleware>();
-app.UseAuthentication();
-app.UseAuthorization();
-app.UseRateLimiter();
-
+// Swagger antes da autenticação: a política de reserva também se aplica a pedidos sem endpoint.
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();
+app.UseMiddleware<ActorMiddleware>();
+app.UseAuthorization();
+app.UseRateLimiter();
+
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));            // não toca na BD
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();            // não toca na BD
 app.MapGet("/ready", async (AppDbContext db, CancellationToken ct) =>      // confirma a BD
-    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503));
-app.MapGet("/health/ready", SaudeEndpoints.ProntoAsync);                   // BD + worker de trabalhos
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503)).AllowAnonymous();
+app.MapGet("/health/ready", SaudeEndpoints.ProntoAsync).AllowAnonymous();  // BD + worker de trabalhos
 
 app.Run();
 
