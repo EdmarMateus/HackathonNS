@@ -28,12 +28,6 @@ export function terminarSessao() {
   sessaoStore.set({ ...vazia, primeiroAcessoVisto: sessaoStore.get().primeiroAcessoVisto })
 }
 
-export const NOMES_PERFIL: Record<Perfil, string> = {
-  agricultor: 'Agricultor',
-  nossa: 'Funcionário NOSSA',
-  inspector: 'Inspector',
-}
-
 export const NOME_OMISSAO: Record<Perfil, string> = {
   agricultor: 'Agricultor',
   nossa: 'Ana Sebastião (NOSSA)',

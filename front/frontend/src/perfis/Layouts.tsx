@@ -1,20 +1,21 @@
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router'
-import { useEffect, useRef } from 'react'
-import { BotaoSair, ConsolaDemo, SeletorPerfil } from '../componentes/Global'
+import { Fragment, useEffect, useRef } from 'react'
+import { BotaoSair, ConsolaDemo } from '../componentes/Global'
 import { Icone, type NomeIcone } from '../componentes/Icone'
 import { BadgeApolice } from '../componentes/EstadoBadge'
 import { useSessao, type Perfil } from '../estado/sessao'
-import { data, dataHora, hoje } from '../dominio/formato'
+import { dataHora } from '../dominio/formato'
 import { ProvedorAgricultor, useAgricultor } from './agricultor/contexto'
 
-type Item = { para: string; rotulo: string; icone: NomeIcone; fim?: boolean }
+type Item = { para: string; rotulo: string; icone: NomeIcone; fim?: boolean; secao?: string }
 
 function Navegacao({ itens, rotulo, classe }: { itens: Item[]; rotulo: string; classe: string }) {
   return (
     <nav aria-label={rotulo} className={classe}>
-      <ul>
-        {itens.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}><Icone nome={i.icone} /><span>{i.rotulo}</span></NavLink></li>)}
-      </ul>
+      <ul>{itens.map((i, index) => <Fragment key={i.para}>
+        {i.secao && (index === 0 || itens[index - 1]?.secao !== i.secao) && <li className="nav-grupo-titulo" aria-hidden="true">{i.secao}</li>}
+        <li><NavLink to={i.para} end={i.fim}><Icone nome={i.icone} /><span>{i.rotulo}</span></NavLink></li>
+      </Fragment>)}</ul>
     </nav>
   )
 }
@@ -38,17 +39,22 @@ function Guarda({ perfil, children }: { perfil: Perfil; children: React.ReactNod
 }
 
 const ITENS_AGRICULTOR: Item[] = [
-  { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true },
-  { para: '/agricultor/apolices', rotulo: 'O meu seguro', icone: 'escudo' },
-  { para: '/agricultor/clima', rotulo: 'Quanto choveu', icone: 'chuva' },
-  { para: '/agricultor/indemnizacoes', rotulo: 'Quanto vou receber', icone: 'moeda' },
-  { para: '/agricultor/ajuda', rotulo: 'Ajuda', icone: 'ajuda' },
+  { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
+  { para: '/agricultor/apolices', rotulo: 'O meu seguro', icone: 'escudo', secao: 'Seguro' },
+  { para: '/agricultor/clima', rotulo: 'Quanto choveu', icone: 'chuva', secao: 'Clima' },
+  { para: '/agricultor/indemnizacoes', rotulo: 'Quanto vou receber', icone: 'moeda', secao: 'Seguro' },
+  { para: '/agricultor/ajuda', rotulo: 'Ajuda', icone: 'ajuda', secao: 'Apoio' },
 ]
-const ITENS_AGRICULTOR_EXTRA: Item[] = [
-  { para: '/agricultor/simular', rotulo: 'Simular seguro', icone: 'mais' },
-  { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'mapa' },
-  { para: '/agricultor/problema', rotulo: 'Comunicar problema', icone: 'mensagem' },
-  { para: '/agricultor/avisos', rotulo: 'Avisos', icone: 'sino' },
+const ITENS_AGRICULTOR_LATERAL: Item[] = [
+  { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
+  { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'mapa', secao: 'Fazenda' },
+  { para: '/agricultor/clima', rotulo: 'Quanto choveu', icone: 'chuva', secao: 'Clima' },
+  { para: '/agricultor/simular', rotulo: 'Simular seguro', icone: 'mais', secao: 'Seguro' },
+  { para: '/agricultor/apolices', rotulo: 'O meu seguro', icone: 'escudo', secao: 'Seguro' },
+  { para: '/agricultor/indemnizacoes', rotulo: 'Quanto vou receber', icone: 'moeda', secao: 'Seguro' },
+  { para: '/agricultor/avisos', rotulo: 'Avisos', icone: 'sino', secao: 'Apoio' },
+  { para: '/agricultor/problema', rotulo: 'Comunicar problema', icone: 'mensagem', secao: 'Apoio' },
+  { para: '/agricultor/ajuda', rotulo: 'Ajuda', icone: 'ajuda', secao: 'Conta' },
 ]
 
 /** Contexto permanente: fazenda, campanha e número da apólice. */
@@ -75,6 +81,27 @@ function Sino() {
   )
 }
 
+function iniciais(nome: string) {
+  const partes = nome.replace('[DEMO] ', '').trim().split(/\s+/).filter(Boolean)
+  return partes.slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'MA'
+}
+
+function CabecalhoDashboard({ perfil, nome, agricultor }: { perfil: 'agricultor' | 'nossa' | 'inspector'; nome: string; agricultor?: boolean }) {
+  const local = useLocation()
+  const dashboard = perfil === 'agricultor' ? local.pathname === '/agricultor' : perfil === 'nossa' ? local.pathname === '/nossa' : local.pathname === '/inspector'
+  const codigo = perfil === 'agricultor' ? 'A01' : perfil === 'nossa' ? 'N01' : 'I01'
+  const titulo = dashboard ? (perfil === 'agricultor' ? 'Início' : perfil === 'nossa' ? 'Visão geral' : 'O meu trabalho') : perfil === 'agricultor' ? 'A sua proteção' : perfil === 'nossa' ? 'Operação NOSSA' : 'Tarefas e prioridades'
+  const subtitulo = dashboard ? (perfil === 'agricultor' ? 'A sua proteção num olhar' : perfil === 'nossa' ? 'Desempenho e prioridades' : 'Tarefas e prioridades') : 'AgroProtecção · protótipo demonstrativo'
+  return <header className="topo">
+    <div className="dashboard-top-title"><span className="dashboard-top-code">{codigo}</span><div><h1>{titulo}</h1><p>{subtitulo}</p></div></div>
+    <div className="topo-accoes">
+      {perfil === 'inspector' && <span className="header-online"><span /> Online</span>}
+      {agricultor ? <Sino /> : <span className="sino" aria-hidden="true"><Icone nome="sino" tamanho={21} /></span>}
+      <span className="header-avatar" aria-label={`Perfil de ${nome}`}>{iniciais(nome)}</span>
+    </div>
+  </header>
+}
+
 function UltimoAviso() {
   const { ultimaNotificacao: n } = useAgricultor()
   if (!n) return <p className="secundario pequeno">Sem avisos novos.</p>
@@ -83,20 +110,18 @@ function UltimoAviso() {
 
 export function LayoutAgricultor() {
   const ref = useFocoNoTitulo()
+  const sessao = useSessao()
   return (
     <Guarda perfil="agricultor">
       <ProvedorAgricultor>
         <div className="shell shell-agricultor">
-          <header className="topo">
-            <div className="marca"><Icone nome="escudo" tamanho={24} /> <span>Seguro de chuva <span className="secundario">NOSSA</span></span></div>
-            <div className="topo-accoes"><SeletorPerfil /><Sino /></div>
-          </header>
+          <CabecalhoDashboard perfil="agricultor" nome={sessao.nome} agricultor />
           <div className="contexto-movel"><ContextoAgricultor compacto /></div>
           <aside className="lateral">
             <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
             <div className="area-perfil"><Icone nome="escudo" tamanho={24} /><span><small>Área de</small><strong>Agricultor</strong></span></div>
-            <Navegacao itens={[...ITENS_AGRICULTOR, ...ITENS_AGRICULTOR_EXTRA]} rotulo="Menu do agricultor" classe="nav-lateral" />
-            <div className="lateral-rodape"><ConsolaDemo /><BotaoSair /></div>
+            <Navegacao itens={ITENS_AGRICULTOR_LATERAL} rotulo="Menu do agricultor" classe="nav-lateral" />
+            <div className="lateral-rodape"><BotaoSair /><ConsolaDemo /></div>
           </aside>
           <main id="conteudo" ref={ref} className="principal"><Outlet /></main>
           <aside className="painel-contexto" aria-label="O seu contexto">
@@ -114,34 +139,31 @@ export function LayoutAgricultor() {
 }
 
 const ITENS_NOSSA: Item[] = [
-  { para: '/nossa', rotulo: 'Visão geral', icone: 'grafico', fim: true },
-  { para: '/nossa/eventos', rotulo: 'Eventos e decisões', icone: 'chuva' },
-  { para: '/nossa/casos', rotulo: 'Casos', icone: 'mensagem' },
-  { para: '/nossa/indemnizacoes', rotulo: 'Indemnizações', icone: 'moeda' },
-  { para: '/nossa/clima', rotulo: 'Clima e dados', icone: 'servidor' },
-  { para: '/nossa/apolices', rotulo: 'Propostas e apólices', icone: 'documento' },
-  { para: '/nossa/agricultores', rotulo: 'Agricultores', icone: 'pessoa' },
-  { para: '/nossa/parametros', rotulo: 'Produtos e parâmetros', icone: 'parametros' },
-  { para: '/nossa/provincias', rotulo: 'Por província', icone: 'mapa' },
-  { para: '/nossa/auditoria', rotulo: 'Auditoria', icone: 'lista' },
+  { para: '/nossa', rotulo: 'Visão geral', icone: 'grafico', fim: true, secao: 'Principal' },
+  { para: '/nossa/agricultores', rotulo: 'Agricultores', icone: 'pessoa', secao: 'Principal' },
+  { para: '/nossa/provincias', rotulo: 'Por província', icone: 'mapa', secao: 'Principal' },
+  { para: '/nossa/parametros', rotulo: 'Produtos e parâmetros', icone: 'parametros', secao: 'Produto' },
+  { para: '/nossa/apolices', rotulo: 'Propostas e apólices', icone: 'documento', secao: 'Produto' },
+  { para: '/nossa/indemnizacoes', rotulo: 'Indemnizações', icone: 'moeda', secao: 'Financeiro' },
+  { para: '/nossa/clima', rotulo: 'Clima e dados', icone: 'servidor', secao: 'Clima' },
+  { para: '/nossa/eventos', rotulo: 'Eventos e decisões', icone: 'chuva', secao: 'Clima' },
+  { para: '/nossa/casos', rotulo: 'Casos', icone: 'mensagem', secao: 'Operação' },
+  { para: '/nossa/auditoria', rotulo: 'Auditoria', icone: 'lista', secao: 'Operação' },
 ]
 
 export function LayoutTrabalho({ perfil }: { perfil: 'nossa' | 'inspector' }) {
   const ref = useFocoNoTitulo()
   const s = useSessao()
-  const itens = perfil === 'nossa' ? ITENS_NOSSA : [{ para: '/inspector', rotulo: 'O meu trabalho', icone: 'lista' as const, fim: true }]
+  const itens = perfil === 'nossa' ? ITENS_NOSSA : [{ para: '/inspector', rotulo: 'O meu trabalho', icone: 'lista' as const, fim: true, secao: 'Principal' }]
   return (
     <Guarda perfil={perfil}>
       <div className={`shell shell-trabalho shell-trabalho-${perfil}`}>
-        <header className="topo">
-          <div className="marca"><Icone nome="escudo" tamanho={24} /> <span>{perfil === 'nossa' ? 'NOSSA · Seguro paramétrico' : 'Inspecção técnica'}</span></div>
-          <div className="topo-accoes"><span className="pequeno secundario">{s.nome} · {data(hoje())}</span><SeletorPerfil /></div>
-        </header>
+        <CabecalhoDashboard perfil={perfil} nome={s.nome} />
         <aside className="lateral">
           <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
           <div className="area-perfil"><Icone nome={perfil === 'nossa' ? 'servidor' : 'lista'} tamanho={24} /><span><small>Área de</small><strong>{perfil === 'nossa' ? 'Funcionário NOSSA' : 'Inspector'}</strong></span></div>
           <Navegacao itens={itens} rotulo={perfil === 'nossa' ? 'Menu NOSSA' : 'Menu do inspector'} classe="nav-lateral" />
-          <div className="lateral-rodape"><ConsolaDemo /><BotaoSair /></div>
+          <div className="lateral-rodape"><BotaoSair /><ConsolaDemo /></div>
         </aside>
         <main id="conteudo" ref={ref} className="principal"><Outlet /></main>
       </div>

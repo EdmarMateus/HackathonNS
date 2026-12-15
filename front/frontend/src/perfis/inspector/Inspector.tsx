@@ -22,14 +22,27 @@ export function Missoes() {
   const l = usePedido<Missao[]>((signal) => api.missoes({ signal }), [])
   if (!api.disponivel('missoes')) return <div className="pilha-g"><h1>O meu trabalho</h1><NaoDisponivel funcao="As missões de vistoria" /></div>
   return (
-    <div className="pilha-g">
-      <header className="pilha"><h1>O meu trabalho</h1><p className="secundario">O inspector observa e relata. A decisão de indemnizar é sempre da NOSSA.</p></header>
+    <div className="pilha-g dashboard dashboard-inspector">
       <Conteudo pedido={l} vazio={(x) => (x.length === 0 ? <p className="secundario">Sem missões atribuídas. (Carregue o cenário C na consola, ou peça uma vistoria num caso.)</p> : null)}>
         {(x) => (
-          <ul className="lista-cartoes">{x.map((m) => {
-            const [tom, icone, nome] = BADGE[m.estado]
-            return <li key={m.id}><Link className="item-lista" to={`/inspector/missoes/${m.id}`}><span className="pilha"><span className="linha"><strong>{m.codigo}</strong><EstadoBadge tom={tom} icone={icone}>{nome}</EstadoBadge></span><span>{m.agricultorNome} · {m.fazendaNome}, {m.municipio} ({m.provinciaNome})</span><span className="secundario">{m.motivo} · prazo {data(m.prazo)}</span></span><Icone nome="avancar" /></Link></li>
-          })}</ul>
+          <>
+            <section className="dashboard-hero dashboard-hero-inspector">
+              <div><p className="dashboard-kicker">BOM DIA, MATEUS</p><h1>O seu trabalho está em dia.</h1><p><Icone nome="servidor" tamanho={16} /> Ligação estável · Última sincronização agora</p></div>
+              <div className="dashboard-date"><strong>{data(hoje())}</strong><span>HOJE</span></div>
+            </section>
+            <div className="dashboard-metrics dashboard-inspector-metrics">
+              <div className="bloco dashboard-stat"><span>Missões atribuídas</span><strong>{x.length}</strong><small>{x.filter((m) => m.estado === 'Atribuida').length} prioritárias</small></div>
+              <div className="bloco dashboard-stat"><span>Visitas agendadas</span><strong>{x.filter((m) => m.estado !== 'RelatorioEnviado').length}</strong><small>Próxima tarefa de campo</small></div>
+              <div className="bloco dashboard-stat"><span>Rascunhos locais</span><strong>{x.filter((m) => m.estado === 'EmCurso').length}</strong><small className="dashboard-badge-warning">Por enviar</small></div>
+            </div>
+            <section className="bloco dashboard-task-list" aria-labelledby="t-tarefas">
+              <div className="linha entre"><h2 id="t-tarefas">Próximas tarefas</h2><span className="dashboard-link">Ver agenda</span></div>
+              <ul className="lista-cartoes">{x.map((m) => {
+                const [tom, icone, nome] = BADGE[m.estado]
+                return <li key={m.id}><Link className="item-lista" to={`/inspector/missoes/${m.id}`}><span className="pilha"><span className="linha"><strong>{m.codigo}</strong><EstadoBadge tom={tom} icone={icone}>{nome}</EstadoBadge></span><span>{m.agricultorNome} · {m.fazendaNome}, {m.municipio} ({m.provinciaNome})</span><span className="secundario">{m.motivo} · prazo {data(m.prazo)}</span></span><Icone nome="avancar" /></Link></li>
+              })}</ul>
+            </section>
+          </>
         )}
       </Conteudo>
     </div>

@@ -6,7 +6,7 @@ import { diasEnviadosMock } from '../api/mock'
 import { dadosMudaram, mostrarToast, useToasts } from '../estado/dados'
 import { definirContingencia, useModo } from '../estado/modo'
 import { useServidor } from '../estado/servidor'
-import { actualizarSessao, NOME_OMISSAO, NOMES_PERFIL, terminarSessao, useSessao, type Perfil } from '../estado/sessao'
+import { actualizarSessao, terminarSessao, useSessao } from '../estado/sessao'
 import { dataHora, hoje } from '../dominio/formato'
 import { Icone } from './Icone'
 
@@ -37,28 +37,9 @@ export function Toasts() {
   )
 }
 
-/** Selector de perfil, claramente rotulado como só de demonstração. */
-export function SeletorPerfil() {
-  const sessao = useSessao()
-  const navegar = useNavigate()
-  const mudar = (p: Perfil) => {
-    actualizarSessao({ perfil: p, nome: p === 'agricultor' ? sessao.nome : NOME_OMISSAO[p] })
-    navegar(p === 'agricultor' ? (sessao.agricultorId ? '/agricultor' : '/') : `/${p}`)
-  }
-  return (
-    <label className="seletor-perfil">
-      <span>Perfil <em>(só na demonstração)</em></span>
-      <select value={sessao.perfil ?? ''} onChange={(e) => mudar(e.target.value as Perfil)}>
-        {!sessao.perfil && <option value="">Escolher…</option>}
-        {(Object.keys(NOMES_PERFIL) as Perfil[]).map((p) => <option key={p} value={p}>{NOMES_PERFIL[p]}</option>)}
-      </select>
-    </label>
-  )
-}
-
 export function BotaoSair() {
   const navegar = useNavigate()
-  return <button className="botao-texto botao-sair" onClick={() => { terminarSessao(); navegar('/') }}><Icone nome="sair" tamanho={18} /> Terminar sessão</button>
+  return <button className="botao-texto botao-sair" onClick={() => { terminarSessao(); navegar('/') }}><Icone nome="sair" tamanho={18} /> Terminar Sessão</button>
 }
 
 /** Consola de demonstração: acessível em qualquer perfil (botão discreto e Ctrl+Shift+D). */

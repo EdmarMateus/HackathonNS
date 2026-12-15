@@ -47,21 +47,26 @@ export function Inicio() {
           : { texto: 'Veja quanto choveu na estação, dia a dia.', botao: 'Ver quanto choveu', para: '/agricultor/clima' }
 
   return (
-    <div className="pilha-g">
-      <header className="pilha">
-        <h1>Olá, {primeiroNome}</h1>
+    <div className="pilha-g dashboard dashboard-agricultor">
+      <header className="pilha dashboard-hero dashboard-hero-agricultor">
+        <div>
+        <p className="dashboard-kicker">BOM DIA, {primeiroNome.toUpperCase()}</p>
+        <h1>{a ? 'A sua fazenda está protegida.' : 'Proteja a sua fazenda.'}</h1>
         <p className="frase-estado">{fraseCobertura(a, e)}</p>
         {a && <p className="linha pequeno"><BadgeApolice estado={a.estado} /> <span className="secundario">Apólice {a.numero}{fazendaDe(a.parcelaId) ? ` · ${fazendaDe(a.parcelaId)!.nome}` : ''}</span></p>}
+        </div>
+        <div className="dashboard-hero-mark" aria-hidden="true"><Icone nome="chuva" tamanho={26} /><span>Estação INAMET</span><strong>{e?.estacao?.nome ?? 'Dados climáticos'}</strong></div>
       </header>
 
-      <section className="tarefa" aria-labelledby="t-tarefa">
+      <section className="tarefa dashboard-action" aria-labelledby="t-tarefa">
         <h2 id="t-tarefa" className="sr-only">O que fazer agora</h2>
+        <p className="dashboard-kicker">PRÓXIMA ACÇÃO</p>
         <p>{tarefa.texto}</p>
         <Link to={tarefa.para} className="botao botao-grande">{tarefa.botao}</Link>
       </section>
 
       {fase && a && (
-        <section aria-labelledby="t-pluvio" className="bloco">
+        <section aria-labelledby="t-pluvio" className="bloco dashboard-panel dashboard-rain-panel">
           <h2 id="t-pluvio">Quanto choveu</h2>
           <PluviometroFase fase={fase} capital={a.capital} encher={encher} />
           <p className="pequeno secundario">Fonte: {e?.estacao?.nome ?? 'estação'} · última leitura {fase.leituras.length ? data(fase.leituras[fase.leituras.length - 1].data) : 'ainda não chegou'}</p>
@@ -76,11 +81,11 @@ export function Inicio() {
       )}
 
       <div className="duas-colunas">
-        <section aria-labelledby="t-aviso" className="bloco">
+        <section aria-labelledby="t-aviso" className="bloco dashboard-panel">
           <h2 id="t-aviso">Último aviso</h2>
           {ultimaNotificacao ? <><p className="pequeno secundario">{dataHora(ultimaNotificacao.criadaEm)}</p><p><strong>{ultimaNotificacao.titulo}</strong></p><p>{ultimaNotificacao.mensagem}</p><Link to="/agricultor/avisos">Ver todos os avisos</Link></> : <p className="secundario">Sem avisos.</p>}
         </section>
-        <section aria-labelledby="t-cobranca" className="bloco">
+        <section aria-labelledby="t-cobranca" className="bloco dashboard-panel">
           <h2 id="t-cobranca">Próxima cobrança</h2>
           {a?.estado === 'AguardaPagamento' ? <p>Prémio único de <ValorMonetario valor={a.premioTotal} />, por pagar.</p> : <p className="secundario">Nenhuma. O prémio é pago uma vez por campanha{a?.dataActivacao ? ` (pago a ${data(a.dataActivacao)})` : ''}.</p>}
         </section>
