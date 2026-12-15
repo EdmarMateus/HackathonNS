@@ -216,11 +216,15 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .erros-lista li { display: flex; gap: 6px; align-items: center; }
 
 /* ---------- Passos da simulação ---------- */
-.passos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.passos li { display: grid; gap: 4px; justify-items: start; padding-top: 6px; border-top: 4px solid var(--linhas); color: var(--tinta-2); font-size: 0.85rem; }
-.passos li.feito { border-color: var(--folha); }
-.passos li.actual { border-color: var(--chuva); color: var(--tinta); font-weight: 700; }
-.passo-n { font-family: var(--fonte-titulo); font-weight: 700; font-size: 1rem; }
+.passos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+.passos li { position: relative; display: grid; justify-items: center; align-content: start; gap: 7px; color: var(--tinta-2); font-size: 0.65rem; }
+.passos li::before { content: ''; position: absolute; z-index: 0; top: 13px; left: 50%; width: 100%; height: 1px; background: var(--linhas); }
+.passos li:last-child::before { display: none; }
+.passos li.feito::before { background: var(--folha); }
+.passos li.feito { color: var(--folha); }
+.passos li.actual { color: var(--folha); font-weight: 700; }
+.passo-n { z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--linhas); border-radius: 50%; background: var(--superficie); font-weight: 700; }
+.passos li.feito .passo-n, .passos li.actual .passo-n { border-color: var(--folha); background: var(--folha); color: white; }
 @media (max-width: 559px) { .passo-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 .navegacao-passos { border-top: 1px solid var(--linhas); padding-top: var(--esp-4); }
 .recusa ul { padding-left: 1.2em; margin: 0; display: grid; gap: 6px; }

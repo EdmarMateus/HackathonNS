@@ -16,7 +16,8 @@ import { useAgricultor } from './contexto'
 export type Rascunho = { parcelaId: string; dataSementeira: string; capital: string }
 export const CHAVE_RASCUNHO = 'cadelabs.rascunhoSimulacao'
 
-const PASSOS = ['Parcela', 'Cultura e sementeira', 'Valor a segurar', 'Prémio e cenários', 'Resumo']
+const PASSOS = ['Fazenda', 'Cultura', 'Produto', 'Cobertura', 'Resumo']
+const TITULOS_PASSO = ['Escolha a fazenda e parcela', 'Seleccione cultura e campanha', 'Escolha o produto', 'Conheça a sua cobertura', 'A sua simulação']
 
 export function Simular() {
   const { pedido } = useAgricultor()
@@ -46,12 +47,11 @@ export function Simular() {
 
   return (
     <div className="pilha-g">
-      <header className="pilha">
-        <h1>Simular seguro</h1>
-        <ol className="passos" aria-label="Passos da simulação">
+      <header className="simulacao-topo">
+        <div className="simulacao-stepper"><ol className="passos" aria-label="Passos da simulação">
           {PASSOS.map((p, i) => <li key={p} aria-current={i === passo ? 'step' : undefined} className={i < passo ? 'feito' : i === passo ? 'actual' : ''}><span className="passo-n">{i + 1}</span><span className="passo-nome">{p}</span></li>)}
-        </ol>
-        <p className="secundario">Passo {passo + 1} de 5: {PASSOS[passo]}</p>
+        </ol></div>
+        <div className="simulacao-conteudo-titulo"><p className="dashboard-kicker">PASSO {passo + 1} DE 5</p><h1>{TITULOS_PASSO[passo]}</h1><p className="secundario">Os valores são fictícios e servem apenas para demonstrar o protótipo.</p></div>
       </header>
 
       {passo === 0 && (
