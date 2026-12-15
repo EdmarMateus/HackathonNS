@@ -157,6 +157,7 @@ public static class SegurancaExtensions
         services.AddSingleton(configuracao.GetSection("Autenticacao").Get<OpcoesContas>() ?? new());
         services.AddSingleton<ChaveAssinaturaJwt>();
         services.AddHostedService<InicializadorChaveAssinatura>();
+        services.AddHostedService<RecargaChavesAssinatura>();
         services.AddHostedService<SemeadorContas>();   // depois da chave
         services.AddSingleton<IEmissorTokens, EmissorTokensJwt>();
         services.AddSingleton<IMatrizPermissoes, MatrizPermissoes>();

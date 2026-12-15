@@ -128,7 +128,12 @@ public static class InfraestruturaExtensions
             {
                 c.HttpContext.Response.Headers.RetryAfter = "60";
                 c.HttpContext.Response.ContentType = "application/problem+json; charset=utf-8";
-                var p = new ProblemDetails { Status = 429, Title = "Demasiados pedidos", Detail = $"No máximo {uploads.PedidosPorMinuto} uploads por minuto. Tente dentro de 60 s." };
+                // A mensagem depende da política do endpoint (uploads ou endpoints públicos de autenticação).
+                var politica = c.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+                var detalhe = politica == Politicas.LimitePublico
+                    ? $"No máximo {c.HttpContext.RequestServices.GetRequiredService<OpcoesAutenticacao>().PedidosPublicosPorMinuto} pedidos por minuto deste endereço. Tente dentro de 60 s."
+                    : $"No máximo {uploads.PedidosPorMinuto} uploads por minuto. Tente dentro de 60 s.";
+                var p = new ProblemDetails { Status = 429, Title = "Demasiados pedidos", Detail = detalhe };
                 p.Extensions["codigo"] = "LIMITE_PEDIDOS";
                 await c.HttpContext.Response.WriteAsync(JsonSerializer.Serialize(p, new JsonSerializerOptions(JsonSerializerDefaults.Web)), ct);
             };

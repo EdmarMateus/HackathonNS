@@ -21,8 +21,11 @@ public class OpcoesProxyReverso
     public string[] ProxiesConhecidos { get; set; } = [];
 }
 
-/// <summary>Contadores em memória do processo (expiram sozinhos).</summary>
-public class ContadoresTentativasMemoria(IMemoryCache cache) : IContadoresTentativas
+/// <summary>
+/// Contadores em memória do processo (expiram sozinhos). Os bloqueios comparam-se com o IClock e a entrada da cache dura
+/// o tempo que falta segundo o mesmo relógio (nunca pela hora do sistema, que pode não coincidir).
+/// </summary>
+public class ContadoresTentativasMemoria(IMemoryCache cache, IClock clock) : IContadoresTentativas
 {
     private sealed class Contador { public int Total; }
 
@@ -32,10 +35,14 @@ public class ContadoresTentativasMemoria(IMemoryCache cache) : IContadoresTentat
         return Interlocked.Increment(ref c.Total);
     }
 
-    public DateTime? Bloqueio(string chave) => cache.TryGetValue("blq:" + chave, out DateTime ate) ? ate : null;
+    public DateTime? Bloqueio(string chave) => cache.TryGetValue("blq:" + chave, out DateTime ate) && ate > clock.AgoraUtc ? ate : null;
 
-    public void Bloquear(string chave, DateTime ate) =>
-        cache.Set("blq:" + chave, ate, new MemoryCacheEntryOptions { AbsoluteExpiration = new DateTimeOffset(DateTime.SpecifyKind(ate, DateTimeKind.Utc)) });
+    public void Bloquear(string chave, DateTime ate)
+    {
+        var falta = ate - clock.AgoraUtc;
+        if (falta <= TimeSpan.Zero) return;
+        cache.Set("blq:" + chave, ate, falta);
+    }
 }
 
 public static class ProteccaoAbusoExtensions

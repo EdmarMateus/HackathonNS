@@ -17,6 +17,8 @@ public class OpcoesAutenticacao
     public OpcoesEmissorLocal EmissorLocal { get; set; } = new();
     /// <summary>Limite por IP dos endpoints públicos (emissão de tokens).</summary>
     public int PedidosPublicosPorMinuto { get; set; } = 20;
+    /// <summary>Chave guardada na BD: de quantos em quantos segundos cada instância relê as chaves (rotação noutra instância). 0 desliga.</summary>
+    public int SegundosRecargaChaves { get; set; } = 60;
 }
 
 /// <summary>O emissor local só existe com Autenticacao:Demo:Activo; fora de Development/Testing exige ainda a Senha.</summary>
