@@ -9,6 +9,9 @@ public static class PerfisAcesso
     public const string ClaimPerfil = "perfil";
     public const string ClaimAgricultorId = "agricultorId";
     public const string ClaimNome = "name";
+    /// <summary>Sessão (SessaoUtilizador.Id) e família de sessões: só nos tokens de contas registadas.</summary>
+    public const string ClaimSessao = "sid";
+    public const string ClaimFamilia = "fam";
 
     public static PerfilActor ParaActor(PerfilUtilizador perfil) => perfil switch
     {

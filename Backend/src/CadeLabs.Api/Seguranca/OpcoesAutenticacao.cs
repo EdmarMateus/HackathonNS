@@ -8,9 +8,12 @@ public class OpcoesAutenticacao
 {
     /// <summary>Chave HMAC dos tokens (≥ 32 bytes; texto ou "base64:..."). Vazia → efémera (dev) ou guardada na BD (produção).</summary>
     public string? ChaveAssinatura { get; set; }
+    /// <summary>Chave anterior (só valida), para rodar a chave da configuração sem invalidar os tokens em curso.</summary>
+    public string? ChaveAssinaturaAnterior { get; set; }
     public string Emissor { get; set; } = "cadelabs-api";
     public string Audiencia { get; set; } = "cadelabs";
-    public int MinutosValidade { get; set; } = 60;
+    /// <summary>Validade dos access tokens (curta: as sessões renovam-se com o refresh token).</summary>
+    public int MinutosValidade { get; set; } = 15;
     public OpcoesEmissorLocal EmissorLocal { get; set; } = new();
     /// <summary>Limite por IP dos endpoints públicos (emissão de tokens).</summary>
     public int PedidosPublicosPorMinuto { get; set; } = 20;

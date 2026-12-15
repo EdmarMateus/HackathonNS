@@ -9,6 +9,8 @@ public class OpcoesContas
     /// <summary>Iterações PBKDF2-HMAC-SHA256 das novas palavras-passe (os hashes antigos sobem ao entrar).</summary>
     public int IteracoesPbkdf2 { get; set; } = 600_000;
     public int MinimoCaracteresPalavraPasse { get; set; } = 10;
+    /// <summary>Validade de cada refresh token (renovado em cada rotação).</summary>
+    public int DiasValidadeRefresh { get; set; } = 7;
     /// <summary>Palavras que, sem os dígitos e símbolos à volta, não podem ser a palavra-passe.</summary>
     public string[] PalavrasProibidas { get; set; } =
         ["password", "palavrapasse", "senha", "qwerty", "azerty", "admin", "cadelabs", "nossa", "seguro", "angola", "letmein", "bemvindo"];

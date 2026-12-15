@@ -1861,6 +1861,59 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.ToTable("segredos_sistema", (string)null);
                 });
 
+            modelBuilder.Entity("CadeLabs.Domain.Entities.SessaoUtilizador", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FamiliaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HashRefresh")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("MotivoRevogacao")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("RevogadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("UtilizadorId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamiliaId");
+
+                    b.HasIndex("HashRefresh")
+                        .IsUnique();
+
+                    b.HasIndex("UtilizadorId");
+
+                    b.ToTable("sessoes_utilizador", (string)null);
+                });
+
             modelBuilder.Entity("CadeLabs.Domain.Entities.TrabalhoSegundoPlano", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2361,6 +2414,15 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ParcelaId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CadeLabs.Domain.Entities.SessaoUtilizador", b =>
+                {
+                    b.HasOne("CadeLabs.Domain.Entities.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("UtilizadorId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

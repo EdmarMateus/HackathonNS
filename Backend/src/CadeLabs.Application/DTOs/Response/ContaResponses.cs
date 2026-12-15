@@ -8,5 +8,9 @@ public record UtilizadorResponse(Guid Id, string Email, string NomeCompleto, Per
 /// <summary>Quem sou: perfil, políticas que o perfil satisfaz e agricultorId (Cliente).</summary>
 public record EuResponse(Guid? Id, string? Email, string NomeCompleto, PerfilUtilizador Perfil, Guid? AgricultorId, IReadOnlyList<string> Permissoes);
 
-/// <summary>Tokens no corpo (o front está noutro domínio). O front guarda o access token só em memória.</summary>
-public record SessaoResponse(string AccessToken, string Tipo, DateTime ExpiraEm, PerfilUtilizador Perfil);
+/// <summary>
+/// Tokens no corpo (o front está noutro domínio e os cookies de terceiros não são fiáveis). O front guarda o access token
+/// só em memória; o refresh token troca-se em /auth/renovar e muda em cada renovação.
+/// </summary>
+public record SessaoResponse(string AccessToken, string Tipo, DateTime ExpiraEm, PerfilUtilizador Perfil,
+    string RefreshToken, DateTime RefreshExpiraEm);

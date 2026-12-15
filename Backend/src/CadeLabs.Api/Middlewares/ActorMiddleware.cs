@@ -44,5 +44,6 @@ public class ActorMiddleware(RequestDelegate next)
         actor.Sub = utilizador.FindFirst(PerfisAcesso.ClaimSub)?.Value;
         actor.Nome = utilizador.FindFirst(PerfisAcesso.ClaimNome)?.Value ?? perfil.ToString();
         actor.AgricultorId = Guid.TryParse(utilizador.FindFirst(PerfisAcesso.ClaimAgricultorId)?.Value, out var a) ? a : null;
+        actor.SessaoId = Guid.TryParse(utilizador.FindFirst(PerfisAcesso.ClaimSessao)?.Value, out var s) ? s : null;
     }
 }

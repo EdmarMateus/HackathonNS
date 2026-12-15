@@ -17,6 +17,8 @@ namespace CadeLabs.Application.Services;
 /// </summary>
 public class ContaService(
     IUtilizadorRepository utilizadores,
+    ISessaoUtilizadorRepository sessoes,
+    IContextoPedido pedido,
     IAgricultorRepository agricultores,
     IEmissorTokens emissor,
     IMatrizPermissoes matriz,
@@ -28,6 +30,7 @@ public class ContaService(
 {
     public const string CredenciaisInvalidas = "CREDENCIAIS_INVALIDAS";
     public const string RegistoIndisponivel = "REGISTO_INDISPONIVEL";
+    public const string SessaoInvalida = "SESSAO_INVALIDA";
     private const int MaxNome = 150;
 
     public async Task<UtilizadorResponse> RegistarClienteAsync(RegistarClienteRequest request, CancellationToken ct)
@@ -87,10 +90,57 @@ public class ContaService(
         if (HashPalavraPasse.PrecisaActualizar(utilizador.PasswordHash, opcoes.IteracoesPbkdf2))
             utilizador.PasswordHash = HashPalavraPasse.Gerar(palavraPasse, opcoes.IteracoesPbkdf2);
         utilizador.UltimoLoginEm = clock.AgoraUtc;
-        await unitOfWork.SaveChangesAsync(ct);
+        return await AbrirSessaoAsync(utilizador, Guid.NewGuid(), ct);
+    }
 
-        var token = emissor.EmitirAcesso(utilizador.Id.ToString(), utilizador.Perfil, utilizador.NomeCompleto, utilizador.AgricultorId);
-        return new SessaoResponse(token.Token, "Bearer", token.ExpiraEm, utilizador.Perfil);
+    /// <summary>
+    /// Rotação: o refresh apresentado é revogado (Rodada) e nasce outro na mesma família. Um refresh já rodado que volte a
+    /// aparecer revoga a família inteira (alguém o copiou). Todos os erros são SESSAO_INVALIDA (401).
+    /// </summary>
+    public async Task<SessaoResponse> RenovarAsync(RenovarRequest request, CancellationToken ct)
+    {
+        var token = request.RefreshToken?.Trim() ?? string.Empty;
+        var sessao = token.Length == 0 ? null : await sessoes.GetByHashAsync(TokensRefresh.Hash(token), ct);
+        if (sessao is null)
+            throw Sessao();
+        var agora = clock.AgoraUtc;
+        if (sessao.RevogadoEm is not null)
+        {
+            if (sessao.MotivoRevogacao == MotivoRevogacaoSessao.Rodada)
+            {
+                await sessoes.RevogarFamiliaAsync(sessao.FamiliaId, MotivoRevogacaoSessao.Reutilizacao, agora, ct);
+                await auditoria.RegistarSistemaAsync("RefreshReutilizado", nameof(Utilizador), sessao.UtilizadorId,
+                    $"Refresh já usado apresentado outra vez: família {sessao.FamiliaId} revogada. IP {pedido.Ip ?? "?"}.", ct);
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            throw Sessao();
+        }
+        if (sessao.ExpiraEm <= agora)
+            throw Sessao();
+        var utilizador = await utilizadores.GetByIdAsync(sessao.UtilizadorId, ct);
+        if (utilizador is null || utilizador.Estado != EstadoUtilizador.Activo)
+        {
+            await sessoes.RevogarFamiliaAsync(sessao.FamiliaId, MotivoRevogacaoSessao.UtilizadorInactivo, agora, ct);
+            throw Sessao();
+        }
+
+        sessao.RevogadoEm = agora;
+        sessao.MotivoRevogacao = MotivoRevogacaoSessao.Rodada;
+        return await AbrirSessaoAsync(utilizador, sessao.FamiliaId, ct);
+    }
+
+    public async Task SairAsync(SairRequest? request, CancellationToken ct)
+    {
+        var agora = clock.AgoraUtc;
+        var familias = new HashSet<Guid>();
+        if (!string.IsNullOrWhiteSpace(request?.RefreshToken)
+            && await sessoes.GetByHashAsync(TokensRefresh.Hash(request.RefreshToken.Trim()), ct) is { } porRefresh)
+            familias.Add(porRefresh.FamiliaId);
+        if (actor.SessaoId is { } sid && await sessoes.GetByIdAsync(sid, ct) is { } porToken)
+            familias.Add(porToken.FamiliaId);
+        // Sair fecha a família (a sessão e as suas renovações); as outras sessões do utilizador continuam.
+        foreach (var f in familias)
+            await sessoes.RevogarFamiliaAsync(f, MotivoRevogacaoSessao.Saida, agora, ct);
     }
 
     public async Task<EuResponse> EuAsync(CancellationToken ct)
@@ -118,8 +168,9 @@ public class ContaService(
 
         u.PasswordHash = HashPalavraPasse.Gerar(request.PalavraPasseNova!, opcoes.IteracoesPbkdf2);
         u.UpdatedAt = clock.AgoraUtc;
-        await auditoria.RegistarAsync("PalavraPasseAlterada", nameof(Utilizador), u.Id, "Palavra-passe alterada pelo próprio.", ct);
+        await auditoria.RegistarAsync("PalavraPasseAlterada", nameof(Utilizador), u.Id, "Palavra-passe alterada pelo próprio; sessões revogadas.", ct);
         await unitOfWork.SaveChangesAsync(ct);
+        await sessoes.RevogarDoUtilizadorAsync(u.Id, MotivoRevogacaoSessao.PalavraPasseAlterada, clock.AgoraUtc, ct);
     }
 
     public async Task<UtilizadorResponse> CriarUtilizadorAsync(CriarUtilizadorRequest request, CancellationToken ct)
@@ -161,8 +212,34 @@ public class ContaService(
         u.UpdatedAt = clock.AgoraUtc;
         await auditoria.RegistarAsync("EstadoUtilizadorAlterado", nameof(Utilizador), u.Id, $"{antes} → {u.Estado}. Motivo: {motivo}", ct);
         await unitOfWork.SaveChangesAsync(ct);
+        if (u.Estado != EstadoUtilizador.Activo)
+            await sessoes.RevogarDoUtilizadorAsync(u.Id, MotivoRevogacaoSessao.UtilizadorInactivo, clock.AgoraUtc, ct);
         return ToResponse(u);
     }
+
+    private async Task<SessaoResponse> AbrirSessaoAsync(Utilizador utilizador, Guid familiaId, CancellationToken ct)
+    {
+        var refresh = TokensRefresh.Gerar();
+        var sessao = new SessaoUtilizador
+        {
+            UtilizadorId = utilizador.Id,
+            FamiliaId = familiaId,
+            HashRefresh = TokensRefresh.Hash(refresh),
+            CreatedAt = clock.AgoraUtc,
+            ExpiraEm = clock.AgoraUtc.AddDays(Math.Max(1, opcoes.DiasValidadeRefresh)),
+            Ip = Cortar(pedido.Ip, 64),
+            UserAgent = Cortar(pedido.UserAgent, 300)
+        };
+        await sessoes.AddAsync(sessao, ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        var acesso = emissor.EmitirAcesso(utilizador.Id.ToString(), utilizador.Perfil, utilizador.NomeCompleto, utilizador.AgricultorId,
+            sessao.Id, familiaId);
+        return new SessaoResponse(acesso.Token, "Bearer", acesso.ExpiraEm, utilizador.Perfil, refresh, sessao.ExpiraEm);
+    }
+
+    private static string? Cortar(string? s, int max) => s is null ? null : s.Length > max ? s[..max] : s;
+
+    private static AutenticacaoException Sessao() => new(SessaoInvalida, "Sessão inválida ou expirada. Entre outra vez.");
 
     private async Task<Utilizador?> UtilizadorActualAsync(CancellationToken ct) =>
         Guid.TryParse(actor.Sub, out var id) ? await utilizadores.GetByIdAsync(id, ct) : null;

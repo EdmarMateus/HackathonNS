@@ -20,6 +20,8 @@ public static class ChaveAssinatura
     public const int BytesMinimos = 32;
     public const int BytesGerados = 64;
     public const string NomeSegredo = "jwt:chave-assinatura";
+    /// <summary>A chave anterior continua a validar tokens até expirarem (rotação sem cortar sessões).</summary>
+    public const string NomeSegredoAnterior = "jwt:chave-assinatura-anterior";
 
     public static OrigemChaveAssinatura Decidir(string? configurada, bool desenvolvimento) =>
         !string.IsNullOrWhiteSpace(configurada) ? OrigemChaveAssinatura.Configuracao
@@ -39,4 +41,7 @@ public static class ChaveAssinatura
     }
 
     public static byte[] Gerar() => RandomNumberGenerator.GetBytes(BytesGerados);
+
+    /// <summary>kid derivado da própria chave (não revela a chave e é igual em todas as instâncias).</summary>
+    public static string Kid(byte[] chave) => "k" + Convert.ToHexString(SHA256.HashData(chave))[..12].ToLowerInvariant();
 }

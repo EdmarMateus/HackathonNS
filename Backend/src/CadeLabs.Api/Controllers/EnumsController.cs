@@ -143,6 +143,9 @@ public class EnumsController : ControllerBase
     [HttpGet("estadoutilizador")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoUtilizador() => Ok(EnumExtensions.ToOpcoes<EstadoUtilizador>());
 
+    [HttpGet("motivorevogacaosessao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> MotivoRevogacaoSessao() => Ok(EnumExtensions.ToOpcoes<MotivoRevogacaoSessao>());
+
     [HttpGet("tipotrabalho")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoTrabalho() => Ok(EnumExtensions.ToOpcoes<TipoTrabalho>());
 

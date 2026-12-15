@@ -10,4 +10,5 @@ public class ActorContext : IActorContext
     public string Nome { get; set; } = "Sistema";
     public string? Sub { get; set; }
     public Guid? AgricultorId { get; set; }
+    public Guid? SessaoId { get; set; }
 }

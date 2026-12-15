@@ -11,6 +11,7 @@ using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Seguranca;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
+using CadeLabs.Domain.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -87,13 +88,16 @@ public class DemoAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptio
 /// <summary>Assina os access tokens (HS256) com a chave actual. Claims: sub, perfil, agricultorId, name, jti, iss, aud, exp.</summary>
 public class EmissorTokensJwt(ChaveAssinaturaJwt chave, OpcoesAutenticacao opcoes, IClock clock) : IEmissorTokens
 {
-    public TokenAcessoEmitido EmitirAcesso(string sub, PerfilUtilizador perfil, string nome, Guid? agricultorId)
+    public TokenAcessoEmitido EmitirAcesso(string sub, PerfilUtilizador perfil, string nome, Guid? agricultorId,
+        Guid? sessaoId = null, Guid? familiaId = null)
     {
         var assinatura = chave.Chave ?? throw new InvalidOperationException("Chave de assinatura ainda não inicializada.");
         var agora = clock.AgoraUtc;
         var expira = agora.AddMinutes(Math.Max(1, opcoes.MinutosValidade));
         var identidade = Identidades.Criar(sub, perfil, nome, agricultorId, "local");
         identidade.AddClaim(new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")));
+        if (sessaoId is { } sid) identidade.AddClaim(new Claim(PerfisAcesso.ClaimSessao, sid.ToString()));
+        if (familiaId is { } fam) identidade.AddClaim(new Claim(PerfisAcesso.ClaimFamilia, fam.ToString()));
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Subject = identidade,
@@ -157,6 +161,9 @@ public static class SegurancaExtensions
         services.AddSingleton<IEmissorTokens, EmissorTokensJwt>();
         services.AddSingleton<IMatrizPermissoes, MatrizPermissoes>();
         services.AddScoped<IAutenticacaoProvider, AutenticacaoLocalProvider>();
+        services.AddScoped<RotacaoChaveAssinatura>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<IContextoPedido, ContextoPedido>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, RespostaAutorizacao>();
 
         var demo = ModoDemo.Permitido(ambiente);
@@ -181,9 +188,23 @@ public static class SegurancaExtensions
         if (demo)
             auth.AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.Esquema, null);
 
-        // A chave só existe depois do arranque: resolve-se em cada validação.
+        // As chaves só existem depois do arranque e mudam na rotação: resolvem-se em cada validação, pelo kid.
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<ChaveAssinaturaJwt>((o, chave) =>
-            o.TokenValidationParameters.IssuerSigningKeyResolver = (_, _, _, _) => chave.Chave is { } k ? [k] : []);
+        {
+            o.TokenValidationParameters.IssuerSigningKeyResolver = (_, _, kid, _) => chave.ParaValidar(kid);
+            // Token de uma sessão saída, bloqueada, com palavra-passe alterada ou refresh reutilizado: recusado logo.
+            o.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async ctx =>
+                {
+                    if (!Guid.TryParse(ctx.Principal?.FindFirst(PerfisAcesso.ClaimFamilia)?.Value, out var familia))
+                        return;
+                    var sessoes = ctx.HttpContext.RequestServices.GetRequiredService<ISessaoUtilizadorRepository>();
+                    if (await sessoes.FamiliaRevogadaAsync(familia, ctx.HttpContext.RequestAborted))
+                        ctx.Fail("Sessão revogada.");
+                }
+            };
+        });
 
         services.AddAuthorization(o =>
         {
@@ -199,4 +220,12 @@ public static class SegurancaExtensions
             })));
         return services;
     }
+}
+
+/// <summary>IP (depois do UseForwardedHeaders), user-agent e CorrelationId do pedido actual.</summary>
+public class ContextoPedido(IHttpContextAccessor acessor) : IContextoPedido
+{
+    public string? Ip => acessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+    public string? UserAgent => acessor.HttpContext?.Request.Headers.UserAgent.ToString() is { Length: > 0 } ua ? ua : null;
+    public string? CorrelationId => acessor.HttpContext?.TraceIdentifier;
 }

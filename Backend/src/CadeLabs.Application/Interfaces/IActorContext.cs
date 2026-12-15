@@ -14,4 +14,7 @@ public interface IActorContext
 
     /// <summary>Claim "agricultorId": só preenchida para o perfil Cliente.</summary>
     Guid? AgricultorId => null;
+
+    /// <summary>Claim "sid": sessão de uma conta registada; null nos tokens do emissor local e no X-Demo-Perfil.</summary>
+    Guid? SessaoId => null;
 }

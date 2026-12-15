@@ -7,6 +7,11 @@ public record RegistarClienteRequest(string Email, string NomeCompleto, string P
 
 public record EntrarRequest(string Email, string PalavraPasse);
 
+public record RenovarRequest(string RefreshToken);
+
+/// <summary>Sem corpo revoga a sessão do access token; com refreshToken revoga essa sessão (serve com o access expirado).</summary>
+public record SairRequest(string? RefreshToken);
+
 public record AlterarPalavraPasseRequest(string PalavraPasseActual, string PalavraPasseNova);
 
 /// <summary>Só o Gestor cria contas internas (Gestor, Operador, Inspector), com uma palavra-passe inicial.</summary>
