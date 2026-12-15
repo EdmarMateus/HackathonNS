@@ -2,7 +2,11 @@ databases:
   - name: cadelabs-db
     databaseName: cadelabs
     plan: free
-    ipAllowList: []
+    # Aceita ligações externas de qualquer IP (para aplicar migrações e consultar a BD fora da Render).
+    # A ligação continua a exigir utilizador e palavra-passe (DATABASE_URL). Para voltar a fechar: ipAllowList: []
+    ipAllowList:
+      - source: 0.0.0.0/0
+        description: qualquer IP
 
 services:
   - type: web
