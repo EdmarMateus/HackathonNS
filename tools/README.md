@@ -107,3 +107,19 @@ python3 -m unittest -v test_extrair_para_canonico.py   # funções puras, só bi
 
 Regras: falta fica vazia com qualidade `EmFalta` (nunca zero); um negativo que não seja código de falta, um texto que não seja número, uma estação sem ponto ou o mesmo dia com dois valores param a extracção com um código (`VALOR_NEGATIVO`, `VALOR_ILEGIVEL`, `ESTACAO_EM_FALTA`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`). O `hashBruto` de cada linha é o sha256 do ficheiro original; o CSV traz em `#` a origem e a configuração usada.
 
+## verificar_segredos.py
+
+Procura segredos (chaves privadas, tokens do GitHub e de APIs, JWT, URLs e connection strings com palavra-passe, segredos escritos na configuração) nos ficheiros seguidos pelo git e, com `--historico`, em todos os commits de todas as branches. Só usa a biblioteca padrão. Nunca mostra o segredo inteiro: só os 4 primeiros caracteres e o comprimento.
+
+```bash
+python3 tools/verificar_segredos.py               # árvore de trabalho
+python3 tools/verificar_segredos.py --historico   # e todo o histórico git
+python3 tools/verificar_segredos.py --json        # resultado em JSON
+python3 -m unittest -v tools/test_verificar_segredos.py
+```
+
+- **Código de saída:** 0 sem achados, 1 com achados, 2 erro. Pode ir para um hook de pre-commit ou para a CI.
+- **Regras, exemplos e caminhos ignorados:** em `verificar_segredos.json`. Uma regra nova é uma entrada nova nesse ficheiro.
+- **Falso positivo numa linha:** acrescentar-lhe o comentário `verificar-segredos: ignorar`.
+- **Testes do backend** (`Backend/tests/**`): ficam de fora, porque têm palavras-passe de teste de propósito.
+

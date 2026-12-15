@@ -1,0 +1,35 @@
+{
+  "_comentario": "Regras de tools/verificar_segredos.py. Regra nova = nova entrada aqui. 'grupo' é o grupo da expressão com o valor (mostrado mascarado).",
+
+  "regras": [
+    { "codigo": "CHAVE_PRIVADA", "descricao": "Chave privada PEM", "padrao": "-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----", "grupo": 0 },
+    { "codigo": "AWS_ACCESS_KEY", "descricao": "Chave de acesso AWS", "padrao": "\\b(AKIA[0-9A-Z]{16})\\b", "grupo": 1 },
+    { "codigo": "GITHUB_TOKEN", "descricao": "Token do GitHub", "padrao": "\\b(gh[pousr]_[A-Za-z0-9]{36,})\\b", "grupo": 1 },
+    { "codigo": "ANTHROPIC_KEY", "descricao": "Chave da API da Anthropic", "padrao": "\\b(sk-ant-[A-Za-z0-9_-]{20,})", "grupo": 1 },
+    { "codigo": "OPENAI_KEY", "descricao": "Chave de API sk-…", "padrao": "\\b(sk-(?:proj-)?[A-Za-z0-9]{32,})\\b", "grupo": 1 },
+    { "codigo": "JWT", "descricao": "Token JWT", "padrao": "\\b(eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,})", "grupo": 1 },
+    { "codigo": "URL_COM_PALAVRA_PASSE", "descricao": "URL de base de dados com utilizador e palavra-passe", "padrao": "\\b(?:postgres(?:ql)?|mysql|mongodb(?:\\+srv)?|redis|amqp)://[^:/\\s\"']+:([^@\\s\"']{4,})@", "grupo": 1 },
+    { "codigo": "CONNECTION_STRING", "descricao": "Connection string com Password=", "padrao": "(?i)(?:^|[;\"'\\s])(?:password|pwd)=([^;\"'\\s${<][^;\"'\\s]{3,})", "grupo": 1 },
+    { "codigo": "SEGREDO_EM_CONFIGURACAO", "descricao": "Segredo escrito na configuração (JSON/YAML)", "padrao": "(?i)[\"']?(?:ChaveAssinatura(?:Anterior)?|PalavraPasse|Senha|Password|Secret|ApiKey|Api_Key|Token)[\"']?\\s*[:=]\\s*[\"']([^\"'\\s{}$<>]{8,})[\"']", "grupo": 1 }
+  ],
+
+  "valores_ignorados": [
+    "<a tua ligação>", "nao-usado", "changeme", "xxxxxxxx", "********"
+  ],
+
+  "_comentario_exemplo": "Valores que contêm uma destas partes são exemplos de documentação, não segredos.",
+  "valores_exemplo_contem": [
+    "change-me", "changeme", "mudar", "exemplo", "example", "teste", "placeholder", "a-tua", "o-teu"
+  ],
+
+  "caminhos_ignorados": [
+    "**/bin/**", "**/obj/**", "**/node_modules/**", "**/dist/**", "**/TestResults/**",
+    "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.ico", "**/*.pdf", "**/*.zip", "**/*.gz", "**/*.tif", "**/*.tiff",
+    "**/*.nc", "**/*.xlsx", "**/*.lock", "**/package-lock.json",
+    "Backend/tests/**",
+    "**/test_*.py",
+    "tools/verificar_segredos.json"
+  ],
+
+  "marcador_ignorar_linha": "verificar-segredos: ignorar"
+}
