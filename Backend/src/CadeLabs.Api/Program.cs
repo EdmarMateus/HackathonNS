@@ -34,6 +34,23 @@ builder.Services.AddSwaggerGen(o =>
     o.SchemaFilter<CadeLabs.Api.Swagger.EnumSchemaFilter>();
     o.DocumentFilter<CadeLabs.Api.Swagger.EnumsDoDominioDocumentFilter>();
     o.UseAllOfToExtendReferenceSchemas(); // enums anuláveis (ex.: PapelFonte?) aparecem como "nullable"
+    // Botão Authorize: cola-se só o access token (o Swagger UI acrescenta "Bearer "). Os [AllowAnonymous] funcionam sem ele.
+    var bearer = new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Description = "Access token de POST /api/v1/auth/entrar (só o token, sem \"Bearer \").",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Reference = new Microsoft.OpenApi.Models.OpenApiReference
+        {
+            Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+            Id = "Bearer"
+        }
+    };
+    o.AddSecurityDefinition("Bearer", bearer);
+    o.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement { [bearer] = [] });
 });
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
