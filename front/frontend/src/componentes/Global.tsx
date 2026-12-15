@@ -58,7 +58,7 @@ export function SeletorPerfil() {
 
 export function BotaoSair() {
   const navegar = useNavigate()
-  return <button className="botao-texto" onClick={() => { terminarSessao(); navegar('/') }}><Icone nome="sair" tamanho={18} /> Sair</button>
+  return <button className="botao-texto botao-sair" onClick={() => { terminarSessao(); navegar('/') }}><Icone nome="sair" tamanho={18} /> Terminar sessão</button>
 }
 
 /** Consola de demonstração: acessível em qualquer perfil (botão discreto e Ctrl+Shift+D). */
