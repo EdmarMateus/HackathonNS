@@ -4,7 +4,7 @@ import { Icone } from '../../componentes/Icone'
 import { BarrasProvincia } from './Carteira'
 import { calcularIndicadores, porProvincia, qualidadePorEstacao, type Indicador } from '../../dominio/indicadores'
 import { aoa, data, percentagem } from '../../dominio/formato'
-import { useCarteira } from './carteira'
+import { useCarteira } from './useCarteira'
 
 function ValorIndicador({ i }: { i: Indicador }) {
   if (i.valor === null) return <span className="secundario">n/d</span>

@@ -10,7 +10,7 @@ import { usePedido } from '../../hooks/usePedido'
 import { dadosMudaram, mostrarToast } from '../../estado/dados'
 import { aoa, data, dataHora, numero } from '../../dominio/formato'
 import { porProvincia } from '../../dominio/indicadores'
-import { useCarteira } from './carteira'
+import { useCarteira } from './useCarteira'
 
 const ESTADOS: [EstadoApolice | '', string][] = [['', 'Todos'], ['AguardaPagamento', 'A aguardar pagamento'], ['Activa', 'Activas'], ['Encerrada', 'Encerradas'], ['Recusada', 'Recusadas']]
 

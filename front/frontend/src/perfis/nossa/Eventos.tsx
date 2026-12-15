@@ -12,7 +12,7 @@ import { usePedido, usePolling } from '../../hooks/usePedido'
 import { dadosMudaram } from '../../estado/dados'
 import { aoa, data, dataHora, mm, percentagem } from '../../dominio/formato'
 import { qualidadePorEstacao } from '../../dominio/indicadores'
-import { useCarteira } from './carteira'
+import { useCarteira } from './useCarteira'
 
 function lerPayload(e: Evento): { mm?: number; data?: string; estacaoId?: string } {
   try { const p = JSON.parse(e.payloadJson); return { mm: p.milimetros ?? p.Milimetros, data: p.data ?? p.Data, estacaoId: p.estacaoId ?? p.EstacaoId } } catch { return {} }
