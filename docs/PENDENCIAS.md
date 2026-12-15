@@ -150,6 +150,11 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - província da pasta verificada só pela distância à capital (≤ 300 km, `Pacotes:DistanciaMaximaCapitalKm`); faltam os polígonos das províncias;
   - possíveis duplicados comparados só dentro do pacote; falta comparar com estações de pacotes anteriores;
   - `docs/datasets-nossa.md` (resultado do pacote real e perguntas à NOSSA) fica para o P12.
+- TODO(P3a), parâmetros justificados (feature/parametros-justificados), fora do mínimo:
+  - TODO(P3): ligar `RegistarUsoAsync` à publicação do produto, simulação, apólice e evento, e mostrar `PARAMETRO_ILUSTRATIVO` nessas respostas e no painel. Hoje os números do produto continuam em `ProdutoSeguro`.
+  - TODO(P3a): margens de erro por fonte e região (escopo Regiao) quando houver backtest; o seed só tem o valor global.
+  - TODO(P12): `docs/justificacao-parametros.md` gerado a partir da base (tabela por parâmetro e perguntas pendentes de `GET /api/v1/parametros/pendentes`).
+  - Migração `20261215233659_ParametrosJustificados` (5 colunas em `parametros_actuariais`, tabelas `parametros_actuariais_versoes` e `ligacoes_parametro`; só aditiva): gerada, **não** aplicada à BD partilhada.
 - TODO(P13), segurança e perfis: fechados P13a, P13b (blocos 1 a 6), P13d, P13e, P13f e P13g (feature/autenticacao-pendentes). O resumo está em `docs/seguranca.md`. Falta só o que depende de terceiros ou de uma decisão:
   - TODO(P13b): adaptador dos serviços de autenticação da NOSSA atrás de `IAutenticacaoProvider`. Espera pela especificação (OIDC, SAML ou outro).
   - TODO(P13b): recuperação de palavra-passe e confirmação de email, incluindo antes de ligar o registo a um agricultor que já existe com o mesmo email e NIF. Falta escolher o serviço de envio de email.

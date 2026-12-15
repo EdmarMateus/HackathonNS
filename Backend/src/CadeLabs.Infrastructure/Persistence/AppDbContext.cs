@@ -36,6 +36,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<MapeamentoFonte> MapeamentosFonte => Set<MapeamentoFonte>();
     public DbSet<LotePacote> LotesPacote => Set<LotePacote>();
     public DbSet<ParametroActuarial> ParametrosActuariais => Set<ParametroActuarial>();
+    public DbSet<ParametroActuarialVersao> ParametrosActuariaisVersoes => Set<ParametroActuarialVersao>();
+    public DbSet<LigacaoParametro> LigacoesParametro => Set<LigacaoParametro>();
     public DbSet<MargemErroFonte> MargensErroFonte => Set<MargemErroFonte>();
     public DbSet<CamadaGeografica> CamadasGeograficas => Set<CamadaGeografica>();
     public DbSet<TrabalhoSegundoPlano> Trabalhos => Set<TrabalhoSegundoPlano>();

@@ -54,6 +54,21 @@ public class ParametroActuarialRepository(AppDbContext context) : IParametroActu
         await context.ParametrosActuariais.AsNoTracking().OrderBy(p => p.Codigo).ToListAsync(ct);
 
     public async Task AddAsync(ParametroActuarial parametro, CancellationToken ct) => await context.ParametrosActuariais.AddAsync(parametro, ct);
+
+    public async Task<IReadOnlyList<ParametroActuarialVersao>> ListVersoesAsync(string codigo, CancellationToken ct) =>
+        await context.ParametrosActuariaisVersoes.AsNoTracking().Where(v => v.Codigo.ToUpper() == codigo.ToUpper())
+            .OrderByDescending(v => v.Versao).ToListAsync(ct);
+
+    public Task<ParametroActuarialVersao?> GetVersaoAsync(string codigo, int versao, CancellationToken ct) =>
+        context.ParametrosActuariaisVersoes.AsNoTracking().FirstOrDefaultAsync(v => v.Codigo.ToUpper() == codigo.ToUpper() && v.Versao == versao, ct);
+
+    public async Task AddVersaoAsync(ParametroActuarialVersao versao, CancellationToken ct) => await context.ParametrosActuariaisVersoes.AddAsync(versao, ct);
+
+    public async Task<IReadOnlyList<LigacaoParametro>> ListLigacoesAsync(TipoEntidadeParametro tipo, Guid entidadeId, CancellationToken ct) =>
+        await context.LigacoesParametro.AsNoTracking().Where(l => l.EntidadeTipo == tipo && l.EntidadeId == entidadeId)
+            .OrderBy(l => l.ParametroCodigo).ToListAsync(ct);
+
+    public async Task AddLigacaoAsync(LigacaoParametro ligacao, CancellationToken ct) => await context.LigacoesParametro.AddAsync(ligacao, ct);
 }
 
 public class MargemErroFonteRepository(AppDbContext context) : IMargemErroFonteRepository

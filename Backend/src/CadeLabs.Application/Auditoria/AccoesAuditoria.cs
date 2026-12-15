@@ -45,6 +45,7 @@ public static class AccoesAuditoria
     public const string MarcarZerosSuspeitos = "MarcarZerosSuspeitos";
     public const string CalcularMargemFonte = "CalcularMargemFonte";
     public const string AlterarParametroActuarial = "AlterarParametroActuarial";
+    public const string ImportarParametrosActuariais = "ImportarParametrosActuariais";
     public const string ReceberCamadaGeografica = "ReceberCamadaGeografica";
     public const string ReceberFicheiro = "ReceberFicheiro";
     public const string AlterarUsoFicheiro = "AlterarUsoFicheiro";

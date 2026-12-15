@@ -76,7 +76,8 @@ public class OnboardingEndpointTests : IAsyncLifetime
     {
         var ps = await Json(await _http.GetAsync("/api/v1/parametros"), HttpStatusCode.OK);
         Assert.Equal(5, ps.EnumerateArray().Count(p => p.GetProperty("codigo").GetString()!.StartsWith("FONTE_GATE_")));
-        Assert.All(ps.EnumerateArray(), p => Assert.Equal("Provisorio", p.GetProperty("estado").GetString()));
+        Assert.All(ps.EnumerateArray().Where(p => p.GetProperty("codigo").GetString()!.StartsWith("FONTE_GATE_")),
+            p => Assert.Equal("Provisorio", p.GetProperty("estado").GetString()));
 
         var fonte = await Json(await _http.PostAsJsonAsync("/api/v1/fontes",
             new { codigo = "NOSSA-TESTE", nome = "Teste", tipo = "Grelha" }), HttpStatusCode.Created);

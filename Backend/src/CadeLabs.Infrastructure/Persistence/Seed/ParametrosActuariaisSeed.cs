@@ -43,10 +43,79 @@ public static class ParametrosActuariaisSeed
         ValidoDe = new DateOnly(2026, 1, 1)
     };
 
+    private const string PorEscrever = "Por escrever: valor de exemplo para a demonstração, sem fonte. A NOSSA fornece o oficial (com referência) ou sai do backtest (com método e período).";
+
+    /// <summary>
+    /// Catálogo do P3a: todos os números do produto, Ilustrativos e com a justificação por escrever.
+    /// Os valores são só de exemplo [DEMO]; ValorMin/ValorMax são os limites aceites na importação.
+    /// </summary>
+    public static IReadOnlyList<ParametroActuarial> Catalogo
+    {
+        get
+        {
+            var l = new List<ParametroActuarial>
+            {
+                Ilustrativo(CodigosParametros.NormalAnoInicio, "Primeiro ano do período de referência da normal climatológica.", 1991m, "ano", 1900m, 2100m),
+                Ilustrativo(CodigosParametros.NormalAnoFim, "Último ano do período de referência da normal climatológica.", 2020m, "ano", 1900m, 2100m),
+                Ilustrativo(CodigosParametros.NormalPercentil, "Estatística da normal, em percentil (50 = mediana).", 50m, "percentil", 0m, 100m),
+            };
+            // [DEMO] Três níveis: limite em % da normal, percentil e frequência que o justificam, % do capital e probabilidade.
+            decimal[] limite = [70m, 50m, 30m], percentil = [30m, 15m, 5m], frequencia = [3m, 7m, 20m], capital = [25m, 50m, 100m], prob = [30m, 15m, 5m];
+            foreach (var n in CodigosParametros.Niveis)
+            {
+                var i = n - 1;
+                l.Add(Ilustrativo(CodigosParametros.NivelLimitePctNormal(n), $"Nível {n}: chuva acumulada abaixo desta percentagem da normal.", limite[i], "% da normal", 0m, 100m));
+                l.Add(Ilustrativo(CodigosParametros.NivelPercentil(n), $"Nível {n}: percentil da série histórica que justifica o limite.", percentil[i], "percentil", 0m, 100m));
+                l.Add(Ilustrativo(CodigosParametros.NivelFrequenciaAnos(n), $"Nível {n}: acontece em média uma vez em N anos.", frequencia[i], "anos", 1m, 1000m));
+                l.Add(Ilustrativo(CodigosParametros.NivelCapitalPct(n), $"Nível {n}: percentagem do capital paga.", capital[i], "% do capital", 0m, 100m));
+                l.Add(Ilustrativo(CodigosParametros.NivelProbabilidadePct(n), $"Nível {n}: probabilidade anual de chegar a este nível.", prob[i], "%", 0m, 100m));
+            }
+            l.AddRange(
+            [
+                Ilustrativo(CodigosParametros.CarregamentoTotalPct, "Carregamento total sobre o prémio puro (soma das parcelas).", 28m, "%", 0m, 200m),
+                Ilustrativo(CodigosParametros.CarregamentoAdministrativoPct, "Parcela do carregamento: custos administrativos.", 8m, "%", 0m, 100m),
+                Ilustrativo(CodigosParametros.CarregamentoAquisicaoPct, "Parcela do carregamento: custos de aquisição.", 7m, "%", 0m, 100m),
+                Ilustrativo(CodigosParametros.CarregamentoMargemPct, "Parcela do carregamento: margem.", 5m, "%", 0m, 100m),
+                Ilustrativo(CodigosParametros.CarregamentoReservaIncertezaPct, "Parcela do carregamento: reserva para a incerteza.", 5m, "%", 0m, 100m),
+                Ilustrativo(CodigosParametros.CarregamentoResseguroPct, "Parcela do carregamento: resseguro.", 3m, "%", 0m, 100m),
+                Ilustrativo(CodigosParametros.CapitalMinAoa, "Capital seguro mínimo por apólice.", 50_000m, "AOA", 0m, null),
+                Ilustrativo(CodigosParametros.CapitalMaxAoa, "Capital seguro máximo por apólice.", 10_000_000m, "AOA", 0m, null),
+                Ilustrativo(CodigosParametros.CotacaoValidadeDias, "Dias em que uma cotação se mantém válida.", 15m, "dias", 1m, 365m),
+                Ilustrativo(CodigosParametros.DadosCompletudeMinPct, "Percentagem mínima de dias com leitura para decidir uma fase.", 80m, "%", 0m, 100m),
+                Ilustrativo(CodigosParametros.DadosAtrasoMaxDias, "Atraso máximo dos dados antes de o caso passar a dados insuficientes.", 10m, "dias", 0m, 365m),
+                Ilustrativo(CodigosParametros.ChuvaTetoDiarioMm, "Chuva diária máxima contada (acima disto conta o teto).", 150m, "mm", 0m, 1000m),
+                Ilustrativo(CodigosParametros.FontesToleranciaMm, "Diferença máxima entre fontes antes de pedir revisão.", 10m, "mm", 0m, 1000m),
+                Ilustrativo(CodigosParametros.MargemErroFonteMm, "Margem de erro de uma fonte numa região (valor por omissão).", 5m, "mm", 0m, 1000m),
+                Ilustrativo(CodigosParametros.AprovacaoAutomaticaLimiarAoa, "Indemnizações acima deste valor precisam de autorização de um funcionário.", 1_000_000m, "AOA", 0m, null),
+                Ilustrativo(CodigosParametros.VegetacaoAnomaliaLimiar, "Anomalia de vegetação (NDVI face à normal) a partir da qual se sinaliza o caso.", -0.15m, "adimensional", -1m, 1m)
+            ]);
+            return l;
+        }
+    }
+
+    private static ParametroActuarial Ilustrativo(string codigo, string descricao, decimal valor, string unidade, decimal? min, decimal? max) => new()
+    {
+        Codigo = codigo,
+        Descricao = descricao,
+        Valor = valor,
+        Unidade = unidade,
+        Escopo = EscopoParametro.Global,
+        Estado = EstadoParametro.Ilustrativo,
+        OrigemTipo = OrigemParametro.EquipaCadeLabs,
+        Origem = "Exemplo CADE Labs (P3a) [DEMO]",
+        Justificacao = PorEscrever,
+        Versao = 1,
+        ValidoDe = new DateOnly(2026, 1, 1),
+        ValorMin = min,
+        ValorMax = max
+    };
+
+    // TODO(P3a): margens de erro por fonte e região (escopo Regiao) quando houver backtest por região; hoje só o valor global.
+
     public static async Task SeedAsync(AppDbContext context, CancellationToken ct)
     {
         var existentes = await context.ParametrosActuariais.Select(p => p.Codigo).ToListAsync(ct);
-        foreach (var p in Iniciais.Where(p => !existentes.Contains(p.Codigo)))
+        foreach (var p in Iniciais.Concat(Catalogo).Where(p => !existentes.Contains(p.Codigo)))
             context.ParametrosActuariais.Add(p);
         await context.SaveChangesAsync(ct);
     }

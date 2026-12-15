@@ -15,4 +15,38 @@ public static class CodigosParametros
     public const string GatePentadasMin = "FONTE_GATE_PENTADAS_MIN";
 
     public static readonly IReadOnlyList<string> Gate = [GateViesMaxMm, GateEamMaxMm, GateCorrelacaoMin, GateCompletudeMinPct, GatePentadasMin];
+
+    // P3a: catálogo do produto (usado pelo P2, P3, P4, P6 e P14). Os valores vivem só na tabela; nascem Ilustrativos no seed.
+    public const string NormalAnoInicio = "NORMAL_PERIODO_ANO_INICIO";
+    public const string NormalAnoFim = "NORMAL_PERIODO_ANO_FIM";
+    /// <summary>Estatística da normal, em percentil (50 = mediana).</summary>
+    public const string NormalPercentil = "NORMAL_ESTATISTICA_PERCENTIL";
+
+    /// <summary>Níveis de seca do produto (1 = ligeiro … 3 = severo).</summary>
+    public static readonly IReadOnlyList<int> Niveis = [1, 2, 3];
+    public static string NivelLimitePctNormal(int n) => $"NIVEL_{n}_LIMITE_PCT_NORMAL";
+    public static string NivelPercentil(int n) => $"NIVEL_{n}_PERCENTIL";
+    public static string NivelFrequenciaAnos(int n) => $"NIVEL_{n}_FREQUENCIA_ANOS";
+    public static string NivelCapitalPct(int n) => $"NIVEL_{n}_CAPITAL_PCT";
+    public static string NivelProbabilidadePct(int n) => $"NIVEL_{n}_PROBABILIDADE_PCT";
+
+    public const string CarregamentoTotalPct = "CARREGAMENTO_TOTAL_PCT";
+    public const string CarregamentoAdministrativoPct = "CARREGAMENTO_ADMINISTRATIVO_PCT";
+    public const string CarregamentoAquisicaoPct = "CARREGAMENTO_AQUISICAO_PCT";
+    public const string CarregamentoMargemPct = "CARREGAMENTO_MARGEM_PCT";
+    public const string CarregamentoReservaIncertezaPct = "CARREGAMENTO_RESERVA_INCERTEZA_PCT";
+    public const string CarregamentoResseguroPct = "CARREGAMENTO_RESSEGURO_PCT";
+
+    public const string CapitalMinAoa = "CAPITAL_MIN_AOA";
+    public const string CapitalMaxAoa = "CAPITAL_MAX_AOA";
+    public const string CotacaoValidadeDias = "COTACAO_VALIDADE_DIAS";
+    public const string DadosCompletudeMinPct = "DADOS_COMPLETUDE_MIN_PCT";
+    public const string DadosAtrasoMaxDias = "DADOS_ATRASO_MAX_DIAS";
+    public const string ChuvaTetoDiarioMm = "CHUVA_TETO_DIARIO_MM";
+    public const string FontesToleranciaMm = "FONTES_TOLERANCIA_MM";
+    /// <summary>Margem de erro por omissão; por fonte e região usa escopo Regiao (TODO(P3a) no seed).</summary>
+    public const string MargemErroFonteMm = "MARGEM_ERRO_FONTE_MM";
+    public const string AprovacaoAutomaticaLimiarAoa = "APROVACAO_AUTOMATICA_LIMIAR_AOA";
+    public const string VegetacaoAnomaliaLimiar = "VEGETACAO_ANOMALIA_LIMIAR";
+    // Critérios de homologação de fontes: os cinco FONTE_GATE_* acima.
 }

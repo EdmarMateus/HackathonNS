@@ -36,7 +36,23 @@ public record MargemErroFonteResponse(Guid Id, Guid FonteDadosId, string FonteCo
 
 public record ParametroActuarialResponse(Guid Id, string Codigo, string Descricao, decimal Valor, string Unidade, EscopoParametro Escopo,
     string? EscopoId, EstadoParametro Estado, string Origem, string Justificacao, int Versao, DateOnly ValidoDe, DateOnly? ValidoAte,
-    string? AprovadoPor, string? ReferenciaDocumento, decimal? Incerteza, string? Metodo, DateOnly? PeriodoInicio, DateOnly? PeriodoFim);
+    string? AprovadoPor, string? ReferenciaDocumento, decimal? Incerteza, string? Metodo, DateOnly? PeriodoInicio, DateOnly? PeriodoFim,
+    OrigemParametro? OrigemTipo = null, decimal? IncertezaMin = null, decimal? IncertezaMax = null, decimal? ValorMin = null, decimal? ValorMax = null);
+
+/// <summary>Uma versão de um parâmetro, tal como ficou gravada.</summary>
+public record ParametroVersaoResponse(string Codigo, int Versao, decimal Valor, string Unidade, EstadoParametro Estado, OrigemParametro? OrigemTipo,
+    string Origem, string Justificacao, string? Metodo, DateOnly? PeriodoInicio, DateOnly? PeriodoFim, decimal? IncertezaMin, decimal? IncertezaMax,
+    DateOnly ValidoDe, DateOnly? ValidoAte, string? AprovadoPor, string? ReferenciaDocumento, string Motivo, string CriadaPor, DateTime CriadaEm);
+
+/// <summary>Parâmetro ainda Ilustrativo ou Provisório, com a pergunta a fazer à NOSSA.</summary>
+public record ParametroPendenteResponse(string Codigo, string Descricao, decimal Valor, string Unidade, EstadoParametro Estado, string Pergunta);
+
+/// <param name="Antes">Resumo antes; nulo se o código não existe.</param>
+/// <param name="Depois">Resumo depois; nulo se a linha tem erros.</param>
+public record LinhaImportacaoParametroResponse(int Linha, string Codigo, string? Antes, string? Depois, bool Alterada, IReadOnlyList<string> Erros);
+
+/// <param name="Gravado">false no modo simulado (gravar=false) ou se alguma linha tem erros.</param>
+public record ImportacaoParametrosResponse(bool Gravado, bool Valida, int Linhas, int Alteradas, IReadOnlyList<LinhaImportacaoParametroResponse> Resultado);
 
 public record CamadaGeograficaResponse(Guid Id, string Nome, string Origem, string HashSha256, int NumeroPoligonos, DateTime RecebidoEm,
     string RecebidoPor, IReadOnlyList<string> Avisos, bool Nova);

@@ -4,8 +4,10 @@ using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Parametros;
 using CadeLabs.Application.Seguranca;
 using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 
@@ -17,11 +19,14 @@ public class ParametroActuarialService(
     IActorContext actor,
     IUnitOfWork unitOfWork) : IParametroActuarialService
 {
-    public async Task<IReadOnlyList<ParametroActuarialResponse>> ListAsync(CancellationToken ct) =>
-        (await parametros.ListAsync(ct)).Select(ToResponse).ToList();
+    public const string ImportacaoInvalida = "IMPORTACAO_PARAMETROS_INVALIDA";
+
+    public async Task<IReadOnlyList<ParametroActuarialResponse>> ListAsync(EstadoParametro? estado, EscopoParametro? escopo, CancellationToken ct) =>
+        (await parametros.ListAsync(ct)).Where(p => (estado is null || p.Estado == estado) && (escopo is null || p.Escopo == escopo))
+            .Select(ToResponse).ToList();
 
     public async Task<ParametroActuarialResponse> GetAsync(string codigo, CancellationToken ct) =>
-        ToResponse(await parametros.GetByCodigoAsync(codigo, ct) ?? throw new NotFoundException($"Parâmetro {codigo} não encontrado."));
+        ToResponse(await Obter(codigo, ct));
 
     public async Task<ParametroActuarialResponse> AlterarAsync(string codigo, AlterarParametroRequest r, CancellationToken ct)
     {
@@ -31,36 +36,201 @@ public class ParametroActuarialService(
             throw new ValidacaoException("MOTIVO_OBRIGATORIO", "motivo", "Indique o motivo da alteração (fica na auditoria).");
         if (r.Estado is { } e && !Enum.IsDefined(e))
             throw new ValidacaoException("ESTADO_INVALIDO", "estado", "Estado desconhecido (Ilustrativo, Provisorio, Calibrado, Oficial).");
-        var p = await parametros.GetByCodigoAsync(codigo, ct) ?? throw new NotFoundException($"Parâmetro {codigo} não encontrado.");
+        if (r.OrigemTipo is { } o && !Enum.IsDefined(o))
+            throw new ValidacaoException("ORIGEM_INVALIDA", "origemTipo", "Origem desconhecida (NOSSA, INAMET, Backtest, Literatura, EquipaCadeLabs).");
+        var p = await Obter(codigo, ct);
         var validoDe = r.ValidoDe ?? p.ValidoDe;
         var validoAte = r.ValidoAte ?? p.ValidoAte;
         if (validoAte is { } ate && ate < validoDe)
             throw new ValidacaoException("PERIODO_INVALIDO", "validoAte", "validoAte tem de ser igual ou posterior a validoDe.");
 
-        var antes = Resumo(p);
-        p.Valor = r.Valor ?? p.Valor;
-        p.Estado = r.Estado ?? p.Estado;
-        p.Justificacao = r.Justificacao?.Trim() ?? p.Justificacao;
-        p.Origem = r.Origem?.Trim() ?? p.Origem;
-        p.AprovadoPor = r.AprovadoPor?.Trim() ?? p.AprovadoPor;
-        p.ReferenciaDocumento = r.ReferenciaDocumento?.Trim() ?? p.ReferenciaDocumento;
-        p.ValidoDe = validoDe;
-        p.ValidoAte = validoAte;
-        if (Resumo(p) == antes) return ToResponse(p);
-        p.Versao++;
-        await auditoria.RegistarAsync(AccoesAuditoria.AlterarParametroActuarial, EntidadesAuditoria.ParametroActuarial, p.Id,
-            $"{p.Codigo}. Antes: {antes}. Depois: {Resumo(p)} (versão {p.Versao}). Motivo: {motivo}", ct);
+        var novo = Clonar(p);
+        novo.Valor = r.Valor ?? p.Valor;
+        novo.Estado = r.Estado ?? p.Estado;
+        novo.Justificacao = r.Justificacao?.Trim() ?? p.Justificacao;
+        novo.Origem = r.Origem?.Trim() ?? p.Origem;
+        novo.OrigemTipo = r.OrigemTipo ?? p.OrigemTipo;
+        novo.AprovadoPor = r.AprovadoPor?.Trim() ?? p.AprovadoPor;
+        novo.ReferenciaDocumento = r.ReferenciaDocumento?.Trim() ?? p.ReferenciaDocumento;
+        novo.Metodo = r.Metodo?.Trim() ?? p.Metodo;
+        novo.PeriodoInicio = r.PeriodoInicio ?? p.PeriodoInicio;
+        novo.PeriodoFim = r.PeriodoFim ?? p.PeriodoFim;
+        novo.IncertezaMin = r.IncertezaMin ?? p.IncertezaMin;
+        novo.IncertezaMax = r.IncertezaMax ?? p.IncertezaMax;
+        novo.ValidoDe = validoDe;
+        novo.ValidoAte = validoAte;
+        LancarSeInvalido(novo);
+
+        if (Resumo(novo) == Resumo(p)) return ToResponse(p);
+        await NovaVersaoAsync(p, novo, motivo, AccoesAuditoria.AlterarParametroActuarial, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return ToResponse(p);
     }
 
+    public async Task<IReadOnlyList<ParametroVersaoResponse>> ListVersoesAsync(string codigo, CancellationToken ct)
+    {
+        var p = await Obter(codigo, ct);
+        var versoes = (await parametros.ListVersoesAsync(p.Codigo, ct)).Select(ToResponse).ToList();
+        if (versoes.All(v => v.Versao != p.Versao)) // parâmetros de antes do P3a: a versão em vigor ainda não tem fotografia
+            versoes.Insert(0, ToResponse(Fotografia(p, "Versão em vigor (sem histórico gravado antes do P3a).", "Sistema")));
+        return versoes;
+    }
+
+    public async Task<IReadOnlyList<ParametroPendenteResponse>> PendentesAsync(CancellationToken ct) =>
+        (await parametros.ListAsync(ct)).Where(p => !RegrasParametro.Confirmado(p.Estado))
+            .OrderBy(p => p.Estado).ThenBy(p => p.Codigo)
+            .Select(p => new ParametroPendenteResponse(p.Codigo, p.Descricao, p.Valor, p.Unidade, p.Estado, RegrasParametro.Pergunta(p)))
+            .ToList();
+
+    public async Task<ImportacaoParametrosResponse> ImportarCsvAsync(string csv, bool gravar, CancellationToken ct)
+    {
+        Permissoes.ExigirFuncionario(actor, "importar parâmetros actuariais");
+        var linhas = CsvParametros.Ler(csv);
+        var resultado = new List<LinhaImportacaoParametroResponse>();
+        var aplicar = new List<(ParametroActuarial Actual, ParametroActuarial Novo)>();
+        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in linhas)
+        {
+            var erros = l.Erros.ToList();
+            if (l.Codigo.Length > 0 && !vistos.Add(l.Codigo)) erros.Add($"{l.Codigo} aparece mais de uma vez no CSV.");
+            var p = l.Codigo.Length == 0 ? null : await parametros.GetByCodigoAsync(l.Codigo, ct);
+            if (p is null)
+            {
+                if (l.Codigo.Length > 0) erros.Add($"PARAMETRO_DESCONHECIDO: {l.Codigo} não existe no registo de parâmetros.");
+                resultado.Add(new LinhaImportacaoParametroResponse(l.Linha, l.Codigo, null, null, false, erros));
+                continue;
+            }
+            if (!string.Equals(l.Unidade, p.Unidade, StringComparison.OrdinalIgnoreCase))
+                erros.Add($"PARAMETRO_UNIDADE_DIFERENTE: {p.Codigo} está em \"{p.Unidade}\", o CSV traz \"{l.Unidade}\".");
+            if (erros.Count > 0)
+            {
+                resultado.Add(new LinhaImportacaoParametroResponse(l.Linha, l.Codigo, Resumo(p), null, false, erros));
+                continue;
+            }
+            var novo = Clonar(p);
+            novo.Valor = l.Valor!.Value;
+            novo.Estado = l.Estado!.Value;
+            novo.OrigemTipo = l.Origem!.Value;
+            novo.Origem = l.Origem.Value.GetDescription();
+            if (l.Justificacao.Length > 0) novo.Justificacao = l.Justificacao;
+            if (l.Referencia is not null) novo.ReferenciaDocumento = l.Referencia;
+            erros.AddRange(RegrasParametro.Validar(novo));
+            var alterada = erros.Count == 0 && Resumo(novo) != Resumo(p);
+            resultado.Add(new LinhaImportacaoParametroResponse(l.Linha, l.Codigo, Resumo(p), erros.Count == 0 ? Resumo(novo) : null, alterada, erros));
+            if (alterada) aplicar.Add((p, novo));
+        }
+
+        var valida = resultado.All(x => x.Erros.Count == 0);
+        if (gravar && !valida)
+            throw new ValidacaoException(ImportacaoInvalida, "O CSV tem erros: nada foi gravado. Corrija as linhas indicadas.",
+                resultado.Where(x => x.Erros.Count > 0).ToDictionary(x => $"linha {x.Linha}", x => x.Erros.ToArray()));
+        if (gravar && aplicar.Count > 0)
+        {
+            foreach (var (actual, novo) in aplicar)
+                await NovaVersaoAsync(actual, novo, "Importação da tabela de parâmetros (CSV).", AccoesAuditoria.ImportarParametrosActuariais, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        return new ImportacaoParametrosResponse(gravar && valida, valida, linhas.Count, aplicar.Count, resultado);
+    }
+
+    public async Task<IReadOnlyList<string>> RegistarUsoAsync(TipoEntidadeParametro tipo, Guid entidadeId,
+        IReadOnlyCollection<ParametroActuarial> usados, IReadOnlyDictionary<string, string>? motivos, CancellationToken ct)
+    {
+        var avisos = tipo == TipoEntidadeParametro.Produto
+            ? RegrasParametro.ValidarPublicacao(usados, motivos)
+            : RegrasParametro.Avisos(usados);
+        foreach (var p in usados)
+        {
+            // A versão usada tem de ficar fotografada, para o cálculo antigo não depender do valor em vigor.
+            if (await parametros.GetVersaoAsync(p.Codigo, p.Versao, ct) is null)
+                await parametros.AddVersaoAsync(Fotografia(p, p.Versao == 1 ? "Valor inicial." : "Versão em vigor (sem histórico gravado antes do P3a).", "Sistema"), ct);
+            string? motivo = null;
+            motivos?.TryGetValue(p.Codigo, out motivo);
+            await parametros.AddLigacaoAsync(new LigacaoParametro
+            {
+                EntidadeTipo = tipo, EntidadeId = entidadeId, ParametroCodigo = p.Codigo, VersaoParametro = p.Versao,
+                EstadoNaAltura = p.Estado, MotivoNaoOficial = RegrasParametro.Confirmado(p.Estado) ? null : motivo?.Trim()
+            }, ct);
+        }
+        return avisos;
+    }
+
+    public async Task<IReadOnlyList<ParametroVersaoResponse>> UsadosAsync(TipoEntidadeParametro tipo, Guid entidadeId, CancellationToken ct)
+    {
+        var r = new List<ParametroVersaoResponse>();
+        foreach (var l in await parametros.ListLigacoesAsync(tipo, entidadeId, ct))
+        {
+            var v = await parametros.GetVersaoAsync(l.ParametroCodigo, l.VersaoParametro, ct)
+                ?? throw new NotFoundException($"Versão {l.VersaoParametro} de {l.ParametroCodigo} não encontrada.");
+            r.Add(ToResponse(v));
+        }
+        return r;
+    }
+
+    private async Task<ParametroActuarial> Obter(string codigo, CancellationToken ct) =>
+        await parametros.GetByCodigoAsync(codigo, ct) ?? throw new NotFoundException($"Parâmetro {codigo} não encontrado.");
+
+    private static void LancarSeInvalido(ParametroActuarial p)
+    {
+        var erros = RegrasParametro.Validar(p);
+        if (erros.Count == 0) return;
+        var codigo = erros[0][..erros[0].IndexOf(':')];
+        throw new ValidacaoException(codigo, erros[0][(codigo.Length + 2)..], new Dictionary<string, string[]> { [p.Codigo] = erros.ToArray() });
+    }
+
+    /// <summary>Fotografa a versão anterior (se ainda não estiver), copia os campos novos, sobe a versão e audita.</summary>
+    private async Task NovaVersaoAsync(ParametroActuarial p, ParametroActuarial novo, string motivo, string accao, CancellationToken ct)
+    {
+        if (await parametros.GetVersaoAsync(p.Codigo, p.Versao, ct) is null)
+            await parametros.AddVersaoAsync(Fotografia(p, p.Versao == 1 ? "Valor inicial." : "Versão anterior ao registo de versões (P3a).", "Sistema"), ct);
+        var antes = Resumo(p);
+        Copiar(novo, p);
+        p.Versao++;
+        await parametros.AddVersaoAsync(Fotografia(p, motivo, actor.Nome), ct);
+        await auditoria.RegistarAsync(accao, EntidadesAuditoria.ParametroActuarial, p.Id,
+            $"{p.Codigo}. Antes: {antes}. Depois: {Resumo(p)} (versão {p.Versao}). Motivo: {motivo}", ct);
+    }
+
+    private static ParametroActuarial Clonar(ParametroActuarial p)
+    {
+        var c = new ParametroActuarial { Id = p.Id, Codigo = p.Codigo, Descricao = p.Descricao, Unidade = p.Unidade, Escopo = p.Escopo, EscopoId = p.EscopoId, Versao = p.Versao };
+        Copiar(p, c);
+        return c;
+    }
+
+    /// <summary>Copia os campos que uma versão pode mudar.</summary>
+    private static void Copiar(ParametroActuarial de, ParametroActuarial para)
+    {
+        para.Valor = de.Valor; para.Estado = de.Estado; para.OrigemTipo = de.OrigemTipo; para.Origem = de.Origem;
+        para.Justificacao = de.Justificacao; para.Metodo = de.Metodo; para.PeriodoInicio = de.PeriodoInicio; para.PeriodoFim = de.PeriodoFim;
+        para.IncertezaMin = de.IncertezaMin; para.IncertezaMax = de.IncertezaMax; para.ValidoDe = de.ValidoDe; para.ValidoAte = de.ValidoAte;
+        para.AprovadoPor = de.AprovadoPor; para.ReferenciaDocumento = de.ReferenciaDocumento; para.ValorMin = de.ValorMin; para.ValorMax = de.ValorMax;
+    }
+
+    private static ParametroActuarialVersao Fotografia(ParametroActuarial p, string motivo, string por) => new()
+    {
+        ParametroActuarialId = p.Id, Codigo = p.Codigo, Versao = p.Versao, Valor = p.Valor, Unidade = p.Unidade, Estado = p.Estado,
+        OrigemTipo = p.OrigemTipo, Origem = p.Origem, Justificacao = p.Justificacao, Metodo = p.Metodo, PeriodoInicio = p.PeriodoInicio,
+        PeriodoFim = p.PeriodoFim, IncertezaMin = p.IncertezaMin, IncertezaMax = p.IncertezaMax, ValidoDe = p.ValidoDe, ValidoAte = p.ValidoAte,
+        AprovadoPor = p.AprovadoPor, ReferenciaDocumento = p.ReferenciaDocumento, Motivo = motivo, CriadaPor = por
+    };
+
     private static string Resumo(ParametroActuarial p) =>
         $"{p.Valor.ToString(CultureInfo.InvariantCulture)} {p.Unidade}, {p.Estado.GetDescription().ToLowerInvariant()}, " +
         $"válido de {p.ValidoDe:yyyy-MM-dd}{(p.ValidoAte is { } a ? $" a {a:yyyy-MM-dd}" : "")}, origem \"{p.Origem}\"" +
+        (p.OrigemTipo is { } ot ? $" ({ot.GetDescription()})" : "") +
         (p.AprovadoPor is { } ap ? $", aprovado por {ap}" : "") + (p.ReferenciaDocumento is { } d ? $", ref. {d}" : "") +
+        (p.Metodo is { } m ? $", método \"{m}\"" : "") +
+        (p.PeriodoInicio is { } pi ? $", dados de {pi:yyyy-MM-dd} a {p.PeriodoFim:yyyy-MM-dd}" : "") +
+        (p.IncertezaMin is { } imin ? $", incerteza {RegrasParametro.Num(imin)} a {(p.IncertezaMax is { } imax ? RegrasParametro.Num(imax) : "?")}" : "") +
         $", justificação \"{p.Justificacao}\"";
 
     public static ParametroActuarialResponse ToResponse(ParametroActuarial p) =>
         new(p.Id, p.Codigo, p.Descricao, p.Valor, p.Unidade, p.Escopo, p.EscopoId, p.Estado, p.Origem, p.Justificacao, p.Versao,
-            p.ValidoDe, p.ValidoAte, p.AprovadoPor, p.ReferenciaDocumento, p.Incerteza, p.Metodo, p.PeriodoInicio, p.PeriodoFim);
+            p.ValidoDe, p.ValidoAte, p.AprovadoPor, p.ReferenciaDocumento, p.Incerteza, p.Metodo, p.PeriodoInicio, p.PeriodoFim,
+            p.OrigemTipo, p.IncertezaMin, p.IncertezaMax, p.ValorMin, p.ValorMax);
+
+    private static ParametroVersaoResponse ToResponse(ParametroActuarialVersao v) =>
+        new(v.Codigo, v.Versao, v.Valor, v.Unidade, v.Estado, v.OrigemTipo, v.Origem, v.Justificacao, v.Metodo, v.PeriodoInicio, v.PeriodoFim,
+            v.IncertezaMin, v.IncertezaMax, v.ValidoDe, v.ValidoAte, v.AprovadoPor, v.ReferenciaDocumento, v.Motivo, v.CriadaPor, v.CreatedAt);
 }

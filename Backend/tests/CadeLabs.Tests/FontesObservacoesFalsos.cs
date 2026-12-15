@@ -13,6 +13,8 @@ public class FontesObservacoesFalsos :
     public List<LoteImportacao> Lotes { get; } = [];
     public List<MapeamentoFonte> Mapeamentos { get; } = [];
     public List<ParametroActuarial> Parametros { get; } = [];
+    public List<ParametroActuarialVersao> VersoesParametros { get; } = [];
+    public List<LigacaoParametro> Ligacoes { get; } = [];
     public List<MargemErroFonte> Margens { get; } = [];
     public List<FonteDados> Fontes { get; } = [];
     public List<VersaoConjuntoDados> Versoes { get; } = [];
@@ -107,6 +109,14 @@ public class FontesObservacoesFalsos :
     Task<IReadOnlyList<ParametroActuarial>> IParametroActuarialRepository.ListAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ParametroActuarial>>(Parametros.ToList());
     public Task AddAsync(ParametroActuarial parametro, CancellationToken ct) { Parametros.Add(parametro); return Task.CompletedTask; }
+    public Task<IReadOnlyList<ParametroActuarialVersao>> ListVersoesAsync(string codigo, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ParametroActuarialVersao>>(VersoesParametros.Where(v => v.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase)).OrderByDescending(v => v.Versao).ToList());
+    public Task<ParametroActuarialVersao?> GetVersaoAsync(string codigo, int versao, CancellationToken ct) =>
+        Task.FromResult(VersoesParametros.FirstOrDefault(v => v.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase) && v.Versao == versao));
+    public Task AddVersaoAsync(ParametroActuarialVersao versao, CancellationToken ct) { VersoesParametros.Add(versao); return Task.CompletedTask; }
+    public Task<IReadOnlyList<LigacaoParametro>> ListLigacoesAsync(TipoEntidadeParametro tipo, Guid entidadeId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<LigacaoParametro>>(Ligacoes.Where(l => l.EntidadeTipo == tipo && l.EntidadeId == entidadeId).ToList());
+    public Task AddLigacaoAsync(LigacaoParametro ligacao, CancellationToken ct) { Ligacoes.Add(ligacao); return Task.CompletedTask; }
 
     Task<MargemErroFonte?> IMargemErroFonteRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Margens.FirstOrDefault(m => m.Id == id));
     public Task<MargemErroFonte?> GetUltimaAsync(Guid fonteDadosId, RegiaoClimatica regiao, CancellationToken ct) =>

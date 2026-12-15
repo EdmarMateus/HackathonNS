@@ -146,6 +146,13 @@ public class EnumsController : ControllerBase
     [HttpGet("motivorevogacaosessao")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> MotivoRevogacaoSessao() => Ok(EnumExtensions.ToOpcoes<MotivoRevogacaoSessao>());
 
+    // Parâmetros justificados (P3a).
+    [HttpGet("origemparametro")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> OrigemParametro() => Ok(EnumExtensions.ToOpcoes<OrigemParametro>());
+
+    [HttpGet("tipoentidadeparametro")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEntidadeParametro() => Ok(EnumExtensions.ToOpcoes<TipoEntidadeParametro>());
+
     [HttpGet("tipoeventoseguranca")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoSeguranca() => Ok(EnumExtensions.ToOpcoes<TipoEventoSeguranca>());
 

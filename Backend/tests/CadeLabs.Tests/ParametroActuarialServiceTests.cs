@@ -29,7 +29,8 @@ public class ParametroActuarialServiceTests
         var s = new ParametroActuarialService(repo, aud, new ActorFalso(), new UnitOfWorkFalso());
 
         var r = await s.AlterarAsync(CodigosParametros.GateEamMaxMm,
-            new AlterarParametroRequest(8.0m, EstadoParametro.Calibrado, null, null, "NOSSA", "Acta 3", null, null, "Calibrado com 2 épocas."), CancellationToken.None);
+            new AlterarParametroRequest(8.0m, EstadoParametro.Calibrado, null, null, "NOSSA", "Acta 3", null, null, "Calibrado com 2 épocas.",
+                Metodo: "EAM contra estações INAMET", PeriodoInicio: new DateOnly(2024, 10, 1), PeriodoFim: new DateOnly(2026, 4, 30)), CancellationToken.None);
 
         Assert.Equal((8.0m, EstadoParametro.Calibrado, 2, "NOSSA"), (r.Valor, r.Estado, r.Versao, r.AprovadoPor));
         var d = aud.Registos.Single(x => x.Accao == AccoesAuditoria.AlterarParametroActuarial).Detalhe;
