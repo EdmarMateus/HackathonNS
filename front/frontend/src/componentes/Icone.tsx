@@ -1,6 +1,10 @@
 /** Ícones de traço simples. Decorativos por omissão (aria-hidden); o texto ao lado dá o significado. */
 const caminhos = {
   casa: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
+  folha: 'M20 4C10 4 4 9 4 17c0 1.1.9 2 2 2 8 0 13-5 14-15zM4 19c3-4 6-6 11-8',
+  planta: 'M12 21V11M12 14c-4 0-6-2-6-6 4 0 6 2 6 6ZM12 11c0-4 2-6 6-6 0 4-2 6-6 6ZM7 21h10',
+  edificio: 'M3 21h18M5 10h14M7 10v11M11 10v11M15 10v11M19 10v11M3 10l9-6 9 6M3 10h18',
+  prancheta: 'M9 4h6v3H9zM7 6h10a2 2 0 0 1 2 2v12H5V8a2 2 0 0 1 2-2zM8 12h6M8 16h4',
   escudo: 'M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z',
   chuva: 'M7 15a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 18.5 9 3.5 3.5 0 1 1 18 16H7M8 19l-1 2M12 19l-1 2M16 19l-1 2',
   sino: 'M6 16h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v3.5zM10 19a2 2 0 0 0 4 0',

@@ -48,7 +48,7 @@ export function Entrada() {
     <div className="entrada">
       <header className="entrada-cabeca">
         <div className="entrada-topo">
-          <div className="entrada-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={27} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
+          <div className="entrada-marca"><span className="marca-simbolo"><Icone nome="folha" tamanho={27} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
           <span className="entrada-chip">PROTÓTIPO DEMONSTRATIVO</span>
         </div>
         <div className="entrada-hero-copy">
@@ -60,11 +60,12 @@ export function Entrada() {
       </header>
 
       {ecrã === 'perfis' && <section className="entrada-escolha" aria-labelledby="t-quem">
+        <MarcaPainel />
         <div className="entrada-painel-head"><p className="entrada-kicker">BEM-VINDO</p><h2 id="t-quem">Como pretende entrar?</h2><p>Escolha um perfil para explorar a demonstração. Numa aplicação real, as permissões são determinadas pela identidade autenticada.</p></div>
         <div className="perfis" role="list">
-          <PerfilOpcao perfil="agricultor" nome="Agricultor" desc="Consulte a sua fazenda, acompanhe o clima e gira o seu seguro." icone="escudo" onSelect={selecionarPerfil} />
-          <PerfilOpcao perfil="nossa" nome="Funcionário NOSSA" desc="Acompanhe agricultores, apólices, eventos e pagamentos." icone="servidor" onSelect={selecionarPerfil} />
-          <PerfilOpcao perfil="inspector" nome="Inspector" desc="Consulte missões, realize visitas e envie relatórios." icone="lista" onSelect={selecionarPerfil} />
+          <PerfilOpcao perfil="agricultor" nome="Agricultor" desc="Consulte a sua fazenda, acompanhe o clima e gira o seu seguro." icone="planta" onSelect={selecionarPerfil} />
+          <PerfilOpcao perfil="nossa" nome="Funcionário NOSSA" desc="Acompanhe agricultores, apólices, eventos e pagamentos." icone="edificio" onSelect={selecionarPerfil} />
+          <PerfilOpcao perfil="inspector" nome="Inspector" desc="Consulte missões, realize visitas e envie relatórios." icone="prancheta" onSelect={selecionarPerfil} />
         </div>
         <p className="entrada-privacidade"><Icone nome="escudo" tamanho={16} /> Os seus dados são protegidos e tratados com confidencialidade.</p>
       </section>}
@@ -72,6 +73,7 @@ export function Entrada() {
       {ecrã === 'login' && <TelaLogin perfil={perfil} identificador={identificador} senha={senha} mostrarSenha={mostrarSenha} erro={credenciaisInvalidas} onIdentificador={setIdentificador} onSenha={setSenha} onMostrarSenha={() => setMostrarSenha((x) => !x)} onVoltar={() => setEcrã('perfis')} onSubmit={entrar} onInvalidas={() => setCredenciaisInvalidas(true)} />}
 
       {ecrã === 'agricultores' && <section className="entrada-escolha entrada-agricultores" aria-labelledby="t-agricultor">
+        <MarcaPainel />
         <button className="entrada-voltar" onClick={() => setEcrã('login')}><Icone nome="voltar" tamanho={18} /> Voltar ao login</button>
         {!criar && <>
           <div className="entrada-painel-head"><p className="entrada-kicker">AGRICULTOR</p><h2 id="t-agricultor">Escolha o seu acesso</h2><p>Selecione um agricultor de demonstração para continuar.</p></div>
@@ -94,15 +96,20 @@ export function Entrada() {
   )
 }
 
-function PerfilOpcao({ perfil, nome, desc, icone, onSelect }: { perfil: Perfil; nome: string; desc: string; icone: 'escudo' | 'servidor' | 'lista'; onSelect: (perfil: Perfil) => void }) {
+function PerfilOpcao({ perfil, nome, desc, icone, onSelect }: { perfil: Perfil; nome: string; desc: string; icone: 'planta' | 'edificio' | 'prancheta'; onSelect: (perfil: Perfil) => void }) {
   return <button type="button" className="perfil-opcao" onClick={() => onSelect(perfil)} role="listitem"><span className={`perfil-icone perfil-${perfil}`}><Icone nome={icone} tamanho={25} /></span><span><strong>{nome}</strong><span className="secundario">{desc}</span></span><Icone nome="avancar" tamanho={23} /></button>
+}
+
+function MarcaPainel() {
+  return <div className="entrada-marca entrada-marca-painel"><span className="marca-simbolo"><Icone nome="folha" tamanho={27} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
 }
 
 function TelaLogin({ perfil, identificador, senha, mostrarSenha, erro, onIdentificador, onSenha, onMostrarSenha, onVoltar, onSubmit, onInvalidas }: { perfil: Perfil; identificador: string; senha: string; mostrarSenha: boolean; erro: boolean; onIdentificador: (value: string) => void; onSenha: (value: string) => void; onMostrarSenha: () => void; onVoltar: () => void; onSubmit: (event: React.FormEvent) => void; onInvalidas: () => void }) {
   const agricultor = perfil === 'agricultor'
   const nome = agricultor ? 'AGRICULTOR' : perfil === 'nossa' ? 'FUNCIONÁRIO NOSSA' : 'INSPECTOR'
-  const icone = agricultor ? 'escudo' : perfil === 'nossa' ? 'servidor' : 'lista'
+  const icone = agricultor ? 'planta' : perfil === 'nossa' ? 'edificio' : 'prancheta'
   return <section className="entrada-escolha entrada-login" aria-labelledby="t-login">
+    <MarcaPainel />
     <button className="entrada-voltar" onClick={onVoltar}><Icone nome="voltar" tamanho={18} /> Alterar perfil</button>
     <div className={`login-icone login-${perfil}`}><Icone nome={icone} tamanho={28} /></div>
     <div className="entrada-painel-head"><p className="entrada-kicker">{nome}</p><h2 id="t-login">Entre na sua conta</h2><p>Use qualquer dado fictício para entrar neste protótipo.</p></div>
