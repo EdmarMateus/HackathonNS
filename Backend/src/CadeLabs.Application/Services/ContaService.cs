@@ -23,6 +23,7 @@ public class ContaService(
     IEmissorTokens emissor,
     IMatrizPermissoes matriz,
     IAuditoriaService auditoria,
+    IAuditoriaSegurancaService seguranca,
     IActorContext actor,
     IClock clock,
     OpcoesContas opcoes,
@@ -31,6 +32,7 @@ public class ContaService(
     public const string CredenciaisInvalidas = "CREDENCIAIS_INVALIDAS";
     public const string RegistoIndisponivel = "REGISTO_INDISPONIVEL";
     public const string SessaoInvalida = "SESSAO_INVALIDA";
+    public const string RenovacaoConcorrente = "RENOVACAO_CONCORRENTE";
     private const int MaxNome = 150;
 
     public async Task<UtilizadorResponse> RegistarClienteAsync(RegistarClienteRequest request, CancellationToken ct)
@@ -67,6 +69,7 @@ public class ContaService(
         await utilizadores.AddAsync(utilizador, ct);
         await auditoria.RegistarAsync("ContaCriada", nameof(Utilizador), utilizador.Id,
             $"Registo de Cliente (agricultor {agricultor.Id}).", ct);
+        await seguranca.RegistarAsync(TipoEventoSeguranca.ContaCriada, utilizador.Id, email, "Registo público de Cliente.", ct);
         await unitOfWork.SaveChangesAsync(ct);
         return ToResponse(utilizador);
     }
@@ -108,9 +111,16 @@ public class ContaService(
         {
             if (sessao.MotivoRevogacao == MotivoRevogacaoSessao.Rodada)
             {
+                // Dois pedidos de renovação quase ao mesmo tempo (vários separadores): dentro da tolerância não é roubo.
+                if (opcoes.SegundosToleranciaRenovacao > 0
+                    && agora - sessao.RevogadoEm.Value <= TimeSpan.FromSeconds(opcoes.SegundosToleranciaRenovacao))
+                    throw new AutenticacaoException(RenovacaoConcorrente,
+                        "Esta sessão acabou de ser renovada noutro pedido. Use o token novo dessa resposta.");
                 await sessoes.RevogarFamiliaAsync(sessao.FamiliaId, MotivoRevogacaoSessao.Reutilizacao, agora, ct);
                 await auditoria.RegistarSistemaAsync("RefreshReutilizado", nameof(Utilizador), sessao.UtilizadorId,
                     $"Refresh já usado apresentado outra vez: família {sessao.FamiliaId} revogada. IP {pedido.Ip ?? "?"}.", ct);
+                await seguranca.RegistarAsync(TipoEventoSeguranca.RefreshReutilizado, sessao.UtilizadorId, null,
+                    $"Refresh já usado apresentado outra vez: família {sessao.FamiliaId} revogada.", ct);
                 await unitOfWork.SaveChangesAsync(ct);
             }
             throw Sessao();
@@ -132,15 +142,19 @@ public class ContaService(
     public async Task SairAsync(SairRequest? request, CancellationToken ct)
     {
         var agora = clock.AgoraUtc;
-        var familias = new HashSet<Guid>();
+        var familias = new Dictionary<Guid, Guid>(); // família → dono
         if (!string.IsNullOrWhiteSpace(request?.RefreshToken)
             && await sessoes.GetByHashAsync(TokensRefresh.Hash(request.RefreshToken.Trim()), ct) is { } porRefresh)
-            familias.Add(porRefresh.FamiliaId);
+            familias[porRefresh.FamiliaId] = porRefresh.UtilizadorId;
         if (actor.SessaoId is { } sid && await sessoes.GetByIdAsync(sid, ct) is { } porToken)
-            familias.Add(porToken.FamiliaId);
+            familias[porToken.FamiliaId] = porToken.UtilizadorId;
         // Sair fecha a família (a sessão e as suas renovações); as outras sessões do utilizador continuam.
-        foreach (var f in familias)
-            await sessoes.RevogarFamiliaAsync(f, MotivoRevogacaoSessao.Saida, agora, ct);
+        foreach (var (familia, dono) in familias)
+        {
+            if (await sessoes.RevogarFamiliaAsync(familia, MotivoRevogacaoSessao.Saida, agora, ct) > 0)
+                await seguranca.RegistarAsync(TipoEventoSeguranca.Saida, dono, null, $"Saída: família {familia} revogada.", ct);
+        }
+        await unitOfWork.SaveChangesAsync(ct);
     }
 
     public async Task<EuResponse> EuAsync(CancellationToken ct)
@@ -169,6 +183,7 @@ public class ContaService(
         u.PasswordHash = HashPalavraPasse.Gerar(request.PalavraPasseNova!, opcoes.IteracoesPbkdf2);
         u.UpdatedAt = clock.AgoraUtc;
         await auditoria.RegistarAsync("PalavraPasseAlterada", nameof(Utilizador), u.Id, "Palavra-passe alterada pelo próprio; sessões revogadas.", ct);
+        await seguranca.RegistarAsync(TipoEventoSeguranca.PalavraPasseAlterada, u.Id, null, "Alterada pelo próprio; sessões revogadas.", ct);
         await unitOfWork.SaveChangesAsync(ct);
         await sessoes.RevogarDoUtilizadorAsync(u.Id, MotivoRevogacaoSessao.PalavraPasseAlterada, clock.AgoraUtc, ct);
     }
@@ -187,6 +202,7 @@ public class ContaService(
         var utilizador = Novo(email, nome, request.Perfil, null, request.PalavraPasse);
         await utilizadores.AddAsync(utilizador, ct);
         await auditoria.RegistarAsync("ContaCriada", nameof(Utilizador), utilizador.Id, $"Conta {request.Perfil} criada pelo Gestor.", ct);
+        await seguranca.RegistarAsync(TipoEventoSeguranca.ContaCriada, utilizador.Id, email, $"Conta {request.Perfil} criada pelo Gestor.", ct);
         await unitOfWork.SaveChangesAsync(ct);
         return ToResponse(utilizador);
     }
@@ -211,6 +227,7 @@ public class ContaService(
         }
         u.UpdatedAt = clock.AgoraUtc;
         await auditoria.RegistarAsync("EstadoUtilizadorAlterado", nameof(Utilizador), u.Id, $"{antes} → {u.Estado}. Motivo: {motivo}", ct);
+        await seguranca.RegistarAsync(TipoEventoSeguranca.EstadoContaAlterado, u.Id, null, $"{antes} → {u.Estado}. Motivo: {motivo}", ct);
         await unitOfWork.SaveChangesAsync(ct);
         if (u.Estado != EstadoUtilizador.Activo)
             await sessoes.RevogarDoUtilizadorAsync(u.Id, MotivoRevogacaoSessao.UtilizadorInactivo, clock.AgoraUtc, ct);

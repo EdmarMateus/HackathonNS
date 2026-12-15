@@ -3,6 +3,7 @@ using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Seguranca;
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 
@@ -20,6 +21,7 @@ public class ContaServiceComProteccao(
     ContaService interno,
     IUtilizadorRepository utilizadores,
     IContadoresTentativas contadores,
+    IAuditoriaSegurancaService seguranca,
     IClock clock,
     OpcoesProteccaoEntrada opcoes,
     OpcoesContas contas,
@@ -39,6 +41,9 @@ public class ContaServiceComProteccao(
         if (bloqueadoAte > agora)
         {
             HashPalavraPasse.VerificarFalso(request.PalavraPasse ?? string.Empty, contas.IteracoesPbkdf2); // mesmo tempo
+            await seguranca.RegistarAsync(TipoEventoSeguranca.EntradaFalhada, utilizador?.Id, email,
+                $"Recusada: bloqueio temporário até {bloqueadoAte:yyyy-MM-ddTHH:mm:ssZ}.", ct);
+            await unitOfWork.SaveChangesAsync(ct);
             throw Bloqueada(bloqueadoAte.Value - agora);
         }
 
@@ -49,8 +54,9 @@ public class ContaServiceComProteccao(
             {
                 utilizador.TentativasFalhadas = 0;
                 utilizador.BloqueadoAte = null;
-                await unitOfWork.SaveChangesAsync(ct);
             }
+            await seguranca.RegistarAsync(TipoEventoSeguranca.EntradaComSucesso, utilizador?.Id, email, "Entrada com email e palavra-passe.", ct);
+            await unitOfWork.SaveChangesAsync(ct);
             return sessao;
         }
         catch (AutenticacaoException ex) when (ex.Codigo == ContaService.CredenciaisInvalidas)
@@ -61,14 +67,26 @@ public class ContaServiceComProteccao(
                 utilizador.TentativasFalhadas++;
                 duracao = RegraBloqueio.Duracao(utilizador.TentativasFalhadas, opcoes);
                 if (duracao is { } d) utilizador.BloqueadoAte = agora + d;
-                await unitOfWork.SaveChangesAsync(ct);
             }
             else
             {
                 duracao = RegraBloqueio.Duracao(contadores.Incrementar(chaveSemConta, TimeSpan.FromHours(1)), opcoes);
                 if (duracao is { } d) contadores.Bloquear(chaveSemConta, agora + d);
             }
+            await seguranca.RegistarAsync(TipoEventoSeguranca.EntradaFalhada, utilizador?.Id, email,
+                utilizador is null ? "Credenciais inválidas (email sem conta)." : "Credenciais inválidas.", ct);
+            if (duracao is { } bloqueio)
+                await seguranca.RegistarAsync(TipoEventoSeguranca.BloqueioTemporario, utilizador?.Id, email,
+                    $"Bloqueio de {bloqueio.TotalMinutes:0} min depois de falhas seguidas.", ct);
+            await unitOfWork.SaveChangesAsync(ct);
             // A falha que provoca o bloqueio continua a ser CREDENCIAIS_INVALIDAS; o bloqueio vê-se na tentativa seguinte.
+            throw;
+        }
+        catch (AutenticacaoException ex)
+        {
+            // Palavra-passe certa mas conta bloqueada ou desactivada pelo Gestor.
+            await seguranca.RegistarAsync(TipoEventoSeguranca.EntradaFalhada, utilizador?.Id, email, $"Recusada: {ex.Codigo}.", ct);
+            await unitOfWork.SaveChangesAsync(ct);
             throw;
         }
     }
@@ -87,11 +105,10 @@ public class ContaServiceComProteccao(
     public Task<UtilizadorResponse> MudarEstadoAsync(Guid id, MudarEstadoUtilizadorRequest request, CancellationToken ct) =>
         interno.MudarEstadoAsync(id, request, ct);
 
-    /// <summary>Janela fixa de 1 minuto por operação e email.</summary>
+    /// <summary>Janela de 1 minuto por operação e email, a contar do primeiro pedido (não da viragem do minuto).</summary>
     private void LimitarPorConta(string operacao, string email)
     {
-        var janela = clock.AgoraUtc.ToString("yyyyMMddHHmm");
-        var total = contadores.Incrementar($"auth:{operacao}:{email}:{janela}", TimeSpan.FromMinutes(2));
+        var total = contadores.Incrementar($"auth:{operacao}:{email}", TimeSpan.FromMinutes(1));
         if (total > Math.Max(1, opcoes.PedidosPorContaPorMinuto))
             throw new LimiteTentativasException(LimitePedidos, "Demasiadas tentativas para esta conta. Tente dentro de 1 minuto.", 60);
     }

@@ -44,6 +44,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<SegredoSistema> SegredosSistema => Set<SegredoSistema>();
     public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
     public DbSet<SessaoUtilizador> SessoesUtilizador => Set<SessaoUtilizador>();
+    public DbSet<EventoSeguranca> EventosSeguranca => Set<EventoSeguranca>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

@@ -11,6 +11,11 @@ public class OpcoesContas
     public int MinimoCaracteresPalavraPasse { get; set; } = 10;
     /// <summary>Validade de cada refresh token (renovado em cada rotação).</summary>
     public int DiasValidadeRefresh { get; set; } = 7;
+    /// <summary>
+    /// Segundos depois de uma rotação em que o refresh antigo ainda pode aparecer sem revogar a família (pedidos de
+    /// renovação simultâneos). Recebe 401 RENOVACAO_CONCORRENTE e nenhum token. 0 = sem tolerância (qualquer reutilização revoga).
+    /// </summary>
+    public int SegundosToleranciaRenovacao { get; set; }
     /// <summary>Palavras que, sem os dígitos e símbolos à volta, não podem ser a palavra-passe.</summary>
     public string[] PalavrasProibidas { get; set; } =
         ["password", "palavrapasse", "senha", "qwerty", "azerty", "admin", "cadelabs", "nossa", "seguro", "angola", "letmein", "bemvindo"];

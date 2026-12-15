@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-/// <summary>Contas internas (Gestor, Operador, Inspector): só o Gestor (política PodeConfigurar, já só Gestor na matriz).</summary>
-[Authorize(Policy = Politicas.PodeConfigurar)]
+/// <summary>Contas internas (Gestor, Operador, Inspector): política PodeGerirUtilizadores (só Gestor na matriz).</summary>
+[Authorize(Policy = Politicas.PodeGerirUtilizadores)]
 [ApiController]
 [Route("api/v1/utilizadores")]
 public class UtilizadoresController(IContaService contas) : ControllerBase

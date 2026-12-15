@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<INotificacaoService, NotificacaoService>();
         services.AddScoped<IMotorParametricoService, MotorParametricoService>();
         services.AddScoped<IAuditoriaService, AuditoriaService>();
+        services.AddScoped<IAuditoriaSegurancaService, AuditoriaSegurancaService>();
         services.AddScoped<ICasoRegisto, CasoRegisto>();
         services.AddScoped<IIndemnizacaoService, IndemnizacaoService>();
         services.AddScoped<ICasoService, CasoService>();

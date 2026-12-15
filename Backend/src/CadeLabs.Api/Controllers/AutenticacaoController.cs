@@ -45,7 +45,7 @@ public class AutenticacaoController(IContaService contas) : ControllerBase
     }
 
     /// <summary>Roda a chave de assinatura: a actual passa a anterior (continua a validar) e entra uma nova. Só o Gestor.</summary>
-    [Authorize(Policy = Politicas.PodeConfigurar)]
+    [Authorize(Policy = Politicas.PodeGerirUtilizadores)]
     [HttpPost("chaves/rodar")]
     public async Task<ActionResult<object>> RodarChave([FromServices] RotacaoChaveAssinatura rotacao, CancellationToken ct) =>
         Ok(new { kid = await rotacao.RodarAsync(ct) });

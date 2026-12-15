@@ -20,6 +20,10 @@ public static class Politicas
     public const string PodeVerCarteira = "PodeVerCarteira";
     /// <summary>Endpoints que o Cliente também usa (sempre limitados aos seus dados).</summary>
     public const string PodeVerDadosProprios = "PodeVerDadosProprios";
+    /// <summary>Contas internas (criar, bloquear, desactivar) e rotação da chave de assinatura dos tokens.</summary>
+    public const string PodeGerirUtilizadores = "PodeGerirUtilizadores";
+    /// <summary>Auditoria de segurança (entradas, bloqueios, sessões, contas, chaves), com IP e user-agent.</summary>
+    public const string PodeVerAuditoriaSeguranca = "PodeVerAuditoriaSeguranca";
     /// <summary>Missões de inspecção atribuídas. TODO(P13c): endpoints de missões ainda não existem.</summary>
     public const string PodeVerMissoes = "PodeVerMissoes";
 
@@ -31,7 +35,9 @@ public static class Politicas
         [PodeDecidir] = [PerfilUtilizador.Operador],
         [PodeVerCarteira] = [PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
         [PodeVerDadosProprios] = [PerfilUtilizador.Cliente, PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
-        [PodeVerMissoes] = [PerfilUtilizador.Inspector, PerfilUtilizador.Gestor]
+        [PodeVerMissoes] = [PerfilUtilizador.Inspector, PerfilUtilizador.Gestor],
+        [PodeGerirUtilizadores] = [PerfilUtilizador.Gestor],
+        [PodeVerAuditoriaSeguranca] = [PerfilUtilizador.Gestor]
     };
 
     /// <summary>Limitação de pedidos dos uploads (por actor e IP).</summary>
