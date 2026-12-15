@@ -159,3 +159,12 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - TODO(P13f): telefone e documento (Nif) mascarados nas respostas e nos logs;
   - TODO(P13g): `tools/verificar_segredos` (procura segredos no código e no histórico git);
   - `docs/seguranca.md` (matriz de acessos por endpoint e rotação de segredos) fica para o P12.
+- TODO(P13b), autenticação completa (feature/autenticacao-completa); feitos os blocos 1 a 4 (contas, sessões, abuso, autorização por objecto); P13a e P13e fechados:
+  - bloco 5 por fazer: cabeçalhos X-Content-Type-Options, Referrer-Policy e frame-ancestors; Cache-Control no-store em /auth e nas respostas com dados pessoais; CORS só com os domínios do front (localhost só em desenvolvimento); telefone e documento mascarados (últimos 3 caracteres) para todos menos o próprio Cliente e o Operador (P13f); logs sem email completo nem tokens;
+  - bloco 6 por fazer: auditoria de segurança (entrada ok e falhada, bloqueio, refresh reutilizado, criação e estado de utilizadores, palavra-passe) com utilizador, IP, user-agent e CorrelationId, e `GET /api/v1/auditoria/seguranca?tipo&utilizador` só para o Gestor; hoje estes eventos vão para a auditoria geral sem IP nem user-agent (`IContextoPedido` já os dá);
+  - a matriz de políticas não mudou: os endpoints de utilizadores e a rotação de chave usam `PodeConfigurar` (só Gestor); falta decidir se querem uma política própria (`PodeGerirUtilizadores`);
+  - contadores de tentativas e limites por conta em memória do processo (não partilhados entre instâncias); as chaves rodadas só chegam às outras instâncias ao reiniciar;
+  - duas renovações em simultâneo com o mesmo refresh são tratadas como reutilização (a família é revogada); falta uma janela de tolerância se o front o fizer;
+  - o registo liga um agricultor existente com email e NIF iguais, sem confirmar o email;
+  - o 429 da limitação de pedidos pública diz "uploads" no texto (mensagem partilhada com a política de uploads);
+  - ainda por fazer: adaptador da organização atrás de `IAutenticacaoProvider` (P13b anterior); recuperação de palavra-passe por email; segundo factor; missões do Inspector (P13c); `tools/verificar_segredos` (P13g); `docs/seguranca.md` (P12).
