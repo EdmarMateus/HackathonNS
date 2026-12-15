@@ -2,13 +2,15 @@ using System.Net.Mail;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Seguranca;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 
 namespace CadeLabs.Application.Services;
 
-public class AgricultorService(IAgricultorRepository repository, IUnitOfWork unitOfWork)
+/// <summary>Telefone e NIF mascarados conforme o perfil (<see cref="MascaraDados"/>).</summary>
+public class AgricultorService(IAgricultorRepository repository, IUnitOfWork unitOfWork, IActorContext actor)
     : IAgricultorService
 {
     public async Task<AgricultorResponse> CreateAsync(CreateAgricultorRequest request, CancellationToken ct)
@@ -56,6 +58,7 @@ public class AgricultorService(IAgricultorRepository repository, IUnitOfWork uni
     public async Task<IReadOnlyList<AgricultorResponse>> ListAsync(CancellationToken ct) =>
         (await repository.ListAsync(ct)).Select(ToResponse).ToList();
 
-    private static AgricultorResponse ToResponse(Agricultor a) =>
-        new(a.Id, a.Nome, a.Email, a.Nif, a.Telefone);
+    private AgricultorResponse ToResponse(Agricultor a) => MascaraDados.VeCompleto(actor, a.Id)
+        ? new(a.Id, a.Nome, a.Email, a.Nif, a.Telefone)
+        : new(a.Id, a.Nome, a.Email, MascaraDados.Mascarar(a.Nif), MascaraDados.MascararOpcional(a.Telefone));
 }

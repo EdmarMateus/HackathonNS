@@ -1,4 +1,4 @@
 namespace CadeLabs.Application.DTOs.Response;
 
-// TODO(P13f): telefone e documento (Nif) mascarados nas respostas e nos logs.
+/// <summary>Nif e Telefone vêm mascarados (últimos 3 caracteres) para quem não é o próprio Cliente nem o Operador.</summary>
 public record AgricultorResponse(Guid Id, string Nome, string Email, string Nif, string? Telefone);

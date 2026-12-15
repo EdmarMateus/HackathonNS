@@ -113,7 +113,7 @@ public class SemeadorContas(IServiceScopeFactory scopes, OpcoesContas opcoes, IH
             return;
         if (gerada)
             logger.LogWarning("Utilizadores de demonstração criados ({Emails}) com a palavra-passe {PalavraPasse} (mostrada só agora).",
-                string.Join(", ", criados), palavraPasse);
+                string.Join(", ", criados.Select(PoliticaPalavraPasse.MascararEmail)), palavraPasse);
         else
             logger.LogInformation("Utilizadores de demonstração criados: {Total}.", criados.Count);
     }

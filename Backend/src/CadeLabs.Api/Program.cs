@@ -23,7 +23,9 @@ if (!string.Equals(builder.Configuration["Logging:Formato"], "simples", StringCo
     builder.Logging.AddJsonConsole(o => { o.IncludeScopes = true; o.UseUtcTimestamp = true; o.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ"; });
 }
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+// Fora de desenvolvimento/testes só as origens https do front (localhost nunca).
+var allowedOrigins = OrigensCors.Filtrar(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [],
+    ModoDemo.Permitido(builder.Environment));
 
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddEndpointsApiExplorer();
@@ -70,6 +72,7 @@ if (!ModoDemo.Permitido(app.Environment))
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<CabecalhosSegurancaMiddleware>(); // nosniff, Referrer-Policy, frame-ancestors e no-store (também nos erros)
 app.UseResponseCompression();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors();
