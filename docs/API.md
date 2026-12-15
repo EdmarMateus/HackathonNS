@@ -11,6 +11,8 @@ Base: `/api/v1`. JSON em camelCase; os enums vão em texto. Os valores monetári
 
 **Não é autenticação.** Serve só para registar quem agiu e para demonstrar as regras. As acções de funcionário (publicar uma versão, decidir um caso, autorizar e pagar) devolvem **403** aos perfis `Agricultor` e `Inspector`. O CORS aceita estes cabeçalhos (o preflight foi verificado).
 
+> **Desde o P13:** estes cabeçalhos só funcionam em Development e Testing. Nos outros ambientes, a API exige `Authorization: Bearer <token>`, obtido em `POST /auth/entrar` e renovado em `POST /auth/renovar`. A matriz de acessos por endpoint, os cabeçalhos de segurança, o mascaramento de telefone e NIF e a auditoria de segurança (`GET /auditoria/seguranca`) estão em [`docs/seguranca.md`](seguranca.md).
+
 ## Erros
 
 `{"status": <código>, "detail": "<mensagem em português>"}`:

@@ -150,21 +150,12 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - província da pasta verificada só pela distância à capital (≤ 300 km, `Pacotes:DistanciaMaximaCapitalKm`); faltam os polígonos das províncias;
   - possíveis duplicados comparados só dentro do pacote; falta comparar com estações de pacotes anteriores;
   - `docs/datasets-nossa.md` (resultado do pacote real e perguntas à NOSSA) fica para o P12.
-- TODO(P13), segurança e perfis (feature/seguranca-perfis), fora do mínimo:
-  - TODO(P13a): âmbito do Cliente nos endpoints por id de casos, mensagens, notificações e cotações (hoje: listagens com `agricultorId` pelo filtro global, `GET /apolices/{id}` e `/explicacao`); fazendas e parcelas ficam só para Gestor/Operador até lá;
-  - TODO(P13b): adaptador dos serviços de autenticação da organização (`IAutenticacaoProvider`), por configuração; credenciais de sistema para as entradas INAMET/GGPEN (hoje `PodeCarregarDados`);
-  - TODO(P13c): endpoints de missões do Inspector (`PodeVerMissoes` existe, sem endpoints; o Inspector recebe 403 em tudo);
-  - TODO(P13d): dois arranques em simultâneo sem chave configurada podem gerar duas chaves (o índice único recusa a segunda; falta reler);
-  - TODO(P13e): `UseForwardedHeaders` com os proxies do Render (esquema e IP reais para HTTPS e limitação por IP);
-  - TODO(P13f): telefone e documento (Nif) mascarados nas respostas e nos logs;
-  - TODO(P13g): `tools/verificar_segredos` (procura segredos no código e no histórico git);
-  - `docs/seguranca.md` (matriz de acessos por endpoint e rotação de segredos) fica para o P12.
-- TODO(P13b), autenticação completa (feature/autenticacao-completa); feitos os blocos 1 a 4 (contas, sessões, abuso, autorização por objecto); P13a e P13e fechados:
-  - bloco 5 por fazer: cabeçalhos X-Content-Type-Options, Referrer-Policy e frame-ancestors; Cache-Control no-store em /auth e nas respostas com dados pessoais; CORS só com os domínios do front (localhost só em desenvolvimento); telefone e documento mascarados (últimos 3 caracteres) para todos menos o próprio Cliente e o Operador (P13f); logs sem email completo nem tokens;
-  - bloco 6 por fazer: auditoria de segurança (entrada ok e falhada, bloqueio, refresh reutilizado, criação e estado de utilizadores, palavra-passe) com utilizador, IP, user-agent e CorrelationId, e `GET /api/v1/auditoria/seguranca?tipo&utilizador` só para o Gestor; hoje estes eventos vão para a auditoria geral sem IP nem user-agent (`IContextoPedido` já os dá);
-  - a matriz de políticas não mudou: os endpoints de utilizadores e a rotação de chave usam `PodeConfigurar` (só Gestor); falta decidir se querem uma política própria (`PodeGerirUtilizadores`);
-  - contadores de tentativas e limites por conta em memória do processo (não partilhados entre instâncias); as chaves rodadas só chegam às outras instâncias ao reiniciar;
-  - duas renovações em simultâneo com o mesmo refresh são tratadas como reutilização (a família é revogada); falta uma janela de tolerância se o front o fizer;
-  - o registo liga um agricultor existente com email e NIF iguais, sem confirmar o email;
-  - o 429 da limitação de pedidos pública diz "uploads" no texto (mensagem partilhada com a política de uploads);
-  - ainda por fazer: adaptador da organização atrás de `IAutenticacaoProvider` (P13b anterior); recuperação de palavra-passe por email; segundo factor; missões do Inspector (P13c); `tools/verificar_segredos` (P13g); `docs/seguranca.md` (P12).
+- TODO(P13), segurança e perfis: fechados P13a, P13b (blocos 1 a 6), P13d, P13e, P13f e P13g (feature/autenticacao-pendentes). O resumo está em `docs/seguranca.md`. Falta só o que depende de terceiros ou de uma decisão:
+  - TODO(P13b): adaptador dos serviços de autenticação da NOSSA atrás de `IAutenticacaoProvider`. Espera pela especificação (OIDC, SAML ou outro).
+  - TODO(P13b): recuperação de palavra-passe e confirmação de email, incluindo antes de ligar o registo a um agricultor que já existe com o mesmo email e NIF. Falta escolher o serviço de envio de email.
+  - TODO(P13b): segundo factor (TOTP ou SMS). Decisão da NOSSA.
+  - TODO(P13b): credenciais de sistema para as entradas INAMET/GGPEN (hoje `PodeCarregarDados`), se esses sistemas passarem a chamar a API directamente.
+  - TODO(P13b): contadores de tentativas e limites por conta guardados em memória do processo. Com mais de uma instância no Render, passar para uma tabela ou para Redis. Os bloqueios de contas com email registado já estão na BD, e as chaves rodadas chegam às outras instâncias em `Autenticacao:SegundosRecargaChaves`.
+  - TODO(P13c): endpoints de missões do Inspector (`PodeVerMissoes` existe, mas sem endpoints; o Inspector recebe 403 em tudo). Precisa de `Missao`, `RelatorioMissao` e da migração `AdicionarMissoes`.
+  - Migração `20261215182650_AuditoriaSeguranca` (tabela `eventos_seguranca`, só aditiva): gerada e aplicada num Postgres 16 descartável, **não** aplicada à BD partilhada. A API aplica-a sozinha no deploy do Render (`ApplyMigrationsOnStartup`).
+  - `Autenticacao:SegundosToleranciaRenovacao` fica a 0 (qualquer refresh reutilizado revoga a família). Se o front vier a renovar em vários separadores, pôr 10 a 30 segundos.
