@@ -46,6 +46,7 @@ builder.Services.AddSingleton(builder.Configuration.GetSection("Pacotes").Get<Ca
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddVolumeApi(builder.Configuration); // P1e: trabalhos, uploads, cache, compressão, limitação de pedidos
 builder.Services.AddSegurancaApi(builder.Configuration, builder.Environment); // P13: JWT, X-Demo-Perfil só em dev/testes, políticas por perfil
+builder.Services.AddProteccaoAbuso(builder.Configuration); // P13b: IP real (X-Forwarded-For), limites por conta e bloqueio crescente
 builder.Services.AddScoped<EscopoClienteFilter>();
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<EscopoClienteFilter>());
 
@@ -58,13 +59,14 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     await scope.ServiceProvider.GetRequiredService<DadosReferenciaSeeder>().SeedAsync(); // depois das migrações
 }
 
+app.UseProxyReverso(); // antes de tudo: HTTPS, limitação de pedidos e sessões vêem o IP e o esquema reais
+
 if (!ModoDemo.Permitido(app.Environment))
 {
     app.UseHsts();
     // O Render termina o TLS no proxy: só redirecciona se houver porta HTTPS configurada (HTTPS_PORT / https_port).
     if (!string.IsNullOrEmpty(app.Configuration["HTTPS_PORT"] ?? app.Configuration["https_port"]))
         app.UseHttpsRedirection();
-    // TODO(P13e): UseForwardedHeaders com KnownProxies do Render, para o esquema e o IP reais (limitação por IP).
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();

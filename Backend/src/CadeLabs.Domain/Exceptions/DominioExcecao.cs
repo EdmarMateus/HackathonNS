@@ -23,3 +23,10 @@ public class AutenticacaoException(string codigo, string mensagem) : DomainExcep
 {
     public string Codigo { get; } = codigo;
 }
+
+/// <summary>Demasiadas tentativas. A API devolve 429 com Retry-After e a extensão "codigo".</summary>
+public class LimiteTentativasException(string codigo, string mensagem, int segundos) : DomainException(mensagem)
+{
+    public string Codigo { get; } = codigo;
+    public int Segundos { get; } = segundos;
+}

@@ -13,6 +13,11 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message); }
         catch (ValidacaoException ex) { await WriteValidacaoAsync(context, ex); }
         catch (AutenticacaoException ex) { await WriteAsync(context, 401, ex.Message, ex.Codigo); }
+        catch (LimiteTentativasException ex)
+        {
+            context.Response.Headers.RetryAfter = ex.Segundos.ToString();
+            await WriteAsync(context, 429, ex.Message, ex.Codigo);
+        }
         catch (DomainException ex) { await WriteAsync(context, 400, ex.Message); }
         catch (Exception ex)
         {
