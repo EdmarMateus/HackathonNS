@@ -8,7 +8,10 @@ public class OpcoesContas
 {
     /// <summary>Iterações PBKDF2-HMAC-SHA256 das novas palavras-passe (os hashes antigos sobem ao entrar).</summary>
     public int IteracoesPbkdf2 { get; set; } = 600_000;
-    public int MinimoCaracteresPalavraPasse { get; set; } = 10;
+    /// <summary>Mínimo de caracteres da palavra-passe do Cliente (agricultor).</summary>
+    public int MinimoCaracteresCliente { get; set; } = 6;
+    /// <summary>Mínimo de caracteres das contas internas (Gestor, Operador, Inspector).</summary>
+    public int MinimoCaracteresInterno { get; set; } = 10;
     /// <summary>Validade de cada refresh token (renovado em cada rotação).</summary>
     public int DiasValidadeRefresh { get; set; } = 7;
     /// <summary>

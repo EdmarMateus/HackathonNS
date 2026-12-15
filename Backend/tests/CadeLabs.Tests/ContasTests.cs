@@ -56,19 +56,59 @@ public class ContasRegrasTests
     }
 
     [Theory]
-    [InlineData("curta1!", "ana@x.ao")]              // < 10
+    [InlineData("curta1!", "ana@x.ao")]              // < 10 nas contas internas
     [InlineData("ana@x.ao", "ana@x.ao")]             // igual ao email
     [InlineData("ANA@X.AO", "ana@x.ao")]
     [InlineData("Password123!", "ana@x.ao")]         // palavra proibida com dígitos e símbolos
     [InlineData("1234angola!!", "ana@x.ao")]
-    public void Politica_Recusa(string palavraPasse, string email) =>
-        Assert.NotEmpty(PoliticaPalavraPasse.Validar(palavraPasse, email, Opcoes));
+    public void Politica_Recusa_ContasInternas(string palavraPasse, string email)
+    {
+        foreach (var perfil in new[] { PerfilUtilizador.Gestor, PerfilUtilizador.Operador, PerfilUtilizador.Inspector })
+            Assert.NotEmpty(PoliticaPalavraPasse.Validar(palavraPasse, email, perfil, Opcoes));
+    }
 
     [Theory]
     [InlineData("mandioca-no-quintal-7", "ana@x.ao")]
     [InlineData("passwordnaoeisto", "ana@x.ao")]
-    public void Politica_Aceita(string palavraPasse, string email) =>
-        Assert.Empty(PoliticaPalavraPasse.Validar(palavraPasse, email, Opcoes));
+    public void Politica_Aceita_TodosOsPerfis(string palavraPasse, string email)
+    {
+        foreach (var perfil in Enum.GetValues<PerfilUtilizador>())
+            Assert.Empty(PoliticaPalavraPasse.Validar(palavraPasse, email, perfil, Opcoes));
+    }
+
+    [Theory]
+    [InlineData(PerfilUtilizador.Cliente, "milho7", true)]        // 6: mínimo do Cliente
+    [InlineData(PerfilUtilizador.Cliente, "milh7", false)]        // 5
+    [InlineData(PerfilUtilizador.Gestor, "milho7", false)]
+    [InlineData(PerfilUtilizador.Operador, "milho-7-ab", true)]   // 10: mínimo das contas internas
+    [InlineData(PerfilUtilizador.Operador, "milho-7-a", false)]   // 9
+    [InlineData(PerfilUtilizador.Inspector, "milho-7-a", false)]
+    [InlineData(PerfilUtilizador.Gestor, "milho-7-ab", true)]
+    public void Politica_MinimoPorPerfil(PerfilUtilizador perfil, string palavraPasse, bool aceite)
+    {
+        var erros = PoliticaPalavraPasse.Validar(palavraPasse, "ana@x.ao", perfil, Opcoes);
+        Assert.Equal(aceite, erros.Count == 0);
+        if (!aceite)
+            Assert.Contains($"pelo menos {PoliticaPalavraPasse.Minimo(perfil, Opcoes)} caracteres", Assert.Single(erros));
+    }
+
+    [Fact]
+    public void Politica_Cliente_MantemEmailEPalavrasComuns()
+    {
+        Assert.Contains("igual ao email", Assert.Single(PoliticaPalavraPasse.Validar("ana@x.ao", "ana@x.ao", PerfilUtilizador.Cliente, Opcoes)));
+        Assert.Contains("igual ao email", Assert.Single(PoliticaPalavraPasse.Validar("anabela", "anabela@x.ao", PerfilUtilizador.Cliente, Opcoes)));
+        Assert.Contains("muito comum", Assert.Single(PoliticaPalavraPasse.Validar("senha1", "ana@x.ao", PerfilUtilizador.Cliente, Opcoes)));
+    }
+
+    [Fact]
+    public void Politica_MinimosConfiguraveis()
+    {
+        var opcoes = new OpcoesContas { MinimoCaracteresCliente = 8, MinimoCaracteresInterno = 12 };
+        Assert.NotEmpty(PoliticaPalavraPasse.Validar("milho-7", "ana@x.ao", PerfilUtilizador.Cliente, opcoes));
+        Assert.Empty(PoliticaPalavraPasse.Validar("milho-77", "ana@x.ao", PerfilUtilizador.Cliente, opcoes));
+        Assert.NotEmpty(PoliticaPalavraPasse.Validar("milho-7-abc", "ana@x.ao", PerfilUtilizador.Operador, opcoes));
+        Assert.Empty(PoliticaPalavraPasse.Validar("milho-7-abcd", "ana@x.ao", PerfilUtilizador.Operador, opcoes));
+    }
 
     [Fact]
     public void Email_NormalizadoEMascarado()
@@ -181,6 +221,32 @@ public class ContasEndpointTests : IAsyncLifetime
         var r = await _factory.CreateClient().PostAsJsonAsync("/api/v1/auth/registar", Registo("fraca@exemplo.ao", palavraPasse: "Password123!"));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("palavraPasse", await r.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Registar_Cliente_Aceita6Caracteres_Recusa5()
+    {
+        var http = _factory.CreateClient();
+        var curta = await http.PostAsJsonAsync("/api/v1/auth/registar", Registo("curta@exemplo.ao", "NIFCURTA1", "milh7"));
+        Assert.Equal(HttpStatusCode.BadRequest, curta.StatusCode);
+        Assert.Contains("pelo menos 6 caracteres", await curta.Content.ReadAsStringAsync());
+        var seis = await http.PostAsJsonAsync("/api/v1/auth/registar", Registo("seis@exemplo.ao", "NIFSEIS1", "milho7"));
+        Assert.Equal(HttpStatusCode.Created, seis.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await EntrarAsync("seis@exemplo.ao", "milho7")).StatusCode);
+    }
+
+    [Fact]
+    public async Task CriarContaInterna_Exige10Caracteres()
+    {
+        await CriarContaAsync(PerfilUtilizador.Gestor, "gestor@nossa.ao");
+        var gestor = await SessaoAsync("gestor@nossa.ao");
+        var seis = await gestor.PostAsJsonAsync("/api/v1/utilizadores",
+            new { email = "op6@nossa.ao", nomeCompleto = "Operador Seis", palavraPasse = "milho7", perfil = "Operador" });
+        Assert.Equal(HttpStatusCode.BadRequest, seis.StatusCode);
+        Assert.Contains("pelo menos 10 caracteres", await seis.Content.ReadAsStringAsync());
+        var dez = await gestor.PostAsJsonAsync("/api/v1/utilizadores",
+            new { email = "op10@nossa.ao", nomeCompleto = "Operador Dez", palavraPasse = "milho-7-ab", perfil = "Operador" });
+        Assert.Equal(HttpStatusCode.Created, dez.StatusCode);
     }
 
     [Fact]

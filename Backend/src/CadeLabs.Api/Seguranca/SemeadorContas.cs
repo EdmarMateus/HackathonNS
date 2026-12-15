@@ -49,7 +49,7 @@ public class SemeadorContas(IServiceScopeFactory scopes, OpcoesContas opcoes, IH
         var palavraPasse = opcoes.GestorInicial.PalavraPasse;
         if (email.Length > 0 && !string.IsNullOrEmpty(palavraPasse))
         {
-            if (PoliticaPalavraPasse.Validar(palavraPasse, email, opcoes).Count > 0)
+            if (PoliticaPalavraPasse.Validar(palavraPasse, email, PerfilUtilizador.Gestor, opcoes).Count > 0)
             {
                 logger.LogWarning("Autenticacao:GestorInicial ignorado: a palavra-passe não cumpre a política.");
                 return;
@@ -90,7 +90,7 @@ public class SemeadorContas(IServiceScopeFactory scopes, OpcoesContas opcoes, IH
             var email = $"{perfil.ToString().ToLowerInvariant()}@{DominioDemo}";
             if (await utilizadores.GetByEmailAsync(email, ct) is not null)
                 continue;
-            if (PoliticaPalavraPasse.Validar(palavraPasse, email, opcoes).Count > 0)
+            if (PoliticaPalavraPasse.Validar(palavraPasse, email, perfil, opcoes).Count > 0)
             {
                 logger.LogWarning("Autenticacao:Demo:PalavraPasse não cumpre a política: utilizadores de demonstração não criados.");
                 return;

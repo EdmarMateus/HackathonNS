@@ -40,7 +40,7 @@ public class ContaService(
         var email = PoliticaPalavraPasse.NormalizarEmail(request.Email);
         var nome = request.NomeCompleto?.Trim() ?? string.Empty;
         var nif = request.Nif?.Trim().ToUpperInvariant() ?? string.Empty;
-        var erros = ValidarDados(email, nome, request.PalavraPasse);
+        var erros = ValidarDados(email, nome, request.PalavraPasse, PerfilUtilizador.Cliente);
         if (nif.Length is 0 or > 20 || !nif.All(char.IsLetterOrDigit))
             erros["nif"] = ["O NIF é inválido."];
         Lancar(erros);
@@ -173,7 +173,7 @@ public class ContaService(
             ?? throw new AccaoNaoPermitidaException("Só uma conta registada pode alterar a palavra-passe.");
         if (!HashPalavraPasse.Verificar(request.PalavraPasseActual ?? string.Empty, u.PasswordHash))
             throw new ValidacaoException("PALAVRA_PASSE_ACTUAL_ERRADA", "palavraPasseActual", "A palavra-passe actual não está certa.");
-        var erros = PoliticaPalavraPasse.Validar(request.PalavraPasseNova, u.Email, opcoes).ToList();
+        var erros = PoliticaPalavraPasse.Validar(request.PalavraPasseNova, u.Email, u.Perfil, opcoes).ToList();
         if (request.PalavraPasseNova == request.PalavraPasseActual)
             erros.Add("A nova palavra-passe tem de ser diferente da actual.");
         if (erros.Count > 0)
@@ -192,7 +192,7 @@ public class ContaService(
     {
         var email = PoliticaPalavraPasse.NormalizarEmail(request.Email);
         var nome = request.NomeCompleto?.Trim() ?? string.Empty;
-        var erros = ValidarDados(email, nome, request.PalavraPasse);
+        var erros = ValidarDados(email, nome, request.PalavraPasse, request.Perfil);
         if (!Enum.IsDefined(request.Perfil) || request.Perfil == PerfilUtilizador.Cliente)
             erros["perfil"] = ["Indique Gestor, Operador ou Inspector (os Clientes registam-se em /auth/registar)."];
         Lancar(erros);
@@ -272,14 +272,14 @@ public class ContaService(
         CreatedAt = clock.AgoraUtc
     };
 
-    private Dictionary<string, string[]> ValidarDados(string email, string nome, string? palavraPasse)
+    private Dictionary<string, string[]> ValidarDados(string email, string nome, string? palavraPasse, PerfilUtilizador perfil)
     {
         var erros = new Dictionary<string, string[]>();
         if (email.Length is 0 or > MaxNome || !MailAddress.TryCreate(email, out _))
             erros["email"] = ["O email é inválido."];
         if (nome.Length is < 2 or > MaxNome)
             erros["nomeCompleto"] = [$"Indique o nome completo (2 a {MaxNome} caracteres)."];
-        if (PoliticaPalavraPasse.Validar(palavraPasse, email, opcoes) is { Count: > 0 } p)
+        if (PoliticaPalavraPasse.Validar(palavraPasse, email, perfil, opcoes) is { Count: > 0 } p)
             erros["palavraPasse"] = [.. p];
         return erros;
     }
