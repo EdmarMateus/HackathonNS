@@ -25,7 +25,7 @@ public class ApoliceService(
     IFonteChuvaService fonteChuvaService,
     IClock clock,
     IUnitOfWork unitOfWork,
-    IActorContext actor) : IApoliceService
+    IAcessoDadosService acesso) : IApoliceService
 {
     public async Task<ApoliceResponse> CreateAsync(CreateApoliceRequest request, CancellationToken ct)
     {
@@ -125,9 +125,9 @@ public class ApoliceService(
 
     public async Task<ApoliceResponse> GetByIdAsync(Guid id, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Apolice, id, ct);
         var apolice = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
-        EscopoCliente.ExigirDono(actor, await repository.GetAgricultorIdAsync(id, ct), "Apólice");
         return ApoliceMapper.ToResponse(apolice, clock);
     }
 

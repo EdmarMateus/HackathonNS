@@ -23,13 +23,13 @@ public class ExplicacaoService(
     IIndemnizacaoRepository indemnizacaoRepository,
     IEventoRecebidoRepository eventoRepository,
     IClock clock,
-    IActorContext actor) : IExplicacaoService
+    IAcessoDadosService acesso) : IExplicacaoService
 {
     public async Task<ExplicacaoResponse> GetAsync(Guid apoliceId, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Explicacao, apoliceId, ct);
         var apolice = await apoliceRepository.GetByIdAsync(apoliceId, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
-        EscopoCliente.ExigirDono(actor, await apoliceRepository.GetAgricultorIdAsync(apoliceId, ct), "Apólice");
         var parcela = await parcelaRepository.GetByIdAsync(apolice.ParcelaId, ct);
         var fazenda = parcela is null ? null : await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct);
         var produto = apolice.ProdutoId is null ? null : await produtoRepository.GetByIdAsync(apolice.ProdutoId.Value, ct);

@@ -236,3 +236,9 @@ public class ParcelaCulturaRepositorioFalso : IParcelaCulturaRepository
     public Task AddAsync(ParcelaCultura item, CancellationToken ct) { Itens.Add(item); return Task.CompletedTask; }
     public void Remove(ParcelaCultura item) => Itens.Remove(item);
 }
+
+/// <summary>Autorização por objecto sempre permitida (testes de regras que não são de acesso).</summary>
+public class AcessoLivre : CadeLabs.Application.Seguranca.IAcessoDadosService
+{
+    public Task ExigirAsync(CadeLabs.Application.Seguranca.RecursoProtegido recurso, Guid id, CancellationToken ct) => Task.CompletedTask;
+}

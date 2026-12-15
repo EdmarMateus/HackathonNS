@@ -9,7 +9,7 @@ namespace CadeLabs.Api.Seguranca;
 /// Filtro global: nas listagens com parâmetro agricultorId, o Cliente só pode pedir o seu (em falta → preenchido com o
 /// do token; outro → 403). Um único sítio, em vez de verificações espalhadas pelos controllers.
 /// </summary>
-// TODO(P13a): âmbito do Cliente nos endpoints por id (casos, mensagens, notificação lida, cotações); hoje só apólice e explicação.
+// Os recursos pedidos por id verificam-se na Application, no IAcessoDadosService (P13b, bloco 4).
 public class EscopoClienteFilter(IActorContext actor) : IAsyncActionFilter
 {
     public const string Parametro = "agricultorId";

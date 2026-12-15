@@ -30,7 +30,8 @@ public class CasoService(
     IAuditoriaService auditoria,
     IActorContext actor,
     IClock clock,
-    IUnitOfWork unitOfWork) : ICasoService
+    IUnitOfWork unitOfWork,
+    IAcessoDadosService acesso) : ICasoService
 {
     public async Task<CasoDetalheResponse> CriarAsync(CreateCasoRequest request, CancellationToken ct)
     {
@@ -43,6 +44,7 @@ public class CasoService(
         if (actor.Perfil == PerfilActor.Inspector)
             throw new AccaoNaoPermitidaException("O inspector não abre processos; trabalha nas missões que lhe são atribuídas.");
 
+        await acesso.ExigirAsync(RecursoProtegido.Agricultor, request.AgricultorId, ct); // o Cliente só abre processos seus
         var agricultor = await agricultorRepository.GetByIdAsync(request.AgricultorId, ct)
             ?? throw new NotFoundException("Agricultor não encontrado.");
         if (request.ApoliceId is { } apoliceId)
@@ -76,6 +78,7 @@ public class CasoService(
 
     public async Task<CasoDetalheResponse> GetAsync(Guid id, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Caso, id, ct);
         var resumo = await repository.GetResumoAsync(id, ct) ?? throw new NotFoundException("Processo não encontrado.");
         var caso = resumo.Caso;
 
@@ -123,6 +126,7 @@ public class CasoService(
 
     public async Task<CasoDetalheResponse> AdicionarMensagemAsync(Guid id, MensagemCasoRequest request, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Caso, id, ct);
         var caso = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Processo não encontrado.");
         var texto = request.Texto?.Trim() ?? string.Empty;
         if (texto.Length is < 1 or > 4000)

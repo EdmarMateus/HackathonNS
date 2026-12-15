@@ -1,3 +1,4 @@
+using CadeLabs.Application.Seguranca;
 using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.Mappers;
@@ -17,7 +18,8 @@ public class FazendaService(
     IAgricultorRepository agricultorRepository,
     IParcelaRepository parcelaRepository,
     OpcoesCobertura opcoes,
-    IUnitOfWork unitOfWork) : IFazendaService
+    IUnitOfWork unitOfWork,
+    IAcessoDadosService acesso) : IFazendaService
 {
     public async Task<FazendaResponse> CreateAsync(CreateFazendaRequest request, CancellationToken ct)
     {
@@ -82,6 +84,7 @@ public class FazendaService(
 
     public async Task<FazendaResponse> GetByIdAsync(Guid id, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Fazenda, id, ct);
         var fazenda = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Fazenda não encontrada.");
         return ToResponse(fazenda);

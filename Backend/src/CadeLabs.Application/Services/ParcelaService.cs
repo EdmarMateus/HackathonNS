@@ -1,3 +1,4 @@
+using CadeLabs.Application.Seguranca;
 using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
@@ -18,7 +19,8 @@ public class ParcelaService(
     IFazendaRepository fazendaRepository,
     OpcoesCobertura opcoes,
     IClock clock,
-    IUnitOfWork unitOfWork) : IParcelaService
+    IUnitOfWork unitOfWork,
+    IAcessoDadosService acesso) : IParcelaService
 {
     public async Task<ParcelaResponse> CreateAsync(CreateParcelaRequest request, CancellationToken ct)
     {
@@ -142,6 +144,7 @@ public class ParcelaService(
 
     public async Task<ParcelaResponse> GetByIdAsync(Guid id, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Parcela, id, ct);
         var parcela = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Parcela não encontrada.");
         return (await ComCulturasAsync([parcela], ct))[0];

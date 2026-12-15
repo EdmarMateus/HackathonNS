@@ -1,3 +1,4 @@
+using CadeLabs.Application.Seguranca;
 using CadeLabs.Application.Adapters;
 using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.Contratos;
@@ -15,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<IFonteChuvaService, FonteChuvaService>();
         services.AddScoped<IAgricultorService, AgricultorService>();
         services.AddScoped<IContaService, ContaService>();
+        services.AddScoped<IAcessoDadosService, AcessoDadosService>();
         services.AddScoped<IFazendaService, FazendaService>();
         services.AddScoped<IParcelaService, ParcelaService>();
         services.AddScoped<IElegibilidadeService, ElegibilidadeService>();

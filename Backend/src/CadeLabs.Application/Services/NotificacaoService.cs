@@ -1,3 +1,4 @@
+using CadeLabs.Application.Seguranca;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
@@ -13,13 +14,15 @@ public class NotificacaoService(
     IParcelaRepository parcelaRepository,
     IFazendaRepository fazendaRepository,
     IClock clock,
-    IUnitOfWork unitOfWork) : INotificacaoService
+    IUnitOfWork unitOfWork,
+    IAcessoDadosService acesso) : INotificacaoService
 {
     public async Task<IReadOnlyList<NotificacaoResponse>> ListAsync(Guid agricultorId, DateTime? desde, CancellationToken ct) =>
         (await repository.ListAsync(agricultorId, desde?.ToUniversalTime(), ct)).Select(ToResponse).ToList();
 
     public async Task<NotificacaoResponse> MarcarLidaAsync(Guid id, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Notificacao, id, ct);
         var notificacao = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Notificação não encontrada.");
         notificacao.Lida = true;

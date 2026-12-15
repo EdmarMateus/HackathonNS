@@ -18,7 +18,7 @@ public class ParcelaCulturasTests
 
     public ParcelaCulturasTests() => _fazendas.Fazendas.Add(_fazenda);
 
-    private ParcelaService Servico() => new(_parcelas, _culturas, _fazendas, _opcoes, new RelogioFixo(new DateOnly(2026, 12, 12)), new UnitOfWorkFalso());
+    private ParcelaService Servico() => new(_parcelas, _culturas, _fazendas, _opcoes, new RelogioFixo(new DateOnly(2026, 12, 12)), new UnitOfWorkFalso(), new AcessoLivre());
 
     private Task<Application.DTOs.Response.ParcelaResponse> Criar(params CulturaParcelaRequest[] culturas) =>
         Servico().CreateAsync(new CreateParcelaRequest(_fazenda.Id, $"P{_parcelas.Parcelas.Count}", null, null,
