@@ -4,7 +4,6 @@ import { api, ApiErro } from '../api'
 import { Conteudo } from '../componentes/Estados'
 import { ConsolaDemo } from '../componentes/Global'
 import { Icone } from '../componentes/Icone'
-import { Pluviometro } from '../componentes/Pluviometro'
 import { Campo } from '../componentes/Campo'
 import { usePedido } from '../hooks/usePedido'
 import { actualizarSessao, NOME_OMISSAO, type Perfil } from '../estado/sessao'
@@ -14,8 +13,13 @@ import { dadosMudaram } from '../estado/dados'
 export function Entrada() {
   const navegar = useNavigate()
   const [perfil, setPerfil] = useState<Perfil>('agricultor')
+  const [ecrã, setEcrã] = useState<'perfis' | 'login' | 'agricultores'>('perfis')
   const [filtro, setFiltro] = useState('')
   const [criar, setCriar] = useState(false)
+  const [identificador, setIdentificador] = useState('')
+  const [senha, setSenha] = useState('')
+  const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [credenciaisInvalidas, setCredenciaisInvalidas] = useState(false)
   const lista = usePedido((signal) => api.agricultores({ signal }), [])
 
   function entrarComo(p: Perfil) {
@@ -27,51 +31,90 @@ export function Entrada() {
     navegar('/agricultor')
   }
 
+  function selecionarPerfil(p: Perfil) {
+    setPerfil(p)
+    setCredenciaisInvalidas(false)
+    setEcrã('login')
+  }
+
+  function entrar(e: React.FormEvent) {
+    e.preventDefault()
+    setCredenciaisInvalidas(false)
+    if (perfil === 'agricultor') setEcrã('agricultores')
+    else entrarComo(perfil)
+  }
+
   return (
     <div className="entrada">
       <header className="entrada-cabeca">
-        <div>
-          <p className="marca"><Icone nome="escudo" tamanho={26} /> Seguro de chuva <span className="secundario">NOSSA</span></p>
-          <h1>Quando a chuva falta, o seguro paga.</h1>
-          <p className="entrada-sub">Medimos a chuva na estação do INAMET mais próxima da sua lavra. Se chover menos do que a cultura precisa, recebe dinheiro, sem vistoria e sem papelada.</p>
+        <div className="entrada-topo">
+          <div className="entrada-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={27} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
+          <span className="entrada-chip">PROTÓTIPO DEMONSTRATIVO</span>
         </div>
-        <div className="entrada-pluvio" aria-hidden="false"><Pluviometro milimetros={44} gatilhoMm={90} saidaMm={30} capital={500000} pesoCapital={0.6} encher titulo="Exemplo: floração com 44 mm" /></div>
+        <div className="entrada-hero-copy">
+          <p className="entrada-kicker">SEGURO AGRÍCOLA PARAMÉTRICO</p>
+          <h1>Protecção que acompanha cada estação.</h1>
+          <p className="entrada-sub">Clima, seguro e acompanhamento no terreno — unidos numa experiência simples e segura.</p>
+        </div>
+        <div className="entrada-beneficios"><span><Icone nome="escudo" tamanho={17} /> Regras transparentes</span><span><Icone nome="chuva" tamanho={17} /> Dados climáticos</span><span><Icone nome="mapa" tamanho={17} /> Feito para Angola</span></div>
       </header>
 
-      <section className="entrada-escolha" aria-labelledby="t-quem">
-        <h2 id="t-quem">Quem está a usar?</h2>
-        <fieldset className="perfis">
-          <legend className="pequeno secundario">Escolha de perfil só na demonstração (não há palavra-passe).</legend>
-          {([['agricultor', 'Agricultor', 'Ver o meu seguro, a chuva e quanto vou receber.'], ['nossa', 'Funcionário NOSSA', 'Carteira, eventos, casos, autorizações e parâmetros.'], ['inspector', 'Inspector', 'Missões de vistoria e relatório técnico.']] as const).map(([p, nome, desc]) => (
-            <label key={p} className={`perfil-opcao${perfil === p ? ' activo' : ''}`}>
-              <input type="radio" name="perfil" value={p} checked={perfil === p} onChange={() => setPerfil(p)} />
-              <span><strong>{nome}</strong><span className="secundario">{desc}</span></span>
-            </label>
-          ))}
-        </fieldset>
+      {ecrã === 'perfis' && <section className="entrada-escolha" aria-labelledby="t-quem">
+        <div className="entrada-painel-head"><p className="entrada-kicker">BEM-VINDO</p><h2 id="t-quem">Como pretende entrar?</h2><p>Escolha um perfil para explorar a demonstração. Numa aplicação real, as permissões são determinadas pela identidade autenticada.</p></div>
+        <div className="perfis" role="list">
+          <PerfilOpcao perfil="agricultor" nome="Agricultor" desc="Consulte a sua fazenda, acompanhe o clima e gira o seu seguro." icone="escudo" onSelect={selecionarPerfil} />
+          <PerfilOpcao perfil="nossa" nome="Funcionário NOSSA" desc="Acompanhe agricultores, apólices, eventos e pagamentos." icone="servidor" onSelect={selecionarPerfil} />
+          <PerfilOpcao perfil="inspector" nome="Inspector" desc="Consulte missões, realize visitas e envie relatórios." icone="lista" onSelect={selecionarPerfil} />
+        </div>
+        <p className="entrada-privacidade"><Icone nome="escudo" tamanho={16} /> Os seus dados são protegidos e tratados com confidencialidade.</p>
+      </section>}
 
-        {perfil !== 'agricultor' && <button className="botao botao-grande" onClick={() => entrarComo(perfil)}>Entrar como {perfil === 'nossa' ? 'funcionário NOSSA' : 'inspector'}</button>}
+      {ecrã === 'login' && <TelaLogin perfil={perfil} identificador={identificador} senha={senha} mostrarSenha={mostrarSenha} erro={credenciaisInvalidas} onIdentificador={setIdentificador} onSenha={setSenha} onMostrarSenha={() => setMostrarSenha((x) => !x)} onVoltar={() => setEcrã('perfis')} onSubmit={entrar} onInvalidas={() => setCredenciaisInvalidas(true)} />}
 
-        {perfil === 'agricultor' && !criar && (
-          <div className="pilha">
-            <div className="linha entre"><h3>Escolha o agricultor</h3><button className="botao botao-sec" onClick={() => setCriar(true)}><Icone nome="mais" /> Criar agricultor</button></div>
-            <Campo rotulo="Procurar por nome ou NIF" valor={filtro} onMudar={setFiltro} tipo="search" />
-            <Conteudo pedido={lista} vazio={(l) => l.length === 0 ? <p className="secundario">Ainda não há agricultores. Crie um, ou carregue um cenário na consola demo.</p> : null}>
-              {(l) => (
-                <ul className="lista-escolha">
-                  {l.filter((a) => `${a.nome} ${a.nif}`.toLowerCase().includes(filtro.toLowerCase())).slice(0, 30).map((a) => (
-                    <li key={a.id}><button onClick={() => entrarAgricultor(a.id, a.nome)}><Icone nome="pessoa" /><span><strong>{a.nome}</strong><span className="secundario pequeno">NIF {a.nif}{a.telefone ? ` · ${a.telefone}` : ''}</span></span><Icone nome="avancar" /></button></li>
-                  ))}
-                </ul>
-              )}
-            </Conteudo>
-          </div>
-        )}
-        {perfil === 'agricultor' && criar && <CriarAgricultor onCancelar={() => setCriar(false)} onCriado={(id, nome) => { dadosMudaram(); entrarAgricultor(id, nome) }} />}
-      </section>
+      {ecrã === 'agricultores' && <section className="entrada-escolha entrada-agricultores" aria-labelledby="t-agricultor">
+        <button className="entrada-voltar" onClick={() => setEcrã('login')}><Icone nome="voltar" tamanho={18} /> Voltar ao login</button>
+        {!criar && <>
+          <div className="entrada-painel-head"><p className="entrada-kicker">AGRICULTOR</p><h2 id="t-agricultor">Escolha o seu acesso</h2><p>Selecione um agricultor de demonstração para continuar.</p></div>
+          <div className="linha entre"><h3>Contas disponíveis</h3><button className="botao botao-sec" onClick={() => setCriar(true)}><Icone nome="mais" /> Criar agricultor</button></div>
+          <Campo rotulo="Procurar por nome ou NIF" valor={filtro} onMudar={setFiltro} tipo="search" />
+          <Conteudo pedido={lista} vazio={(l) => l.length === 0 ? <p className="secundario">Ainda não há agricultores. Crie um, ou carregue um cenário na consola demo.</p> : null}>
+            {(l) => (
+              <ul className="lista-escolha">
+                {l.filter((a) => `${a.nome} ${a.nif}`.toLowerCase().includes(filtro.toLowerCase())).slice(0, 30).map((a) => (
+                  <li key={a.id}><button onClick={() => entrarAgricultor(a.id, a.nome)}><Icone nome="pessoa" /><span><strong>{a.nome}</strong><span className="secundario pequeno">NIF {a.nif}{a.telefone ? ` · ${a.telefone}` : ''}</span></span><Icone nome="avancar" /></button></li>
+                ))}
+              </ul>
+            )}
+          </Conteudo>
+        </>}
+        {criar && <CriarAgricultor onCancelar={() => setCriar(false)} onCriado={(id, nome) => { dadosMudaram(); entrarAgricultor(id, nome) }} />}
+      </section>}
       <div className="entrada-consola"><ConsolaDemo /></div>
     </div>
   )
+}
+
+function PerfilOpcao({ perfil, nome, desc, icone, onSelect }: { perfil: Perfil; nome: string; desc: string; icone: 'escudo' | 'servidor' | 'lista'; onSelect: (perfil: Perfil) => void }) {
+  return <button type="button" className="perfil-opcao" onClick={() => onSelect(perfil)} role="listitem"><span className={`perfil-icone perfil-${perfil}`}><Icone nome={icone} tamanho={25} /></span><span><strong>{nome}</strong><span className="secundario">{desc}</span></span><Icone nome="avancar" tamanho={23} /></button>
+}
+
+function TelaLogin({ perfil, identificador, senha, mostrarSenha, erro, onIdentificador, onSenha, onMostrarSenha, onVoltar, onSubmit, onInvalidas }: { perfil: Perfil; identificador: string; senha: string; mostrarSenha: boolean; erro: boolean; onIdentificador: (value: string) => void; onSenha: (value: string) => void; onMostrarSenha: () => void; onVoltar: () => void; onSubmit: (event: React.FormEvent) => void; onInvalidas: () => void }) {
+  const agricultor = perfil === 'agricultor'
+  const nome = agricultor ? 'AGRICULTOR' : perfil === 'nossa' ? 'FUNCIONÁRIO NOSSA' : 'INSPECTOR'
+  const icone = agricultor ? 'escudo' : perfil === 'nossa' ? 'servidor' : 'lista'
+  return <section className="entrada-escolha entrada-login" aria-labelledby="t-login">
+    <button className="entrada-voltar" onClick={onVoltar}><Icone nome="voltar" tamanho={18} /> Alterar perfil</button>
+    <div className={`login-icone login-${perfil}`}><Icone nome={icone} tamanho={28} /></div>
+    <div className="entrada-painel-head"><p className="entrada-kicker">{nome}</p><h2 id="t-login">Entre na sua conta</h2><p>Use qualquer dado fictício para entrar neste protótipo.</p></div>
+    <form className="login-form" onSubmit={onSubmit}>
+      <div className="campo"><label htmlFor="login-identificador">{agricultor ? 'Telefone ou identificador' : 'E-mail profissional'}</label><div className="campo-caixa"><input id="login-identificador" type={agricultor ? 'tel' : 'email'} placeholder={agricultor ? '923 000 000' : 'nome@nossa.co.ao'} value={identificador} onChange={(e) => onIdentificador(e.target.value)} autoComplete="username" /></div></div>
+      <div className="campo"><label htmlFor="login-senha">Palavra-passe</label><div className="campo-caixa"><input id="login-senha" type={mostrarSenha ? 'text' : 'password'} placeholder="••••••••" value={senha} onChange={(e) => onSenha(e.target.value)} autoComplete="current-password" /><button type="button" className="login-mostrar" onClick={onMostrarSenha} aria-label={mostrarSenha ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}>{mostrarSenha ? 'Ocultar' : 'Mostrar'}</button></div></div>
+      <button type="button" className="login-esqueci" onClick={() => {}}>Esqueci a palavra-passe</button>
+      {erro && <p className="login-erro" role="alert">As credenciais são apenas demonstrativas. Pode entrar com qualquer valor.</p>}
+      <button className="botao login-submit">Entrar com segurança <Icone nome="avancar" tamanho={19} /></button>
+      <button type="button" className="login-demo" onClick={onInvalidas}>Demonstrar credenciais inválidas</button>
+    </form>
+  </section>
 }
 
 function CriarAgricultor({ onCancelar, onCriado }: { onCancelar: () => void; onCriado: (id: string, nome: string) => void }) {

@@ -93,6 +93,8 @@ export function LayoutAgricultor() {
           </header>
           <div className="contexto-movel"><ContextoAgricultor compacto /></div>
           <aside className="lateral">
+            <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
+            <div className="area-perfil"><Icone nome="escudo" tamanho={24} /><span><small>Área de</small><strong>Agricultor</strong></span></div>
             <Navegacao itens={[...ITENS_AGRICULTOR, ...ITENS_AGRICULTOR_EXTRA]} rotulo="Menu do agricultor" classe="nav-lateral" />
             <div className="lateral-rodape"><ConsolaDemo /><BotaoSair /></div>
           </aside>
@@ -130,12 +132,14 @@ export function LayoutTrabalho({ perfil }: { perfil: 'nossa' | 'inspector' }) {
   const itens = perfil === 'nossa' ? ITENS_NOSSA : [{ para: '/inspector', rotulo: 'O meu trabalho', icone: 'lista' as const, fim: true }]
   return (
     <Guarda perfil={perfil}>
-      <div className="shell shell-trabalho">
+      <div className={`shell shell-trabalho shell-trabalho-${perfil}`}>
         <header className="topo">
           <div className="marca"><Icone nome="escudo" tamanho={24} /> <span>{perfil === 'nossa' ? 'NOSSA · Seguro paramétrico' : 'Inspecção técnica'}</span></div>
           <div className="topo-accoes"><span className="pequeno secundario">{s.nome} · {data(hoje())}</span><SeletorPerfil /></div>
         </header>
         <aside className="lateral">
+          <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
+          <div className="area-perfil"><Icone nome={perfil === 'nossa' ? 'servidor' : 'lista'} tamanho={24} /><span><small>Área de</small><strong>{perfil === 'nossa' ? 'Funcionário NOSSA' : 'Inspector'}</strong></span></div>
           <Navegacao itens={itens} rotulo={perfil === 'nossa' ? 'Menu NOSSA' : 'Menu do inspector'} classe="nav-lateral" />
           <div className="lateral-rodape"><ConsolaDemo /><BotaoSair /></div>
         </aside>
