@@ -7,6 +7,7 @@ using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Validation;
 using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 using CadeLabs.Domain.ValueObjects;
@@ -19,7 +20,8 @@ public class FazendaService(
     IParcelaRepository parcelaRepository,
     OpcoesCobertura opcoes,
     IUnitOfWork unitOfWork,
-    IAcessoDadosService acesso) : IFazendaService
+    IAcessoDadosService acesso,
+    IActorContext actor) : IFazendaService
 {
     public async Task<FazendaResponse> CreateAsync(CreateFazendaRequest request, CancellationToken ct)
     {
@@ -34,7 +36,11 @@ public class FazendaService(
         var area = AreaMapper.Ler(request.Area, request.AreaHectares, opcoes.AreaMaximaHa);
         var localizacao = LocalizacaoValidator.ValidateAndNormalize(request.Localizacao);
 
-        var agricultor = await agricultorRepository.GetByIdAsync(request.AgricultorId, ct)
+        // O Cliente cria sempre na sua carteira: o agricultorId do corpo é ignorado.
+        var agricultorId = actor.Perfil == PerfilActor.Agricultor
+            ? actor.AgricultorId ?? throw new AccaoNaoPermitidaException("A conta não está ligada a um agricultor.")
+            : request.AgricultorId;
+        var agricultor = await agricultorRepository.GetByIdAsync(agricultorId, ct)
             ?? throw new NotFoundException("Agricultor não encontrado.");
 
         if (await repository.ExistsByNomeAsync(agricultor.Id, nome, ct))
@@ -57,6 +63,7 @@ public class FazendaService(
 
     public async Task<FazendaResponse> UpdateAsync(Guid id, UpdateFazendaRequest request, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Fazenda, id, ct);
         var fazenda = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Fazenda não encontrada.");
         var nome = request.Nome?.Trim();
         if (nome is not null)
@@ -90,14 +97,19 @@ public class FazendaService(
         return ToResponse(fazenda);
     }
 
-    public async Task<IReadOnlyList<FazendaResponse>> ListAsync(Guid? agricultorId, CancellationToken ct) =>
-        (await repository.ListAsync(agricultorId, ct)).Select(ToResponse).ToList();
+    /// <summary>O Cliente vê só as suas (o filtro é sempre o agricultorId do token).</summary>
+    public async Task<IReadOnlyList<FazendaResponse>> ListAsync(Guid? agricultorId, CancellationToken ct)
+    {
+        if (actor.Perfil == PerfilActor.Agricultor)
+            agricultorId = actor.AgricultorId ?? Guid.Empty;
+        return (await repository.ListAsync(agricultorId, ct)).Select(ToResponse).ToList();
+    }
 
     private static FazendaResponse ToResponse(Fazenda f) =>
         new(f.Id, f.AgricultorId, f.Nome, f.AreaHectares, ToLocalizacaoResponse(f.Localizacao),
             f.AreaHectares, AreaMapper.Original(f.AreaHectares, f.AreaUnidade, f.AreaValorOriginal));
 
-    private static LocalizacaoResponse ToLocalizacaoResponse(Localizacao l) =>
+    internal static LocalizacaoResponse ToLocalizacaoResponse(Localizacao l) =>
         new(
             l.Provincia,
             l.Municipio,

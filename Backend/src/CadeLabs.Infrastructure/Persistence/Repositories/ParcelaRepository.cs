@@ -17,6 +17,12 @@ public class ParcelaRepository(AppDbContext context) : IParcelaRepository
         return await query.OrderBy(p => p.Nome).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<Parcela>> ListByAgricultorAsync(Guid agricultorId, CancellationToken ct)
+    {
+        var fazendas = context.Fazendas.Where(f => f.AgricultorId == agricultorId).Select(f => f.Id);
+        return await context.Parcelas.AsNoTracking().Where(p => fazendas.Contains(p.FazendaId)).OrderBy(p => p.Nome).ToListAsync(ct);
+    }
+
     public Task<bool> ExistsByNomeAsync(Guid fazendaId, string nome, CancellationToken ct) =>
         context.Parcelas.AnyAsync(p => p.FazendaId == fazendaId && p.Nome == nome, ct);
 

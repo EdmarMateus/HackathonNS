@@ -20,7 +20,8 @@ public class ParcelaService(
     OpcoesCobertura opcoes,
     IClock clock,
     IUnitOfWork unitOfWork,
-    IAcessoDadosService acesso) : IParcelaService
+    IAcessoDadosService acesso,
+    IActorContext actor) : IParcelaService
 {
     public async Task<ParcelaResponse> CreateAsync(CreateParcelaRequest request, CancellationToken ct)
     {
@@ -35,6 +36,7 @@ public class ParcelaService(
         ValidarCulturas(culturas);
 
         var area = AreaMapper.Ler(request.Area, request.AreaHectares, opcoes.AreaMaximaHa);
+        await acesso.ExigirAsync(RecursoProtegido.Fazenda, request.FazendaId, ct);
         var fazenda = await fazendaRepository.GetByIdAsync(request.FazendaId, ct)
             ?? throw new NotFoundException("Fazenda não encontrada.");
 
@@ -70,6 +72,7 @@ public class ParcelaService(
 
     public async Task<ParcelaResponse> UpdateAsync(Guid id, UpdateParcelaRequest request, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Parcela, id, ct);
         var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
         var nome = request.Nome?.Trim();
         if (nome is not null)
@@ -98,6 +101,7 @@ public class ParcelaService(
 
     public async Task<ParcelaResponse> DefinirCulturasAsync(Guid id, DefinirCulturasRequest request, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Parcela, id, ct);
         var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
         var campanha = LerCampanha(request.Campanha);
         var novas = request.Culturas ?? [];
@@ -136,6 +140,7 @@ public class ParcelaService(
 
     public async Task<IReadOnlyList<ParcelaCulturaResponse>> ListCulturasAsync(Guid id, string? campanha, CancellationToken ct)
     {
+        await acesso.ExigirAsync(RecursoProtegido.Parcela, id, ct);
         var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
         var itens = await culturaRepository.ListByParcelasAsync([parcela.Id], campanha is null ? null : LerCampanha(campanha), ct);
         var comApolice = await culturaRepository.ComApoliceAsync(itens.Select(i => i.Id).ToList(), ct);
@@ -150,8 +155,18 @@ public class ParcelaService(
         return (await ComCulturasAsync([parcela], ct))[0];
     }
 
-    public async Task<IReadOnlyList<ParcelaResponse>> ListAsync(Guid? fazendaId, CancellationToken ct) =>
-        await ComCulturasAsync(await repository.ListAsync(fazendaId, ct), ct);
+    /// <summary>O Cliente vê só as parcelas das suas fazendas (fazenda alheia → 404).</summary>
+    public async Task<IReadOnlyList<ParcelaResponse>> ListAsync(Guid? fazendaId, CancellationToken ct)
+    {
+        if (actor.Perfil == PerfilActor.Agricultor)
+        {
+            if (fazendaId is { } f)
+                await acesso.ExigirAsync(RecursoProtegido.Fazenda, f, ct);
+            else
+                return await ComCulturasAsync(actor.AgricultorId is { } a ? await repository.ListByAgricultorAsync(a, ct) : [], ct);
+        }
+        return await ComCulturasAsync(await repository.ListAsync(fazendaId, ct), ct);
+    }
 
     private async Task<IReadOnlyList<ParcelaResponse>> ComCulturasAsync(IReadOnlyList<Parcela> parcelas, CancellationToken ct)
     {

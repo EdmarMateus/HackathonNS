@@ -219,6 +219,8 @@ public class ParcelaRepositorioFalso : IParcelaRepository
     public Task<Parcela?> GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Parcelas.FirstOrDefault(p => p.Id == id));
     public Task<IReadOnlyList<Parcela>> ListAsync(Guid? fazendaId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Parcela>>(Parcelas.Where(p => fazendaId is null || p.FazendaId == fazendaId).ToList());
+    public Task<IReadOnlyList<Parcela>> ListByAgricultorAsync(Guid agricultorId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Parcela>>([]);
     public Task<bool> ExistsByNomeAsync(Guid fazendaId, string nome, CancellationToken ct) => Task.FromResult(Parcelas.Any(p => p.FazendaId == fazendaId && p.Nome == nome));
     public Task<decimal> SumAreaByFazendaAsync(Guid fazendaId, CancellationToken ct) => Task.FromResult(Parcelas.Where(p => p.FazendaId == fazendaId).Sum(p => p.AreaHectares));
     public Task AddAsync(Parcela parcela, CancellationToken ct) { Parcelas.Add(parcela); return Task.CompletedTask; }

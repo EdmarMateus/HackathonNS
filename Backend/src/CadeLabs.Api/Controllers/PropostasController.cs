@@ -41,8 +41,8 @@ public class PropostasController(IPropostaService service) : ControllerBase
     public async Task<ActionResult<PagamentoPremioResponse>> Pagamento(Guid id, CancellationToken ct) =>
         Ok(await service.PedirPagamentoAsync(id, ct));
 
-    /// <summary>Emite a apólice (NS-AAAA-NNNNNN). Só com o prémio confirmado; uma segunda vez dá 409 PROPOSTA_JA_EMITIDA.</summary>
-    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    /// <summary>Emite a apólice (NS-AAAA-NNNNNN). Só com o prémio confirmado; uma segunda vez dá 409 PROPOSTA_JA_EMITIDA. O Cliente só nas suas (D3).</summary>
+    [Authorize(Policy = Politicas.PodeEmitirApolice)]
     [HttpPost("{id:guid}/emitir")]
     public async Task<ActionResult<ApoliceResponse>> Emitir(Guid id, CancellationToken ct) => Ok(await service.EmitirAsync(id, ct));
 }

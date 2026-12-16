@@ -7,7 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-[Authorize(Policy = Politicas.PodeVerCarteira)]
+/// <summary>O Cliente só chega às suas (404 nas alheias); Gestor e Operador a toda a carteira.</summary>
+[Authorize(Policy = Politicas.PodeGerirPropriaCarteira)]
 [ApiController]
 [Route("api/v1/parcelas")]
 public class ParcelasController(IParcelaService service) : ControllerBase
