@@ -31,13 +31,12 @@ export function Parametros() {
   const produto = produtos.dados?.[0]
   const versoes = usePedido<VersaoProduto[]>(produto ? (signal) => api.versoesProduto(produto.id, { signal }) : null, [produto?.id])
   if (!api.disponivel('parametros')) return (
-    <div className="pilha-g"><h1>Produtos e parâmetros</h1>
+    <div className="pilha-g nossa-pagina">
       <Conteudo pedido={produtos}>{(l) => <section className="bloco">{l.map((p) => <p key={p.id}><strong>{p.nome}</strong>: taxa {percentagem(p.taxaPremio)}, margem {percentagem(p.margemPercentual)}, imposto {percentagem(p.impostoPercentual)}, {aoa(p.capitalPorHectare, { casas: false })}/ha; {p.fases.map((f) => `${f.nome}: gatilho ${mm(f.gatilhoMm)}, saída ${mm(f.saidaMm)}, peso ${percentagem(f.pesoCapital)}`).join('; ')}</p>)}</section>}</Conteudo>
       <NaoDisponivel funcao="A edição de versões de parâmetros" /></div>
   )
   return (
-    <div className="pilha-g">
-      <header className="pilha"><h1>Produtos e parâmetros</h1><p className="secundario">Mudar um parâmetro não precisa de código: edite, veja o impacto e publique uma nova versão.</p></header>
+    <div className="pilha-g nossa-pagina">
       <Conteudo pedido={versoes} vazio={(l) => (l.length === 0 ? <p>Sem versões.</p> : null)}>
         {(l) => <Editor key={l[0].versao} produtoId={produto!.id} produtoNome={produto!.nome} actual={l.find((v) => v.activa) ?? l[0]} versoes={l} />}
       </Conteudo>

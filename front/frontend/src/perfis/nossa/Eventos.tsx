@@ -37,7 +37,12 @@ export function Eventos() {
 
   return (
     <div className="pilha-g">
-      <header className="pilha"><h1>Eventos e decisões</h1><p className="secundario">INAMET decide o índice. GGPEN avisa e corrobora, mas não paga sozinho. Dados em falta nunca valem zero.</p></header>
+      <Conteudo pedido={eventos}>{(l) => {
+        const recente = l[0]
+        const p = recente ? lerPayload(recente) : {}
+        const estacao = estacoes.dados?.find((s) => s.id === p.estacaoId)
+        return <section className="nossa-hero-financeiro"><div><p className="pagina-kicker">EVENTO MAIS RECENTE</p><h2>{recente ? recente.tipo === 'AlertaSeca' ? 'Alerta de seca recebido' : 'Chuva diária registada' : 'À espera de eventos climáticos'}</h2><p>{estacao?.nome ?? 'Fonte INAMET'}{p.data ? ` · ${data(p.data)}` : ''} · INAMET mede; GGPEN apenas alerta.</p></div><span className="nossa-hero-valor">{p.mm != null ? mm(p.mm) : '—'}</span></section>
+      }}</Conteudo>
       <section className="bloco" aria-labelledby="t-feed" aria-live="polite">
         <h2 id="t-feed"><span className="ao-vivo" aria-hidden="true" /> Feed em tempo real</h2>
         <Conteudo pedido={eventos} vazio={(l) => (l.length === 0 ? <p className="secundario">Sem eventos. Use a consola demo: “Avançar 10 dias de chuva”.</p> : null)}>
@@ -122,15 +127,19 @@ export function ClimaDados() {
   const estacoes = usePedido<Estacao[]>((signal) => api.estacoes({ signal }), [])
   const [fase, setFase] = useState('')
   return (
-    <div className="pilha-g">
-      <header className="pilha"><h1>Clima e qualidade dos dados</h1><p className="secundario">Regra: com menos de 80% dos dias de uma janela, a decisão fica suspensa. Dias em falta nunca contam como zero antes disso.</p></header>
+    <div className="pilha-g nossa-pagina">
       <Conteudo pedido={c}>
         {(d) => {
           const q = qualidadePorEstacao(d.explicacoes)
           const fases = d.explicacoes.flatMap((e) => e.fases.map((f) => ({ chave: `${e.apolice.numero}|${f.faseId}`, rotulo: `${e.estacao?.nome} · ${f.nome} (${e.apolice.numero})`, f })))
           const sel = fases.find((x) => x.chave === fase) ?? fases[0]
+          const janelas = fases.map((x) => x.f)
+          const diasPossiveis = janelas.reduce((s, f) => s + f.diasJanela, 0)
+          const diasCobertos = janelas.reduce((s, f) => s + f.diasComDados, 0)
+          const suspensas = janelas.filter((f) => f.estado === 'SuspensaDadosInsuficientes').length
           return (
             <>
+              <section className="nossa-clima-metricas"><article><span>Fontes activas</span><strong>{estacoes.dados?.length ?? 0}</strong><small>Estações registadas</small></article><article><span>Janelas suspensas</span><strong>{suspensas}</strong><small>Dados insuficientes</small></article><article><span>Qualidade média</span><strong>{diasPossiveis ? percentagem(diasCobertos / diasPossiveis) : 'n/d'}</strong><small>{diasCobertos} dias com dados</small></article></section>
               <section className="bloco" aria-labelledby="t-est">
                 <h2 id="t-est">Estações</h2>
                 <div className="tabela-rolar" role="region" aria-label="Estações" tabIndex={0}>

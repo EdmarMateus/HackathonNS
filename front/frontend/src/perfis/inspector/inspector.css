@@ -1,0 +1,153 @@
+.inspector-dashboard, .inspector-fluxo { display: grid; gap: 16px; }
+.inspector-hero { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 160px; padding: 24px 28px; border-radius: 16px; color: #fff; background: linear-gradient(115deg, #0a563e, #267b55); }
+.inspector-hero h2 { margin: 10px 0 8px; color: inherit; font-size: clamp(1.4rem, 2.3vw, 2rem); }
+.inspector-hero > div:first-child > p:last-child { display: flex; align-items: center; gap: 7px; color: #d0e8d7; font-size: .82rem; }
+.inspector-hero .dashboard-kicker { color: #b9e3c7; }
+.inspector-data-hoje { display: grid; place-content: center; gap: 4px; min-width: 82px; min-height: 86px; padding: 10px; border: 1px solid rgb(255 255 255 / .22); border-radius: 14px; background: rgb(255 255 255 / .11); text-align: center; }
+.inspector-data-hoje strong { font-family: var(--fonte-titulo); font-size: 1rem; }
+.inspector-data-hoje span { color: #d0e8d7; font-size: .65rem; letter-spacing: .12em; }
+.inspector-metricas { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.inspector-metricas article { display: grid; gap: 7px; min-height: 110px; }
+.inspector-metricas article > span, .inspector-metricas small { color: var(--tinta-2); font-size: .82rem; }
+.inspector-metricas strong { font-family: var(--fonte-titulo); font-size: 1.55rem; }
+.inspector-tarefas { padding: 20px; }
+.inspector-tarefas > header { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 14px; }
+.inspector-tarefas h2 { margin: 4px 0 0; font-size: 1.08rem; }
+.inspector-lista-missoes { display: grid; list-style: none; padding: 0; margin: 0; }
+.inspector-lista-missoes li { border-top: 1px solid var(--linhas); }
+.inspector-missao-linha { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 18px; align-items: center; gap: 12px; min-height: 72px; padding: 10px 2px; color: var(--tinta); text-decoration: none; }
+.inspector-missao-linha:hover .inspector-missao-info > strong { color: var(--chuva-forte); }
+.inspector-data-missao { display: grid; place-content: center; gap: 3px; width: 42px; height: 46px; border-radius: 10px; background: var(--milho-suave); text-align: center; }
+.inspector-data-missao strong { font-size: .82rem; }
+.inspector-data-missao small { color: #8a6419; font-size: .56rem; font-weight: 700; }
+.inspector-missao-info { display: grid; gap: 3px; min-width: 0; }
+.inspector-missao-info > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-missao-info > span, .inspector-missao-info > small { color: var(--tinta-2); font-size: .76rem; }
+.inspector-vazio { padding: 26px; }
+.inspector-vazio h1, .inspector-vazio h2 { margin-bottom: 6px; }
+.inspector-fluxo { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.inspector-fluxo-coluna { display: grid; gap: 12px; min-width: 0; }
+.inspector-etapa-card { display: grid; gap: 14px; min-width: 0; padding: 20px; }
+.inspector-etapa-cabecalho { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.inspector-etapa-cabecalho h2 { margin: 4px 0 3px; font-size: 1.15rem; }
+.inspector-etapa-cabecalho .secundario { font-size: .82rem; }
+.inspector-etapa-cabecalho > .badge { flex: none; }
+.inspector-mapa-esquematico { position: relative; min-height: 190px; overflow: hidden; border: 1px solid #dce8dd; border-radius: 12px; background-color: #e8f0e7; background-image: linear-gradient(27deg, transparent 47%, rgb(193 211 188 / .46) 48%, transparent 49%), linear-gradient(150deg, transparent 35%, rgb(193 211 188 / .42) 36%, transparent 37%), repeating-linear-gradient(0deg, transparent 0 27px, rgb(178 200 178 / .35) 28px, transparent 29px), repeating-linear-gradient(90deg, transparent 0 39px, rgb(178 200 178 / .35) 40px, transparent 41px); }
+.inspector-mapa-esquematico .zona { position: absolute; width: 92px; height: 54px; border: 1px solid #bdd7b8; border-radius: 50%; background: rgb(185 216 173 / .46); transform: rotate(-18deg); }
+.inspector-mapa-esquematico .zona-a { top: 14%; left: 14%; }
+.inspector-mapa-esquematico .zona-b { right: 12%; top: 13%; width: 122px; height: 48px; }
+.inspector-mapa-esquematico .zona-c { right: 25%; bottom: 12%; width: 84px; height: 63px; }
+.inspector-caminho { position: absolute; z-index: 1; top: 48%; left: -5%; width: 110%; height: 9px; background: #fff; box-shadow: 0 0 0 1px #d4ded5; transform: rotate(-12deg); }
+.inspector-marcador { position: absolute; z-index: 2; top: 50%; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; border: 4px solid #fff; border-radius: 50%; background: #0c6244; color: #fff; box-shadow: 0 2px 9px rgb(0 0 0 / .2); transform: translate(-50%, -50%); }
+.inspector-mapa-legenda { position: absolute; z-index: 3; bottom: 9px; left: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 7px; background: rgb(255 255 255 / .92); color: var(--tinta); font-size: .72rem; font-weight: 700; }
+.inspector-mapa-compacto { min-height: 150px; }
+.inspector-detalhes-missao { display: grid; gap: 0; margin: 0; }
+.inspector-detalhes-missao > div { display: grid; gap: 5px; padding: 11px 0; border-bottom: 1px solid var(--linhas); }
+.inspector-detalhes-missao dt { display: flex; align-items: center; gap: 8px; color: var(--tinta-2); font-size: .78rem; font-weight: 700; }
+.inspector-detalhes-missao dt .icone { color: var(--folha); }
+.inspector-detalhes-missao dd { margin: 0 0 0 26px; font-size: .86rem; font-weight: 600; }
+.inspector-nota-mapa { color: var(--tinta-2); font-size: .72rem; }
+.inspector-intro { color: var(--tinta-2); font-size: .86rem; }
+.inspector-checklist { display: grid; }
+.inspector-check-item { display: grid; grid-template-columns: 20px 36px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 56px; border-bottom: 1px solid var(--linhas); cursor: pointer; }
+.inspector-check-item input { width: 18px; height: 18px; accent-color: var(--folha); }
+.inspector-check-icone { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--folha-suave); color: var(--folha); }
+.inspector-check-item > span:last-child { display: grid; gap: 3px; }
+.inspector-check-item strong { font-size: .85rem; }
+.inspector-check-item small { color: var(--tinta-2); font-size: .72rem; }
+.inspector-localizacao-disponivel { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 9px; background: var(--folha-suave); color: var(--folha); font-size: .8rem; }
+.inspector-opcoes-visita { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.inspector-opcoes-visita button { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 3px 9px; min-height: 66px; padding: 10px; border: 1px solid var(--linhas); border-radius: 11px; background: var(--superficie); color: var(--tinta); text-align: left; cursor: pointer; }
+.inspector-opcoes-visita button > .icone { grid-row: span 2; color: var(--folha); }
+.inspector-opcoes-visita button strong { font-size: .82rem; }
+.inspector-opcoes-visita button span { color: var(--tinta-2); font-size: .72rem; }
+.inspector-opcoes-visita button.seleccionado { border-color: #8dc29e; background: var(--folha-suave); }
+.inspector-upload { display: grid; justify-items: center; gap: 8px; min-height: 142px; padding: 18px; border: 1px dashed #9db8a5; border-radius: 12px; background: #f7faf7; text-align: center; cursor: pointer; }
+.inspector-upload input { width: 1px; height: 1px; position: absolute; overflow: hidden; clip: rect(0 0 0 0); }
+.inspector-upload:focus-within { outline: 3px solid #185d43; outline-offset: 3px; }
+.inspector-upload-icone { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: var(--folha-suave); color: var(--folha); }
+.inspector-upload strong { font-size: .86rem; }
+.inspector-upload small { max-width: 42ch; color: var(--tinta-2); line-height: 1.4; }
+.inspector-fotos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.inspector-fotos figure { min-width: 0; overflow: hidden; margin: 0; border: 1px solid var(--linhas); border-radius: 10px; background: var(--superficie); }
+.inspector-fotos img { display: block; width: 100%; height: 122px; object-fit: cover; }
+.inspector-fotos figcaption { display: grid; gap: 3px; padding: 7px 9px; overflow-wrap: anywhere; font-size: .72rem; }
+.inspector-fotos figcaption .botao-texto { justify-self: start; min-height: 36px; }
+.inspector-sem-fotos { display: flex; align-items: center; gap: 8px; padding: 13px; border-radius: 9px; background: #f5f7f5; color: var(--tinta-2); font-size: .82rem; }
+.inspector-etapa-accoes { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--linhas); }
+.inspector-etapa-accoes > .botao { min-width: 44px; }
+.inspector-apolice { padding: 14px; }
+.inspector-apolice > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--chuva-forte); font-weight: 700; }
+.inspector-relatorio-enviado { display: grid; gap: 14px; }
+.inspector-relatorio-dl { display: grid; gap: 0; margin: 0; }
+.inspector-relatorio-dl > div { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--linhas); }
+.inspector-relatorio-dl dt { color: var(--tinta-2); font-size: .78rem; }
+.inspector-relatorio-dl dd { margin: 0; font-size: .86rem; }
+.inspector-rascunho-status { display: flex; align-items: center; gap: 7px; padding: 9px 11px; border-radius: 8px; background: var(--milho-suave); color: #815c13; font-size: .76rem; }
+.inspector-sem-complementos { display: grid; justify-items: center; gap: 7px; padding: 24px 12px; text-align: center; }
+.inspector-sem-complementos > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--folha-suave); color: var(--folha); }
+.inspector-sem-complementos h3, .inspector-sem-complementos p { margin: 0; }
+.inspector-sem-complementos h3 { font-size: .95rem; }
+.inspector-sem-complementos p { color: var(--tinta-2); font-size: .8rem; }
+.inspector-resumo-complementos { padding: 14px; border-radius: 10px; background: #f5f8f5; }
+.inspector-resumo-complementos h3 { margin-bottom: 10px; font-size: .9rem; }
+.inspector-resumo-complementos p { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: .8rem; }
+.inspector-resumo-complementos p .icone { color: var(--folha); }
+.inspector-sync-lista { display: grid; }
+.inspector-sync-lista > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 65px; padding: 10px 0; border-bottom: 1px solid var(--linhas); }
+.inspector-sync-lista > div > span:first-child { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--folha-suave); color: var(--folha); }
+.inspector-sync-lista > div > span:nth-child(2) { display: grid; gap: 3px; min-width: 0; }
+.inspector-sync-lista strong { font-size: .82rem; }
+.inspector-sync-lista small { color: var(--tinta-2); font-size: .73rem; }
+.inspector-sync-lista .badge { font-size: .68rem; }
+.inspector-sync-nota { display: flex; align-items: flex-start; gap: 8px; padding: 11px 12px; border-radius: 9px; font-size: .8rem; line-height: 1.45; }
+.inspector-sync-nota.ligado { background: var(--milho-suave); color: #795912; }
+.inspector-sync-nota.desligado { background: var(--laterite-suave); color: var(--laterite); }
+.inspector-progresso { display: grid; gap: 10px; align-content: start; }
+.inspector-progresso ol { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+.inspector-progresso li { position: relative; min-height: 55px; }
+.inspector-progresso li:not(:last-child)::after { content: ''; position: absolute; top: 34px; bottom: 0; left: 15px; width: 2px; background: var(--linhas); }
+.inspector-progresso li button { position: relative; z-index: 1; display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 3px 0; border: 0; background: none; color: var(--tinta-2); text-align: left; cursor: pointer; }
+.inspector-passo-icone { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--linhas); border-radius: 50%; background: var(--superficie); }
+.inspector-progresso li.feito .inspector-passo-icone { border-color: #a9d8b8; background: var(--folha-suave); color: var(--folha); }
+.inspector-progresso li.actual .inspector-passo-icone { border-color: #edc36d; background: var(--milho-suave); color: #8a6419; }
+.inspector-progresso li button > span:last-child { display: grid; gap: 2px; }
+.inspector-progresso li strong { color: var(--tinta); font-size: .77rem; }
+.inspector-progresso li small { font-size: .68rem; }
+.inspector-conexao { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; padding: 11px; border-radius: 9px; }
+.inspector-conexao.ligado { background: var(--folha-suave); color: var(--folha); }
+.inspector-conexao.desligado { background: var(--milho-suave); color: #805d13; }
+.inspector-conexao > span { display: grid; gap: 4px; }
+.inspector-conexao strong { font-size: .75rem; }
+.inspector-conexao small { color: var(--tinta-2); font-size: .68rem; line-height: 1.4; }
+.shell-trabalho-inspector .nav-inspector ul { display: grid; }
+.shell-trabalho-inspector .nav-inspector .nav-grupo-titulo { display: block; }
+.shell-trabalho-inspector .nav-inspector .nav-grupo-titulo:not(:first-child) { margin-top: 15px; }
+.shell-trabalho-inspector .nav-inspector .nav-inspector-desactivado { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; color: #8ca99a; font-size: .74rem; }
+.shell-trabalho-inspector .nav-inspector .nav-inspector-desactivado .icone { color: #718f80; }
+
+@media (min-width: 620px) {
+  .inspector-metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .inspector-opcoes-visita { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inspector-fotos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .inspector-fluxo { grid-template-columns: minmax(0, 1.8fr) minmax(250px, .85fr); }
+  .inspector-progresso { position: sticky; top: 100px; }
+  .inspector-detalhes-missao > div, .inspector-relatorio-dl > div { grid-template-columns: minmax(150px, .7fr) minmax(0, 1.3fr); gap: 14px; }
+}
+@media (max-width: 520px) {
+  .inspector-hero { min-height: 138px; padding: 18px; }
+  .inspector-data-hoje { min-width: 64px; min-height: 70px; }
+  .inspector-missao-linha { grid-template-columns: 40px minmax(0, 1fr) 16px; gap: 8px; }
+  .inspector-missao-linha > .badge { grid-column: 2; justify-self: start; }
+  .inspector-missao-linha > .icone:last-child { grid-column: 3; grid-row: 1 / span 2; }
+  .inspector-etapa-cabecalho { flex-direction: column; }
+  .inspector-etapa-accoes .botao { padding: 9px 11px; font-size: .8rem; }
+}
+
+@media (max-width: 1023px) {
+  .shell-trabalho-inspector .nav-inspector { overflow-x: auto; }
+  .shell-trabalho-inspector .nav-inspector ul { display: flex; width: max-content; }
+  .shell-trabalho-inspector .nav-inspector .nav-grupo-titulo, .shell-trabalho-inspector .nav-inspector .nav-inspector-desactivado { display: none; }
+}

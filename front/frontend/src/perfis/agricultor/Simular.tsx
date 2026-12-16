@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../../api'
-import type { Cotacao, FaseCotacao, Produto } from '../../api/tipos'
+import type { Cotacao, Produto } from '../../api/tipos'
 import { Campo, lerNumero } from '../../componentes/Campo'
 import { Carregando, Erro } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
-import { Pluviometro } from '../../componentes/Pluviometro'
-import { AvisoRiscoBase, Equivalencia, Formula, MensagemSimples, ValorMonetario } from '../../componentes/Texto'
+import { AvisoRiscoBase } from '../../componentes/Texto'
 import { usePedido } from '../../hooks/usePedido'
 import { armazenamento } from '../../estado/store'
-import { calcularPremio, severidade, valorFase } from '../../dominio/calculadores'
-import { aoa, data, hoje, mm, numero, percentagem, somarDias, valor } from '../../dominio/formato'
+import { aoa, data, hoje, mm, numero, somarDias } from '../../dominio/formato'
 import { useAgricultor } from './contexto'
 
 export type Rascunho = { parcelaId: string; dataSementeira: string; capital: string }
@@ -140,53 +138,5 @@ function Recusa({ c, onVoltar }: { c: Cotacao; onVoltar: () => void }) {
       <p className="secundario">Nada foi guardado nem cobrado.</p>
       <div className="linha"><button className="botao" onClick={onVoltar}>Escolher outra parcela ou cultura</button><Link className="botao botao-sec" to="/agricultor/problema">Falar com o apoio</Link></div>
     </section>
-  )
-}
-
-function ResultadoCotacao({ c }: { c: Cotacao }) {
-  const p = c.premio!
-  return (
-    <div className="pilha-g">
-      <section className="bloco pilha" aria-labelledby="t-premio">
-        <h2 id="t-premio">Quanto paga</h2>
-        <p className="valor-destaque"><ValorMonetario valor={p.total} grande /> <span className="secundario">uma vez, por campanha</span></p>
-        {c.capitalExplicacao && <p className="secundario">Valor a segurar: {c.capitalExplicacao}</p>}
-        <Formula titulo="Como calculamos o prémio" passos={p.passos} />
-      </section>
-      <AvisoRiscoBase texto={c.avisoRiscoBase} />
-      <section className="pilha" aria-labelledby="t-cen">
-        <h2 id="t-cen">E se chover pouco? Experimente</h2>
-        <Equivalencia />
-        {c.fases.map((f) => <CenarioFase key={f.nome} f={f} capital={c.capital} />)}
-      </section>
-    </div>
-  )
-}
-
-/** Selector deslizante: "se chover X mm nesta fase, receberia…", com a fórmula visível. */
-function CenarioFase({ f, capital }: { f: FaseCotacao; capital: number }) {
-  const [chuva, setChuva] = useState(Math.round(f.gatilhoMm * 0.5))
-  const fase = { pesoCapital: f.pesoCapital, gatilhoMm: f.gatilhoMm, saidaMm: f.saidaMm }
-  const v = valorFase(capital, fase, chuva)
-  const s = severidade(chuva, f.gatilhoMm, f.saidaMm)
-  const id = `deslizar-${f.nome.replace(/\W/g, '')}`
-  return (
-    <article className="bloco cenario-fase">
-      <h3>{f.nome} <span className="secundario pequeno">· {data(f.dataInicio)} a {data(f.dataFim)}</span></h3>
-      <MensagemSimples>{f.mensagemSimples}</MensagemSimples>
-      <p className="secundario">{f.equivalenciaChuva}</p>
-      <div className="cenario-grelha">
-        <Pluviometro milimetros={chuva} gatilhoMm={f.gatilhoMm} saidaMm={f.saidaMm} capital={capital} pesoCapital={f.pesoCapital} />
-        <div className="pilha">
-          <label htmlFor={id} className="rotulo-deslizar">Se chover <strong className="valor">{mm(chuva)}</strong> nesta fase</label>
-          <input id={id} type="range" min={0} max={Math.round(f.gatilhoMm * 1.4)} step={1} value={chuva} onChange={(e) => setChuva(Number(e.target.value))} aria-valuetext={`${chuva} milímetros`} />
-          <p aria-live="polite">Receberia <ValorMonetario valor={v} qualificador="estimativa" /></p>
-          <Formula titulo="A conta" formula="Valor = capital × peso da fase × severidade" passos={[
-            chuva >= f.gatilhoMm ? `Choveu ${numero(chuva)} mm, igual ou acima de ${numero(f.gatilhoMm)} mm: severidade 0` : chuva <= f.saidaMm ? `Choveu ${numero(chuva)} mm, igual ou abaixo de ${numero(f.saidaMm)} mm: severidade 1 (máximo)` : `Severidade = (${numero(f.gatilhoMm)} − ${numero(chuva)}) ÷ (${numero(f.gatilhoMm)} − ${numero(f.saidaMm)}) = ${s.toFixed(2).replace('.', ',')}`,
-            `${valor(capital)} × ${percentagem(f.pesoCapital)} × ${s.toFixed(2).replace('.', ',')} = ${valor(v)} AOA`,
-          ]} />
-        </div>
-      </div>
-    </article>
   )
 }

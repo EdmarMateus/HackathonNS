@@ -16,6 +16,7 @@ import { ClimaDados, Eventos } from './perfis/nossa/Eventos'
 import { CasoDetalhe, Casos, Indemnizacoes as IndemnizacoesNossa } from './perfis/nossa/Casos'
 import { Agricultores, Apolices as ApolicesNossa, Auditoria, Provincias } from './perfis/nossa/Carteira'
 import { Parametros } from './perfis/nossa/Parametros'
+import { Cobrancas, MissoesNossa, PagamentosNossa, ProdutosNossa, RelatoriosNossa } from './perfis/nossa/Operacao'
 import { MissaoDetalhe, Missoes } from './perfis/inspector/Inspector'
 
 function Raiz() {
@@ -69,11 +70,16 @@ const router = createBrowserRouter([
           { path: 'casos', element: <Casos /> },
           { path: 'casos/:id', element: <CasoDetalhe /> },
           { path: 'indemnizacoes', element: <IndemnizacoesNossa /> },
+          { path: 'cobrancas', element: <Cobrancas /> },
+          { path: 'pagamentos', element: <PagamentosNossa /> },
           { path: 'apolices', element: <ApolicesNossa /> },
           { path: 'agricultores', element: <Agricultores /> },
+          { path: 'produtos', element: <ProdutosNossa /> },
           { path: 'parametros', element: <Parametros /> },
           { path: 'provincias', element: <Provincias /> },
           { path: 'auditoria', element: <Auditoria /> },
+          { path: 'missoes', element: <MissoesNossa /> },
+          { path: 'relatorios', element: <RelatoriosNossa /> },
         ],
       },
       {

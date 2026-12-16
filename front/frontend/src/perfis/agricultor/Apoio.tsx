@@ -6,7 +6,7 @@ import { Seleccao } from '../../componentes/Campo'
 import { Carregando, Conteudo, Erro, NaoDisponivel } from '../../componentes/Estados'
 import { BadgeCaso } from '../../componentes/EstadoBadge'
 import { Definicao, Equivalencia } from '../../componentes/Texto'
-import { Icone } from '../../componentes/Icone'
+import { Icone, type NomeIcone } from '../../componentes/Icone'
 import { usePedido } from '../../hooks/usePedido'
 import { dadosMudaram, mostrarToast } from '../../estado/dados'
 import { dataHora } from '../../dominio/formato'
@@ -86,15 +86,19 @@ export function Avisos() {
   const lista = usePedido<Notificacao[]>(id ? (signal) => api.notificacoes(id, undefined, { signal }) : null, [id])
   async function lida(n: Notificacao) { try { await api.marcarLida(n.id); lista.recarregar() } catch { /* fica por ler */ } }
   return (
-    <div className="pilha-g">
-      <Conteudo pedido={lista} vazio={(l) => (l.length === 0 ? <p className="secundario">Sem avisos. Quando chover na estação ou houver uma decisão, avisamos aqui.</p> : null)}>
+    <div className="pilha-g avisos-pagina">
+      <Conteudo pedido={lista} vazio={(l) => (l.length === 0 ? <div className="bloco avisos-vazio"><span className="ajuda-cartao-icone"><Icone nome="sino" /></span><strong>Está tudo em dia</strong><p className="secundario">Quando houver novidades sobre o clima, o seguro ou os seus pedidos, aparecem aqui.</p></div> : null)}>
         {(l) => (
           <ul className="lista-avisos">
             {[...l].sort((a, b) => b.criadaEm.localeCompare(a.criadaEm)).map((n) => (
               <li key={n.id} className={n.lida ? 'lida' : 'nova'}>
-                <p className="linha entre"><strong>{!n.lida && <span className="ponto-novo">Novo · </span>}{n.titulo}</strong><span className="pequeno secundario">{dataHora(n.criadaEm)}</span></p>
-                <p>{n.mensagem}</p>
-                {!n.lida && <button className="botao-texto" onClick={() => lida(n)}>Marcar como lido</button>}
+                <span className={`aviso-icone aviso-${n.tipo.toLowerCase()}`}><Icone nome={iconeAviso(n.tipo)} tamanho={19} /></span>
+                <div className="aviso-corpo">
+                  <header><span className="aviso-categoria">{n.tipoNome}</span>{!n.lida && <span className="aviso-novo">Novo</span>}<time dateTime={n.criadaEm}>{dataHora(n.criadaEm)}</time></header>
+                  <strong className="aviso-titulo">{n.titulo}</strong>
+                  <p>{n.mensagem}</p>
+                  {!n.lida && <button className="botao-texto" onClick={() => lida(n)}>Marcar como lido</button>}
+                </div>
               </li>
             ))}
           </ul>
@@ -102,6 +106,17 @@ export function Avisos() {
       </Conteudo>
     </div>
   )
+}
+
+function iconeAviso(tipo: Notificacao['tipo']): NomeIcone {
+  switch (tipo) {
+    case 'ApoliceActiva': return 'escudo'
+    case 'ApoliceRecusada': return 'cruz'
+    case 'AlertaChuva': return 'chuva'
+    case 'Indemnizacao': return 'moeda'
+    case 'SemIndemnizacao': return 'info'
+    case 'Caso': return 'mensagem'
+  }
 }
 
 export function PedidosVisitas() {

@@ -85,7 +85,7 @@ export function Localizacao() {
                 <Icone nome="localizacao" />
                 <span><strong>{local?.comuna || local?.municipio || 'Zona por indicar'}</strong><small>{local?.origem ? `Localização: ${local.origem.toLocaleLowerCase()}` : 'Fonte de localização por indicar'}</small></span>
               </div>
-              {temCoordenadas && <p className="localizacao-coordenadas">GPS {local.latitude.toFixed(4)}, {local.longitude.toFixed(4)}</p>}
+              {local?.latitude != null && local.longitude != null && <p className="localizacao-coordenadas">GPS {local.latitude.toFixed(4)}, {local.longitude.toFixed(4)}</p>}
 
               {apolicesDaFazenda.map((apolice) => (
                 <div className="localizacao-linha" key={apolice.id}>

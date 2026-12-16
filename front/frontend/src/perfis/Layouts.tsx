@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { Fragment, useEffect, useRef } from 'react'
 import { BotaoSair, ConsolaDemo } from '../componentes/Global'
 import { Icone, type NomeIcone } from '../componentes/Icone'
@@ -39,10 +39,10 @@ function Guarda({ perfil, children }: { perfil: Perfil; children: React.ReactNod
 
 const ITENS_AGRICULTOR: Item[] = [
   { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
-  { para: '/agricultor/apolices', rotulo: 'O meu seguro', icone: 'escudo', secao: 'Seguro' },
-  { para: '/agricultor/clima', rotulo: 'Quanto choveu', icone: 'chuva', secao: 'Clima' },
+  { para: '/agricultor/apolices', rotulo: 'Seguro', icone: 'escudo', secao: 'Seguro' },
+  { para: '/agricultor/clima', rotulo: 'Chuva', icone: 'chuva', secao: 'Clima' },
   { para: '/agricultor/indemnizacoes', rotulo: 'Indemnizações', icone: 'moeda', secao: 'Seguro' },
-  { para: '/agricultor/ajuda', rotulo: 'Ajuda e conta', icone: 'ajuda', secao: 'Apoio' },
+  { para: '/agricultor/ajuda', rotulo: 'Ajuda', icone: 'ajuda', secao: 'Apoio' },
 ]
 const ITENS_AGRICULTOR_LATERAL: Item[] = [
   { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
@@ -92,12 +92,23 @@ function CabecalhoDashboard({ perfil, nome, agricultor }: { perfil: 'agricultor'
   const local = useLocation()
   const dashboard = perfil === 'agricultor' ? local.pathname === '/agricultor' : perfil === 'nossa' ? local.pathname === '/nossa' : local.pathname === '/inspector'
   const codigo = perfil === 'agricultor' ? (local.pathname.startsWith('/agricultor/indemnizacoes') ? 'A09' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'A07' : local.pathname.startsWith('/agricultor/apolices') ? 'A08' : local.pathname === '/agricultor/localizacao' ? 'A03' : local.pathname.startsWith('/agricultor/fazendas') ? 'A02' : local.pathname.startsWith('/agricultor/clima') ? 'A04' : local.pathname.startsWith('/agricultor/simular') ? 'A05' : local.pathname.startsWith('/agricultor/contratar') ? 'A06' : 'A01') : perfil === 'nossa' ? 'N01' : 'I01'
+  const paginasNossa: Record<string, [string, string]> = {
+    '/nossa': ['Visão geral', 'Desempenho e prioridades'], '/nossa/agricultores': ['Agricultores', 'Carteira de agricultores'], '/nossa/provincias': ['Distribuição', 'Concentração territorial'],
+    '/nossa/produtos': ['Produtos', 'Modelos, regras e versões'], '/nossa/parametros': ['Regras e aprovações', 'Parâmetros de produto e aprovação'], '/nossa/apolices': ['Propostas e apólices', 'Subscrição, estados e emissões'],
+    '/nossa/cobrancas': ['Cobranças', 'Prémios emitidos e recebidos'], '/nossa/pagamentos': ['Pagamentos', 'Indemnizações e transferências'], '/nossa/indemnizacoes': ['Pagamentos', 'Indemnizações e transferências'], '/nossa/clima': ['Dados climáticos', 'Estações e qualidade dos dados'],
+    '/nossa/eventos': ['Eventos', 'Eventos e decisões paramétricas'], '/nossa/casos': ['Casos e triagem', 'Pedidos que precisam de acompanhamento'], '/nossa/missoes': ['Missões', 'Agentes e inspecções'],
+    '/nossa/relatorios': ['Relatórios e decisões', 'Indicadores e decisões da carteira'], '/nossa/auditoria': ['Equipa e auditoria', 'Permissões e histórico de actividade'],
+  }
+  const paginaNossa = paginasNossa[local.pathname] ?? Object.entries(paginasNossa).find(([caminho]) => caminho !== '/nossa' && local.pathname.startsWith(`${caminho}/`))?.[1] ?? paginasNossa['/nossa']
+  const etapaInspector = new URLSearchParams(local.search).get('etapa') ?? 'detalhe'
+  const titulosInspector: Record<string, string> = { detalhe: 'Detalhe da missão', preparacao: 'Preparação da visita', visita: 'Visita de campo', evidencias: 'Evidências', relatorio: 'Relatório', complementos: 'Complementos', sincronizacao: 'Sincronização' }
+  const subtitulosInspector: Record<string, string> = { detalhe: 'Missão de campo · informação e objectivo', preparacao: 'Missão de campo · preparação', visita: 'Missão de campo · registo no terreno', evidencias: 'Missão de campo · fotografias e observações', relatorio: 'Missão de campo · conclusão técnica', complementos: 'Missão de campo · revisão final', sincronizacao: 'Missão de campo · envio à NOSSA' }
   const titulo = perfil === 'agricultor'
     ? (local.pathname === '/agricultor' ? 'Início' : local.pathname === '/agricultor/localizacao' ? 'Zona e localização' : local.pathname.startsWith('/agricultor/indemnizacoes') ? 'Eventos e indemnizações' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'Pagamento do prémio' : local.pathname.startsWith('/agricultor/fazendas') ? 'Fazendas e parcelas' : local.pathname.startsWith('/agricultor/simular') ? 'Simular seguro' : local.pathname.startsWith('/agricultor/contratar') ? 'Revisão e contratação' : local.pathname.startsWith('/agricultor/apolices') ? 'Apólices' : local.pathname.startsWith('/agricultor/clima') ? 'Clima' : local.pathname.startsWith('/agricultor/avisos') ? 'Avisos' : local.pathname.startsWith('/agricultor/pedidos') ? 'Pedidos e visitas' : local.pathname.startsWith('/agricultor/problema') ? 'Reportar problema' : local.pathname.startsWith('/agricultor/ajuda') ? 'Ajuda e conta' : 'Área do agricultor')
-    : dashboard ? (perfil === 'nossa' ? 'Visão geral' : 'O meu trabalho') : perfil === 'nossa' ? 'Operação NOSSA' : 'Tarefas e prioridades'
+    : perfil === 'nossa' ? paginaNossa[0] : dashboard ? 'O meu trabalho' : titulosInspector[etapaInspector] ?? 'Detalhe da missão'
   const subtitulo = perfil === 'agricultor'
     ? (local.pathname === '/agricultor' ? 'A sua proteção num olhar' : local.pathname === '/agricultor/localizacao' ? 'Mapa e zona das suas fazendas' : local.pathname.startsWith('/agricultor/indemnizacoes') ? 'Cálculos e pagamentos' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'Pagamento simulado' : local.pathname.startsWith('/agricultor/fazendas') ? 'Culturas, áreas e cadastro' : local.pathname.startsWith('/agricultor/clima') ? 'Chuva observada e previsão' : 'AgroProtecção · protótipo demonstrativo')
-    : dashboard ? (perfil === 'nossa' ? 'Desempenho e prioridades' : 'Tarefas e prioridades') : 'AgroProtecção · protótipo demonstrativo'
+    : perfil === 'nossa' ? paginaNossa[1] : dashboard ? 'Tarefas e prioridades' : subtitulosInspector[etapaInspector] ?? subtitulosInspector.detalhe
   return <header className="topo">
     <div className="dashboard-top-title"><span className="dashboard-top-code">{codigo}</span><div><h1>{titulo}</h1><p>{subtitulo}</p></div></div>
     <div className="topo-accoes">
@@ -145,17 +156,40 @@ export function LayoutAgricultor() {
 }
 
 const ITENS_NOSSA: Item[] = [
-  { para: '/nossa', rotulo: 'Visão geral', icone: 'grafico', fim: true, secao: 'Principal' },
-  { para: '/nossa/agricultores', rotulo: 'Agricultores', icone: 'pessoa', secao: 'Principal' },
-  { para: '/nossa/provincias', rotulo: 'Por província', icone: 'mapa', secao: 'Principal' },
-  { para: '/nossa/parametros', rotulo: 'Produtos e parâmetros', icone: 'parametros', secao: 'Produto' },
+  { para: '/nossa', rotulo: 'Visão geral', icone: 'grafico', fim: true, secao: 'Carteira' },
+  { para: '/nossa/agricultores', rotulo: 'Agricultores', icone: 'pessoa', secao: 'Carteira' },
+  { para: '/nossa/provincias', rotulo: 'Distribuição', icone: 'mapa', secao: 'Carteira' },
+  { para: '/nossa/produtos', rotulo: 'Produtos', icone: 'planta', secao: 'Produto' },
+  { para: '/nossa/parametros', rotulo: 'Regras e aprovações', icone: 'parametros', secao: 'Produto' },
   { para: '/nossa/apolices', rotulo: 'Propostas e apólices', icone: 'documento', secao: 'Produto' },
-  { para: '/nossa/indemnizacoes', rotulo: 'Indemnizações', icone: 'moeda', secao: 'Financeiro' },
-  { para: '/nossa/clima', rotulo: 'Clima e dados', icone: 'servidor', secao: 'Clima' },
-  { para: '/nossa/eventos', rotulo: 'Eventos e decisões', icone: 'chuva', secao: 'Clima' },
-  { para: '/nossa/casos', rotulo: 'Casos', icone: 'mensagem', secao: 'Operação' },
-  { para: '/nossa/auditoria', rotulo: 'Auditoria', icone: 'lista', secao: 'Operação' },
+  { para: '/nossa/cobrancas', rotulo: 'Cobranças', icone: 'carteira', secao: 'Financeiro' },
+  { para: '/nossa/pagamentos', rotulo: 'Pagamentos', icone: 'moeda', secao: 'Financeiro' },
+  { para: '/nossa/clima', rotulo: 'Dados climáticos', icone: 'servidor', secao: 'Clima' },
+  { para: '/nossa/eventos', rotulo: 'Eventos', icone: 'chuva', secao: 'Clima' },
+  { para: '/nossa/casos', rotulo: 'Casos e triagem', icone: 'mensagem', secao: 'Operação' },
+  { para: '/nossa/missoes', rotulo: 'Missões', icone: 'localizacao', secao: 'Operação' },
+  { para: '/nossa/relatorios', rotulo: 'Relatórios e decisões', icone: 'documento', secao: 'Operação' },
+  { para: '/nossa/auditoria', rotulo: 'Equipa e auditoria', icone: 'lista', secao: 'Operação' },
 ]
+
+function NavegacaoInspector() {
+  const local = useLocation()
+  const id = local.pathname.match(/^\/inspector\/missoes\/([^/]+)/)?.[1]
+  const etapa = new URLSearchParams(local.search).get('etapa') ?? 'detalhe'
+  const passos = [
+    ['detalhe', 'Detalhe da missão', 'lista'], ['preparacao', 'Preparação da visita', 'prancheta'],
+    ['visita', 'Visita de campo', 'localizacao'], ['evidencias', 'Evidências', 'documento'],
+    ['relatorio', 'Relatório', 'prancheta'], ['complementos', 'Complementos', 'mais'], ['sincronizacao', 'Sincronização', 'servidor'],
+  ] as const
+  return <nav aria-label="Menu do inspector" className="nav-lateral nav-inspector"><ul>
+    <li className="nav-grupo-titulo">Principal</li><li><NavLink to="/inspector" end><Icone nome="casa" /><span>O meu trabalho</span></NavLink></li>
+    <li className="nav-grupo-titulo">Missão em campo</li>
+    {passos.map(([key, rotulo, icone]) => {
+      const activo = !!id && etapa === key
+      return <li key={key}>{id ? <Link to={`/inspector/missoes/${id}?etapa=${key}`} className={activo ? 'active' : ''} aria-current={activo ? 'page' : undefined}><Icone nome={icone} /><span>{rotulo}</span></Link> : <span className="nav-inspector-desactivado" aria-disabled="true"><Icone nome={icone} /><span>{rotulo}</span></span>}</li>
+    })}
+  </ul></nav>
+}
 
 export function LayoutTrabalho({ perfil }: { perfil: 'nossa' | 'inspector' }) {
   const ref = useFocoNoConteudo()
@@ -167,8 +201,8 @@ export function LayoutTrabalho({ perfil }: { perfil: 'nossa' | 'inspector' }) {
         <CabecalhoDashboard perfil={perfil} nome={s.nome} />
         <aside className="lateral">
           <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
-          <div className="area-perfil"><Icone nome={perfil === 'nossa' ? 'servidor' : 'lista'} tamanho={24} /><span><small>Área de</small><strong>{perfil === 'nossa' ? 'Funcionário NOSSA' : 'Inspector'}</strong></span></div>
-          <Navegacao itens={itens} rotulo={perfil === 'nossa' ? 'Menu NOSSA' : 'Menu do inspector'} classe="nav-lateral" />
+          <div className="area-perfil"><Icone nome={perfil === 'nossa' ? 'edificio' : 'lista'} tamanho={24} /><span><small>Área de</small><strong>{perfil === 'nossa' ? 'Funcionário NOSSA' : 'Inspector'}</strong></span></div>
+          {perfil === 'nossa' ? <Navegacao itens={itens} rotulo="Menu NOSSA" classe="nav-lateral" /> : <NavegacaoInspector />}
           <div className="lateral-rodape"><BotaoSair /><ConsolaDemo /></div>
         </aside>
         <main id="conteudo" ref={ref} tabIndex={-1} className="principal"><Outlet /></main>
