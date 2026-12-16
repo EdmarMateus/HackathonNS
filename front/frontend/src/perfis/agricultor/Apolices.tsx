@@ -13,9 +13,25 @@ export function Apolices() {
   if (pedido.erro && !pedido.dados) return <Erro mensagem={pedido.erro} onRepetir={pedido.recarregar} />
   if (!pedido.dados) return <Carregando />
   const lista = [...pedido.dados.apolices].sort((a, b) => b.dataAdesao.localeCompare(a.dataAdesao))
+  const activas = lista.filter((a) => a.estado === 'Activa').length
+  const porPagar = lista.filter((a) => a.estado === 'AguardaPagamento').length
   return (
     <div className="pilha-g">
-      <header className="linha entre"><h1>O meu seguro</h1><Link className="botao botao-sec" to="/agricultor/simular"><Icone nome="mais" /> Simular outro seguro</Link></header>
+      <header className="pagina-topo">
+        <div>
+          <p className="pagina-kicker">O MEU SEGURO</p>
+          <h1>As minhas apólices</h1>
+          <p className="secundario">Veja o estado de cada pedido e entre para os detalhes da apólice.</p>
+        </div>
+        <Link className="botao" to="/agricultor/simular"><Icone nome="mais" /> Simular novo seguro</Link>
+      </header>
+
+      {lista.length > 0 && <div className="pagina-resumo" aria-label="Resumo">
+        <section className="bloco resumo-cartao"><span className="icone-caixa"><Icone nome="escudo" /></span><span className="secundario">Apólices</span><strong>{lista.length}</strong></section>
+        <section className="bloco resumo-cartao"><span className="icone-caixa chuva"><Icone nome="certo" /></span><span className="secundario">Activas</span><strong>{activas}</strong></section>
+        <section className="bloco resumo-cartao"><span className="icone-caixa milho"><Icone nome="relogio" /></span><span className="secundario">Aguardam pagamento</span><strong>{porPagar}</strong></section>
+      </div>}
+
       {lista.length === 0 ? <SemApolice texto="Ainda não tem nenhuma apólice." /> : (
         <ul className="lista-cartoes">
           {lista.map((a) => (

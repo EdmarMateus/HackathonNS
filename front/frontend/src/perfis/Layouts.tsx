@@ -42,8 +42,8 @@ const ITENS_AGRICULTOR: Item[] = [
   { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
   { para: '/agricultor/apolices', rotulo: 'O meu seguro', icone: 'escudo', secao: 'Seguro' },
   { para: '/agricultor/clima', rotulo: 'Quanto choveu', icone: 'chuva', secao: 'Clima' },
-  { para: '/agricultor/indemnizacoes', rotulo: 'Quanto vou receber', icone: 'moeda', secao: 'Seguro' },
-  { para: '/agricultor/ajuda', rotulo: 'Ajuda', icone: 'ajuda', secao: 'Apoio' },
+  { para: '/agricultor/indemnizacoes', rotulo: 'Indemnizações', icone: 'moeda', secao: 'Seguro' },
+  { para: '/agricultor/ajuda', rotulo: 'Ajuda e conta', icone: 'ajuda', secao: 'Apoio' },
 ]
 const ITENS_AGRICULTOR_LATERAL: Item[] = [
   { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
@@ -53,8 +53,9 @@ const ITENS_AGRICULTOR_LATERAL: Item[] = [
   { para: '/agricultor/apolices', rotulo: 'O meu seguro', icone: 'escudo', secao: 'Seguro' },
   { para: '/agricultor/indemnizacoes', rotulo: 'Quanto vou receber', icone: 'moeda', secao: 'Seguro' },
   { para: '/agricultor/avisos', rotulo: 'Avisos', icone: 'sino', secao: 'Apoio' },
+  { para: '/agricultor/pedidos', rotulo: 'Pedidos e visitas', icone: 'lista', secao: 'Apoio' },
   { para: '/agricultor/problema', rotulo: 'Comunicar problema', icone: 'mensagem', secao: 'Apoio' },
-  { para: '/agricultor/ajuda', rotulo: 'Ajuda', icone: 'ajuda', secao: 'Conta' },
+  { para: '/agricultor/ajuda', rotulo: 'Ajuda e conta', icone: 'ajuda', secao: 'Conta' },
 ]
 
 /** Contexto permanente: fazenda, campanha e número da apólice. */
@@ -90,8 +91,12 @@ function CabecalhoDashboard({ perfil, nome, agricultor }: { perfil: 'agricultor'
   const local = useLocation()
   const dashboard = perfil === 'agricultor' ? local.pathname === '/agricultor' : perfil === 'nossa' ? local.pathname === '/nossa' : local.pathname === '/inspector'
   const codigo = perfil === 'agricultor' ? 'A01' : perfil === 'nossa' ? 'N01' : 'I01'
-  const titulo = dashboard ? (perfil === 'agricultor' ? 'Início' : perfil === 'nossa' ? 'Visão geral' : 'O meu trabalho') : perfil === 'agricultor' ? 'A sua proteção' : perfil === 'nossa' ? 'Operação NOSSA' : 'Tarefas e prioridades'
-  const subtitulo = dashboard ? (perfil === 'agricultor' ? 'A sua proteção num olhar' : perfil === 'nossa' ? 'Desempenho e prioridades' : 'Tarefas e prioridades') : 'AgroProtecção · protótipo demonstrativo'
+  const titulo = perfil === 'agricultor'
+    ? (local.pathname === '/agricultor' ? 'Início' : local.pathname.startsWith('/agricultor/fazendas') ? 'Fazendas e parcelas' : local.pathname.startsWith('/agricultor/simular') ? 'Simular seguro' : local.pathname.startsWith('/agricultor/contratar') ? 'Contratar seguro' : local.pathname.startsWith('/agricultor/pagar') ? 'Pagamento do prémio' : local.pathname.startsWith('/agricultor/apolices') ? 'O meu seguro' : local.pathname.startsWith('/agricultor/clima') ? 'Clima' : local.pathname.startsWith('/agricultor/indemnizacoes') ? 'Quanto vou receber' : local.pathname.startsWith('/agricultor/avisos') ? 'Avisos' : local.pathname.startsWith('/agricultor/pedidos') ? 'Pedidos e visitas' : local.pathname.startsWith('/agricultor/problema') ? 'Comunicar problema' : local.pathname.startsWith('/agricultor/ajuda') ? 'Ajuda e conta' : 'Área do agricultor')
+    : dashboard ? (perfil === 'nossa' ? 'Visão geral' : 'O meu trabalho') : perfil === 'nossa' ? 'Operação NOSSA' : 'Tarefas e prioridades'
+  const subtitulo = perfil === 'agricultor'
+    ? (local.pathname === '/agricultor' ? 'A sua proteção num olhar' : local.pathname.startsWith('/agricultor/clima') ? 'Chuva observada e previsão' : 'AgroProtecção · protótipo demonstrativo')
+    : dashboard ? (perfil === 'nossa' ? 'Desempenho e prioridades' : 'Tarefas e prioridades') : 'AgroProtecção · protótipo demonstrativo'
   return <header className="topo">
     <div className="dashboard-top-title"><span className="dashboard-top-code">{codigo}</span><div><h1>{titulo}</h1><p>{subtitulo}</p></div></div>
     <div className="topo-accoes">

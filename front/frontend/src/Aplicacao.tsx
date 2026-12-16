@@ -9,7 +9,7 @@ import { Contratar, Pagar } from './perfis/agricultor/Contratar'
 import { ApoliceDetalhe, Apolices } from './perfis/agricultor/Apolices'
 import { Clima } from './perfis/agricultor/Clima'
 import { Indemnizacoes } from './perfis/agricultor/Indemnizacoes'
-import { Ajuda, Avisos, Problema } from './perfis/agricultor/Apoio'
+import { Ajuda, Avisos, PedidosVisitas, Problema } from './perfis/agricultor/Apoio'
 import { VisaoGeral } from './perfis/nossa/VisaoGeral'
 import { ClimaDados, Eventos } from './perfis/nossa/Eventos'
 import { CasoDetalhe, Casos, Indemnizacoes as IndemnizacoesNossa } from './perfis/nossa/Casos'
@@ -51,6 +51,7 @@ const router = createBrowserRouter([
           { path: 'clima', element: <Clima /> },
           { path: 'indemnizacoes', element: <Indemnizacoes /> },
           { path: 'problema', element: <Problema /> },
+          { path: 'pedidos', element: <PedidosVisitas /> },
           { path: 'avisos', element: <Avisos /> },
           { path: 'ajuda', element: <Ajuda /> },
         ],
