@@ -26,7 +26,8 @@ public class EventoProcessor(
     IFonteChuvaService fonteChuvaService,
     ICasoRegisto casoRegisto,
     IClock clock,
-    IUnitOfWork unitOfWork) : IEventoProcessor
+    IUnitOfWork unitOfWork,
+    IParametroActuarialService? parametrosActuariais = null) : IEventoProcessor
 {
     public const decimal MaximoMmPorDia = 500m;
 
@@ -99,12 +100,22 @@ public class EventoProcessor(
             avaliadas.Add(new ApoliceAvaliadaResponse(apolice.Id, apolice.Numero, apolice.Estado, fases));
         }
 
+        // Versões dos parâmetros que decidem o evento: registadas uma vez por evento (repetir o dia não duplica).
+        IReadOnlyList<string> avisos = [];
+        if (parametrosActuariais is not null && avaliadas.Count > 0)
+        {
+            var usados = await parametrosActuariais.EmVigorAsync(Parametros.CodigosParametros.Evento, ct);
+            avisos = novo
+                ? await parametrosActuariais.RegistarUsoAsync(TipoEntidadeParametro.Evento, evento.Id, usados, null, ct)
+                : Parametros.RegrasParametro.Avisos(usados);
+        }
+
         await unitOfWork.SaveChangesAsync(ct);
 
         return new IngestaoResponse(
             evento.Id, novo, estacao.Id, estacao.Nome, request.Data, request.Milimetros, fonte, acumuladoMudou,
             $"{request.Milimetros.ToMm()} de chuva = {request.Milimetros.ToLitros()} litros de água por metro quadrado.",
-            avaliadas, notificacoes);
+            avaliadas, notificacoes) { Avisos = avisos };
     }
 
     /// <summary>Formato 1 (estacaoId) ou formato 2 (fonteTipo + fonteId).</summary>

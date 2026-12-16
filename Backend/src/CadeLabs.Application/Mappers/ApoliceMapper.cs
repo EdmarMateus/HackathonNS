@@ -16,5 +16,6 @@ public static class ApoliceMapper
             a.DataActivacao is null ? null : clock.ParaDataLuanda(a.DataActivacao.Value),
             a.ParcelaCulturaId, a.Cultura, a.Cultura?.GetDescription(),
             a.FonteTipo is null ? (a.EstacaoId is null ? null : "ESTACAO") : FonteChuvaMapper.Codigo(a.FonteTipo.Value),
-            a.DistanciaFonteKm, a.LocalizacaoAproximada, a.RegiaoCodigo);
+            a.DistanciaFonteKm, a.LocalizacaoAproximada, a.RegiaoCodigo)
+        { Avisos = Parametros.SnapshotRegras.Ler(a.SnapshotRegrasJson).Avisos() };
 }

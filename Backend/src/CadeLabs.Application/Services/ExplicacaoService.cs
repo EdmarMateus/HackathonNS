@@ -23,8 +23,46 @@ public class ExplicacaoService(
     IIndemnizacaoRepository indemnizacaoRepository,
     IEventoRecebidoRepository eventoRepository,
     IClock clock,
-    IAcessoDadosService acesso) : IExplicacaoService
+    IAcessoDadosService acesso,
+    IPropostaRepository? propostaRepository = null,
+    IEventoSinistroRepository? eventoSinistroRepository = null) : IExplicacaoService
 {
+    public const string TipoInvalido = "EXPLICACAO_TIPO_INVALIDO";
+
+    public async Task<ExplicacaoCadeiaResponse> ExplicarAsync(string tipo, Guid id, CancellationToken ct)
+    {
+        switch (tipo?.Trim().ToLowerInvariant())
+        {
+            case "proposta" or "cotacao" or "simulacao":
+            {
+                var p = await (propostaRepository ?? throw new NotSupportedException()).GetByIdAsync(id, ct)
+                    ?? throw new NotFoundException("Proposta não encontrada.");
+                await acesso.ExigirAsync(RecursoProtegido.Parcela, p.ParcelaId, ct);
+                var passos = System.Text.Json.JsonSerializer.Deserialize<List<string>>(p.PremioPassosJson) ?? [];
+                return Calculators.ExplicacaoCadeia.Proposta(p, Parametros.SnapshotRegras.Ler(p.SnapshotRegrasJson), passos);
+            }
+            case "apolice":
+            {
+                await acesso.ExigirAsync(RecursoProtegido.Explicacao, id, ct);
+                var a = await apoliceRepository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Apólice não encontrada.");
+                var eventos = eventoSinistroRepository is null ? [] : await eventoSinistroRepository.ListAsync(a.Id, null, 500, ct);
+                return Calculators.ExplicacaoCadeia.Apolice(a, Parametros.SnapshotRegras.Ler(a.SnapshotRegrasJson), eventos);
+            }
+            case "evento":
+            {
+                var e = await (eventoSinistroRepository ?? throw new NotSupportedException()).GetByIdAsync(id, ct)
+                    ?? throw new NotFoundException("Evento não encontrado.");
+                await acesso.ExigirAsync(RecursoProtegido.Explicacao, e.ApoliceId, ct);
+                var a = await apoliceRepository.GetByIdAsync(e.ApoliceId, ct);
+                var entradas = System.Text.Json.JsonSerializer.Deserialize<Calculators.EntradasSinistro>(e.EntradasJson,
+                    new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+                return Calculators.ExplicacaoCadeia.Evento(e, entradas, Parametros.SnapshotRegras.Ler(a?.SnapshotRegrasJson));
+            }
+            default:
+                throw new ValidacaoException(TipoInvalido, "tipo", "Use tipo=proposta, apolice ou evento.");
+        }
+    }
+
     public async Task<ExplicacaoResponse> GetAsync(Guid apoliceId, CancellationToken ct)
     {
         await acesso.ExigirAsync(RecursoProtegido.Explicacao, apoliceId, ct);

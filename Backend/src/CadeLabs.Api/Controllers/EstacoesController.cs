@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using CadeLabs.Api.Seguranca;
 using System.Text;
 using System.Text.Json;
+using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Services;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
@@ -48,4 +50,30 @@ public class EstacoesController(IEstacaoService service) : ControllerBase
         }
         return Ok(await service.ImportarCsvAsync(corpo, ct));
     }
+
+    // P1f (noite): estações dos pacotes da NOSSA (locais de observação do tipo Estação). As rotas acima são as estações das apólices.
+
+    /// <summary>Estações da NOSSA, filtradas por província e estado (PorValidar, Validado, Suspensa, Fundida).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("nossa")]
+    public async Task<ActionResult<IReadOnlyList<EstacaoNossaResponse>>> ListNossa([FromQuery] Provincia? provincia, [FromQuery] EstadoLocalObservacao? estado,
+        [FromServices] IEstacaoNossaService nossa, CancellationToken ct) => Ok(await nossa.ListAsync(provincia, estado, ct));
+
+    /// <summary>Série de chuva da estação (todas as fontes), com a qualidade de cada valor. Por omissão, os últimos 365 dias.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("{id:guid}/serie")]
+    public async Task<ActionResult<IReadOnlyList<ValorSerieNossaResponse>>> Serie(Guid id, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate,
+        [FromServices] IEstacaoNossaService nossa, CancellationToken ct) => Ok(await nossa.SerieAsync(id, de, ate, ct));
+
+    /// <summary>Completude e contagens por qualidade (Suspeito à parte).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("{id:guid}/qualidade")]
+    public async Task<ActionResult<QualidadeEstacaoResponse>> Qualidade(Guid id, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate,
+        [FromServices] IEstacaoNossaService nossa, CancellationToken ct) => Ok(await nossa.QualidadeAsync(id, de, ate, ct));
+
+    /// <summary>Validar, suspender ou fundir (com motivo). Só Gestor.</summary>
+    [Authorize(Policy = Politicas.PodeConfigurar)]
+    [HttpPut("{id:guid}/estado")]
+    public async Task<ActionResult<EstacaoNossaResponse>> MudarEstado(Guid id, MudarEstadoEstacaoRequest request,
+        [FromServices] IEstacaoNossaService nossa, CancellationToken ct) => Ok(await nossa.MudarEstadoAsync(id, request, ct));
 }

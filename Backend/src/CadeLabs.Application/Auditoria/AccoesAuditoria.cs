@@ -3,6 +3,18 @@ namespace CadeLabs.Application.Auditoria;
 /// <summary>Nomes estáveis das acções e entidades auditadas (filtráveis em GET /auditoria).</summary>
 public static class AccoesAuditoria
 {
+    // P4 (noite): subscrição
+    public const string CriarProposta = "CriarProposta";
+    public const string AceitarCondicoes = "AceitarCondicoes";
+    public const string PedirPagamentoPremio = "PedirPagamentoPremio";
+    public const string ConfirmarPagamentoPremio = "ConfirmarPagamentoPremio";
+    public const string EmitirApolice = "EmitirApolice";
+    public const string ExpirarProposta = "ExpirarProposta";
+    public const string RecusarProposta = "RecusarProposta";
+    // P6 (noite): sinistro
+    public const string GerarEventoSinistro = "GerarEventoSinistro";
+    public const string DecidirEventoSinistro = "DecidirEventoSinistro";
+    public const string PagarEventoSinistro = "PagarEventoSinistro";
     public const string CriarApolice = "CriarApolice";
     public const string RecusarApolice = "RecusarApolice";
     public const string PagarPremioSimulado = "PagarPremioSimulado";
@@ -57,6 +69,9 @@ public static class AccoesAuditoria
 public static class EntidadesAuditoria
 {
     public const string Apolice = "Apolice";
+    public const string Proposta = "Proposta";
+    public const string EventoSinistro = "EventoSinistro";
+    public const string PagamentoPremio = "PagamentoPremio";
     public const string Produto = "Produto";
     public const string Caso = "Caso";
     public const string Indemnizacao = "Indemnizacao";

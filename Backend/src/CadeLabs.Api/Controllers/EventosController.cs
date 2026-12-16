@@ -29,4 +29,58 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<EventoResponse>>> List(int limit = 50, CancellationToken ct = default) =>
         Ok(await processor.ListEventosAsync(limit, ct));
+
+    // P6 (noite): eventos de sinistro. GET /eventos continua a listar os dados recebidos; os sinistros estão em /eventos/sinistros.
+
+    /// <summary>Gera o evento de sinistro de uma janela. Repetir (mesma apólice, janela e versão da regra) devolve o existente.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpPost("gerar")]
+    public async Task<ActionResult<EventoSinistroResponse>> Gerar(GerarEventoRequest request, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
+        Ok(await sinistros.GerarAsync(request, ct));
+
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("sinistros")]
+    public async Task<ActionResult<IReadOnlyList<EventoSinistroResponse>>> ListSinistros(Guid? apoliceId, EstadoEventoSinistro? estado,
+        [FromServices] IEventoSinistroService sinistros, int limit = 50, CancellationToken ct = default) =>
+        Ok(await sinistros.ListAsync(apoliceId, estado, limit, ct));
+
+    /// <summary>Janelas das apólices activas e eventos de sinistro pendentes.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("monitorizacao")]
+    public async Task<ActionResult<MonitorizacaoResponse>> Monitorizacao([FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
+        Ok(await sinistros.MonitorizarAsync(ct));
+
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<EventoSinistroResponse>> GetSinistro(Guid id, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
+        Ok(await sinistros.GetAsync(id, ct));
+
+    /// <summary>Recalcula a partir das entradas guardadas; tem de dar o mesmo valor.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("{id:guid}/recalculo")]
+    public async Task<ActionResult<RecalculoEventoResponse>> Recalculo(Guid id, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
+        Ok(await sinistros.RecalcularAsync(id, ct));
+
+    /// <summary>Decisão do Operador (aprovar ou rejeitar) com motivo, para eventos Em revisão ou Confirmado.</summary>
+    [Authorize(Policy = Politicas.PodeDecidir)]
+    [HttpPost("{id:guid}/decisao")]
+    public async Task<ActionResult<EventoSinistroResponse>> Decisao(Guid id, DecisaoEventoRequest request, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
+        Ok(await sinistros.DecidirAsync(id, request, ct));
+
+    /// <summary>Ordem de pagamento simulada da indemnização de um evento Aprovado (repetir devolve a mesma). Ainda não é recebido.</summary>
+    [Authorize(Policy = Politicas.PodeDecidir)]
+    [HttpPost("{id:guid}/pagamento-simulado")]
+    public async Task<ActionResult<EventoSinistroResponse>> PagamentoSimulado(Guid id, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
+        Ok(await sinistros.PagarSimuladoAsync(id, ct));
+
+    /// <summary>Confirma a ordem de pagamento simulada: o evento fica Pago (pagamento recebido). Só em Development, Staging e Testing.</summary>
+    [Authorize(Policy = Politicas.PodeDecidir)]
+    [HttpPost("{id:guid}/pagamento-simulado/confirmar")]
+    public async Task<ActionResult<EventoSinistroResponse>> ConfirmarPagamento(Guid id, [FromServices] IEventoSinistroService sinistros,
+        [FromServices] IWebHostEnvironment ambiente, CancellationToken ct)
+    {
+        if (!(ambiente.IsDevelopment() || ambiente.IsStaging() || ambiente.IsEnvironment("Testing")))
+            return NotFound();
+        return Ok(await sinistros.ConfirmarPagamentoSimuladoAsync(id, ct));
+    }
 }

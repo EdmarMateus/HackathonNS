@@ -1596,3 +1596,158 @@ Guia do dia: [`fonte-no-dia.md`](fonte-no-dia.md). Nenhuma rota conhece o nome d
 Enums novos (cada um com o seu GET em `/api/v1/{nome}`): `estadolote`, `formatomapeamento`, `estadomapeamento`, `estadolocalobservacao`, `escopoparametro`, `estadoparametro`, `referenciamargem`, `estadomargem`.
 
 Códigos novos: `FICHEIRO_GRANDE_DEMAIS`, `MAPEAMENTO_INVALIDO`, `MAPEAMENTO_EM_FALTA`, `MAPEAMENTO_DE_OUTRA_FONTE`, `CODIFICACAO_INVALIDA`, `LOTE_NAO_VALIDADO`, `LOTE_COM_ERROS`, `LOTE_NAO_ACEITE`, `LOTE_ACEITE`, `LOTE_REJEITADO`, `FONTE_DUPLICADA`, `FONTE_INVALIDA`, `MOTIVO_OBRIGATORIO`, `MARGEM_EM_FALTA`, `MARGEM_DE_OUTRA_REGIAO`, `MARGEM_DE_OUTRA_FONTE`, `PARAMETRO_EM_FALTA`, `GATE_NAO_CUMPRIDO`, `GEOJSON_INVALIDO`, `GEOJSON_SEM_POLIGONOS`, `SEM_COORDENADAS`, `COORDENADAS_INCOMPLETAS`. No relatório (por linha, com exemplos): `VALOR_NEGATIVO`, `ACIMA_DO_TETO`, `VALOR_ILEGIVEL`, `DATA_ILEGIVEL`, `DIA_INEXISTENTE`, `DIA_REPETIDO`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`, `ACUMULADO_DECRESCENTE`, `DIA_INCOMPLETO`, `ESTACAO_SEM_COORDENADAS`, `LOCAL_FORA_DE_ANGOLA`, `LOCAL_FORA_DA_PROVINCIA`, `LOCAIS_NO_MESMO_PONTO`, `ESTACAO_NOVA_POR_VALIDAR`, `SALTO_IMPROVAVEL`, `UNIDADE_SUSPEITA`, `LACUNAS`.
+
+---
+
+## Noite 2026-12-16 (feature/noite-fluxo) — endpoints novos ou alterados
+
+Só o que mudou nesta noite. **Os exemplos foram montados a partir dos testes automáticos** (`Noite*Tests`): não são capturas de um servidor. Os ids estão encurtados. Erros em ProblemDetails; os 409 trazem `codigo`. Perfis: Cliente (só os seus dados), Gestor, Operador. Políticas em `Api/Seguranca/Politicas.cs`.
+
+### Alterados (campo novo `avisos`)
+
+| Endpoint | Perfil | O que muda |
+|---|---|---|
+| `POST /cotacoes` | Cliente, Gestor, Operador | `avisos: ["PARAMETRO_ILUSTRATIVO: CARREGAMENTO_TOTAL_PCT (…) é um valor ilustrativo, ainda não confirmado pela NOSSA.", …]` (não grava nada) |
+| `POST /produtos/{id}/versoes` | Gestor | Pedido aceita `motivosParametros: { "CODIGO": "motivo" }` (opcional; sem ele vale o `motivo` da publicação). Resposta com `avisos`. Erro novo 400 `PARAMETRO_ILUSTRATIVO_SEM_MOTIVO` (só se o motivo ficar vazio) |
+| `POST /apolices`, `GET /apolices`, `GET /apolices/{id}` | como antes | `avisos` vindos da fotografia das regras (`SnapshotRegrasJson`) |
+| `POST /eventos/inamet/chuva` | Gestor, Operador | `avisos` dos parâmetros que decidem o evento |
+| `GET /notificacoes…` | como antes | campo `preVisualizacao` (título + 1.ª frase, sem montantes) |
+
+### POST /propostas — Cliente, Gestor, Operador
+```json
+{ "parcelaId": "7c1e…", "dataSementeira": "2026-11-01", "capital": 200000 }
+```
+201
+```json
+{ "id": "a41f…", "estado": "Cotada", "estadoNome": "Cotada", "campanha": "2026/2027", "produtoVersao": 1, "capital": 200000.00,
+  "premioTotal": 18200.00, "premioPassos": ["…"], "cotadaEm": "2026-11-02", "expiraEm": "2026-11-17", "condicoesAceitesEm": null,
+  "pagamento": null, "apoliceId": null, "condicoes": "Capital seguro 200 000,00 AOA; prémio 18 200,00 AOA; …",
+  "avisos": ["PARAMETRO_ILUSTRATIVO: CAPITAL_MAX_AOA (v1) estava Ilustrativo na emissão, …"] }
+```
+Erros: 400 `PROPOSTA_NAO_ELEGIVEL` (motivos em `errors.elegibilidade`), 400 `CAPITAL_FORA_DOS_LIMITES`, 400 `PARAMETRO_EM_FALTA`, 409 `PRODUTO_NAO_PUBLICADO`, 409 `APOLICE_SOBREPOSTA` (mesma parcela, campanha e cultura), 404 parcela de outro cliente.
+
+### GET /propostas · GET /propostas/{id} — Cliente (só as suas), Gestor, Operador
+200: lista ou uma `PropostaResponse` (como acima). 404 se não existir ou não for do cliente.
+
+### POST /propostas/{id}/aceitar — Cliente, Gestor, Operador
+```json
+{ "aceitoCondicoes": true }
+```
+200: `PropostaResponse` com `estado: "Aceite"` e `condicoesAceitesEm`. Não cobra nada. Repetir devolve o mesmo.
+Erros: 400 `CONDICOES_NAO_ACEITES`, 409 `COTACAO_EXPIRADA` (a proposta fica `Expirada`: peça nova proposta), 409 `PROPOSTA_ESTADO_INVALIDO`.
+
+### POST /propostas/{id}/pagamento — Cliente, Gestor, Operador
+Sem corpo. 200:
+```json
+{ "id": "5d2b…", "propostaId": "a41f…", "valor": 18200.00, "estado": "Pendente", "estadoNome": "Pendente",
+  "referencia": "SIM-3F9A0C1B2D4E", "simulado": true, "pedidoEm": "2026-11-02T09:00:00Z", "confirmadoEm": null }
+```
+Repetir devolve o **mesmo** pagamento (não cria outro). Erros: 409 `PROPOSTA_ESTADO_INVALIDO` (aceite primeiro), 409 `COTACAO_EXPIRADA`.
+
+### POST /pagamentos-premio/{id}/simular-confirmacao — Gestor, Operador · só Development, Staging (e Testing)
+Sem corpo. 200: o pagamento com `estado: "Confirmado"`; a proposta passa a `ProntaAEmitir`. Repetir não muda nada. 404 noutros ambientes. 409 `PROPOSTA_ESTADO_INVALIDO` se o pagamento tiver falhado.
+
+### POST /propostas/{id}/emitir — Gestor, Operador
+Sem corpo. 200: `ApoliceResponse` com `numero: "NS-2026-000123"`, `estado: "Activa"`, `avisos`. Notifica "Apólice activa".
+Erros: 409 `PREMIO_NAO_CONFIRMADO` (sem pagamento ou pagamento pendente), 409 `PROPOSTA_JA_EMITIDA` (segunda emissão), 409 `APOLICE_SOBREPOSTA` (a proposta fica `Recusada`).
+
+### POST /eventos/gerar — Gestor, Operador
+```json
+{ "apoliceId": "c9e0…", "janelaInicio": "2027-01-01", "janelaFim": "2027-01-25", "chuvaMm": 90, "normalMm": 180,
+  "fonte": "CHIRPS", "fonteVersao": "v3.0", "consenso": "Concordante", "chuvaConfirmacaoMm": null, "medidoEm": "2027-01-26", "motivoSuspensao": null }
+```
+200:
+```json
+{ "id": "e77a…", "apoliceId": "c9e0…", "versaoRegra": 1, "chaveIdempotencia": "c9e0…:20270101-20270125:v1", "estado": "Aprovado",
+  "chuvaMm": 90, "normalMm": 180, "nivel": 2, "valorCalculado": 100000.00, "limitrofe": false,
+  "passos": ["Chuva acumulada 90,0 mm = 50,0 % da normal de 180,0 mm.", "Nível 2 (≤ 55 % da normal): 50 % × 200000,00 AOA = 100000,00 AOA.", "…"],
+  "motivos": ["Confirmado e dentro do limite: aprovado automaticamente."], "decisoes": [], "pagoEm": null, "ordemPagamentoEm": null,
+  "duplicado": false, "avisos": ["PARAMETRO_ILUSTRATIVO: …"] }
+```
+A mesma apólice + janela + versão da regra devolve o existente com `duplicado: true`. Estados: `Avaliacao` (janela aberta), `Rejeitado` (sem nível), `EmRevisao` (Divergente, Preliminar, Limítrofe, capital esgotado), `Confirmado` (acima de `APROVACAO_AUTOMATICA_LIMIAR_AOA`, vai ao Operador), `Aprovado`, `Suspenso` (com `motivoSuspensao`; sem ordem de pagamento).
+Erros: 400 `JANELA_OBSERVACAO_INVALIDA` (dias não múltiplos de 5), 400 `CHUVA_INVALIDA`, 400 `PARAMETRO_EM_FALTA`, 409 `APOLICE_NAO_ACTIVA`, 404.
+
+### GET /eventos/sinistros?apoliceId&estado&limit — Gestor, Operador
+200: lista de `EventoSinistroResponse`. (`GET /eventos` continua a listar os **dados recebidos** INAMET/GGPEN.)
+
+### GET /eventos/{id} — Gestor, Operador
+200: `EventoSinistroResponse`. 404.
+
+### GET /eventos/{id}/recalculo — Gestor, Operador
+200:
+```json
+{ "eventoId": "e77a…", "valorGuardado": 100000.00, "valorRecalculado": 100000.00, "igual": true, "estadoRecalculado": "Aprovado", "passos": ["…"] }
+```
+
+### POST /eventos/{id}/decisao — só Operador
+```json
+{ "aprovar": true, "motivo": "Confirmado com a estação vizinha." }
+```
+200: evento `Aprovado` ou `Rejeitado`, com a decisão em `decisoes` (`estadoAntes`, `estadoDepois`, `operador`, `decididoEm`). Notifica "Evento de seca confirmado" se aprovar.
+Erros: 400 `DECISAO_SEM_MOTIVO` (< 5 caracteres), 409 `EVENTO_ESTADO_INVALIDO` (só EmRevisao ou Confirmado), 403 para outros perfis.
+
+### POST /eventos/{id}/pagamento-simulado — só Operador
+Sem corpo. 200: evento ainda `Aprovado`, com `referenciaPagamento` e `ordemPagamentoEm` (ordem emitida, **ainda não recebido**). Repetir devolve a mesma. 409 `EVENTO_ESTADO_INVALIDO` se não estiver Aprovado (Suspenso nunca tem ordem).
+
+### POST /eventos/{id}/pagamento-simulado/confirmar — só Operador · só Development, Staging (e Testing)
+Sem corpo. 200: evento `Pago`, com `pagoEm`. Notifica "Pagamento recebido" (sem montante na pré-visualização). Repetir não muda nada. 409 `EVENTO_ESTADO_INVALIDO` sem ordem. 404 noutros ambientes.
+
+### GET /eventos/monitorizacao — Gestor, Operador
+200:
+```json
+{ "hoje": "2026-12-16",
+  "janelas": [{ "apoliceId": "c9e0…", "numero": "NS-2026-000123", "janelaInicio": "2026-12-15", "janelaFim": "2027-02-13", "estadoJanela": "Aberta", "diasParaFechar": 59, "temEvento": false }],
+  "pendentesPorEstado": { "Avaliacao": 0, "Confirmado": 0, "EmRevisao": 1, "Aprovado": 0, "Suspenso": 0 },
+  "pendentes": [{ "id": "…", "estado": "EmRevisao", "…": "…" }] }
+```
+
+### GET /explicacao?tipo&id&formato — Cliente (só os seus), Gestor, Operador
+`tipo` = `proposta` (ou `cotacao`/`simulacao`), `apolice` ou `evento`; `formato` = `json` (por omissão) ou `texto`.
+200 (json): `{ tipo, id, medido{fonte, versao, data, chuvaMm, normalMm}, regra, parametros[{codigo, versao, estado, valor, unidade}], resultado{valor, unidade, descricao}, sensibilidade[{cenario: "−10 mm"|"+10 mm", chuvaMm, nivel, valor, estado}], margemErro{margemMm, limitrofe, distanciaAoLimiteMm, explicacao}, avisoRiscoBase, texto }`.
+200 (texto, `text/plain`):
+```
+1. Medido: 90,0 mm de chuva acumulada (normal 180,0 mm), fonte CHIRPS versão v3.0, até 2027-01-25.
+2. Regra: Pior nível atingido: …
+3. Parâmetros usados: NIVEL_2_CAPITAL_PCT v1 = 50 % do capital (Ilustrativo); …
+4. Resultado: 100000,00 AOA. Valor calculado (Aprovado); nível 2.
+5. Com ±10 mm: −10 mm (80,0 mm) → 100000,00 AOA, Aprovado; +10 mm (100,0 mm) → 50000,00 AOA, Aprovado
+6. Margem de erro: A chuva fica a 9,0 mm do limite mais próximo, mais do que a margem de erro de 5,0 mm.
+7. Risco de base: Este seguro paga conforme a chuva medida em CHIRPS, …
+```
+Erros: 400 `EXPLICACAO_TIPO_INVALIDO`, 404. Verificação independente: `python3 tools/verificar_calculo.py evento.json` (compara ao cêntimo).
+
+### POST /demo/fluxo/{cenario} — Gestor
+`cenario` = `Seca` | `ExcessoChuva` | `Divergencia`. Sem corpo. 200:
+```json
+{ "cenario": "Seca", "proposta": { "estado": "Emitida", "…": "…" }, "apolice": { "numero": "NS-2026-000001", "…": "…" },
+  "evento": { "estado": "Pago", "nivel": 2, "…": "…" }, "mensagem": "Cenário Seca: apólice NS-2026-000001 emitida; evento Pago (nível 2)." }
+```
+ExcessoChuva → evento `Rejeitado`; Divergencia → evento `EmRevisao`. Apaga e recria o agricultor `[DEMO] Fluxo …`. Erros: os da proposta (ex.: 400 `PROPOSTA_NAO_ELEGIVEL` fora da época).
+
+### GET /estacoes/nossa?provincia&estado — Gestor, Operador
+Estações dos pacotes da NOSSA (`LocalObservacao` tipo Estação). `estado` = `PorValidar` | `Validado` | `Suspensa` | `Fundida`. 200:
+```json
+[{ "id": "3b8d…", "codigo": "NOSSA-HUI-001", "latitude": -14.93, "longitude": 13.5, "altitude": 1760, "provincia": "Huila",
+   "regiao": "CentroSul", "estado": "Validado", "estadoNome": "Validado", "fundidaEmId": null, "motivoEstado": null }]
+```
+
+### GET /estacoes/{id}/serie?de&ate — Gestor, Operador
+200: `[{ "fonteDadosId": "…", "inicio": "2026-01-01", "fim": "2026-01-01", "granularidade": "Diaria", "milimetros": 3.0, "qualidade": "Actualizado" }]`. Por omissão, os últimos 365 dias. 404 se o id não for uma estação NOSSA; 400 se `de` > `ate`.
+
+### GET /estacoes/{id}/qualidade?de&ate — Gestor, Operador
+200:
+```json
+{ "id": "3b8d…", "de": "2026-01-01", "ate": "2026-01-10", "diasJanela": 10, "diasComValor": 2, "completudePct": 20.0,
+  "porQualidade": { "Actualizado": 2, "Preliminar": 0, "Atrasado": 0, "EmFalta": 1, "Divergente": 0, "Suspeito": 1 }, "suspeitos": 1,
+  "primeira": "2026-01-01", "ultima": "2026-01-04", "nota": "Observações Suspeito não entram nas pêntadas nem na normal (ficam em falta, nunca zero)." }
+```
+
+### PUT /estacoes/{id}/estado — só Gestor
+```json
+{ "estado": "Fundida", "motivo": "Duplicado da estação B", "fundirComId": "9a1c…" }
+```
+200: `EstacaoNossaResponse` com o novo estado. Auditoria "Estado: Validado → Fundida … Motivo: …".
+Erros: 400 `ESTADO_ESTACAO_INVALIDO` (motivo < 5; `fundirComId` em falta, igual, não estação ou já fundida; `fundirComId` sem estado Fundida), 409 `ESTADO_ESTACAO_INVALIDO` (estação já fundida), 404, 403 para outros perfis.
+
+### GET /enums/estadoproposta · estadopagamentopremio · estadoeventosinistro · estadoconsensojanela — público (`[AllowAnonymous]`, como os outros `/enums`)
+200: `[{ "codigo": "Cotada", "nome": "Cotada" }, …]`.

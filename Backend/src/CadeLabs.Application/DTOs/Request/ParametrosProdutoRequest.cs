@@ -44,7 +44,8 @@ public record NovaVersaoProdutoRequest(
     IReadOnlyList<FaseParametroRequest>? Fases,
     string? Motivo,
     decimal? RaioMaximoEstacaoKm = null,
-    string? RegiaoCodigo = null)
+    string? RegiaoCodigo = null,
+    IReadOnlyDictionary<string, string>? MotivosParametros = null)
 {
     public ParametrosProduto ToModel() => new ParametrosProdutoRequest(TaxaPremio, MargemPercentual, ImpostoPercentual,
         CapitalPorHectare, PrazoAdesaoDiasAposSementeira, MinimoCoberturaDadosPercentual, LimiteAutorizacaoAutomatica, Fases,

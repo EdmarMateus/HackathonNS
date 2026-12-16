@@ -31,4 +31,11 @@ public class Apolice : BaseEntity
     public decimal PremioTotal { get; set; }
     public DateTime DataAdesao { get; set; } = DateTime.UtcNow;
     public DateTime? DataActivacao { get; set; }
+    /// <summary>
+    /// Fotografia das regras na emissão: versão do produto e código, versão, estado e valor de cada parâmetro usado (JSON).
+    /// Recalcular a apólice usa isto, nunca os valores em vigor.
+    /// </summary>
+    public string SnapshotRegrasJson { get; set; } = "{}";
+    /// <summary>Proposta que deu origem à apólice (P4). Nulo nas apólices criadas pelo fluxo antigo. Único: emitir duas vezes é impossível.</summary>
+    public Guid? PropostaId { get; set; }
 }

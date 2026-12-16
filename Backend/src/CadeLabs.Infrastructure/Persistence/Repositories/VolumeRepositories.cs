@@ -63,7 +63,7 @@ public class RepositorioVolume(AppDbContext context) : IRepositorioVolume
     public async Task<IReadOnlyList<ObservacaoLeve>> ObservacoesAsync(Guid localId, Guid fonteId, CancellationToken ct) =>
         await context.ObservacoesPrecipitacao.AsNoTracking()
             .Where(o => o.LocalObservacaoId == localId && o.FonteDadosId == fonteId)
-            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm))
+            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyDictionary<Guid, EstadoVersao>> EstadosVersoesAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
@@ -125,14 +125,14 @@ public class ConsultasVolume(AppDbContext context) : IConsultasVolume
         var q = context.ObservacoesPrecipitacao.AsNoTracking()
             .Where(o => o.LocalObservacaoId == localId && o.Inicio >= inicio && o.Inicio <= fim);
         if (fonteId is { } f) q = q.Where(o => o.FonteDadosId == f);
-        return await q.Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm))
+        return await q.Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade))
             .ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<ObservacaoLeve>> MapaAsync(Guid fonteId, DateOnly inicio, DateOnly fim, CancellationToken ct) =>
         await context.ObservacoesPrecipitacao.AsNoTracking()
             .Where(o => o.FonteDadosId == fonteId && o.Inicio >= inicio && o.Inicio <= fim)
-            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm))
+            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade))
             .ToListAsync(ct);
 
     private IQueryable<ObservacaoPrecipitacao> Filtro(Guid? fonteId, Guid? localId, DateOnly inicio, DateOnly fim)

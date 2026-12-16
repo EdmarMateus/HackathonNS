@@ -10,6 +10,7 @@ using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Models;
 using CadeLabs.Application.Validation;
 using CadeLabs.Domain.Entities;
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 
@@ -26,8 +27,22 @@ public partial class ProdutoService(
     IAuditoriaService auditoria,
     IActorContext actor,
     IClock clock,
-    IUnitOfWork unitOfWork) : IProdutoService
+    IUnitOfWork unitOfWork,
+    IParametroActuarialService? parametrosActuariais = null) : IProdutoService
 {
+    /// <summary>
+    /// Regista as versões dos parâmetros do prémio usadas pela versão publicada. Sem motivo por parâmetro, vale o motivo da
+    /// publicação para cada parâmetro Ilustrativo ou Provisório (decisão da noite, docs/PENDENCIAS.md).
+    /// </summary>
+    private async Task<IReadOnlyList<string>> RegistarParametrosAsync(Guid produtoId, NovaVersaoProdutoRequest request, string motivo, CancellationToken ct)
+    {
+        if (parametrosActuariais is null) return [];
+        var usados = await parametrosActuariais.EmVigorAsync(Parametros.CodigosParametros.Premio, ct);
+        var motivos = usados.ToDictionary(p => p.Codigo,
+            p => request.MotivosParametros?.GetValueOrDefault(p.Codigo) is { Length: > 0 } m ? m : motivo, StringComparer.OrdinalIgnoreCase);
+        return await parametrosActuariais.RegistarUsoAsync(TipoEntidadeParametro.Produto, produtoId, usados, motivos, ct);
+    }
+
     public const decimal HectaresExemplo = 2m;
     public const string CriadoPorSeed = "Sistema (dados de referência)";
 
@@ -121,7 +136,7 @@ public partial class ProdutoService(
         if (regiaoPedida != "" && CatalogoRegioes.Obter(regiaoPedida) is null)
             throw new DomainException($"Região desconhecida: {regiaoPedida}. Use R1 a R7 (ou vazio para todas).");
         if (regiaoPedida != produto.RegiaoCodigo)
-            return await CriarProdutoRegionalAsync(produto, parametros, regiaoPedida, motivo, ct);
+            return await CriarProdutoRegionalAsync(produto, parametros, regiaoPedida, motivo, request, ct);
 
         var versoes = await repository.ListVersoesAsync(produto.RaizId, ct);
         if (!produto.Activo)
@@ -154,6 +169,7 @@ public partial class ProdutoService(
             Fases = ImpactoParametrosCalculator.ParaFases(parametros.Fases)
         };
 
+        IReadOnlyList<string> avisos = [];
         // Inactivar a anterior e gravar antes de inserir a nova: o índice único "uma activa por cultura" não deixa ter duas.
         await unitOfWork.ExecutarEmTransacaoAsync(async () =>
         {
@@ -163,12 +179,13 @@ public partial class ProdutoService(
             await unitOfWork.SaveChangesAsync(ct);
 
             await repository.AddAsync(nova, ct);
+            avisos = await RegistarParametrosAsync(nova.Id, request, motivo, ct);
             await auditoria.RegistarAsync(AccoesAuditoria.PublicarVersaoProduto, EntidadesAuditoria.Produto, nova.Id,
                 $"{nova.Nome} publicada (substitui a v{produto.Versao}). Motivo: {motivo}. {Diferencas(produto, nova)}", ct);
             await unitOfWork.SaveChangesAsync(ct);
         }, ct);
 
-        return ToResponse(nova, 0);
+        return ToResponse(nova, 0) with { Avisos = avisos };
     }
 
     /// <summary>
@@ -176,7 +193,7 @@ public partial class ProdutoService(
     /// Não inactiva o nacional: nas outras regiões continua a valer.
     /// </summary>
     private async Task<ProdutoResponse> CriarProdutoRegionalAsync(ProdutoSeguro origem, ParametrosProduto parametros, string regiao,
-        string motivo, CancellationToken ct)
+        string motivo, NovaVersaoProdutoRequest request, CancellationToken ct)
     {
         if (regiao == "")
             throw new DomainException("Para mudar o produto nacional, publique a partir da versão nacional activa.");
@@ -206,10 +223,11 @@ public partial class ProdutoService(
             Fases = ImpactoParametrosCalculator.ParaFases(parametros.Fases)
         };
         await repository.AddAsync(nova, ct);
+        var avisos = await RegistarParametrosAsync(nova.Id, request, motivo, ct);
         await auditoria.RegistarAsync(AccoesAuditoria.PublicarVersaoProduto, EntidadesAuditoria.Produto, nova.Id,
             $"{nova.Nome} publicada só para a região {r.Codigo} {r.Nome} (a partir de {origem.Nome}). Motivo: {motivo}. {Diferencas(origem, nova)}", ct);
         await unitOfWork.SaveChangesAsync(ct);
-        return ToResponse(nova, 0);
+        return ToResponse(nova, 0) with { Avisos = avisos };
     }
 
     internal static ProdutoResponse ToResponse(ProdutoSeguro p, int apolicesEmVigor) =>

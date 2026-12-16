@@ -26,4 +26,8 @@ public record ProdutoResponse(
     string RegiaoCodigo = "",
     string RegiaoNome = "Todas as regiões",
     decimal RaioMaximoEstacaoKm = 30m,
-    bool Demo = false);
+    bool Demo = false)
+{
+    /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
+    public IReadOnlyList<string> Avisos { get; init; } = [];
+}

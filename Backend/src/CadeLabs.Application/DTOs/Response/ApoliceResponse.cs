@@ -25,4 +25,8 @@ public record ApoliceResponse(
     string? FonteTipo = null,
     double? DistanciaFonteKm = null,
     bool LocalizacaoAproximada = false,
-    string? RegiaoCodigo = null);
+    string? RegiaoCodigo = null)
+{
+    /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
+    public IReadOnlyList<string> Avisos { get; init; } = [];
+}

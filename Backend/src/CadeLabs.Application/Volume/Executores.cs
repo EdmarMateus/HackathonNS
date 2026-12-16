@@ -53,7 +53,7 @@ public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoServ
         {
             ct.ThrowIfCancellationRequested();
             var (local, fonte) = pares[i];
-            var obs = await volume.ObservacoesAsync(local, fonte, ct);
+            var obs = EntramNasPentadas(await volume.ObservacoesAsync(local, fonte, ct));
             var estados = await volume.EstadosVersoesAsync(obs.Select(o => o.VersaoId).Distinct().ToList(), ct);
             var pentadas = AcumuladoPentadaCalculator.Calcular(local, fonte, obs.Select(Entidade), estados, clock.AgoraUtc);
             await volume.SubstituirAcumuladosAsync(local, fonte, pentadas, ct);
@@ -65,8 +65,13 @@ public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoServ
         return new { pares = pares.Count, pentadas = linhas, metodo = AcumuladoPentadaCalculator.Metodo };
     }
 
-    // TODO(P1f): excluir as observações com Qualidade Suspeito (zeros suspeitos dos pacotes) das pêntadas e da normal até haver
-    // decisão registada; hoje ObservacaoLeve não traz a qualidade e elas entram como qualquer outro valor.
+    /// <summary>
+    /// Observações que entram nas pêntadas (e por isso na normal): as Suspeito ficam de fora — a pêntada fica incompleta, nunca com
+    /// zero. TODO(P1f): reintegrá-las só com decisão registada.
+    /// </summary>
+    public static IReadOnlyList<ObservacaoLeve> EntramNasPentadas(IEnumerable<ObservacaoLeve> obs) =>
+        obs.Where(o => o.Qualidade != QualidadeObservacao.Suspeito).ToList();
+
     public static ObservacaoPrecipitacao Entidade(ObservacaoLeve o) => new()
     {
         FonteDadosId = o.FonteDadosId, LocalObservacaoId = o.LocalObservacaoId, VersaoId = o.VersaoId, Inicio = o.Inicio, Fim = o.Fim,

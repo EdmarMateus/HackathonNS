@@ -46,7 +46,11 @@ public enum EstadoMapeamento
 public enum EstadoLocalObservacao
 {
     [Description("Por validar")] PorValidar = 1,
-    [Description("Validado")] Validado = 2
+    [Description("Validado")] Validado = 2,
+    /// <summary>Suspensa pelo Gestor (motivo registado): os dados ficam, mas a estação não deve decidir pagamentos.</summary>
+    [Description("Suspensa")] Suspensa = 3,
+    /// <summary>Fundida noutra estação (duplicado): ver LocalObservacao.FundidaEmId.</summary>
+    [Description("Fundida")] Fundida = 4
 }
 
 /// <summary>A que se aplica um parâmetro actuarial: a tudo, a um produto ou a uma região (EscopoId diz qual).</summary>

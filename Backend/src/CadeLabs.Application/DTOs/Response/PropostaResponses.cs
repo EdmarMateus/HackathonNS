@@ -1,0 +1,34 @@
+using CadeLabs.Domain.Enums;
+
+namespace CadeLabs.Application.DTOs.Response;
+
+public record PagamentoPremioResponse(Guid Id, Guid PropostaId, decimal Valor, EstadoPagamentoPremio Estado, string EstadoNome,
+    string Referencia, bool Simulado, DateTime PedidoEm, DateTime? ConfirmadoEm);
+
+public record PropostaResponse(
+    Guid Id,
+    EstadoProposta Estado,
+    string EstadoNome,
+    Guid ParcelaId,
+    Cultura Cultura,
+    string Campanha,
+    Guid ProdutoId,
+    int ProdutoVersao,
+    DateOnly DataSementeira,
+    decimal Capital,
+    decimal PremioPuro,
+    decimal Margem,
+    decimal Imposto,
+    decimal PremioTotal,
+    IReadOnlyList<string> PremioPassos,
+    DateOnly CotadaEm,
+    DateOnly ExpiraEm,
+    DateTime? CondicoesAceitesEm,
+    PagamentoPremioResponse? Pagamento,
+    Guid? ApoliceId,
+    string? MotivoRecusa,
+    string Condicoes)
+{
+    /// <summary>Avisos PARAMETRO_ILUSTRATIVO dos parâmetros fotografados na cotação.</summary>
+    public IReadOnlyList<string> Avisos { get; init; } = [];
+}

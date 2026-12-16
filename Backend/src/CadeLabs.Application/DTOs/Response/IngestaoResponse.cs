@@ -13,7 +13,11 @@ public record IngestaoResponse(
     bool AcumuladoMudou,
     string ExplicacaoSimples,
     IReadOnlyList<ApoliceAvaliadaResponse> ApolicesAvaliadas,
-    int NotificacoesChuvaCriadas);
+    int NotificacoesChuvaCriadas)
+{
+    /// <summary>Avisos PARAMETRO_ILUSTRATIVO dos parâmetros que decidem o evento.</summary>
+    public IReadOnlyList<string> Avisos { get; init; } = [];
+}
 
 public record ApoliceAvaliadaResponse(
     Guid ApoliceId,

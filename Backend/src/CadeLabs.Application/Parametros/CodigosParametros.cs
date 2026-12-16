@@ -49,4 +49,14 @@ public static class CodigosParametros
     public const string AprovacaoAutomaticaLimiarAoa = "APROVACAO_AUTOMATICA_LIMIAR_AOA";
     public const string VegetacaoAnomaliaLimiar = "VEGETACAO_ANOMALIA_LIMIAR";
     // Critérios de homologação de fontes: os cinco FONTE_GATE_* acima.
+
+    /// <summary>Parâmetros que entram no prémio (publicar produto, simular, cotar, emitir). Registados em LigacaoParametro (T1).</summary>
+    public static IReadOnlyList<string> Premio =>
+        [.. Niveis.SelectMany(n => new[] { NivelLimitePctNormal(n), NivelCapitalPct(n), NivelProbabilidadePct(n) }),
+         CarregamentoTotalPct, CapitalMinAoa, CapitalMaxAoa, CotacaoValidadeDias, NormalAnoInicio, NormalAnoFim, NormalPercentil];
+
+    /// <summary>Parâmetros que entram na decisão de um evento (sinistro).</summary>
+    public static IReadOnlyList<string> Evento =>
+        [.. Niveis.SelectMany(n => new[] { NivelLimitePctNormal(n), NivelCapitalPct(n) }),
+         MargemErroFonteMm, FontesToleranciaMm, DadosCompletudeMinPct, AprovacaoAutomaticaLimiarAoa];
 }

@@ -153,6 +153,19 @@ public class EnumsController : ControllerBase
     [HttpGet("tipoentidadeparametro")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEntidadeParametro() => Ok(EnumExtensions.ToOpcoes<TipoEntidadeParametro>());
 
+    // Subscrição e sinistro (noite: P4 e P6).
+    [HttpGet("estadoproposta")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoProposta() => Ok(EnumExtensions.ToOpcoes<EstadoProposta>());
+
+    [HttpGet("estadopagamentopremio")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoPagamentoPremio() => Ok(EnumExtensions.ToOpcoes<EstadoPagamentoPremio>());
+
+    [HttpGet("estadoeventosinistro")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoEventoSinistro() => Ok(EnumExtensions.ToOpcoes<EstadoEventoSinistro>());
+
+    [HttpGet("estadoconsensojanela")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoConsensoJanela() => Ok(EnumExtensions.ToOpcoes<EstadoConsensoJanela>());
+
     [HttpGet("tipoeventoseguranca")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoSeguranca() => Ok(EnumExtensions.ToOpcoes<TipoEventoSeguranca>());
 

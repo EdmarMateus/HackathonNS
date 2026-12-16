@@ -18,6 +18,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
             context.Response.Headers.RetryAfter = ex.Segundos.ToString();
             await WriteAsync(context, 429, ex.Message, ex.Codigo);
         }
+        catch (ConflitoException ex) { await WriteAsync(context, 409, ex.Message, ex.Codigo); }
         catch (DomainException ex) { await WriteAsync(context, 400, ex.Message); }
         catch (Exception ex)
         {

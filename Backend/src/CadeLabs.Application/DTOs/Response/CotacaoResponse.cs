@@ -29,4 +29,8 @@ public record CotacaoResponse(
     decimal PercentagemArea = 100m,
     decimal AreaSeguradaHa = 0m,
     AreaResponse? AreaSegurada = null,
-    string? Campanha = null);
+    string? Campanha = null)
+{
+    /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
+    public IReadOnlyList<string> Avisos { get; init; } = [];
+}

@@ -1,0 +1,39 @@
+using CadeLabs.Domain.Enums;
+
+namespace CadeLabs.Application.DTOs.Response;
+
+public record DecisaoOperadorResponse(bool Aprovar, string Motivo, string Operador, EstadoEventoSinistro EstadoAntes,
+    EstadoEventoSinistro EstadoDepois, DateTime DecididoEm);
+
+public record EventoSinistroResponse(
+    Guid Id,
+    Guid ApoliceId,
+    DateOnly JanelaInicio,
+    DateOnly JanelaFim,
+    int VersaoRegra,
+    string ChaveIdempotencia,
+    EstadoEventoSinistro Estado,
+    string EstadoNome,
+    string Fonte,
+    string? FonteVersao,
+    DateOnly? MedidoEm,
+    decimal ChuvaMm,
+    decimal NormalMm,
+    int? Nivel,
+    decimal ValorCalculado,
+    bool Limitrofe,
+    IReadOnlyList<string> Passos,
+    IReadOnlyList<string> Motivos,
+    IReadOnlyList<DecisaoOperadorResponse> Decisoes,
+    DateTime? PagoEm,
+    string? ReferenciaPagamento,
+    bool Duplicado = false)
+{
+    public IReadOnlyList<string> Avisos { get; init; } = [];
+    /// <summary>Ordem de pagamento emitida (simulação); só é "recebido" quando PagoEm estiver preenchido.</summary>
+    public DateTime? OrdemPagamentoEm { get; init; }
+}
+
+/// <summary>Recálculo a partir das entradas guardadas: tem de dar o mesmo valor.</summary>
+public record RecalculoEventoResponse(Guid EventoId, decimal ValorGuardado, decimal ValorRecalculado, bool Igual,
+    EstadoEventoSinistro EstadoRecalculado, IReadOnlyList<string> Passos);

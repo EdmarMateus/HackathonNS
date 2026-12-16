@@ -25,7 +25,8 @@ public class ApoliceService(
     IFonteChuvaService fonteChuvaService,
     IClock clock,
     IUnitOfWork unitOfWork,
-    IAcessoDadosService acesso) : IApoliceService
+    IAcessoDadosService acesso,
+    IParametroActuarialService? parametrosActuariais = null) : IApoliceService
 {
     public async Task<ApoliceResponse> CreateAsync(CreateApoliceRequest request, CancellationToken ct)
     {
@@ -68,6 +69,8 @@ public class ApoliceService(
         }
 
         await repository.AddAsync(apolice, ct);
+        if (apolice.Estado != EstadoApolice.Recusada)
+            await FotografarRegrasAsync(apolice, interna.Produto, ct);
 
         if (apolice.Estado == EstadoApolice.Recusada)
             await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceRecusada, "Pedido de seguro recusado",
@@ -84,6 +87,15 @@ public class ApoliceService(
 
         await unitOfWork.SaveChangesAsync(ct);
         return ApoliceMapper.ToResponse(apolice, clock);
+    }
+
+    /// <summary>Guarda no SnapshotRegras as versões dos parâmetros do prémio e liga-as à apólice (LigacaoParametro).</summary>
+    internal async Task FotografarRegrasAsync(Apolice apolice, ProdutoSeguro? produto, CancellationToken ct)
+    {
+        if (parametrosActuariais is null) return;
+        var usados = await parametrosActuariais.EmVigorAsync(Parametros.CodigosParametros.Premio, ct);
+        apolice.SnapshotRegrasJson = Parametros.SnapshotRegras.Criar(produto, usados, clock.AgoraUtc).ToJson();
+        await parametrosActuariais.RegistarUsoAsync(TipoEntidadeParametro.Apolice, apolice.Id, usados, null, ct);
     }
 
     public async Task<ApoliceResponse> PagarSimuladoAsync(Guid id, CancellationToken ct)

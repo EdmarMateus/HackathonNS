@@ -30,3 +30,9 @@ public class LimiteTentativasException(string codigo, string mensagem, int segun
     public string Codigo { get; } = codigo;
     public int Segundos { get; } = segundos;
 }
+
+/// <summary>Conflito com o estado actual (409), com código estável (ex.: PROPOSTA_JA_EMITIDA).</summary>
+public class ConflitoException(string codigo, string mensagem) : DomainException(mensagem)
+{
+    public string Codigo { get; } = codigo;
+}

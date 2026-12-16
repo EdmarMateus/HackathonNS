@@ -17,7 +17,8 @@ public class ParametroActuarialService(
     IParametroActuarialRepository parametros,
     IAuditoriaService auditoria,
     IActorContext actor,
-    IUnitOfWork unitOfWork) : IParametroActuarialService
+    IUnitOfWork unitOfWork,
+    IClock? clock = null) : IParametroActuarialService
 {
     public const string ImportacaoInvalida = "IMPORTACAO_PARAMETROS_INVALIDA";
 
@@ -153,6 +154,16 @@ public class ParametroActuarialService(
             }, ct);
         }
         return avisos;
+    }
+
+    public async Task<IReadOnlyList<ParametroActuarial>> EmVigorAsync(IEnumerable<string> codigos, CancellationToken ct)
+    {
+        var hoje = clock?.Hoje ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var r = new List<ParametroActuarial>();
+        foreach (var codigo in codigos.Distinct(StringComparer.OrdinalIgnoreCase))
+            if (await parametros.GetByCodigoAsync(codigo, ct) is { } p && p.ValidoDe <= hoje && (p.ValidoAte is null || p.ValidoAte >= hoje))
+                r.Add(p);
+        return r;
     }
 
     public async Task<IReadOnlyList<ParametroVersaoResponse>> UsadosAsync(TipoEntidadeParametro tipo, Guid entidadeId, CancellationToken ct)

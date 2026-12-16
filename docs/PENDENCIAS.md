@@ -145,13 +145,12 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - mapa com 16 estações: mediana 21,8 ms sem cache e 1,7 ms com cache.
   - TODO(P1e): testes ignorados `Importar200MilLinhas_EmMenosDe20Segundos` e `WorkerParadoAMeioDaImportacao_RetomaNoArranqueSeguinte_SemDuplicar`. A retoma passa o tempo limite de 30 s na verificação de conflitos (o join escolhe juntar só por VersaoId); a correcção candidata é `CROSS JOIN LATERAL … LIMIT 1` no índice único.
 - TODO(P1f), importação de pacotes da NOSSA (feature/importacao-lote-nossa), fora do mínimo:
-  - endpoints `GET /api/v1/estacoes?provincia&estado`, `GET /api/v1/estacoes/{id}/serie`, `GET /api/v1/estacoes/{id}/qualidade` e `PUT /api/v1/estacoes/{id}/estado` (validar, suspender, fundir com motivo); hoje há `GET/PUT /api/v1/locais` (P1d) e o relatório de cada lote;
-  - observações com qualidade Suspeito (zeros suspeitos) ainda entram nas pêntadas e na climatologia (`ObservacaoLeve` sem qualidade); falta a decisão registada para as reintegrar;
+  - Feito na noite (T8): `GET /api/v1/estacoes/nossa?provincia&estado`, `GET /estacoes/{id}/serie`, `GET /estacoes/{id}/qualidade`, `PUT /estacoes/{id}/estado` (só Gestor; validar, suspender, fundir com motivo); as observações Suspeito já não entram nas pêntadas (nem na normal). TODO(P1f): decisão registada para reintegrar Suspeitos;
   - província da pasta verificada só pela distância à capital (≤ 300 km, `Pacotes:DistanciaMaximaCapitalKm`); faltam os polígonos das províncias;
   - possíveis duplicados comparados só dentro do pacote; falta comparar com estações de pacotes anteriores;
   - `docs/datasets-nossa.md` (resultado do pacote real e perguntas à NOSSA) fica para o P12.
 - TODO(P3a), parâmetros justificados (feature/parametros-justificados), fora do mínimo:
-  - TODO(P3): ligar `RegistarUsoAsync` à publicação do produto, simulação, apólice e evento, e mostrar `PARAMETRO_ILUSTRATIVO` nessas respostas e no painel. Hoje os números do produto continuam em `ProdutoSeguro`.
+  - Feito na noite (T1): `RegistarUsoAsync` ligado à publicação do produto, apólice e evento; simulação/cotação só mostram `avisos` (não gravam). TODO(P3): `PARAMETRO_ILUSTRATIVO` no painel; o cálculo do prémio continua a ler os números de `ProdutoSeguro`.
   - TODO(P3a): margens de erro por fonte e região (escopo Regiao) quando houver backtest; o seed só tem o valor global.
   - TODO(P12): `docs/justificacao-parametros.md` gerado a partir da base (tabela por parâmetro e perguntas pendentes de `GET /api/v1/parametros/pendentes`).
   - Migração `20261215233659_ParametrosJustificados` (5 colunas em `parametros_actuariais`, tabelas `parametros_actuariais_versoes` e `ligacoes_parametro`; só aditiva): gerada, **não** aplicada à BD partilhada.
@@ -164,3 +163,12 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - TODO(P13c): endpoints de missões do Inspector (`PodeVerMissoes` existe, mas sem endpoints; o Inspector recebe 403 em tudo). Precisa de `Missao`, `RelatorioMissao` e da migração `AdicionarMissoes`.
   - Migração `20261215182650_AuditoriaSeguranca` (tabela `eventos_seguranca`, só aditiva): gerada e aplicada num Postgres 16 descartável, **não** aplicada à BD partilhada. A API aplica-a sozinha no deploy do Render (`ApplyMigrationsOnStartup`).
   - `Autenticacao:SegundosToleranciaRenovacao` fica a 0 (qualquer refresh reutilizado revoga a família). Se o front vier a renovar em vários separadores, pôr 10 a 30 segundos.
+
+- Noite 2026-12-16 (feature/noite-fluxo), decisões tomadas sem ninguém a acompanhar (ver docs/NOITE.md):
+  - D1 (T1): sem `motivosParametros` no pedido, publicar um produto usa o motivo da publicação como motivo de cada parâmetro Ilustrativo/Provisório (não bloqueia o front). TODO(P3): o front enviar motivo por parâmetro.
+  - D2 (T1): os parâmetros que faltam na base não bloqueiam os fluxos antigos (que ainda não os lêem); só o cálculo que lê um parâmetro dá `PARAMETRO_EM_FALTA`.
+  - D3 (T1): a cotação/simulação não grava ligações (não tem entidade); grava a proposta (T3) e a apólice.
+  - Migração `20261216000354_NoiteSnapshotRegras` (coluna `apolices.SnapshotRegrasJson`, aditiva): gerada, **não** aplicada.
+  - D4–D7 (T3), D8–D10 (T4), D11–D12 (T6), D13 (T8): ver docs/NOITE.md.
+  - D13 (T8): `GET /estacoes` já lista as estações das apólices (`EstacaoMeteorologica`); as estações dos pacotes da NOSSA (`LocalObservacao` tipo Estação) ficam em `GET /estacoes/nossa`, e `serie`, `qualidade` e `estado` recebem o id do local. TODO(P1f): juntar os dois modelos de estação.
+  - Migrações geradas, **não** aplicadas: `20261216001114_NoiteSubscricao`, `20261216001633_NoiteSinistro`, `20261216002421_NoiteOrdemPagamento`, `20261216002806_NoiteEstadoEstacoes` (todas aditivas).

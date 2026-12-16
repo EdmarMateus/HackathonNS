@@ -22,11 +22,21 @@ public interface IParametroActuarialService
     /// <summary>
     /// Regista que versão de cada parâmetro a entidade usou (não grava: quem chama faz SaveChanges). Num produto, os parâmetros
     /// que não são Oficial nem Calibrado precisam de motivo (PARAMETRO_ILUSTRATIVO_SEM_MOTIVO). Devolve os avisos PARAMETRO_ILUSTRATIVO.
-    /// TODO(P3): chamar ao publicar um produto, ao simular, ao emitir a apólice e ao processar um evento, e mostrar os avisos
-    /// PARAMETRO_ILUSTRATIVO nessas respostas e no painel (hoje nenhum destes fluxos lê parâmetros; os números estão em ProdutoSeguro).
+    /// Chamado ao publicar um produto, ao emitir a apólice, na proposta e ao processar um evento (T1 da noite).
+    /// TODO(P3): avisos PARAMETRO_ILUSTRATIVO no painel.
     /// </summary>
     Task<IReadOnlyList<string>> RegistarUsoAsync(TipoEntidadeParametro tipo, Guid entidadeId, IReadOnlyCollection<ParametroActuarial> usados,
         IReadOnlyDictionary<string, string>? motivos, CancellationToken ct);
+    /// <summary>
+    /// Parâmetros em vigor hoje entre os códigos pedidos. Os que faltam não lançam aqui: os fluxos antigos ainda calculam com os
+    /// números do ProdutoSeguro, e só o cálculo que lê um parâmetro dá PARAMETRO_EM_FALTA (LeitorParametros).
+    /// </summary>
+    Task<IReadOnlyList<ParametroActuarial>> EmVigorAsync(IEnumerable<string> codigos, CancellationToken ct);
+
+    /// <summary>Avisos PARAMETRO_ILUSTRATIVO dos códigos pedidos, sem gravar nada (simulação e cotação).</summary>
+    async Task<IReadOnlyList<string>> AvisosAsync(IEnumerable<string> codigos, CancellationToken ct) =>
+        Parametros.RegrasParametro.Avisos(await EmVigorAsync(codigos, ct));
+
     /// <summary>As versões exactas que a entidade usou, para refazer o cálculo antigo.</summary>
     Task<IReadOnlyList<ParametroVersaoResponse>> UsadosAsync(TipoEntidadeParametro tipo, Guid entidadeId, CancellationToken ct);
 }

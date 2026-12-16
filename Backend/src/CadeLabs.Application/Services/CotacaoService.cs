@@ -32,7 +32,8 @@ public class CotacaoService(
     IFonteChuvaService fonteChuvaService,
     IElegibilidadeService elegibilidadeService,
     OpcoesCobertura opcoes,
-    IClock clock) : ICotacaoService
+    IClock clock,
+    IParametroActuarialService? parametrosActuariais = null) : ICotacaoService
 {
     public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct) =>
         (await CotarAsync(request, ct)).Resposta;
@@ -118,7 +119,11 @@ public class CotacaoService(
             segurada.PercentagemArea,
             areaSegurada.Hectares,
             areaSegurada,
-            segurada.Campanha);
+            segurada.Campanha)
+        {
+            // A simulação não grava: só mostra os avisos. A proposta e a apólice registam as versões (LigacaoParametro).
+            Avisos = parametrosActuariais is null ? [] : await parametrosActuariais.AvisosAsync(Parametros.CodigosParametros.Premio, ct)
+        };
         return new CotacaoInterna(resposta, fonte, segurada, produto);
     }
 

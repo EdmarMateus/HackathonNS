@@ -1,0 +1,84 @@
+using CadeLabs.Application.Auditoria;
+using CadeLabs.Application.DTOs.Request;
+using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Interfaces;
+using CadeLabs.Domain.Enums;
+using CadeLabs.Domain.Interfaces;
+
+namespace CadeLabs.Application.Demo;
+
+/// <summary>Cenários do fluxo novo (T6): proposta → aceitar → pagar → emitir → evento de sinistro.</summary>
+public enum CenarioFluxo
+{
+    /// <summary>Chuva a 40 % da normal (72 de 180 mm) → nível 2 com os níveis do seed → aprovado automaticamente e pago (simulação).</summary>
+    Seca = 1,
+    /// <summary>Chuva a 145 % da normal → nenhum nível de seca → Rejeitado (o produto só cobre seca).</summary>
+    ExcessoChuva = 2,
+    /// <summary>Fonte decisora 72 mm e confirmação 110 mm → fontes divergentes → EmRevisao (decide o Operador).</summary>
+    Divergencia = 3
+}
+
+public interface IDemoFluxoService
+{
+    Task<DemoFluxoResponse> CorrerAsync(CenarioFluxo cenario, CancellationToken ct);
+}
+
+/// <summary>
+/// Corre o fluxo de ponta a ponta com os serviços reais e um agricultor "[DEMO] … · Fluxo …" na Huíla.
+/// A janela do evento é a dos 25 dias que acabaram ontem (fechada), com chuva e normal ilustrativas (normal 180 mm).
+/// TODO(P6): usar a chuva das pêntadas e a climatologia em vez de valores do roteiro.
+/// </summary>
+public class DemoFluxoService(
+    IDadosReferenciaSeeder seeder,
+    IDemoRepository demoRepository,
+    IAgricultorService agricultorService,
+    IFazendaService fazendaService,
+    IParcelaService parcelaService,
+    IPropostaService propostas,
+    IEventoSinistroService eventos,
+    IAuditoriaService auditoria,
+    IUnitOfWork unitOfWork,
+    IClock clock) : IDemoFluxoService
+{
+    private const decimal NormalMm = 180m;
+
+    public async Task<DemoFluxoResponse> CorrerAsync(CenarioFluxo cenario, CancellationToken ct)
+    {
+        await seeder.SeedAsync(ct);
+        var email = $"demo.fluxo-{cenario.ToString().ToLowerInvariant()}@cadelabs.ao";
+        await demoRepository.RemoverAgricultoresDemoAsync([email], ct);
+
+        var nif = $"DEMOF{(int)cenario:000}";
+        var agricultor = await agricultorService.CreateAsync(new CreateAgricultorRequest($"[DEMO] Fluxo {cenario}", email, nif, $"92300010{(int)cenario}"), ct);
+        var fazenda = await fazendaService.CreateAsync(new CreateFazendaRequest(agricultor.Id, $"Lavra Fluxo {cenario}", 5m,
+            new LocalizacaoRequest(Provincia.Huila, "Lubango", null, "Lavra de demonstração", -14.95, 13.55, 15, OrigemCoordenadas.Gps)), ct);
+        var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, "Parcela de milho", Cultura.Milho, 2m), ct);
+
+        var hoje = clock.Hoje;
+        var proposta = await propostas.CreateAsync(new CreatePropostaRequest(parcela.Id, hoje.AddDays(-1), null), ct);
+        await propostas.AceitarAsync(proposta.Id, new AceitarPropostaRequest(true), ct);
+        var pagamento = await propostas.PedirPagamentoAsync(proposta.Id, ct);
+        await propostas.SimularConfirmacaoAsync(pagamento.Id, ct);
+        var apolice = await propostas.EmitirAsync(proposta.Id, ct);
+
+        var (chuva, confirmacao) = cenario switch
+        {
+            CenarioFluxo.Seca => (72m, (decimal?)null),
+            CenarioFluxo.ExcessoChuva => (261m, null),
+            _ => (72m, 110m)
+        };
+        var evento = await eventos.GerarAsync(new GerarEventoRequest(apolice.Id, hoje.AddDays(-25), hoje.AddDays(-1), chuva, NormalMm,
+            "SIMULADA", ChuvaConfirmacaoMm: confirmacao, FonteVersao: "demo", MedidoEm: hoje.AddDays(-1)), ct);
+        if (cenario == CenarioFluxo.Seca && evento.Estado == EstadoEventoSinistro.Aprovado)
+        {
+            await eventos.PagarSimuladoAsync(evento.Id, ct);
+            evento = await eventos.ConfirmarPagamentoSimuladoAsync(evento.Id, ct);
+        }
+
+        var mensagem = $"Cenário {cenario}: apólice {apolice.Numero} emitida; evento {evento.EstadoNome}" +
+                       $"{(evento.Nivel is null ? "" : $" (nível {evento.Nivel})")}.";
+        await auditoria.RegistarAsync(AccoesAuditoria.CenarioDemo, EntidadesAuditoria.Demo, null, mensagem, ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return new DemoFluxoResponse(cenario.ToString(), await propostas.GetAsync(proposta.Id, ct), apolice, evento, mensagem);
+    }
+}

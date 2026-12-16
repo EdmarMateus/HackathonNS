@@ -21,4 +21,8 @@ public class LocalObservacao : BaseEntity
     public Provincia? Provincia { get; set; }
     /// <summary>Estações novas chegam PorValidar até alguém confirmar onde estão. As do seed estão validadas.</summary>
     public EstadoLocalObservacao Estado { get; set; } = EstadoLocalObservacao.Validado;
+    /// <summary>Estação que passou a representar esta (estado Fundida). Nulo nos outros estados.</summary>
+    public Guid? FundidaEmId { get; set; }
+    /// <summary>Motivo da última mudança de estado (PUT /estacoes/{id}/estado).</summary>
+    public string? MotivoEstado { get; set; }
 }
