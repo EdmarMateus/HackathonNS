@@ -148,9 +148,9 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - Feito na noite (T8): `GET /api/v1/estacoes/nossa?provincia&estado`, `GET /estacoes/{id}/serie`, `GET /estacoes/{id}/qualidade`, `PUT /estacoes/{id}/estado` (só Gestor; validar, suspender, fundir com motivo); as observações Suspeito já não entram nas pêntadas (nem na normal). TODO(P1f): decisão registada para reintegrar Suspeitos;
   - província da pasta verificada só pela distância à capital (≤ 300 km, `Pacotes:DistanciaMaximaCapitalKm`); faltam os polígonos das províncias;
   - possíveis duplicados comparados só dentro do pacote; falta comparar com estações de pacotes anteriores;
-  - `docs/datasets-nossa.md` (resultado do pacote real e perguntas à NOSSA) fica para o P12.
+  - Feito no fecho (T8): `docs/datasets-nossa.md` com o formato verificado, o resultado do pacote real e as perguntas à NOSSA.
 - TODO(P3a), parâmetros justificados (feature/parametros-justificados), fora do mínimo:
-  - Feito na noite (T1): `RegistarUsoAsync` ligado à publicação do produto, apólice e evento; simulação/cotação só mostram `avisos` (não gravam). TODO(P3): `PARAMETRO_ILUSTRATIVO` no painel. Desde feature/fluxo-real o prémio usa os níveis quando a versão publicada os tem ligados; os produtos do seed (sem ligações) continuam com a taxa de `ProdutoSeguro`.
+  - Feito na noite (T1): `RegistarUsoAsync` ligado à publicação do produto, apólice e evento; simulação/cotação só mostram `avisos` (não gravam). Feito no fecho (T7): `PARAMETRO_ILUSTRATIVO` no painel (`GET /ecras/painel-gestor`). Desde feature/fluxo-real o prémio usa os níveis quando a versão publicada os tem ligados; desde o fecho (T5) o semeador publica uma versão nova dos produtos de seca do seed com os níveis ligados; os de excesso continuam com a taxa.
   - TODO(P3a): margens de erro por fonte e região (escopo Regiao) quando houver backtest; o seed só tem o valor global.
   - TODO(P12): `docs/justificacao-parametros.md` gerado a partir da base (tabela por parâmetro e perguntas pendentes de `GET /api/v1/parametros/pendentes`).
   - Migração `20261215233659_ParametrosJustificados` (5 colunas em `parametros_actuariais`, tabelas `parametros_actuariais_versoes` e `ligacoes_parametro`; só aditiva): gerada, **não** aplicada à BD partilhada.
@@ -180,4 +180,25 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - TODO(P6): consenso `Divergente` não é calculado pela janela; a divergência vem da diferença entre a soma da fonte de confirmação e a da decisora (`FONTES_TOLERANCIA_MM`), como antes.
   - TODO(P3): a escolha por cultura (`GetActiveByCultura…`) só devolve produtos de seca; publicar uma versão regional de um produto de excesso não verifica se já há outra activa nessa região.
   - Migração `…_FluxoReal` (colunas `produtos_seguro.Risco`, `produtos_seguro.Campanha`, `eventos_sinistro.OrigemDados`, com valores por omissão; aditiva): gerada, **não** aplicada.
+- Cobertura por zona (feature/cobertura-zonas):
+  - TODO(P1g): municípios, `RecursoDados`, lacunas e o painel de recursos; polígonos da Lei 14/24 para Cuando, Cubango, Icolo e Bengo e Moxico Leste (hoje só o centroide).
+  - TODO(P11b): nenhuma província chega a Calibrada (não há calibração nem margem de erro Homologadas).
+  - TODO(P3): cobertura mínima por produto (hoje o parâmetro global `COBERTURA_MINIMA_PRODUTO`).
+  - Por confirmar com a NOSSA: os mínimos `COBERTURA_*` (Provisórios: 10 anos, 80 %, 50 km, 5 % de suspeitos, EstacaoParcial).
+  - `Backend/dados/FONTES.md` não existe: a atribuição dos limites veio do campo `atribuicao` do `.geojson`.
+  - Migração `…_CoberturaZonas` (tabela `zonas_geograficas`; aditiva): gerada, **não** aplicada.
 
+
+## Fecho do backend (2026-12-16, feature/cobertura-zonas)
+
+Resumo completo em `docs/FECHO.md`. O que fica pendente:
+
+- **A confirmar com a NOSSA:**
+  - se o Cliente pode emitir a apólice ele próprio (D3, `PodeEmitirApolice`);
+  - as probabilidades dos níveis (8/3/1 %, ilustrativas) e o imposto (`IMPOSTO_POR_DEFINIR`);
+  - vender com só grelha (`COBERTURA_ACEITA_SO_GRELHA`, hoje 0);
+  - as perguntas sobre os dados em `docs/datasets-nossa.md`.
+- TODO(P11b): endpoint de calibração por fonte e região. `recursosEmFalta` em `EstacaoParcial` aponta hoje para `PUT /fontes/{id}/margens`.
+- TODO(fecho): missões com fotografias (hoje só texto e um ponto GPS); notificação ao Inspector quando recebe uma missão.
+- TODO(fecho): `GET /ecras/*` não têm ETag; o front pode pedir de novo ao voltar ao ecrã.
+- Migração `MissoesInspector` (tabela `missoes`, só aditiva): gerada, **não** aplicada à BD partilhada.

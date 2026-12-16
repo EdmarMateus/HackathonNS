@@ -1782,3 +1782,153 @@ Usa o produto de excesso: 261 de 180 mm = 145 % → 50 % do capital → `Aprovad
 
 ### GET /enums/riscocoberto — público
 200: `[{ "codigo": "Seca", "nome": "Seca" }, { "codigo": "ExcessoChuva", "nome": "Excesso de chuva" }]`.
+
+## Cobertura por zona (feature/cobertura-zonas) — só o que mudou
+
+Só nível província (21, Lei 14/24). Leitura: Gestor e Operador (`PodeVerCarteira`; alterado no fecho T6, antes qualquer autenticado; sem token: 401). O estado é sempre calculado; regra e mínimos em `docs/cobertura.md`.
+
+### GET /cobertura/resumo
+200 `CoberturaResumoResponse`: `minimoParaVender` (do parâmetro `COBERTURA_MINIMA_PRODUTO`), `porEstado` (`{"SemDados": 0, "SoGrelha": 18, "EstacaoParcial": 3, "Calibrada": 0}`, sempre os quatro), `provincias[]` (`codigo`, `nome`, `estado`, `estadoDescricao`, `corToken`, `vendavel`, `alertas[]`), `calculadoEm`.
+
+### GET /cobertura/mapa?nivel=provincia&produtoId=…
+200 `application/geo+json`: `FeatureCollection` com `atribuicao` no topo (obrigatória: geoBoundaries, CC BY 4.0) e uma `Feature` por província. A geometria é o `Polygon`/`MultiPolygon` da província ou, sem polígono próprio (Cuando, Cubango, Icolo e Bengo, Moxico Leste), um `Point` no centroide `[lon, lat]`. Propriedades: `codigo`, `nome`, `estado`, `corToken` (`sem_dados` | `so_grelha` | `parcial` | `calibrada`), `numeroEstacoes` (estações validadas declaradas na província), `anosDeSerie` (a maior série dessas estações, ou null), `distanciaEstacaoMaisProximaKm` (do centroide à estação que conta mais próxima, de qualquer província, ou null), `vendavel`, `limiteAnterior2024` (true em Luanda e Moxico), `ultimaActualizacao` (último dia de série das estações, `yyyy-MM-dd` ou null).
+- `nivel`: só `provincia` (por omissão); outro valor dá 400 `COBERTURA_NIVEL_INVALIDO`.
+- `produtoId` (opcional): `vendavel` exige também que o produto esteja activo e que a província seja da região dele (produtos regionais). Produto inexistente: 404.
+- `ETag` e `Cache-Control: private, max-age=60`; com `If-None-Match` igual devolve 304.
+
+### GET /cobertura/zonas/{codigo}
+`codigo` é o código da zona (`Huila`, `IcoloEBengo`) ou o nome (`Huíla`). 200 `ZonaCoberturaResponse`: `estado`, `corToken`, `vendavel`, `porque[]`, `oQueFaltaParaSubir[]`, `alertas[]` (qualidade: estação suspensa ou com valores suspeitos acima do máximo), `avisos[]` (estação declarada na província mas fora do polígono; polígono anterior a 2024; zona sem polígono), `estacoes[]` (`codigo`, `estado`, `primeiraData`, `ultimaData`, `anosDeSerie`, `completudePct`, `suspeitosPct`, `conta`, `motivos[]`, `dentroDoPoligono` (null sem polígono)), `celulasGrelha`, centroide e a sua origem, `temPoligono`, `limiteAnterior2024`, `fonteLimites`, `licenca`, `minimos`. Zona desconhecida: 404.
+
+### POST /propostas — novos motivos de recusa (422 desde o fecho T6; antes 400)
+Depois da elegibilidade da cotação, a proposta verifica a cobertura da província da lavra contra `COBERTURA_MINIMA_PRODUTO` (por omissão 3 = EstacaoParcial):
+- `ZONA_SO_GRELHA`: só há grelha de satélite e o mínimo pede uma estação;
+- `ZONA_SEM_COBERTURA`: o estado está abaixo do mínimo (outros casos);
+- `ESTACAO_FORA_DO_RAIO`: o estado chega, mas a estação que conta mais próxima da lavra está a mais de `COBERTURA_RAIO_ESTACAO_KM` (ou não há nenhuma). Sem GPS, mede-se do centro da província.
+
+ProblemDetails com `codigo` e `errors.cobertura`: a mensagem e uma linha `Falta: …` por cada coisa que falta.
+```json
+{ "codigo": "ZONA_SO_GRELHA", "errors": { "cobertura": ["ZONA_SO_GRELHA: Ainda não vendemos em Huíla: só temos dados de satélite e é preciso pelo menos uma estação com série validada.", "Falta: Validar uma estação na província com pelo menos 10 anos de série e 80 % de completude."] } }
+```
+
+### POST /cotacoes — forma igual
+Desde o fecho T6: onde não há cobertura a cotação responde 200 com `elegivel: false`, `premio: null` e o código em `motivosRecusa[]` (`ZONA_SO_GRELHA: …`, `ZONA_SEM_COBERTURA: …` ou `ESTACAO_FORA_DO_RAIO: …`, mais as linhas `Falta: …`). Antes juntava só um aviso.
+
+### Parâmetros novos (Provisórios, Global)
+`COBERTURA_SERIE_ANOS_MIN` 10, `COBERTURA_COMPLETUDE_MIN_PCT` 80, `COBERTURA_RAIO_ESTACAO_KM` 50, `COBERTURA_SUSPEITOS_MAX_PCT` 5, `COBERTURA_MINIMA_PRODUTO` 3. Alteram-se por `PUT /parametros/{codigo}`. Se algum faltar, os endpoints de cobertura, a proposta e a cotação dão 400 `PARAMETRO_EM_FALTA`.
+
+### GET /enums/estadocobertura · GET /enums/nivelzona — públicos
+`estadocobertura`: `SemDados`, `SoGrelha`, `EstacaoParcial`, `Calibrada`. `nivelzona`: `Provincia`.
+
+## Fecho do backend (feature/cobertura-zonas, 2026-12-16) — endpoints novos ou alterados
+
+Só o que é novo ou mudou. Perfis por política em `docs/seguranca.md`; integração do front em `docs/front/guia-integracao.md`; o contrato completo em `docs/openapi.json` (gerado por `tools/gerar-openapi.sh`).
+
+### T1 · GET /utilizadores · GET /utilizadores/{id} — Gestor
+`?perfil=Operador&estado=Activo&pesquisa=ana&pagina=1&tamanho=20` (tamanho 1–100, por omissão 20; pesquisa no nome ou no email, sem distinguir maiúsculas). Mais recentes primeiro.
+```json
+{ "itens": [ { "id": "…", "email": "ana@nossa.ao", "nomeCompleto": "Ana Operadora", "perfil": "Operador", "agricultorId": null,
+               "estado": "Activo", "criadoEm": "2026-12-16T10:00:00Z", "ultimoLoginEm": null } ],
+  "pagina": 1, "tamanho": 20, "total": 1 }
+```
+Nunca traz hash, tokens, telefone nem NIF. Filtro inválido: 400 `FILTRO_INVALIDO`. `{id}` inexistente: 404. Cliente, Operador e Inspector: 403.
+
+### T2 · fazendas e parcelas — o Cliente gere a sua lavra
+Política `PodeGerirPropriaCarteira` (Cliente, Gestor, Operador). O Cliente já fica ligado a um agricultor no registo (`/auth/registar`, `agricultorId` no token), por isso **não** há `POST /agricultores/eu` (D2).
+- `POST /fazendas`: para o Cliente, o `agricultorId` do corpo é ignorado e vale o do token.
+- `GET /fazendas`, `GET /parcelas`: o Cliente recebe só as suas. `GET /parcelas?fazendaId=` de outra fazenda: 404.
+- `GET|PUT /fazendas/{id}`, `GET|PUT /parcelas/{id}`, `GET|PUT /parcelas/{id}/culturas`, `POST /parcelas` numa fazenda alheia: 404.
+- Mantém-se a soma das áreas das parcelas ≤ área da fazenda (400). Inspector: 403.
+- `POST /propostas/{id}/emitir` passa a `PodeEmitirApolice` (Cliente, Gestor, Operador): o Cliente emite só as suas (proposta alheia: 404). D3, a confirmar com a NOSSA.
+
+### T3 · Missões do Inspector
+| Pedido | Quem | Transição |
+|---|---|---|
+| `POST /missoes` | Gestor, Operador | → `Atribuida` |
+| `GET /missoes?inspectorId=&estado=&tipo=&parcelaId=` | Gestor, Operador (todas); Inspector (só as suas) | — |
+| `GET /missoes/{id}` | idem (de outro Inspector: 404) | — |
+| `POST /missoes/{id}/iniciar` | o Inspector atribuído | `Atribuida` → `EmCurso` |
+| `POST /missoes/{id}/relatorio` | o Inspector atribuído | `EmCurso` → `Concluida` |
+| `POST /missoes/{id}/cancelar` | Gestor, Operador | `Atribuida`/`EmCurso` → `Cancelada` |
+
+Transição inválida: 409 `MISSAO_ESTADO_INVALIDO`.
+```json
+POST /api/v1/missoes
+{ "tipo": "VistoriaDeParcela", "parcelaId": "…", "inspectorId": "…", "dataLimite": "2027-01-31", "instrucoes": "Ver o milho." }
+→ 201
+{ "id": "…", "tipo": "VistoriaDeParcela", "estado": "Atribuida", "parcelaId": "…", "eventoSinistroId": null,
+  "inspectorId": "…", "inspectorNome": "Inspector Teste", "criadaPorId": "…", "dataLimite": "2027-01-31",
+  "instrucoes": "Ver o milho.", "relatorio": null, "relatorioLatitude": null, "relatorioLongitude": null,
+  "motivoCancelamento": null, "criadoEm": "…", "iniciadaEm": null, "concluidaEm": null,
+  "parcela": { "parcelaId": "…", "nomeParcela": "Talhão 1", "nomeFazenda": "Fazenda Kalima",
+               "localizacao": { "provincia": "Huila", "municipio": "Lubango", "…": "…" }, "cultura": "Milho", "areaHectares": 5 },
+  "proximasAccoes": [ { "accao": "cancelar", "rotulo": "Cancelar missão", "metodo": "POST", "href": "/api/v1/missoes/…/cancelar" } ] }
+```
+- Validação: `inspectorId` tem de ser um Inspector activo (400 `INSPECTOR_INVALIDO`); parcela inexistente 404; `VerificacaoDeEvento` exige `eventoSinistroId` (400 `MISSAO_INVALIDA`); `dataLimite` não pode ser no passado.
+- `POST /missoes/{id}/relatorio` `{ "relatorio": "≥ 20 caracteres", "latitude": -14.91, "longitude": 13.49 }` (o ponto é opcional, os dois ou nenhum). Curto: 400 `RELATORIO_INVALIDO`. O relatório não altera decisões nem eventos.
+- `POST /missoes/{id}/cancelar` `{ "motivo": "Parcela vendida." }` (3–500 caracteres; 400 `MOTIVO_OBRIGATORIO`).
+- O Inspector vê da parcela só o nome da fazenda, a localização, a cultura e a área. Auditoria: `MissaoCriada`, `MissaoIniciada`, `MissaoConcluida`, `MissaoCancelada`.
+- Enums novos: `GET /tipomissao`, `GET /estadomissao`.
+
+### T4 · Parâmetros: importação por CSV, pendentes, versões e modelo
+- `POST /parametros/importar?modo=previa|aplicar` (Gestor; multipart no campo `ficheiro`, `text/csv` no corpo ou JSON `{ "csv": "…" }`). `?gravar=true` continua a valer como `aplicar`. Modo inválido: 400 `MODO_INVALIDO`.
+- Colunas: `codigo,valor,unidade,estado,origem,justificacao,referencia` e, opcionais, `fonte` (texto livre; por omissão a descrição da origem) e `vigencia` (`AAAA-MM-DD`, início da validade).
+- Regras por linha: o CSV só define `Ilustrativo` ou `Provisorio` (`Calibrado`/`Oficial`: erro `PARAMETRO_ESTADO_SO_POR_HOMOLOGACAO`, use `PUT /parametros/{codigo}`); `Provisorio` sem justificação: `PARAMETRO_SEM_JUSTIFICACAO`; código desconhecido, unidade diferente e valor fora do intervalo como antes.
+- Defesas: até 2 MiB, até 2000 linhas de dados (400 `CSV_LINHAS_DEMAIS`), zip e binários recusados pelo conteúdo, texto começado por `=`, `+`, `-`, `@` guardado com apóstrofo à frente e aviso `FORMULA_NEUTRALIZADA`.
+```json
+POST /api/v1/parametros/importar?modo=previa
+codigo,valor,unidade,estado,origem,justificacao,referencia,fonte,vigencia
+COTACAO_VALIDADE_DIAS,21,dias,Provisorio,NOSSA,Proposta comercial,Ref 1,Tabela NOSSA 2027,2027-01-01
+→ 200
+{ "gravado": false, "valida": true, "linhas": 1, "alteradas": 1, "modo": "previa",
+  "resultado": [ { "linha": 2, "codigo": "COTACAO_VALIDADE_DIAS", "antes": "15 dias, ilustrativo, …", "depois": "21 dias, provisório, …",
+                   "alterada": true, "erros": [], "ok": true, "valorActual": 15, "valorNovo": 21, "avisos": [] } ] }
+```
+`modo=aplicar` é tudo ou nada: com qualquer linha com erro devolve 400 `IMPORTACAO_PARAMETROS_INVALIDA` e não grava nada; senão cria uma versão nova por parâmetro alterado (auditoria `ImportarParametrosActuariais`).
+- `GET /parametros/pendentes` (forma igual): agora inclui também os confirmados sem justificação ou sem fonte.
+- `GET /parametros/pendentes/resumo` (novo): `{ "total": 42, "porEstado": { "Ilustrativo": 36, "Provisorio": 6, "Calibrado": 0, "Oficial": 0 }, "semJustificacao": 0, "semFonte": 0 }`.
+- `GET /parametros/{codigo}/versoes`: já existia (histórico, mais recente primeiro).
+- `GET /parametros/modelo.csv` (novo, Gestor): `text/csv` com o cabeçalho completo e os parâmetros por confirmar com os valores em vigor.
+
+### T5 · Prémio por níveis nos produtos semeados
+Sem endpoints novos. No arranque, o semeador publica uma versão nova de cada produto de seca activo sem os `NIVEL_n_*` e `CARREGAMENTO_TOTAL_PCT` ligados (ex.: `[DEMO] Seguro Milho Huíla · v2`), e ajusta as probabilidades ilustrativas dos níveis (30/15/5 % → 8/3/1 %, D8). As cotações novas desses produtos calculam por níveis:
+```json
+"premio": { "puro": 22500.00, "margem": 6300.00, "imposto": 0, "total": 28800.00,
+            "passos": [ "Prémio por níveis da versão 2 do produto (parâmetros: NIVEL_1_LIMITE_PCT_NORMAL v1, …)", "Nível 1: 8 % × 25 % × 500000 AOA = 10000.00 AOA", "…" ] },
+"avisos": [ "PARAMETRO_ILUSTRATIVO: …", "IMPOSTO_POR_DEFINIR: o imposto ainda não está definido pela NOSSA; o prémio por níveis não o inclui." ]
+```
+Propostas e apólices já emitidas não mudam (usam a fotografia das regras).
+
+### T6 · Cobertura: o que mudou
+- Leitura de `/cobertura/*`: Gestor e Operador (Cliente e Inspector: 403).
+- `POST /propostas`: recusa por cobertura com **422** (antes 400), mesmos códigos.
+- `POST /cotacoes`: sem cobertura, `elegivel: false` com o código em `motivosRecusa`. Avisos que não bloqueiam em `avisos[]`: `ZONA_LIMITE_ANTERIOR_2024` (Luanda, Moxico) e `ZONA_LIMITROFE` (Cuando, Cubango, Icolo e Bengo, Moxico Leste, sem polígono próprio).
+- Parâmetro novo `COBERTURA_ACEITA_SO_GRELHA` (0 por omissão; 1 = vender também com só grelha).
+- `GET /cobertura/mapa`: propriedade nova `nEstacoes` (igual a `numeroEstacoes`).
+- `GET /cobertura/zonas/{codigo}`: campo novo `recursosEmFalta[]` e `minimos.aceitaSoGrelha`:
+```json
+"recursosEmFalta": [
+  { "codigo": "serie_estacao", "descricao": "Série diária de uma estação da NOSSA (pacote zip, uma pasta por província).", "metodo": "POST", "endpoint": "/api/v1/lotes/pacote", "desbloqueia": "EstacaoParcial" },
+  { "codigo": "validar_estacao", "descricao": "Validar a estação importada (coordenadas e qualidade), com motivo.", "metodo": "PUT", "endpoint": "/api/v1/estacoes/{id}/estado", "desbloqueia": "EstacaoParcial" } ]
+```
+
+### T7 · Contrato do front
+**GET /catalogos** — público, `ETag` e `Cache-Control: public, max-age=3600` (304 com `If-None-Match`). Todos os enums do domínio, chave em camelCase:
+```json
+{ "versao": "3f0c…", "catalogos": {
+    "estadoMissao": [ { "codigo": "Atribuida", "rotulo": "Atribuída", "descricao": "Atribuída a um Inspector; ainda não começou.", "corToken": "info", "ordem": 1 }, "…" ],
+    "estadoCobertura": [ { "codigo": "SoGrelha", "rotulo": "Só grelha", "descricao": "Só dados de satélite: resultado preliminar.", "corToken": "so_grelha", "ordem": 2 }, "…" ] } }
+```
+`corToken`: `sucesso`, `info`, `aviso`, `erro`, `neutro` (cobertura: `sem_dados`, `so_grelha`, `parcial`, `calibrada`).
+
+**proximasAccoes** — campo novo em proposta, apólice, evento de sinistro, processo (caso) e missão: `[{ "accao", "rotulo", "metodo", "href" }]`, só com o que o utilizador actual pode fazer naquele estado.
+| Recurso | Acções |
+|---|---|
+| Proposta | `aceitar` (Cotada), `pagamento` (Aceite), `emitir` (ProntaAEmitir com prémio confirmado) |
+| Apólice | `explicacao`; `criarMissao` (Activa, Gestor e Operador) |
+| Evento de sinistro (Operador) | `decidir` (EmRevisao, Confirmado), `pagamentoSimulado` e `confirmarPagamento` (Aprovado) |
+| Processo | `mensagem` (não concluído), `decidir` (Operador, não decidido) |
+| Missão | `iniciar`, `relatorio` (Inspector atribuído); `cancelar` (Gestor, Operador) |
+
+**GET /ecras/apolice/{id}** — Cliente (só a sua; outra: 404), Gestor, Operador. `{ apolice, proposta, parcela, fazenda, pagamentos: { premio, indemnizacoes }, eventos, resumoExplicacao, avisos, proximasAccoes }`. Para o Cliente `eventos` e `pagamentos.indemnizacoes` vêm `null` (secções da carteira). Inspector: 403.
+
+**GET /ecras/painel-gestor** — Gestor e Operador. `{ resumo, indicadores, cobertura, monitorizacao, eventosEmRevisao, parametrosPendentes, missoesAbertas, avisosParametrosIlustrativos }`.

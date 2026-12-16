@@ -14,7 +14,11 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 | `PodeHomologar` | | ✔ | | |
 | `PodeGerirUtilizadores` (contas internas e rotação da chave) | | ✔ | | |
 | `PodeVerAuditoriaSeguranca` | | ✔ | | |
-| `PodeVerMissoes` (ainda sem endpoints, ver §8) | | ✔ | | ✔ |
+| `PodeGerirPropriaCarteira` (fazendas e parcelas; o Cliente só as suas, fecho T2) | ✔ | ✔ | ✔ | |
+| `PodeEmitirApolice` (o Cliente só nas suas propostas; D3, a confirmar com a NOSSA) | ✔ | ✔ | ✔ | |
+| `PodeVerMissoes` (o Inspector só as suas, fecho T3) | | ✔ | ✔ | ✔ |
+| `PodeGerirMissoes` (criar e cancelar) | | ✔ | ✔ | |
+| `PodeExecutarMissoes` (iniciar e relatório; só o Inspector atribuído) | | | | ✔ |
 
 - Sem política no endpoint aplica-se a **política de reserva**: só exige um utilizador autenticado. Os endpoints públicos têm `[AllowAnonymous]`.
 - **Autorização por objecto** (`AcessoDadosService`): o Cliente só chega aos recursos do seu `agricultorId`. Os recursos de outro agricultor dão **404**, e não 403, para não revelar que existem.
@@ -27,21 +31,27 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 | `auth/sair` | público (revoga o que receber) | — |
 | `auth/eu`, `auth/alterar-palavra-passe` | autenticado | autenticado |
 | `auth/chaves/rodar` | — | `PodeGerirUtilizadores` |
-| `utilizadores` (criar, mudar estado) | — | `PodeGerirUtilizadores` |
+| `utilizadores` (lista paginada e `{id}`, fecho T1; criar, mudar estado) | `PodeGerirUtilizadores` | `PodeGerirUtilizadores` |
 | `auditoria` | `PodeVerCarteira` | — |
 | `auditoria/seguranca` | `PodeVerCarteira` **e** `PodeVerAuditoriaSeguranca` (só o Gestor) | — |
-| `agricultores`, `fazendas`, `parcelas`, `painel` | `PodeVerCarteira` | `PodeVerCarteira` |
+| `agricultores`, `painel` | `PodeVerCarteira` | `PodeVerCarteira` |
+| `fazendas`, `parcelas` (fecho T2) | `PodeGerirPropriaCarteira`: o Cliente só as suas (alheias → 404; o `agricultorId` do corpo é ignorado) | `PodeGerirPropriaCarteira` |
+| `propostas` | `PodeVerDadosProprios` | criar, aceitar, pagar: `PodeVerDadosProprios`; emitir: `PodeEmitirApolice` (verificação por objecto) |
+| `missoes` (fecho T3) | `PodeVerMissoes` (Inspector: só as suas; outra → 404) | criar, cancelar: `PodeGerirMissoes`; iniciar, relatório: `PodeExecutarMissoes` |
+| `cobertura` (resumo, mapa, zonas, fecho T6) | `PodeVerCarteira` | — |
+| `ecras/apolice/{id}` (fecho T7) | `PodeVerDadosProprios` (Cliente: só a sua, sem eventos nem indemnizações) | — |
+| `ecras/painel-gestor` (fecho T7) | `PodeVerCarteira` | — |
 | `apolices` (lista, `{id}`, `{id}/explicacao`) | `PodeVerDadosProprios` | criar e pagar prémio: `PodeVerCarteira`; pagamento da indemnização: `PodeDecidir` |
 | `casos` | `PodeVerDadosProprios` | criar e enviar mensagens: `PodeVerDadosProprios`; decisão: `PodeDecidir` |
 | `cotacoes`, `notificacoes` | `PodeVerDadosProprios` | `PodeVerDadosProprios` |
 | `indemnizacoes` | `PodeVerCarteira` | `PodeDecidir` |
 | `produtos` | lista: `PodeVerDadosProprios`; versões: `PodeVerCarteira` | `PodeConfigurar` |
-| `parametros` | `PodeVerCarteira` | `PodeConfigurar` |
+| `parametros` (lista, `{codigo}`, versões, `pendentes`, `pendentes/resumo`) | `PodeVerCarteira`; `modelo.csv`: `PodeConfigurar` | `PodeConfigurar` (o CSV só define Ilustrativo ou Provisorio) |
 | `fontes`, `atribuicoes`, `consenso`, `contratos` | `PodeVerCarteira` | margens e papéis: `PodeConfigurar`; estado: `PodeHomologar`; ingerir: `PodeCarregarDados` |
 | `lotes`, `pacotes`, `observacoes`, `estacoes/importar`, `camadas` (POST), `trabalhos`, `ficheiros` | `PodeVerCarteira` / `PodeCarregarDados` | `PodeCarregarDados` (mapeamentos: `PodeConfigurar`) |
 | `eventos/inamet/chuva`, `eventos/ggpen/alerta` | — | `PodeCarregarDados` (agem como Sistema na auditoria) |
 | `demo` | — | `PodeConfigurar` |
-| enumerações (`/api/v1/<enum>`), `provincias`, `culturas`, `catalogos/*` | público | — |
+| enumerações (`/api/v1/<enum>`), `catalogos` (fecho T7, com ETag), `provincias`, `culturas`, `catalogos/*` | público | — |
 | `/health`, `/ready`, `/health/ready` | público | — |
 
 ## 3. Contas e sessões
@@ -115,7 +125,6 @@ Em todas as respostas:
 | Recuperação de palavra-passe e confirmação de email (incluindo antes de ligar uma conta a um agricultor que já existe) | não há serviço de envio de email configurado | escolher o fornecedor (SMTP ou API) e o remetente |
 | Segundo factor (TOTP ou SMS) | depende da decisão sobre o canal e, no caso do SMS, de um fornecedor | decisão da NOSSA |
 | Credenciais de sistema para as entradas INAMET/GGPEN | hoje usam `PodeCarregarDados` com um utilizador humano | definir se o INAMET e o GGPEN chamam a API directamente; se sim, chave por sistema |
-| Missões do Inspector (P13c) | é uma funcionalidade nova (entidades `Missao` e `RelatorioMissao` mais uma migração) | o Inspector recebe 403 ou 404 em tudo até lá |
 | Contadores de tentativas partilhados entre instâncias | estão em memória do processo; o Render corre uma instância | com mais de uma instância, um armazenamento partilhado (tabela ou Redis). Os bloqueios das contas com email registado já estão na BD |
 
 ## 9. Verificar segredos no repositório
@@ -132,3 +141,10 @@ As regras estão em `tools/verificar_segredos.json`. Para aceitar uma linha (um 
 - **Chave dos tokens:** ver §4.
 - **Base de dados:** mudar a palavra-passe no Render e actualizar `ConnectionStrings__Default`.
 - **Gestor inicial e palavras-passe de demonstração:** só por variáveis de ambiente (`Autenticacao__GestorInicial__*`, `Autenticacao__Demo__PalavraPasse`), nunca no repositório.
+
+## 10. Fecho do backend (2026-12-16)
+
+- **Missões**: o Inspector só vê as suas (`sub` do token = `InspectorId`); de uma missão vê só o nome da fazenda, a localização, a cultura e a área. Nunca o telefone nem o NIF do agricultor. O relatório não muda decisões nem eventos.
+- **proximasAccoes**: cada resposta de proposta, apólice, evento de sinistro, processo e missão traz o que o utilizador pode fazer agora. Os perfis vêm desta matriz (via `IMatrizPermissoes`), por isso mudar a matriz muda os botões. É só uma sugestão: o servidor volta a verificar tudo quando o pedido chega.
+- **Utilizadores**: a listagem nunca devolve hash, tokens, telefone nem NIF (o `UtilizadorResponse` não tem esses campos).
+- **Recusas por regra de negócio** (cobertura da zona) dão **422** com `codigo` (`ZONA_SEM_COBERTURA`, `ZONA_SO_GRELHA`, `ESTACAO_FORA_DO_RAIO`).
