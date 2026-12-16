@@ -20,12 +20,25 @@ public static class Politicas
     public const string PodeVerCarteira = "PodeVerCarteira";
     /// <summary>Endpoints que o Cliente também usa (sempre limitados aos seus dados).</summary>
     public const string PodeVerDadosProprios = "PodeVerDadosProprios";
+    /// <summary>
+    /// Fazendas e parcelas: o Cliente cria, lê e edita só as suas (o AgricultorId vem do token); Gestor e Operador toda a carteira.
+    /// </summary>
+    public const string PodeGerirPropriaCarteira = "PodeGerirPropriaCarteira";
+    /// <summary>
+    /// Emitir a apólice de uma proposta paga. O Cliente só nas suas propostas (verificação por objecto no PropostaService).
+    /// D3: a confirmar com a NOSSA; para voltar a só funcionários, tirar o Cliente desta linha da matriz.
+    /// </summary>
+    public const string PodeEmitirApolice = "PodeEmitirApolice";
     /// <summary>Contas internas (criar, bloquear, desactivar) e rotação da chave de assinatura dos tokens.</summary>
     public const string PodeGerirUtilizadores = "PodeGerirUtilizadores";
     /// <summary>Auditoria de segurança (entradas, bloqueios, sessões, contas, chaves), com IP e user-agent.</summary>
     public const string PodeVerAuditoriaSeguranca = "PodeVerAuditoriaSeguranca";
-    /// <summary>Missões de inspecção atribuídas. TODO(P13c): endpoints de missões ainda não existem.</summary>
+    /// <summary>Ver missões: o Inspector só as suas (filtro no MissaoService); Gestor e Operador todas.</summary>
     public const string PodeVerMissoes = "PodeVerMissoes";
+    /// <summary>Criar e cancelar missões de inspecção.</summary>
+    public const string PodeGerirMissoes = "PodeGerirMissoes";
+    /// <summary>Iniciar uma missão e enviar o relatório (só o Inspector a quem foi atribuída).</summary>
+    public const string PodeExecutarMissoes = "PodeExecutarMissoes";
 
     public static readonly IReadOnlyDictionary<string, PerfilUtilizador[]> Matriz = new Dictionary<string, PerfilUtilizador[]>
     {
@@ -35,7 +48,11 @@ public static class Politicas
         [PodeDecidir] = [PerfilUtilizador.Operador],
         [PodeVerCarteira] = [PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
         [PodeVerDadosProprios] = [PerfilUtilizador.Cliente, PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
-        [PodeVerMissoes] = [PerfilUtilizador.Inspector, PerfilUtilizador.Gestor],
+        [PodeGerirPropriaCarteira] = [PerfilUtilizador.Cliente, PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
+        [PodeEmitirApolice] = [PerfilUtilizador.Cliente, PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
+        [PodeVerMissoes] = [PerfilUtilizador.Inspector, PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
+        [PodeGerirMissoes] = [PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
+        [PodeExecutarMissoes] = [PerfilUtilizador.Inspector],
         [PodeGerirUtilizadores] = [PerfilUtilizador.Gestor],
         [PodeVerAuditoriaSeguranca] = [PerfilUtilizador.Gestor]
     };

@@ -22,8 +22,8 @@ public enum RecursoProtegido
 
 /// <summary>
 /// Autorização por objecto, num único sítio (P13a): o Cliente só chega aos recursos do seu AgricultorId; os outros dão
-/// 404 (não 403, para não revelar que existem). Gestor e Operador vêem tudo. O Inspector só as missões atribuídas.
-/// TODO(P13c): missões do Inspector; até lá o Inspector não chega a nenhum recurso por id.
+/// 404 (não 403, para não revelar que existem). Gestor e Operador vêem tudo. O Inspector não chega a nenhum destes recursos:
+/// vê só as suas missões (MissaoService), que trazem o mínimo da parcela.
 /// TODO(P13b): propostas, cotações guardadas e eventos por agricultor ainda não existem como recursos com id.
 /// </summary>
 public interface IAcessoDadosService

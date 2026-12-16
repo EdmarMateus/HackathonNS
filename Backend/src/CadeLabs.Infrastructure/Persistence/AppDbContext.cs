@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<FonteDados> FontesDados => Set<FonteDados>();
     public DbSet<VersaoConjuntoDados> VersoesConjuntoDados => Set<VersaoConjuntoDados>();
     public DbSet<LocalObservacao> LocaisObservacao => Set<LocalObservacao>();
+    public DbSet<ZonaGeografica> ZonasGeograficas => Set<ZonaGeografica>();
+    public DbSet<Missao> Missoes => Set<Missao>();
     public DbSet<ObservacaoPrecipitacao> ObservacoesPrecipitacao => Set<ObservacaoPrecipitacao>();
     public DbSet<AtribuicaoFonte> AtribuicoesFonte => Set<AtribuicaoFonte>();
     public DbSet<FicheiroRecebido> FicheirosRecebidos => Set<FicheiroRecebido>();

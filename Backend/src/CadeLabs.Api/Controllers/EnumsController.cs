@@ -169,11 +169,24 @@ public class EnumsController : ControllerBase
     [HttpGet("riscocoberto")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> RiscoCoberto() => Ok(EnumExtensions.ToOpcoes<RiscoCoberto>());
 
+    [HttpGet("estadocobertura")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoCobertura() => Ok(EnumExtensions.ToOpcoes<EstadoCobertura>());
+
+    [HttpGet("nivelzona")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> NivelZona() => Ok(EnumExtensions.ToOpcoes<NivelZona>());
+
     [HttpGet("tipoeventoseguranca")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoSeguranca() => Ok(EnumExtensions.ToOpcoes<TipoEventoSeguranca>());
 
     [HttpGet("tipotrabalho")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoTrabalho() => Ok(EnumExtensions.ToOpcoes<TipoTrabalho>());
+
+    // Missões do Inspector (fecho T3).
+    [HttpGet("tipomissao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoMissao() => Ok(EnumExtensions.ToOpcoes<TipoMissao>());
+
+    [HttpGet("estadomissao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoMissao() => Ok(EnumExtensions.ToOpcoes<EstadoMissao>());
 
     [HttpGet("usopermitido")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> UsoPermitido() => Ok(EnumExtensions.ToOpcoes<UsoPermitido>());
