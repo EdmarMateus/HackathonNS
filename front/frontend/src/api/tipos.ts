@@ -72,10 +72,13 @@ export type Localizacao = {
   origem: OrigemCoordenadas | null
 }
 
-export type Fazenda = { id: Guid; agricultorId: Guid; nome: string; areaHectares: number; localizacao: Localizacao & { provinciaNome: string } }
+export type UnidadeArea = 'ha' | 'm2' | 'km2'
+export type AreaOriginal = { valor: number; unidade: UnidadeArea; sigla: string; hectares: number; texto: string }
+export type Fazenda = { id: Guid; agricultorId: Guid; nome: string; areaHectares: number; areaHa?: number; areaOriginal?: AreaOriginal; localizacao: Localizacao & { provinciaNome: string } }
 export type CriarFazenda = { agricultorId: Guid; nome: string; areaHectares: number; localizacao: Localizacao }
 
-export type Parcela = { id: Guid; fazendaId: Guid; nome: string; cultura: Cultura; culturaNome: string; areaHectares: number }
+export type ParcelaCultura = { id: Guid; cultura: Cultura; culturaNome: string; campanha: string; percentagemArea: number; areaHa: number; areaOriginal: AreaOriginal; temApolice: boolean }
+export type Parcela = { id: Guid; fazendaId: Guid; nome: string; cultura: Cultura; culturaNome: string; areaHectares: number; areaHa?: number; areaOriginal?: AreaOriginal; campanha?: string; culturas?: ParcelaCultura[]; percentagemLivre?: number }
 export type CriarParcela = { fazendaId: Guid; nome: string; cultura: Cultura; areaHectares: number }
 
 // ---------- Cotação e apólice ----------
@@ -143,6 +146,10 @@ export type AvaliacaoFase = {
   valorMaximo: number
   gatilhoMm: number
   saidaMm: number
+  indice?: 'AcumuladaMm' | 'Cdd' | 'Spi'
+  indiceNome?: string
+  valorIndice?: number | null
+  unidadeIndice?: string
   acumuladoMm: number
   diasComDados: number
   diasJanela: number
