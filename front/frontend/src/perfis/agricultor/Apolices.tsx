@@ -13,38 +13,41 @@ export function Apolices() {
   if (pedido.erro && !pedido.dados) return <Erro mensagem={pedido.erro} onRepetir={pedido.recarregar} />
   if (!pedido.dados) return <Carregando />
   const lista = [...pedido.dados.apolices].sort((a, b) => b.dataAdesao.localeCompare(a.dataAdesao))
-  const activas = lista.filter((a) => a.estado === 'Activa').length
-  const porPagar = lista.filter((a) => a.estado === 'AguardaPagamento').length
   return (
-    <div className="pilha-g">
+    <div className="pilha-g apolices-lista-pagina">
       <header className="pagina-topo">
         <div>
-          <p className="pagina-kicker">O MEU SEGURO</p>
-          <h1>As minhas apólices</h1>
-          <p className="secundario">Veja o estado de cada pedido e entre para os detalhes da apólice.</p>
+          <p className="secundario">Contratos e documentos</p>
         </div>
         <Link className="botao" to="/agricultor/simular"><Icone nome="mais" /> Simular novo seguro</Link>
       </header>
 
-      {lista.length > 0 && <div className="pagina-resumo" aria-label="Resumo">
-        <section className="bloco resumo-cartao"><span className="icone-caixa"><Icone nome="escudo" /></span><span className="secundario">Apólices</span><strong>{lista.length}</strong></section>
-        <section className="bloco resumo-cartao"><span className="icone-caixa chuva"><Icone nome="certo" /></span><span className="secundario">Activas</span><strong>{activas}</strong></section>
-        <section className="bloco resumo-cartao"><span className="icone-caixa milho"><Icone nome="relogio" /></span><span className="secundario">Aguardam pagamento</span><strong>{porPagar}</strong></section>
-      </div>}
-
       {lista.length === 0 ? <SemApolice texto="Ainda não tem nenhuma apólice." /> : (
-        <ul className="lista-cartoes">
+        <ul className="lista-apolices">
           {lista.map((a) => (
             <li key={a.id}>
-              <Link to={`/agricultor/apolices/${a.id}`} className="item-lista">
-                <span className="pilha">
-                  <span className="linha"><strong>Apólice {a.numero}</strong><BadgeApolice estado={a.estado} /></span>
-                  <span className="secundario">{parcelaDe(a.parcelaId)?.nome ?? 'Parcela'} · {fazendaDe(a.parcelaId)?.nome ?? ''} · semeado a {data(a.dataSementeira)}</span>
-                  <span>Valor seguro <span className="valor">{aoa(a.capital)}</span> · prémio <span className="valor">{aoa(a.premioTotal)}</span></span>
-                  {a.motivoRecusa && <span className="aviso-texto">{a.motivoRecusa}</span>}
-                </span>
-                <Icone nome="avancar" />
-              </Link>
+              <article className="bloco apolice-lista-cartao">
+                <header className="apolice-cabeca">
+                  <div><p className="pagina-kicker">APÓLICE {a.numero}</p><h2>Seguro agrícola paramétrico</h2><p className="secundario">{fazendaDe(a.parcelaId)?.nome ?? 'Fazenda'} · {parcelaDe(a.parcelaId)?.culturaNome ?? 'Cultura'} · {numero(parcelaDe(a.parcelaId)?.areaHectares ?? 0)} ha</p></div>
+                  <BadgeApolice estado={a.estado} />
+                </header>
+                <dl className="apolice-indicadores">
+                  <div><dt>Capital seguro</dt><dd>{aoa(a.capital, { casas: false })}</dd></div>
+                  <div><dt>Prémio</dt><dd>{aoa(a.premioTotal, { casas: false })}</dd></div>
+                  <div><dt>Adesão</dt><dd>{data(a.dataAdesao)}</dd></div>
+                  <div><dt>Sementeira</dt><dd>{data(a.dataSementeira)}</dd></div>
+                </dl>
+                <ol className="apolice-progresso" aria-label={`Estado da apólice ${a.numero}`}>
+                  <li className={a.estado === 'Cotada' ? '' : a.estado === 'Recusada' ? 'recusada' : 'concluida'}><span>{a.estado === 'Recusada' ? <Icone nome="cruz" tamanho={16} /> : a.estado === 'Cotada' ? '1' : <Icone nome="certo" tamanho={16} />}</span><strong>{a.estado === 'Recusada' ? 'Proposta recusada' : a.estado === 'Cotada' ? 'Proposta criada' : 'Proposta aceite'}</strong><small>{data(a.dataAdesao)}</small></li>
+                  <li className={a.estado === 'Activa' || a.estado === 'Encerrada' ? 'concluida' : ''}><span>{a.estado === 'Activa' || a.estado === 'Encerrada' ? <Icone nome="certo" tamanho={16} /> : '2'}</span><strong>Prémio confirmado</strong><small>{a.dataActivacao ? data(a.dataActivacao) : a.estado === 'Recusada' ? 'Não devido' : 'Pendente'}</small></li>
+                  <li className={a.estado === 'Activa' || a.estado === 'Encerrada' ? 'concluida' : ''}><span>{a.estado === 'Activa' || a.estado === 'Encerrada' ? <Icone nome="certo" tamanho={16} /> : '3'}</span><strong>Cobertura</strong><small>{a.estado === 'Activa' ? 'Activa' : a.estado === 'Encerrada' ? 'Encerrada' : 'A aguardar'}</small></li>
+                </ol>
+                {a.motivoRecusa && <p className="aviso-texto">{a.motivoRecusa}</p>}
+                <div className="apolice-accoes">
+                  <Link className="botao" to={`/agricultor/apolices/${a.id}`}>Ver apólice <Icone nome="avancar" /></Link>
+                  {a.estado === 'AguardaPagamento' && <Link className="botao botao-sec" to={`/agricultor/pagar/${a.id}`}>Pagar prémio</Link>}
+                </div>
+              </article>
             </li>
           ))}
         </ul>
@@ -59,20 +62,53 @@ export function ApoliceDetalhe() {
   const exp = useExplicacao(id)
   if (exp.erro && !exp.dados) return <Erro mensagem={exp.erro} onRepetir={exp.recarregar} />
   if (!exp.dados || !pedido.dados) return <Carregando />
-  const { apolice: a, fases, decisao, estacao, premio, fontes, linhaTempo } = exp.dados
+  const { apolice: a, produto, fases, decisao, estacao, premio, fontes, linhaTempo } = exp.dados
   const parcela = parcelaDe(a.parcelaId)
   const fazenda = fazendaDe(a.parcelaId)
+  const vigenciaInicio = fases[0]?.dataInicio
+  const vigenciaFim = fases[fases.length - 1]?.dataFim
+  const limite = fases[0] ? `${mm(fases[0].gatilhoMm)} / ${fases[0].diasJanela} dias` : 'Por definir'
+  const propostaRecusada = a.estado === 'Recusada'
+  const propostaAceite = a.estado !== 'Cotada' && !propostaRecusada
+  const premioConfirmado = !!a.dataActivacao || a.estado === 'Activa' || a.estado === 'Encerrada'
+  const coberturaActiva = a.estado === 'Activa' || a.estado === 'Encerrada'
+
+  function abrirCondicoes() {
+    const detalhes = document.getElementById('apolice-detalhes') as HTMLDetailsElement | null
+    if (!detalhes) return
+    detalhes.open = true
+    detalhes.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
-    <div className="pilha-g">
+    <div className="pilha-g apolice-detalhe-pagina">
       <p><Link to="/agricultor/apolices"><Icone nome="voltar" tamanho={16} /> Todas as apólices</Link></p>
-      <header className="pilha">
-        <h1>Apólice {a.numero}</h1>
-        <p className="linha"><BadgeApolice estado={a.estado} /><BadgeDecisao estado={decisao.estado} /></p>
-        <MensagemSimples icone={decisao.estado === 'ComIndemnizacao' ? 'moeda' : 'info'} tom={decisao.estado === 'Recusada' || decisao.estado === 'Suspensa' ? 'laterite' : 'chuva'}><p><strong>{decisao.titulo}.</strong> {decisao.mensagem}</p></MensagemSimples>
-      </header>
-      {a.estado === 'AguardaPagamento' && <Link className="botao botao-grande" to={`/agricultor/pagar/${a.id}`}>Pagar prémio</Link>}
+      <section className="bloco apolice-cartao-principal" aria-labelledby="titulo-apolice">
+        <header className="apolice-cabeca">
+          <div><p className="pagina-kicker">APÓLICE {a.numero}</p><h2 id="titulo-apolice">{produto?.nome ?? 'Seguro agrícola paramétrico'}</h2><p className="secundario">{fazenda?.nome ?? 'Fazenda'} · {parcela?.culturaNome ?? 'Cultura'} · {numero(parcela?.areaHectares ?? 0)} ha</p></div>
+          <BadgeApolice estado={a.estado} />
+        </header>
+        <dl className="apolice-indicadores">
+          <div><dt>Capital seguro</dt><dd>{aoa(a.capital, { casas: false })}</dd></div>
+          <div><dt>Prémio</dt><dd>{aoa(a.premioTotal, { casas: false })}</dd></div>
+          <div><dt>Vigência</dt><dd>{vigenciaInicio && vigenciaFim ? `${data(vigenciaInicio)} — ${data(vigenciaFim)}` : `Desde ${data(a.dataSementeira)}`}</dd></div>
+          <div><dt>Limite</dt><dd>{limite}</dd></div>
+        </dl>
+        <ol className="apolice-progresso" aria-label="Estado da apólice">
+          <li className={propostaRecusada ? 'recusada' : propostaAceite ? 'concluida' : ''}><span>{propostaRecusada ? <Icone nome="cruz" tamanho={16} /> : propostaAceite ? <Icone nome="certo" tamanho={16} /> : '1'}</span><strong>{propostaRecusada ? 'Proposta recusada' : propostaAceite ? 'Proposta aceite' : 'Proposta criada'}</strong><small>{data(a.dataAdesao)}</small></li>
+          <li className={premioConfirmado ? 'concluida' : ''}><span>{premioConfirmado ? <Icone nome="certo" tamanho={16} /> : '2'}</span><strong>Prémio confirmado</strong><small>{propostaRecusada ? 'Não devido' : premioConfirmado ? a.dataActivacao ? data(a.dataActivacao) : 'Confirmado' : a.estado === 'Cotada' ? 'A aguardar proposta' : 'Pendente'}</small></li>
+          <li className={coberturaActiva ? 'concluida' : ''}><span>{coberturaActiva ? <Icone nome="certo" tamanho={16} /> : '3'}</span><strong>Cobertura</strong><small>{coberturaActiva ? a.estado === 'Encerrada' ? 'Encerrada' : 'Activa' : propostaRecusada ? 'Não activa' : a.estado === 'Cotada' ? 'Ainda não contratada' : 'A aguardar pagamento'}</small></li>
+        </ol>
+        <div className="apolice-accoes">
+          <button className="botao" onClick={() => window.print()}><Icone nome="documento" /> Documento digital</button>
+          <button className="botao botao-sec" onClick={abrirCondicoes}><Icone nome="escudo" /> Condições</button>
+          {a.estado === 'AguardaPagamento' && <Link className="botao botao-pagar-apolice" to={`/agricultor/pagar/${a.id}`}>Pagar prémio</Link>}
+        </div>
+      </section>
 
+      <details id="apolice-detalhes" className="apolice-detalhes">
+        <summary>Ver cobertura, cálculos e documentos</summary>
+        <div className="apolice-detalhes-corpo">
       <section className="bloco" aria-labelledby="t-partes">
         <h2 id="t-partes">Partes e valores</h2>
         <dl className="resumo">
@@ -121,6 +157,8 @@ export function ApoliceDetalhe() {
         <h2 id="t-lt">Linha do tempo</h2>
         <LinhaDoTempo itens={linhaTempo} />
       </section>
+        </div>
+      </details>
     </div>
   )
 }

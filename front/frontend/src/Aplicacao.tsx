@@ -4,8 +4,9 @@ import { Entrada } from './perfis/Entrada'
 import { LayoutAgricultor, LayoutTrabalho } from './perfis/Layouts'
 import { Inicio } from './perfis/agricultor/Inicio'
 import { Fazendas } from './perfis/agricultor/Fazendas'
+import { Localizacao } from './perfis/agricultor/Localizacao'
 import { Simular } from './perfis/agricultor/Simular'
-import { Contratar, Pagar } from './perfis/agricultor/Contratar'
+import { Contratar, Pagar, Pagamentos } from './perfis/agricultor/Contratar'
 import { ApoliceDetalhe, Apolices } from './perfis/agricultor/Apolices'
 import { Clima } from './perfis/agricultor/Clima'
 import { Indemnizacoes } from './perfis/agricultor/Indemnizacoes'
@@ -43,8 +44,10 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Inicio /> },
           { path: 'fazendas', element: <Fazendas /> },
+          { path: 'localizacao', element: <Localizacao /> },
           { path: 'simular', element: <Simular /> },
           { path: 'contratar', element: <Contratar /> },
+          { path: 'pagamento', element: <Pagamentos /> },
           { path: 'pagar/:id', element: <Pagar /> },
           { path: 'apolices', element: <Apolices /> },
           { path: 'apolices/:id', element: <ApoliceDetalhe /> },

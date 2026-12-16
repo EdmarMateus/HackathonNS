@@ -15,13 +15,13 @@ export function Clima() {
   const [escolhida, setEscolhida] = useState<string | null>(null)
   if (pedido.erro && !pedido.dados) return <Erro mensagem={pedido.erro} onRepetir={pedido.recarregar} />
   if (!pedido.dados) return <Carregando />
-  if (!activa) return <div className="pilha-g"><h1>Quanto choveu</h1><SemApolice texto="A chuva é acompanhada quando tiver um seguro activo." /></div>
+  if (!activa) return <div className="pilha-g"><SemApolice texto="A chuva é acompanhada quando tiver um seguro activo." /></div>
   if (exp.erro && !exp.dados) return <Erro mensagem={exp.erro} onRepetir={exp.recarregar} />
   if (!exp.dados) return <Carregando texto="A ler a chuva da estação…" />
 
   const { fases, estacao, fontes, linhaTempo } = exp.dados
   const foco = fases.find((f) => f.faseId === escolhida) ?? faseEmFoco(fases)
-  if (!foco) return <div className="pilha-g"><h1>Quanto choveu</h1><p className="secundario">Ainda não há fases de cobertura para apresentar.</p></div>
+  if (!foco) return <div className="pilha-g"><p className="secundario">Ainda não há fases de cobertura para apresentar.</p></div>
   const leituras = [...foco.leituras].sort((x, y) => x.data.localeCompare(y.data))
   const ultima = leituras.at(-1) ?? null
   const actualizado = linhaTempo.filter((x) => x.tipo === 'Chuva').at(-1)?.quando

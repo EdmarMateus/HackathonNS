@@ -20,13 +20,12 @@ function Navegacao({ itens, rotulo, classe }: { itens: Item[]; rotulo: string; c
   )
 }
 
-/** Foco no título a cada mudança de ecrã (leitores de ecrã e teclado). */
-function useFocoNoTitulo() {
+/** Move o foco para o conteúdo principal quando muda de ecrã. */
+function useFocoNoConteudo() {
   const { pathname } = useLocation()
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
-    const h1 = ref.current?.querySelector('h1')
-    if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: false }) }
+    ref.current?.focus({ preventScroll: false })
   }, [pathname])
   return ref
 }
@@ -48,13 +47,15 @@ const ITENS_AGRICULTOR: Item[] = [
 const ITENS_AGRICULTOR_LATERAL: Item[] = [
   { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
   { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'mapa', secao: 'Fazenda' },
-  { para: '/agricultor/clima', rotulo: 'Quanto choveu', icone: 'chuva', secao: 'Clima' },
+  { para: '/agricultor/localizacao', rotulo: 'Zona e localização', icone: 'localizacao', secao: 'Fazenda' },
+  { para: '/agricultor/clima', rotulo: 'Clima', icone: 'chuva', secao: 'Clima' },
   { para: '/agricultor/simular', rotulo: 'Simular seguro', icone: 'mais', secao: 'Seguro' },
-  { para: '/agricultor/apolices', rotulo: 'O meu seguro', icone: 'escudo', secao: 'Seguro' },
-  { para: '/agricultor/indemnizacoes', rotulo: 'Quanto vou receber', icone: 'moeda', secao: 'Seguro' },
-  { para: '/agricultor/avisos', rotulo: 'Avisos', icone: 'sino', secao: 'Apoio' },
+  { para: '/agricultor/contratar', rotulo: 'Revisão e contratação', icone: 'documento', secao: 'Seguro' },
+  { para: '/agricultor/pagamento', rotulo: 'Pagamento do prémio', icone: 'carteira', secao: 'Seguro' },
+  { para: '/agricultor/apolices', rotulo: 'Apólices', icone: 'escudo', secao: 'Seguro' },
+  { para: '/agricultor/indemnizacoes', rotulo: 'Eventos e indemnizações', icone: 'moeda', secao: 'Seguro' },
+  { para: '/agricultor/problema', rotulo: 'Reportar problema', icone: 'mensagem', secao: 'Apoio' },
   { para: '/agricultor/pedidos', rotulo: 'Pedidos e visitas', icone: 'lista', secao: 'Apoio' },
-  { para: '/agricultor/problema', rotulo: 'Comunicar problema', icone: 'mensagem', secao: 'Apoio' },
   { para: '/agricultor/ajuda', rotulo: 'Ajuda e conta', icone: 'ajuda', secao: 'Conta' },
 ]
 
@@ -90,12 +91,12 @@ function iniciais(nome: string) {
 function CabecalhoDashboard({ perfil, nome, agricultor }: { perfil: 'agricultor' | 'nossa' | 'inspector'; nome: string; agricultor?: boolean }) {
   const local = useLocation()
   const dashboard = perfil === 'agricultor' ? local.pathname === '/agricultor' : perfil === 'nossa' ? local.pathname === '/nossa' : local.pathname === '/inspector'
-  const codigo = perfil === 'agricultor' ? 'A01' : perfil === 'nossa' ? 'N01' : 'I01'
+  const codigo = perfil === 'agricultor' ? (local.pathname.startsWith('/agricultor/indemnizacoes') ? 'A09' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'A07' : local.pathname.startsWith('/agricultor/apolices') ? 'A08' : local.pathname === '/agricultor/localizacao' ? 'A03' : local.pathname.startsWith('/agricultor/fazendas') ? 'A02' : local.pathname.startsWith('/agricultor/clima') ? 'A04' : local.pathname.startsWith('/agricultor/simular') ? 'A05' : local.pathname.startsWith('/agricultor/contratar') ? 'A06' : 'A01') : perfil === 'nossa' ? 'N01' : 'I01'
   const titulo = perfil === 'agricultor'
-    ? (local.pathname === '/agricultor' ? 'Início' : local.pathname.startsWith('/agricultor/fazendas') ? 'Fazendas e parcelas' : local.pathname.startsWith('/agricultor/simular') ? 'Simular seguro' : local.pathname.startsWith('/agricultor/contratar') ? 'Contratar seguro' : local.pathname.startsWith('/agricultor/pagar') ? 'Pagamento do prémio' : local.pathname.startsWith('/agricultor/apolices') ? 'O meu seguro' : local.pathname.startsWith('/agricultor/clima') ? 'Clima' : local.pathname.startsWith('/agricultor/indemnizacoes') ? 'Quanto vou receber' : local.pathname.startsWith('/agricultor/avisos') ? 'Avisos' : local.pathname.startsWith('/agricultor/pedidos') ? 'Pedidos e visitas' : local.pathname.startsWith('/agricultor/problema') ? 'Comunicar problema' : local.pathname.startsWith('/agricultor/ajuda') ? 'Ajuda e conta' : 'Área do agricultor')
+    ? (local.pathname === '/agricultor' ? 'Início' : local.pathname === '/agricultor/localizacao' ? 'Zona e localização' : local.pathname.startsWith('/agricultor/indemnizacoes') ? 'Eventos e indemnizações' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'Pagamento do prémio' : local.pathname.startsWith('/agricultor/fazendas') ? 'Fazendas e parcelas' : local.pathname.startsWith('/agricultor/simular') ? 'Simular seguro' : local.pathname.startsWith('/agricultor/contratar') ? 'Revisão e contratação' : local.pathname.startsWith('/agricultor/apolices') ? 'Apólices' : local.pathname.startsWith('/agricultor/clima') ? 'Clima' : local.pathname.startsWith('/agricultor/avisos') ? 'Avisos' : local.pathname.startsWith('/agricultor/pedidos') ? 'Pedidos e visitas' : local.pathname.startsWith('/agricultor/problema') ? 'Reportar problema' : local.pathname.startsWith('/agricultor/ajuda') ? 'Ajuda e conta' : 'Área do agricultor')
     : dashboard ? (perfil === 'nossa' ? 'Visão geral' : 'O meu trabalho') : perfil === 'nossa' ? 'Operação NOSSA' : 'Tarefas e prioridades'
   const subtitulo = perfil === 'agricultor'
-    ? (local.pathname === '/agricultor' ? 'A sua proteção num olhar' : local.pathname.startsWith('/agricultor/clima') ? 'Chuva observada e previsão' : 'AgroProtecção · protótipo demonstrativo')
+    ? (local.pathname === '/agricultor' ? 'A sua proteção num olhar' : local.pathname === '/agricultor/localizacao' ? 'Mapa e zona das suas fazendas' : local.pathname.startsWith('/agricultor/indemnizacoes') ? 'Cálculos e pagamentos' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'Pagamento simulado' : local.pathname.startsWith('/agricultor/fazendas') ? 'Culturas, áreas e cadastro' : local.pathname.startsWith('/agricultor/clima') ? 'Chuva observada e previsão' : 'AgroProtecção · protótipo demonstrativo')
     : dashboard ? (perfil === 'nossa' ? 'Desempenho e prioridades' : 'Tarefas e prioridades') : 'AgroProtecção · protótipo demonstrativo'
   return <header className="topo">
     <div className="dashboard-top-title"><span className="dashboard-top-code">{codigo}</span><div><h1>{titulo}</h1><p>{subtitulo}</p></div></div>
@@ -114,7 +115,7 @@ function UltimoAviso() {
 }
 
 export function LayoutAgricultor() {
-  const ref = useFocoNoTitulo()
+  const ref = useFocoNoConteudo()
   const sessao = useSessao()
   return (
     <Guarda perfil="agricultor">
@@ -128,7 +129,7 @@ export function LayoutAgricultor() {
             <Navegacao itens={ITENS_AGRICULTOR_LATERAL} rotulo="Menu do agricultor" classe="nav-lateral" />
             <div className="lateral-rodape"><BotaoSair /><ConsolaDemo /></div>
           </aside>
-          <main id="conteudo" ref={ref} className="principal"><Outlet /></main>
+          <main id="conteudo" ref={ref} tabIndex={-1} className="principal"><Outlet /></main>
           <aside className="painel-contexto" aria-label="O seu contexto">
             <h2 className="h-painel">A sua lavra</h2>
             <ContextoAgricultor />
@@ -157,7 +158,7 @@ const ITENS_NOSSA: Item[] = [
 ]
 
 export function LayoutTrabalho({ perfil }: { perfil: 'nossa' | 'inspector' }) {
-  const ref = useFocoNoTitulo()
+  const ref = useFocoNoConteudo()
   const s = useSessao()
   const itens = perfil === 'nossa' ? ITENS_NOSSA : [{ para: '/inspector', rotulo: 'O meu trabalho', icone: 'lista' as const, fim: true, secao: 'Principal' }]
   return (
@@ -170,7 +171,7 @@ export function LayoutTrabalho({ perfil }: { perfil: 'nossa' | 'inspector' }) {
           <Navegacao itens={itens} rotulo={perfil === 'nossa' ? 'Menu NOSSA' : 'Menu do inspector'} classe="nav-lateral" />
           <div className="lateral-rodape"><BotaoSair /><ConsolaDemo /></div>
         </aside>
-        <main id="conteudo" ref={ref} className="principal"><Outlet /></main>
+        <main id="conteudo" ref={ref} tabIndex={-1} className="principal"><Outlet /></main>
       </div>
     </Guarda>
   )

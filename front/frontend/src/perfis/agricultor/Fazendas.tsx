@@ -25,7 +25,6 @@ export function Fazendas() {
       <header className="pagina-topo">
         <div>
           <p className="pagina-kicker">A MINHA TERRA</p>
-          <h1>Fazendas e parcelas</h1>
           <p className="secundario">A fazenda diz onde fica a sua terra. A parcela é o pedaço com uma cultura: é a parcela que fica segurada.</p>
         </div>
         {fazendas.length > 0 && !novaFazenda && <button className="botao" onClick={() => setNovaFazenda(true)}><Icone nome="mais" /> Registar fazenda</button>}
