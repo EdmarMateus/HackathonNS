@@ -15,7 +15,15 @@ namespace CadeLabs.Application.Parametros;
 /// </summary>
 public static class PremioProduto
 {
-    public static async Task<PremioResponse> CalcularAsync(decimal capital, ProdutoSeguro produto, IParametroActuarialRepository? repo, CancellationToken ct)
+    /// <summary>Aviso das cotações por níveis: o imposto fica a 0 até a NOSSA o definir (fecho T5).</summary>
+    public const string AvisoImposto = "IMPOSTO_POR_DEFINIR";
+
+    public static async Task<PremioResponse> CalcularAsync(decimal capital, ProdutoSeguro produto, IParametroActuarialRepository? repo, CancellationToken ct) =>
+        (await CalcularComOrigemAsync(capital, produto, repo, ct)).Premio;
+
+    /// <summary>Como <see cref="CalcularAsync"/>, e diz se o prémio saiu dos níveis (true) ou da taxa do produto (false).</summary>
+    public static async Task<(PremioResponse Premio, bool PorNiveis)> CalcularComOrigemAsync(decimal capital, ProdutoSeguro produto,
+        IParametroActuarialRepository? repo, CancellationToken ct)
     {
         if (repo is not null && await NiveisLigadosAsync(produto, repo, ct) is { } ligados)
         {
@@ -23,10 +31,10 @@ public static class PremioProduto
             var carregamento = r.Premio - r.PerdaEsperada;
             var passos = r.Passos.Prepend($"Prémio por níveis da versão {produto.Versao} do produto (parâmetros: {ligados.Versoes}).")
                 .Append("Imposto: não acrescentado ao prémio por níveis (a confirmar com a NOSSA).").ToList();
-            return new PremioResponse(r.PerdaEsperada, carregamento, 0m, r.Premio, passos);
+            return (new PremioResponse(r.PerdaEsperada, carregamento, 0m, r.Premio, passos), true);
         }
         var c = PremioCalculator.Calcular(capital, produto);
-        return new PremioResponse(c.Puro, c.Margem, c.Imposto, c.Total, c.Passos);
+        return (new PremioResponse(c.Puro, c.Margem, c.Imposto, c.Total, c.Passos), false);
     }
 
     private static async Task<(IReadOnlyList<NivelSeveridade> Niveis, decimal CarregamentoPct, string Versoes)?> NiveisLigadosAsync(
