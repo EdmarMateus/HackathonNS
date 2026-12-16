@@ -58,7 +58,9 @@ public class SegurancaRegrasTests
         Assert.Equal([PerfilUtilizador.Operador], Politicas.Matriz[Politicas.PodeDecidir]);
         Assert.DoesNotContain(PerfilUtilizador.Cliente, Politicas.Matriz[Politicas.PodeVerCarteira]);
         // O Inspector só vê as missões.
-        Assert.All(Politicas.Matriz.Where(m => m.Key != Politicas.PodeVerMissoes), m => Assert.DoesNotContain(PerfilUtilizador.Inspector, m.Value));
+        // T3: o Inspector só entra nas políticas das missões.
+        Assert.All(Politicas.Matriz.Where(m => m.Key is not (Politicas.PodeVerMissoes or Politicas.PodeExecutarMissoes)),
+            m => Assert.DoesNotContain(PerfilUtilizador.Inspector, m.Value));
     }
 
     [Theory]

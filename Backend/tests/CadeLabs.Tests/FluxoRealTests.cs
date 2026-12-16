@@ -21,7 +21,11 @@ public class FluxoRealEndpointTests : IAsyncLifetime
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
     private readonly ApiFactory _factory = new();
 
-    public Task InitializeAsync() => _factory.SemearAsync();
+    public async Task InitializeAsync()
+    {
+        await _factory.SemearAsync();
+        await CoberturaTeste.EstacaoHuilaAsync(_factory); // a cobertura mínima pede uma estação com série em Huíla
+    }
     public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
 
     private HttpClient Gestor()

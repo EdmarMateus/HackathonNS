@@ -165,3 +165,36 @@ Branch `feature/fluxo-real` criada a partir da `dev` actualizada (986be88). Fech
 **Estado:** `dotnet build` 0 erros, 1 aviso (MSB3277, já existia). `dotnet test` (.NET 8): **582 aprovados, 0 falhados, 7 ignorados (589)**. Uma primeira execução completa teve 1 falha em `PacotesEndpointTests.Pacote_FicheiroInconsistente…`, que passa sozinha e passou na segunda execução completa (intermitente, não relacionada).
 
 **Migração gerada, não aplicada:** `20261216121107_FluxoReal` (aditiva: `produtos_seguro.Risco` por omissão `Seca`, `produtos_seguro.Campanha` por omissão `''`, `eventos_sinistro.OrigemDados` por omissão `manual`).
+
+## Cobertura por zona — feature/cobertura-zonas (2026-12-16)
+
+Branch `feature/cobertura-zonas` criada a partir da `dev` actualizada (3fd76c9). Objectivo: mostrar que províncias têm dados e impedir a venda onde não há cobertura suficiente. Só nível província.
+
+**Feito:**
+1. **Enum Provincia.** Já existia: as 21 da Lei 14/24, com o catálogo (capital, província antiga, região). Comparado com `Backend/dados/provincias-lei-14-24.txt`: estão todas. Não faltou nenhuma, por isso não houve migração para este ponto.
+2. **ZonaGeografica.** Já existia: `IGeoService` (Polygon/MultiPolygon, "está dentro?", haversine) e as capitais em `CatalogoProvincias`. Feito: entidade `ZonaGeografica` (tabela `zonas_geograficas`) e `ZonasGeograficasSeed`, idempotente, que lê os nomes do `.txt` e as geometrias do `.geojson` em tempo de execução (`aplicaA`). Resultado: 17 polígonos (Luanda e Moxico com `limiteAnterior2024`); Cuando, Cubango, Icolo e Bengo e Moxico Leste ficam sem geometria. Centroide = capital do catálogo. O `Dockerfile` copia `dados/`.
+3. **Estado calculado.** Já existia: `LocalObservacao` (província declarada, estado PorValidar/Validado/Suspensa/Fundida), `EstacaoNossaService` (qualidade, Suspeito fora das pêntadas) e uma célula CHIRPS por província no seed. Feito: `CoberturaCalculator` (puro) e `IConsultasCobertura` (uma consulta agrupada por estação: primeiro e último dia, dias com valor, suspeitos; regiões com calibração e margem Homologadas). Mínimos em 5 `ParametroActuarial` Provisórios `COBERTURA_*`, "por confirmar com a NOSSA".
+4. **Endpoints.** `GET /cobertura/resumo`, `GET /cobertura/mapa` (GeoJSON com `atribuicao`, ETag, 304, cache 60 s) e `GET /cobertura/zonas/{codigo}` (porquê, o que falta, alertas, avisos do polígono). Mais `GET /enums/estadocobertura` e `GET /enums/nivelzona`.
+5. **Elegibilidade.** Já existia: o TODO(P1g) na proposta; o `FonteChuvaService` calculava a distância à estação. Feito: a proposta verifica a cobertura (`ZONA_SEM_COBERTURA`, `ZONA_SO_GRELHA`, `ESTACAO_FORA_DO_RAIO`, com uma linha `Falta: …` por cada coisa que falta). A cotação só junta um aviso em `avisos[]`. A distância reutiliza `FonteChuvaService.PontoDaLavra` e `MaisProxima` (extraídos de `EscolherAsync`). Nenhuma resposta mudou de forma.
+6. **Testes.** `CoberturaCalculatorTests` (4 cenários: nada, só grelha, estação validada, série curta; completude baixa, PorValidar, Suspensa, suspeitos, Calibrada; fora do raio) e `CoberturaZonasEndpointTests`:
+   - mapa com 21 zonas, 17 polígonos e 4 pontos, atribuição, ETag/304, nível inválido e 401;
+   - uma estação nova faz Huíla subir de SoGrelha para EstacaoParcial; aviso de estação fora do polígono;
+   - proposta bloqueada com `ZONA_SO_GRELHA` e depois `ESTACAO_FORA_DO_RAIO`, cotação com aviso, e depois o fluxo passa;
+   - aceitação com o pacote real (`[FactDatasetsNossa]`). Corri-a localmente com `NOSSA_DATASETS` a apontar para os 13 ficheiros da NOSSA e passou em 7 min 33 s: importados e validados, **Cuanza Sul, Huíla e Icolo e Bengo ficam EstacaoParcial**.
+
+**Parcial:** Calibrada só se calcula: não há calibrações nem margens Homologadas, por isso hoje nenhuma província lá chega (TODO(P11b)). Municípios, `RecursoDados`, lacunas e o painel de recursos ficam para o TODO(P1g).
+
+**Decisões sem perguntar:**
+- D20 — o código da zona é o nome do enum (`Huila`, `IcoloEBengo`); `/zonas/{codigo}` também aceita o nome com acentos.
+- D21 — conta qualquer estação (`LocalObservacao` do tipo Estação) **Validada** com série diária suficiente, venha de que fonte vier. Hoje só as da NOSSA têm série; as INAMET do seed não têm observações e não contam.
+- D22 — `SoGrelha` = há células da grelha na província. Estações que não cumprem os mínimos e nenhuma célula → `SemDados`, com o porquê.
+- D23 — a cobertura mínima é um parâmetro **global** `COBERTURA_MINIMA_PRODUTO` (o código é único; um mínimo por produto fica TODO(P3)). No mapa, `produtoId` só junta "produto activo e da região".
+- D24 — o raio vem de `COBERTURA_RAIO_ESTACAO_KM` (50), não do `RaioMaximoEstacaoKm` do produto (que continua a escolher a fonte de chuva). Só se verifica quando o mínimo pede estação.
+- D25 — `FONTES.md` não existe em `Backend/dados/`: a atribuição foi copiada do campo `atribuicao` do próprio `.geojson`. O `provincias-lei-14-24.txt` estava em `Backend/` e foi movido para `Backend/dados/`.
+- D26 — os testes de API que correm o fluxo demo em Huíla (`NoiteFluxoEndpointTests`, `FluxoRealEndpointTests`) passam a semear uma estação validada com 12 anos de série (`CoberturaTeste.EstacaoHuilaAsync`).
+
+**Atenção à demonstração.** Com o mínimo em EstacaoParcial, uma base nova só vende em Cuanza Sul, Huíla e Icolo e Bengo depois de importar o pacote da NOSSA e validar as estações (`docs/cobertura.md`, passo a passo). Sem isso, o fluxo demo dá `ZONA_SO_GRELHA`. Para vender já com só grelha: `PUT /parametros/COBERTURA_MINIMA_PRODUTO` com o valor 2.
+
+**Estado:** `dotnet build` 0 erros, 1 aviso (MSB3277, já existia). `dotnet test` (.NET 8): **591 aprovados, 0 falhados, 8 ignorados (599)**. O 8.º ignorado é a aceitação com o pacote real, que precisa de `NOSSA_DATASETS`.
+
+**Migração gerada, não aplicada:** `20261216140532_CoberturaZonas` (cria `zonas_geograficas`; aditiva).
