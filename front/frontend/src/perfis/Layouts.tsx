@@ -6,6 +6,9 @@ import { BadgeApolice } from '../componentes/EstadoBadge'
 import { useSessao, type Perfil } from '../estado/sessao'
 import { dataHora } from '../dominio/formato'
 import { ProvedorAgricultor, useAgricultor } from './agricultor/contexto'
+import { usePedido } from '../hooks/usePedido'
+import type { Missao } from '../api/tipos'
+import { carregarMissoesInspector } from './inspector/dados'
 
 type Item = { para: string; rotulo: string; icone: NomeIcone; fim?: boolean; secao?: string }
 
@@ -91,7 +94,9 @@ function iniciais(nome: string) {
 function CabecalhoDashboard({ perfil, nome, agricultor }: { perfil: 'agricultor' | 'nossa' | 'inspector'; nome: string; agricultor?: boolean }) {
   const local = useLocation()
   const dashboard = perfil === 'agricultor' ? local.pathname === '/agricultor' : perfil === 'nossa' ? local.pathname === '/nossa' : local.pathname === '/inspector'
-  const codigo = perfil === 'agricultor' ? (local.pathname.startsWith('/agricultor/indemnizacoes') ? 'A09' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'A07' : local.pathname.startsWith('/agricultor/apolices') ? 'A08' : local.pathname === '/agricultor/localizacao' ? 'A03' : local.pathname.startsWith('/agricultor/fazendas') ? 'A02' : local.pathname.startsWith('/agricultor/clima') ? 'A04' : local.pathname.startsWith('/agricultor/simular') ? 'A05' : local.pathname.startsWith('/agricultor/contratar') ? 'A06' : 'A01') : perfil === 'nossa' ? 'N01' : 'I01'
+  const etapaInspector = new URLSearchParams(local.search).get('etapa') ?? 'detalhe'
+  const codigoEtapaInspector: Record<string, string> = { detalhe: 'I02', preparacao: 'I03', visita: 'I04', evidencias: 'I05', relatorio: 'I06', complementos: 'I07', sincronizacao: 'I08' }
+  const codigo = perfil === 'agricultor' ? (local.pathname.startsWith('/agricultor/indemnizacoes') ? 'A09' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'A07' : local.pathname.startsWith('/agricultor/apolices') ? 'A08' : local.pathname === '/agricultor/localizacao' ? 'A03' : local.pathname.startsWith('/agricultor/fazendas') ? 'A02' : local.pathname.startsWith('/agricultor/clima') ? 'A04' : local.pathname.startsWith('/agricultor/simular') ? 'A05' : local.pathname.startsWith('/agricultor/contratar') ? 'A06' : 'A01') : perfil === 'nossa' ? 'N01' : dashboard ? 'I01' : codigoEtapaInspector[etapaInspector] ?? 'I02'
   const paginasNossa: Record<string, [string, string]> = {
     '/nossa': ['Visão geral', 'Desempenho e prioridades'], '/nossa/agricultores': ['Agricultores', 'Carteira de agricultores'], '/nossa/provincias': ['Distribuição', 'Concentração territorial'],
     '/nossa/produtos': ['Produtos', 'Modelos, regras e versões'], '/nossa/parametros': ['Regras e aprovações', 'Parâmetros de produto e aprovação'], '/nossa/apolices': ['Propostas e apólices', 'Subscrição, estados e emissões'],
@@ -100,9 +105,8 @@ function CabecalhoDashboard({ perfil, nome, agricultor }: { perfil: 'agricultor'
     '/nossa/relatorios': ['Relatórios e decisões', 'Indicadores e decisões da carteira'], '/nossa/auditoria': ['Equipa e auditoria', 'Permissões e histórico de actividade'],
   }
   const paginaNossa = paginasNossa[local.pathname] ?? Object.entries(paginasNossa).find(([caminho]) => caminho !== '/nossa' && local.pathname.startsWith(`${caminho}/`))?.[1] ?? paginasNossa['/nossa']
-  const etapaInspector = new URLSearchParams(local.search).get('etapa') ?? 'detalhe'
   const titulosInspector: Record<string, string> = { detalhe: 'Detalhe da missão', preparacao: 'Preparação da visita', visita: 'Visita de campo', evidencias: 'Evidências', relatorio: 'Relatório', complementos: 'Complementos', sincronizacao: 'Sincronização' }
-  const subtitulosInspector: Record<string, string> = { detalhe: 'Missão de campo · informação e objectivo', preparacao: 'Missão de campo · preparação', visita: 'Missão de campo · registo no terreno', evidencias: 'Missão de campo · fotografias e observações', relatorio: 'Missão de campo · conclusão técnica', complementos: 'Missão de campo · revisão final', sincronizacao: 'Missão de campo · envio à NOSSA' }
+  const subtitulosInspector: Record<string, string> = { detalhe: 'Missão e informação de campo', preparacao: 'Agenda, equipa e material', visita: 'Chegada e condições', evidencias: 'Fotografias e observações', relatorio: 'Conclusão técnica', complementos: 'Correcções e versões', sincronizacao: 'Dados locais e envios' }
   const titulo = perfil === 'agricultor'
     ? (local.pathname === '/agricultor' ? 'Início' : local.pathname === '/agricultor/localizacao' ? 'Zona e localização' : local.pathname.startsWith('/agricultor/indemnizacoes') ? 'Eventos e indemnizações' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'Pagamento do prémio' : local.pathname.startsWith('/agricultor/fazendas') ? 'Fazendas e parcelas' : local.pathname.startsWith('/agricultor/simular') ? 'Simular seguro' : local.pathname.startsWith('/agricultor/contratar') ? 'Revisão e contratação' : local.pathname.startsWith('/agricultor/apolices') ? 'Apólices' : local.pathname.startsWith('/agricultor/clima') ? 'Clima' : local.pathname.startsWith('/agricultor/avisos') ? 'Avisos' : local.pathname.startsWith('/agricultor/pedidos') ? 'Pedidos e visitas' : local.pathname.startsWith('/agricultor/problema') ? 'Reportar problema' : local.pathname.startsWith('/agricultor/ajuda') ? 'Ajuda e conta' : 'Área do agricultor')
     : perfil === 'nossa' ? paginaNossa[0] : dashboard ? 'O meu trabalho' : titulosInspector[etapaInspector] ?? 'Detalhe da missão'
@@ -174,7 +178,10 @@ const ITENS_NOSSA: Item[] = [
 
 function NavegacaoInspector() {
   const local = useLocation()
-  const id = local.pathname.match(/^\/inspector\/missoes\/([^/]+)/)?.[1]
+  const tarefas = usePedido<Missao[]>(carregarMissoesInspector, [])
+  const idRota = local.pathname.match(/^\/inspector\/missoes\/([^/]+)/)?.[1]
+  const missaoSeleccionada = tarefas.dados?.find((m) => m.estado !== 'RelatorioEnviado') ?? tarefas.dados?.[0]
+  const id = idRota ?? missaoSeleccionada?.id
   const etapa = new URLSearchParams(local.search).get('etapa') ?? 'detalhe'
   const passos = [
     ['detalhe', 'Detalhe da missão', 'lista'], ['preparacao', 'Preparação da visita', 'prancheta'],
@@ -185,8 +192,8 @@ function NavegacaoInspector() {
     <li className="nav-grupo-titulo">Principal</li><li><NavLink to="/inspector" end><Icone nome="casa" /><span>O meu trabalho</span></NavLink></li>
     <li className="nav-grupo-titulo">Missão em campo</li>
     {passos.map(([key, rotulo, icone]) => {
-      const activo = !!id && etapa === key
-      return <li key={key}>{id ? <Link to={`/inspector/missoes/${id}?etapa=${key}`} className={activo ? 'active' : ''} aria-current={activo ? 'page' : undefined}><Icone nome={icone} /><span>{rotulo}</span></Link> : <span className="nav-inspector-desactivado" aria-disabled="true"><Icone nome={icone} /><span>{rotulo}</span></span>}</li>
+      const activo = !!idRota && idRota === id && etapa === key
+      return <li key={key}>{id ? <Link to={`/inspector/missoes/${id}?etapa=${key}`} className={activo ? 'active' : ''} aria-current={activo ? 'page' : undefined}><Icone nome={icone} /><span>{rotulo}</span></Link> : <span className="nav-inspector-desactivado" aria-disabled="true" title={tarefas.aCarregar ? 'A carregar as missões atribuídas' : 'Não há uma missão disponível'}><Icone nome={icone} /><span>{rotulo}</span></span>}</li>
     })}
   </ul></nav>
 }

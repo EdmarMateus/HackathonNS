@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { api, ApiErro } from '../../api'
 import type { Missao, RelatorioTecnico } from '../../api/tipos'
-import { Conteudo, NaoDisponivel } from '../../componentes/Estados'
+import { Conteudo } from '../../componentes/Estados'
 import { EstadoBadge } from '../../componentes/EstadoBadge'
 import { Icone } from '../../componentes/Icone'
 import { Campo } from '../../componentes/Campo'
@@ -12,6 +12,7 @@ import { dadosMudaram, mostrarToast } from '../../estado/dados'
 import { data, dataHora, hoje } from '../../dominio/formato'
 import { useSessao } from '../../estado/sessao'
 import { CalculoApolice } from '../nossa/Eventos'
+import { carregarMissaoInspector, carregarMissoesInspector } from './dados'
 import './inspector.css'
 
 const BADGE: Record<Missao['estado'], ['milho' | 'chuva' | 'folha', 'relogio' | 'lupa' | 'certo', string]> = {
@@ -39,13 +40,32 @@ type RascunhoMissao = {
   impedimento: string
 }
 
+const MESES_CURTOS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
+
+function dataAgenda(iso: string) {
+  const [ano, mes, dia] = iso.split('-').map(Number)
+  if (!ano || !mes || !dia) return { dia: '—', mes: '' }
+  return { dia: String(dia).padStart(2, '0'), mes: MESES_CURTOS[mes - 1] }
+}
+
+function temRascunho(id: string) {
+  const r = lerRascunho(id)
+  return !r.relatorio.sincronizado && !!(r.chegada || r.visitaIniciada || r.impedimento || r.relatorio.observacaoDirecta || r.relatorio.relatoAgricultor || r.relatorio.limitacoes || r.relatorio.conclusaoTecnica)
+}
+
 const CHECKLIST = [
-  ['contacto', 'Contacto com o agricultor confirmado'],
-  ['acesso', 'Acesso à lavra confirmado'],
+  ['contacto', 'Contacto confirmado'],
+  ['acesso', 'Acesso ao local validado'],
   ['identificacao', 'Colete e identificação preparados'],
   ['telemovel', 'Telemóvel carregado'],
-  ['offline', 'Percurso e dados necessários disponíveis offline'],
+  ['offline', 'Pacote offline da missão'],
 ] as const
+
+const CONCLUSOES_TECNICAS = [
+  'Evidência consistente com défice de precipitação',
+  'Sem evidência de défice de precipitação',
+  'Visita inconclusiva — evidência insuficiente',
+]
 
 function relatorioVazio(): RelatorioTecnico {
   return { dataVisita: hoje(), observacaoDirecta: '', relatoAgricultor: '', limitacoes: '', conclusaoTecnica: '' }
@@ -55,43 +75,58 @@ function chaveMissao(id: string) { return `cadelabs.inspector.missao.${id}` }
 
 function lerRascunho(id: string): RascunhoMissao {
   const anterior = armazenamento.ler<RelatorioTecnico | null>(`cadelabs.relatorio.${id}`, null)
-  return armazenamento.ler<RascunhoMissao>(chaveMissao(id), {
+  const guardado = armazenamento.ler<RascunhoMissao | null>(chaveMissao(id), null)
+  if (guardado) return guardado
+  const inicial: RascunhoMissao = {
     relatorio: anterior ?? relatorioVazio(), preparacao: {}, chegada: false, visitaIniciada: false, impedimento: '',
-  })
+  }
+  armazenamento.gravar(chaveMissao(id), inicial)
+  return inicial
 }
 
 export function Missoes() {
-  const lista = usePedido<Missao[]>((signal) => api.missoes({ signal }), [])
+  const lista = usePedido<Missao[]>(carregarMissoesInspector, [])
   const sessao = useSessao()
-  if (!api.disponivel('missoes')) return <div className="pilha-g"><h1>O meu trabalho</h1><NaoDisponivel funcao="As missões de vistoria" /></div>
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const actualizar = () => setOnline(navigator.onLine)
+    window.addEventListener('online', actualizar)
+    window.addEventListener('offline', actualizar)
+    return () => { window.removeEventListener('online', actualizar); window.removeEventListener('offline', actualizar) }
+  }, [])
   const nome = sessao.nome.replace('[DEMO] ', '').trim().split(/\s+/)[0] || 'Inspector'
   return (
     <div className="pilha-g inspector-dashboard">
-      <Conteudo pedido={lista} vazio={(x) => x.length === 0 ? <div className="bloco inspector-vazio"><h2>Sem missões atribuídas</h2><p className="secundario">As vistorias atribuídas pela NOSSA aparecerão aqui.</p></div> : null}>
-        {(missoes) => (
-          <>
-            <section className="inspector-hero">
-              <div><p className="dashboard-kicker">BOM DIA, {nome.toLocaleUpperCase('pt-AO')}</p><h2>O seu trabalho está em dia.</h2><p><Icone nome="servidor" tamanho={16} /> Ligação à plataforma · {data(hoje())}</p></div>
-              <div className="inspector-data-hoje"><strong>{data(hoje())}</strong><span>HOJE</span></div>
-            </section>
-            <div className="inspector-metricas">
-              <article className="bloco"><span>Missões atribuídas</span><strong>{missoes.length}</strong><small>Total na sua carteira</small></article>
-              <article className="bloco"><span>Por iniciar</span><strong>{missoes.filter((m) => m.estado === 'Atribuida').length}</strong><small>Preparação necessária</small></article>
-              <article className="bloco"><span>Relatórios enviados</span><strong>{missoes.filter((m) => m.estado === 'RelatorioEnviado').length}</strong><small>Sincronizados com a NOSSA</small></article>
+      <Conteudo pedido={lista}>
+        {(missoes) => {
+          const tarefas = [...missoes].filter((m) => m.estado !== 'RelatorioEnviado').sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 3)
+          const rascunhos = missoes.filter((m) => temRascunho(m.id)).length
+          return (
+            <div className="inspector-dashboard-grelha">
+              <section className="inspector-hero">
+                <div><p className="dashboard-kicker">BOM DIA, {nome.toLocaleUpperCase('pt-AO')}</p><h2>O seu trabalho está em dia.</h2><p><Icone nome={api.origem === 'mock' ? 'info' : online ? 'servidor' : 'info'} tamanho={16} /> {api.origem === 'mock' ? 'Modo de demonstração · dados de exemplo' : online ? 'Ligação disponível · trabalho acessível offline' : 'Sem ligação · pode continuar no dispositivo'}</p></div>
+                <div className="inspector-data-hoje"><strong>{new Date().getDate()}</strong><span>{MESES_CURTOS[new Date().getMonth()]}</span></div>
+              </section>
+              <div className="inspector-metricas">
+                <article className="bloco"><span>Missões atribuídas</span><strong>{missoes.length}</strong><small>{missoes.filter((m) => m.estado === 'Atribuida').length} por iniciar</small></article>
+                <article className="bloco"><span>Visitas agendadas</span><strong>{missoes.filter((m) => m.estado !== 'RelatorioEnviado').length}</strong><small>{missoes.filter((m) => m.estado === 'EmCurso').length} em curso</small></article>
+                <article className="bloco"><span>Rascunhos locais</span><strong>{rascunhos}</strong><small>{rascunhos ? <EstadoBadge tom="milho" icone="relogio">Por enviar</EstadoBadge> : 'Guardados neste dispositivo'}</small></article>
+              </div>
+              <section className="bloco inspector-tarefas" aria-labelledby="t-tarefas-inspector">
+                <header><div><h2 id="t-tarefas-inspector">Próximas tarefas</h2></div><Link to="/inspector">Ver agenda</Link></header>
+                <ul className="inspector-lista-missoes">{tarefas.length ? tarefas.map((m) => {
+                  const [tom, icone, estado] = BADGE[m.estado]
+                  const quando = dataAgenda(m.prazo)
+                  return <li key={m.id}><Link className="inspector-missao-linha" to={`/inspector/missoes/${m.id}`}>
+                    <span className={`inspector-data-missao ${m.estado === 'RelatorioEnviado' ? 'concluida' : ''}`}><strong>{quando.dia}</strong><small>{quando.mes}</small></span>
+                    <span className="inspector-missao-info"><strong>Visita · {m.fazendaNome}</strong><span>{m.municipio} · prazo {data(m.prazo)}</span></span>
+                    <EstadoBadge tom={tom} icone={icone}>{m.estado === 'Atribuida' ? 'Por confirmar' : estado}</EstadoBadge>
+                  </Link></li>
+                }) : <li className="inspector-agenda-vazia">{missoes.length ? 'Não há visitas pendentes. Os relatórios enviados estão sincronizados.' : 'Ainda não tem missões atribuídas. Quando a NOSSA lhe atribuir uma vistoria, ela aparecerá aqui.'}</li>}</ul>
+              </section>
             </div>
-            <section className="bloco inspector-tarefas" aria-labelledby="t-tarefas-inspector">
-              <header><div><p className="pagina-kicker">AGENDA DE CAMPO</p><h2 id="t-tarefas-inspector">Próximas tarefas</h2></div><span className="secundario">{missoes.length} missões</span></header>
-              <ul className="inspector-lista-missoes">{missoes.map((m) => {
-                const [tom, icone, estado] = BADGE[m.estado]
-                return <li key={m.id}><Link className="inspector-missao-linha" to={`/inspector/missoes/${m.id}`}>
-                  <span className="inspector-data-missao"><strong>{data(m.prazo).split(' ')[0]}</strong><small>{m.estado === 'RelatorioEnviado' ? 'OK' : 'PRAZO'}</small></span>
-                  <span className="inspector-missao-info"><strong>{m.motivo}</strong><span>{m.fazendaNome} · {m.municipio}, {m.provinciaNome}</span><small>{m.agricultorNome} · Missão {m.codigo}</small></span>
-                  <EstadoBadge tom={tom} icone={icone}>{estado}</EstadoBadge><Icone nome="avancar" />
-                </Link></li>
-              })}</ul>
-            </section>
-          </>
-        )}
+          )
+        }}
       </Conteudo>
     </div>
   )
@@ -100,7 +135,7 @@ export function Missoes() {
 export function MissaoDetalhe() {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
-  const missao = usePedido<Missao | null>((signal) => api.missao(id, { signal }), [id])
+  const missao = usePedido<Missao | null>((signal) => carregarMissaoInspector(id, signal), [id])
   const etapaParam = params.get('etapa') as EtapaId | null
   const etapa: EtapaId = ETAPAS.some((x) => x.id === etapaParam) ? etapaParam! : 'detalhe'
   const indice = ETAPAS.findIndex((x) => x.id === etapa)
@@ -148,8 +183,11 @@ export function MissaoDetalhe() {
 
   function anexar(files: FileList | null) {
     const novos = Array.from(files ?? []).filter((f) => f.type.startsWith('image/'))
+    const restantes = Math.max(0, 6 - fotografias.length)
     if (novos.length !== (files?.length ?? 0)) setErro('Só pode adicionar fotografias neste espaço.')
-    setFotografias((actual) => [...actual, ...novos])
+    else if (novos.length > restantes) setErro('A missão permite até 6 fotografias. Remova uma imagem para adicionar outra.')
+    else setErro('')
+    setFotografias((actual) => [...actual, ...novos.slice(0, restantes)])
   }
   function removerFoto(file: File) {
     const url = urls.current.get(file)
@@ -193,21 +231,21 @@ export function MissaoDetalhe() {
         return <div className="inspector-fluxo">
           <div className="inspector-fluxo-coluna">
             <section className="bloco inspector-etapa-card">
-              <header className="inspector-etapa-cabecalho"><div><p className="pagina-kicker">MISSÃO {k!.codigo}</p><h2>{ETAPAS[indice].nome}</h2><p className="secundario">{k!.fazendaNome} · {k!.municipio}, {k!.provinciaNome}</p></div><EstadoBadge tom={completo ? 'folha' : k!.estado === 'Atribuida' ? 'milho' : 'chuva'} icone={completo ? 'certo' : 'relogio'}>{completo ? 'Sincronizada' : k!.estado === 'Atribuida' ? 'Aguarda visita' : 'Em curso'}</EstadoBadge></header>
+              <header className="inspector-etapa-cabecalho"><div><p className="pagina-kicker">MISSÃO {k!.codigo}</p><h2>{ETAPAS[indice].nome}</h2><p className="secundario">{k!.fazendaNome} · {k!.municipio}, {k!.provinciaNome}</p></div><EstadoBadge tom={completo ? 'folha' : 'milho'} icone={completo ? 'certo' : 'relogio'}>{completo ? 'Sincronizada' : 'Guardado neste dispositivo'}</EstadoBadge></header>
 
               {etapa === 'detalhe' && <DetalheMissao missao={k!} onContinuar={seguinte} />}
               {etapa === 'preparacao' && <Preparacao rascunho={rascunho} onMudar={mudar} onAnterior={anterior} onContinuar={seguinte} />}
               {etapa === 'visita' && <Visita missao={k!} rascunho={rascunho} onMudar={mudar} onMudarRelatorio={mudarRelatorio} onAnterior={anterior} onContinuar={seguinte} />}
               {etapa === 'evidencias' && <Evidencias fotografias={fotografias} urlFoto={urlFoto} onAnexar={anexar} onRemover={removerFoto} observacao={rascunho.relatorio.observacaoDirecta} onMudarObservacao={(v) => mudarRelatorio({ observacaoDirecta: v })} erro={erro} onAnterior={anterior} onContinuar={seguinte} />}
               {etapa === 'relatorio' && <Relatorio relatorio={relatorio} servidor={!!relatorioServidor} onMudar={mudarRelatorio} erro={erro} onAnterior={anterior} onContinuar={seguinte} />}
-              {etapa === 'complementos' && <Complementos fotografiaCount={fotografias.length} rascunho={rascunho} onAnterior={anterior} onContinuar={seguinte} />}
+              {etapa === 'complementos' && <Complementos onAnterior={anterior} onContinuar={seguinte} />}
               {etapa === 'sincronizacao' && <Sincronizacao missao={k!} relatorio={relatorio} online={online} estado={estadoSync} erro={erro} onAnterior={anterior} onSincronizar={() => sincronizar(k!)} />}
             </section>
-            {etapa === 'detalhe' && <details className="bloco inspector-apolice"><summary>Ver dados da apólice e cálculo</summary><CalculoApolice id={k!.apoliceId} semLigacoes /></details>}
+            {etapa === 'detalhe' && k!.apoliceId && <details className="bloco inspector-apolice"><summary>Ver dados da apólice e cálculo</summary><CalculoApolice id={k!.apoliceId} semLigacoes /></details>}
           </div>
           <aside className="bloco inspector-progresso" aria-label="Progresso da missão">
             <p className="pagina-kicker">PROGRESSO DA MISSÃO</p>
-            <ol>{ETAPAS.map((item, i) => <li key={item.id} className={i < progresso ? 'feito' : i === indice ? 'actual' : ''}><button type="button" onClick={() => irPara(item.id)} aria-current={i === indice ? 'step' : undefined}><span className="inspector-passo-icone"><Icone nome={i < progresso ? 'certo' : i === 0 ? 'lista' : 'relogio'} tamanho={16} /></span><span><strong>{item.nome}</strong><small>{i < progresso ? 'Concluído' : i === indice ? 'Etapa actual' : 'Por fazer'}</small></span></button></li>)}</ol>
+            <ol>{ETAPAS.map((item, i) => <li key={item.id} className={i < progresso ? 'feito' : i === indice ? 'actual' : ''}><button type="button" onClick={() => irPara(item.id)} aria-current={i === indice ? 'step' : undefined}><span className="inspector-passo-icone"><Icone nome={i < progresso ? 'certo' : i === 0 ? 'lista' : 'relogio'} tamanho={16} /></span><span><strong>{item.nome}</strong><small>{i < progresso ? 'Concluído' : i === indice ? 'Em curso' : 'Por iniciar'}</small></span></button></li>)}</ol>
             <div className={`inspector-conexao ${online ? 'ligado' : 'desligado'}`}><Icone nome={online ? 'certo' : 'info'} tamanho={17} /><span><strong>{online ? 'Modo offline disponível' : 'Sem ligação à internet'}</strong><small>{online ? 'O rascunho fica guardado neste aparelho até sincronizar.' : 'Pode continuar. O relatório fica guardado neste aparelho.'}</small></span></div>
           </aside>
         </div>
@@ -240,21 +278,38 @@ function Preparacao({ rascunho, onMudar, onAnterior, onContinuar }: { rascunho: 
   function marcar(id: string, valor: boolean) { onMudar({ preparacao: { ...rascunho.preparacao, [id]: valor } }) }
   return <>
     <p className="inspector-intro">Confirme os pontos essenciais antes de sair para a lavra.</p>
-    <div className="inspector-checklist">{CHECKLIST.map(([id, texto]) => <label key={id} className="inspector-check-item"><input type="checkbox" checked={!!rascunho.preparacao[id]} onChange={(e) => marcar(id, e.target.checked)} /><span className="inspector-check-icone"><Icone nome={rascunho.preparacao[id] ? 'certo' : 'relogio'} /></span><span><strong>{texto}</strong><small>{rascunho.preparacao[id] ? 'Confirmado' : 'Por confirmar'}</small></span></label>)}</div>
+    <div className="inspector-checklist">{CHECKLIST.map(([id, texto]) => <label key={id} className="inspector-check-item"><input type="checkbox" checked={!!rascunho.preparacao[id]} onChange={(e) => marcar(id, e.target.checked)} /><strong>{texto}</strong><small>{rascunho.preparacao[id] ? 'Concluído' : 'Por preparar'}</small></label>)}</div>
     <EtapaAccoes onAnterior={onAnterior} onContinuar={onContinuar} texto="Iniciar visita" />
   </>
 }
 
 function Visita({ missao, rascunho, onMudar, onMudarRelatorio, onAnterior, onContinuar }: { missao: Missao; rascunho: RascunhoMissao; onMudar: (p: Partial<RascunhoMissao>) => void; onMudarRelatorio: (p: Partial<RelatorioTecnico>) => void; onAnterior: () => void; onContinuar: () => void }) {
+  const [precisao, setPrecisao] = useState<number | null>(null)
+  const [aLocalizar, setALocalizar] = useState(false)
+  const [erroLocalizacao, setErroLocalizacao] = useState('')
+  const [impedimentoAberto, setImpedimentoAberto] = useState(!!rascunho.impedimento)
+  function registarChegada() {
+    if (!navigator.geolocation) { setErroLocalizacao('Este dispositivo não disponibiliza GPS. Pode registar a chegada manualmente.'); return }
+    setALocalizar(true); setErroLocalizacao('')
+    navigator.geolocation.getCurrentPosition((posicao) => {
+      setPrecisao(Math.round(posicao.coords.accuracy))
+      onMudar({ chegada: true })
+      setALocalizar(false)
+    }, () => {
+      setErroLocalizacao('Não foi possível obter a localização. Pode registar a chegada manualmente.')
+      setALocalizar(false)
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 })
+  }
   return <>
     <div className="inspector-mapa-esquematico inspector-mapa-compacto" role="img" aria-label={`Mapa esquemático da zona de visita em ${missao.municipio}, ${missao.provinciaNome}`}><span className="inspector-caminho" /><i className="zona zona-a" /><i className="zona zona-b" /><i className="zona zona-c" /><span className="inspector-marcador"><Icone nome="localizacao" tamanho={19} /></span></div>
-    <p className="inspector-localizacao-disponivel"><Icone nome="certo" /> Zona da missão: {missao.municipio}, {missao.provinciaNome}. Registe a chegada manualmente quando estiver no local.</p>
+    <div className="inspector-chegada"><div className="inspector-localizacao-disponivel"><Icone nome="localizacao" /><span><strong>{precisao !== null ? 'Localização disponível' : rascunho.chegada ? 'Chegada registada' : 'Localização por confirmar'}</strong><small>{precisao !== null ? `Precisão aproximada: ${precisao} metros` : `${missao.municipio}, ${missao.provinciaNome}`}</small></span></div><button type="button" className="botao" onClick={registarChegada} disabled={aLocalizar || rascunho.chegada}>{aLocalizar ? 'A obter localização…' : rascunho.chegada ? 'Chegada registada' : 'Registar chegada'}</button></div>
+    {erroLocalizacao && <p className="erro-texto" role="alert">{erroLocalizacao} <button type="button" className="botao-texto" onClick={() => { onMudar({ chegada: true }); setErroLocalizacao('') }}>Registar manualmente</button></p>}
     <div className="inspector-opcoes-visita">
-      <button type="button" className={rascunho.visitaIniciada ? 'seleccionado' : ''} onClick={() => onMudar({ visitaIniciada: true })}><Icone nome="relogio" /><strong>Iniciar visita</strong><span>{rascunho.visitaIniciada ? 'Visita iniciada' : 'Registar início no terreno'}</span></button>
-      <button type="button" className={rascunho.chegada ? 'seleccionado' : ''} onClick={() => onMudar({ chegada: !rascunho.chegada })}><Icone nome="localizacao" /><strong>{rascunho.chegada ? 'Chegada registada' : 'Registar chegada'}</strong><span>{rascunho.chegada ? 'Registado neste aparelho' : 'Registar chegada neste aparelho'}</span></button>
+      <button type="button" className={rascunho.visitaIniciada ? 'seleccionado' : ''} onClick={() => onMudar({ visitaIniciada: true })}><Icone nome="certo" /><strong>{rascunho.visitaIniciada ? 'Visita iniciada' : 'Iniciar visita'}</strong><span>{rascunho.visitaIniciada ? 'Condições seguras' : 'Registar início no terreno'}</span></button>
+      <button type="button" className={impedimentoAberto ? 'seleccionado' : ''} onClick={() => setImpedimentoAberto(!impedimentoAberto)}><Icone nome="aviso" /><strong>Registar impedimento</strong><span>{rascunho.impedimento ? 'Impedimento anotado' : 'Ausência, acesso ou segurança'}</span></button>
     </div>
     <Campo rotulo="Data da visita" tipo="date" valor={rascunho.relatorio.dataVisita} onMudar={(v) => onMudarRelatorio({ dataVisita: v })} />
-    <AreaTexto id="impedimento" rotulo="Impedimento (se houver)" valor={rascunho.impedimento} onMudar={(v) => { onMudar({ impedimento: v }); onMudarRelatorio({ limitacoes: v }) }} ajuda="Registe se não conseguiu aceder à parcela ou concluir a visita. Esta nota também segue nas limitações do relatório." />
+    {impedimentoAberto && <AreaTexto id="impedimento" rotulo="Descreva o impedimento" valor={rascunho.impedimento} onMudar={(v) => { onMudar({ impedimento: v }); onMudarRelatorio({ limitacoes: v }) }} ajuda="Registe se não conseguiu aceder à parcela ou concluir a visita. Esta nota também segue nas limitações do relatório." />}
     <EtapaAccoes onAnterior={onAnterior} onContinuar={onContinuar} texto="Registar evidências" />
   </>
 }
@@ -262,9 +317,9 @@ function Visita({ missao, rascunho, onMudar, onMudarRelatorio, onAnterior, onCon
 function Evidencias({ fotografias, urlFoto, onAnexar, onRemover, observacao, onMudarObservacao, erro, onAnterior, onContinuar }: { fotografias: File[]; urlFoto: (file: File) => string; onAnexar: (files: FileList | null) => void; onRemover: (file: File) => void; observacao: string; onMudarObservacao: (v: string) => void; erro: string; onAnterior: () => void; onContinuar: () => void }) {
   return <>
     <p className="inspector-intro">Fotografias e observações recolhidas no terreno.</p>
-    <label className="inspector-upload"><input type="file" accept="image/*" multiple onChange={(e) => onAnexar(e.target.files)} /><span className="inspector-upload-icone"><Icone nome="mais" tamanho={22} /></span><strong>Adicionar fotografias</strong><small>Escolha imagens deste aparelho. Os anexos ficam locais e não seguem no relatório.</small></label>
+    <div className="inspector-evidencias-grelha"><label className="inspector-upload"><input type="file" accept="image/*" multiple onChange={(e) => onAnexar(e.target.files)} /><span className="inspector-upload-icone"><Icone nome="camera" tamanho={22} /></span><strong>Adicionar fotografia</strong><small>{fotografias.length} de 6 adicionadas · nesta sessão</small></label>
+    {fotografias.length > 0 ? <div className="inspector-fotos">{fotografias.map((f) => <figure key={`${f.name}-${f.lastModified}`}><img src={urlFoto(f)} alt={`Evidência: ${f.name}`} /><figcaption>{f.name}<button type="button" className="botao-texto" onClick={() => onRemover(f)}>Remover</button></figcaption></figure>)}</div> : null}</div>
     {erro && <p className="erro-texto" role="alert">{erro}</p>}
-    {fotografias.length > 0 ? <div className="inspector-fotos">{fotografias.map((f) => <figure key={`${f.name}-${f.lastModified}`}><img src={urlFoto(f)} alt={`Evidência: ${f.name}`} /><figcaption>{f.name}<button type="button" className="botao-texto" onClick={() => onRemover(f)}>Remover</button></figcaption></figure>)}</div> : <p className="inspector-sem-fotos"><Icone nome="documento" /> Ainda não foram adicionadas fotografias.</p>}
     <AreaTexto id="observacao-campo" rotulo="Observação de campo" valor={observacao} onMudar={onMudarObservacao} ajuda="Descreva o que vê na parcela; esta observação também fica no relatório técnico." />
     <EtapaAccoes onAnterior={onAnterior} onContinuar={onContinuar} texto="Preparar relatório" />
   </>
@@ -273,22 +328,19 @@ function Evidencias({ fotografias, urlFoto, onAnexar, onRemover, observacao, onM
 function Relatorio({ relatorio, servidor, onMudar, erro, onAnterior, onContinuar }: { relatorio: RelatorioTecnico; servidor: boolean; onMudar: (p: Partial<RelatorioTecnico>) => void; erro: string; onAnterior: () => void; onContinuar: () => void }) {
   if (servidor) return <section className="inspector-relatorio-enviado" role="status"><EstadoBadge tom="folha" icone="certo">Relatório sincronizado</EstadoBadge><dl className="inspector-relatorio-dl"><div><dt>Data da visita</dt><dd>{data(relatorio.dataVisita)}</dd></div><div><dt>Observação directa</dt><dd>{relatorio.observacaoDirecta}</dd></div><div><dt>Relato do agricultor</dt><dd>{relatorio.relatoAgricultor || '—'}</dd></div><div><dt>Limitações</dt><dd>{relatorio.limitacoes || '—'}</dd></div><div><dt>Conclusão técnica</dt><dd>{relatorio.conclusaoTecnica}</dd></div></dl><EtapaAccoes onAnterior={onAnterior} onContinuar={onContinuar} texto="Ver complementos" /></section>
   return <>
-    <p className="inspector-intro">Separe o que observou daquilo que o agricultor relatou.</p>
-    <Campo rotulo="Data da visita" tipo="date" valor={relatorio.dataVisita} onMudar={(v) => onMudar({ dataVisita: v })} />
-    <AreaTexto id="obs" rotulo="Observação directa (o que viu)" valor={relatorio.observacaoDirecta} onMudar={(v) => onMudar({ observacaoDirecta: v })} ajuda="Estado da cultura, humidade do solo e sinais de stress observados no terreno." />
-    <AreaTexto id="relato" rotulo="Relato do agricultor (o que lhe disseram)" valor={relatorio.relatoAgricultor} onMudar={(v) => onMudar({ relatoAgricultor: v })} ajuda="Mantenha separado da sua observação técnica." />
-    <AreaTexto id="lim" rotulo="Limitações da visita" valor={relatorio.limitacoes} onMudar={(v) => onMudar({ limitacoes: v })} ajuda="Ex.: parte da parcela inacessível ou visita depois da fase de cultivo." />
-    <AreaTexto id="conc" rotulo="Conclusão técnica" valor={relatorio.conclusaoTecnica} onMudar={(v) => onMudar({ conclusaoTecnica: v })} ajuda="A decisão de indemnização continua a ser da NOSSA." />
+    <AreaTexto id="obs" rotulo="Constatações" valor={relatorio.observacaoDirecta} onMudar={(v) => onMudar({ observacaoDirecta: v })} ajuda="Descreva o estado da cultura e os sinais observados no terreno." />
+    <div className="campo"><label htmlFor="conc">Conclusão técnica</label><div className="campo-caixa"><select id="conc" required value={relatorio.conclusaoTecnica} onChange={(e) => onMudar({ conclusaoTecnica: e.target.value })}><option value="">Seleccione uma conclusão</option>{[...new Set([...CONCLUSOES_TECNICAS, ...(relatorio.conclusaoTecnica && !CONCLUSOES_TECNICAS.some((c) => c === relatorio.conclusaoTecnica) ? [relatorio.conclusaoTecnica] : [])])].map((c) => <option key={c} value={c}>{c}</option>)}</select></div></div>
+    <div className="inspector-aviso-tecnico"><Icone nome="aviso" /><span><strong>Conclusão técnica, não financeira</strong><small>O relatório não decide nem autoriza qualquer indemnização.</small></span></div>
+    <details className="inspector-dados-adicionais"><summary>Data, relato do agricultor e limitações</summary><Campo rotulo="Data da visita" tipo="date" valor={relatorio.dataVisita} onMudar={(v) => onMudar({ dataVisita: v })} /><AreaTexto id="relato" rotulo="Relato do agricultor" valor={relatorio.relatoAgricultor} onMudar={(v) => onMudar({ relatoAgricultor: v })} ajuda="Registe separadamente o que o agricultor relatou." /><AreaTexto id="lim" rotulo="Limitações da visita" valor={relatorio.limitacoes} onMudar={(v) => onMudar({ limitacoes: v })} ajuda="Ex.: parcela inacessível ou visita depois da fase de cultivo." /></details>
     {erro && <p className="erro-texto" role="alert">{erro}</p>}
     <div className="inspector-rascunho-status"><Icone nome="relogio" /> Rascunho guardado neste aparelho.</div>
     <EtapaAccoes onAnterior={onAnterior} onContinuar={onContinuar} texto="Rever complementos" />
   </>
 }
 
-function Complementos({ fotografiaCount, rascunho, onAnterior, onContinuar }: { fotografiaCount: number; rascunho: RascunhoMissao; onAnterior: () => void; onContinuar: () => void }) {
+function Complementos({ onAnterior, onContinuar }: { onAnterior: () => void; onContinuar: () => void }) {
   return <>
-    <div className="inspector-sem-complementos"><span><Icone nome="certo" tamanho={26} /></span><h3>Sem complementos pendentes</h3><p>A missão não tem um complemento adicional registado. Se precisar de acrescentar contexto, use as limitações ou a conclusão do relatório.</p></div>
-    <section className="inspector-resumo-complementos"><h3>Antes de sincronizar</h3><p><Icone nome={rascunho.chegada ? 'certo' : 'relogio'} /> Chegada {rascunho.chegada ? 'registada' : 'não registada'}</p><p><Icone nome="documento" /> {fotografiaCount} {fotografiaCount === 1 ? 'fotografia nesta sessão' : 'fotografias nesta sessão'}</p><p><Icone nome={rascunho.relatorio.observacaoDirecta.trim() ? 'certo' : 'relogio'} /> Observação {rascunho.relatorio.observacaoDirecta.trim() ? 'preenchida' : 'por preencher'}</p></section>
+    <div className="inspector-sem-complementos"><span><Icone nome="certo" tamanho={26} /></span><h3>Sem complementos pendentes</h3><p>Quando a NOSSA solicitar informação adicional, verá aqui os pontos e o histórico de versões.</p></div>
     <EtapaAccoes onAnterior={onAnterior} onContinuar={onContinuar} texto="Ir para sincronização" />
   </>
 }
