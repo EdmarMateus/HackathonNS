@@ -40,15 +40,26 @@ const agora = () => new Date().toISOString()
 let contadorId = 0
 const novoId = () => (globalThis.crypto?.randomUUID?.() ?? `m-${Date.now().toString(36)}-${(contadorId++).toString(36)}`)
 
+function missoesDeExemplo(): T.Missao[] {
+  return [
+    { id: 'demo-missao-ms104', codigo: 'MS-104', casoId: null, apoliceId: '', numeroApolice: 'NS-2026-0104', agricultorNome: 'Manuel António', fazendaNome: 'Fazenda Boa Esperança', municipio: 'Caála', provinciaNome: 'Huambo', motivo: 'Verificar a fase da cultura e a extensão observável dos danos.', prazo: somarDias(hoje(), 2), estado: 'Atribuida', relatorio: null },
+    { id: 'demo-missao-ms099', codigo: 'MS-099', casoId: null, apoliceId: '', numeroApolice: 'NS-2026-0099', agricultorNome: 'Rosa Katchiungo', fazendaNome: 'Lavra do Alto', municipio: 'Caconda', provinciaNome: 'Huíla', motivo: 'Confirmar as condições de cultivo após alerta de precipitação.', prazo: somarDias(hoje(), 3), estado: 'EmCurso', relatorio: null },
+  ]
+}
+
 function dbVazia(): Db {
   return {
-    agricultores: [], fazendas: [], parcelas: [], apolices: [], leituras: [], eventos: [], notificacoes: [], indemnizacoes: [], casos: [], auditoria: [], missoes: [],
+    agricultores: [], fazendas: [], parcelas: [], apolices: [], leituras: [], eventos: [], notificacoes: [], indemnizacoes: [], casos: [], auditoria: [], missoes: missoesDeExemplo(),
     versoes: [{ versao: 1, publicadaEm: '2026-11-01T09:00:00Z', publicadaPor: 'Configuração inicial', motivo: 'Produto lançado para a campanha 2026/27.', parametros: PARAMETROS_MILHO_V1, apolicesNestaVersao: 0, activa: true }],
     seq: { apolice: 40, caso: 0, missao: 0 },
   }
 }
 
 let db: Db = armazenamento.ler<Db | null>(CHAVE, null) ?? dbVazia()
+if (!db.missoes?.length) {
+  db.missoes = missoesDeExemplo()
+  armazenamento.gravar(CHAVE, db)
+}
 const gravar = () => armazenamento.gravar(CHAVE, db)
 
 /** Simula latência de rede curta, para os estados de carregamento aparecerem. */

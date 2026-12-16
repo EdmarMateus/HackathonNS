@@ -1,27 +1,27 @@
 /* Tokens da direcção de design (docs/DESIGN_FRONT.md). Contraste verificado para AA. */
 :root {
-  --papel: #f3f6f2;
+  --papel: #f5f7f3;
   --superficie: #ffffff;
-  --tinta: #14231b;
-  --tinta-2: #46574d;        /* texto secundário: 7,1:1 sobre papel */
-  --chuva: #0e6a86;          /* acção principal e dados de chuva: 6,2:1 sobre branco */
-  --chuva-forte: #0a5268;
-  --chuva-suave: #e3f0f4;
-  --milho: #e0a526;          /* atenção/em observação: só com texto tinta por cima */
-  --milho-suave: #fbf1d8;
-  --folha: #2e7d4f;          /* activo/pago: 5,1:1 sobre branco */
-  --folha-suave: #e4f1e8;
+  --tinta: #123128;
+  --tinta-2: #60756c;
+  --chuva: #146747;
+  --chuva-forte: #0b5039;
+  --chuva-suave: #e4f2e8;
+  --milho: #f0ab38;
+  --milho-suave: #fff4dc;
+  --folha: #2c8159;
+  --folha-suave: #e2f1e7;
   --laterite: #b4432b;       /* perda, seca, erro: 5,6:1 sobre branco */
   --laterite-suave: #f8e7e3;
-  --linhas: #c9d3cb;         /* divisórias (decorativas) */
-  --borda-campo: #6b7a70;    /* bordas de campos: 4,4:1, acima de 3:1 para UI */
+  --linhas: #d9e3dc;
+  --borda-campo: #afc4b8;
 
   --fonte-titulo: 'Bricolage Grotesque', 'Atkinson Hyperlegible', system-ui, sans-serif;
   --fonte-corpo: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --raio: 10px;
-  --raio-pequeno: 6px;
-  --sombra: 0 6px 24px rgb(20 35 27 / 0.14);
+  --raio: 16px;
+  --raio-pequeno: 10px;
+  --sombra: 0 10px 28px rgb(18 49 40 / 0.08);
 
   --esp-1: 4px;
   --esp-2: 8px;
