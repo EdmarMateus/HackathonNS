@@ -102,6 +102,10 @@ public class ContaServiceComProteccao(
     public Task<EuResponse> EuAsync(CancellationToken ct) => interno.EuAsync(ct);
     public Task AlterarPalavraPasseAsync(AlterarPalavraPasseRequest request, CancellationToken ct) => interno.AlterarPalavraPasseAsync(request, ct);
     public Task<UtilizadorResponse> CriarUtilizadorAsync(CriarUtilizadorRequest request, CancellationToken ct) => interno.CriarUtilizadorAsync(request, ct);
+    public Task<PaginaNumeradaResponse<UtilizadorResponse>> ListarUtilizadoresAsync(PerfilUtilizador? perfil, EstadoUtilizador? estado,
+        string? pesquisa, int? pagina, int? tamanho, CancellationToken ct) =>
+        interno.ListarUtilizadoresAsync(perfil, estado, pesquisa, pagina, tamanho, ct);
+    public Task<UtilizadorResponse> ObterUtilizadorAsync(Guid id, CancellationToken ct) => interno.ObterUtilizadorAsync(id, ct);
     public Task<UtilizadorResponse> MudarEstadoAsync(Guid id, MudarEstadoUtilizadorRequest request, CancellationToken ct) =>
         interno.MudarEstadoAsync(id, request, ct);
 

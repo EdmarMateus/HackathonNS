@@ -11,4 +11,7 @@ public interface IUtilizadorRepository
     Task<bool> ExisteParaAgricultorAsync(Guid agricultorId, CancellationToken ct);
     Task<bool> ExistePerfilAsync(PerfilUtilizador perfil, CancellationToken ct);
     Task AddAsync(Utilizador utilizador, CancellationToken ct);
+    /// <summary>Página ordenada por data de criação (mais recentes primeiro). Pesquisa no nome ou no email, sem distinguir maiúsculas.</summary>
+    Task<(IReadOnlyList<Utilizador> Itens, int Total)> ListAsync(PerfilUtilizador? perfil, EstadoUtilizador? estado, string? pesquisa,
+        int saltar, int tamanho, CancellationToken ct);
 }

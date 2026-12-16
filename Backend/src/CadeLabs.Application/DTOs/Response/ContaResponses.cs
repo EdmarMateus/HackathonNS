@@ -14,3 +14,6 @@ public record EuResponse(Guid? Id, string? Email, string NomeCompleto, PerfilUti
 /// </summary>
 public record SessaoResponse(string AccessToken, string Tipo, DateTime ExpiraEm, PerfilUtilizador Perfil,
     string RefreshToken, DateTime RefreshExpiraEm);
+
+/// <summary>Página numerada (1, 2, …). Total = número de itens com os filtros, em todas as páginas.</summary>
+public record PaginaNumeradaResponse<T>(IReadOnlyList<T> Itens, int Pagina, int Tamanho, int Total);

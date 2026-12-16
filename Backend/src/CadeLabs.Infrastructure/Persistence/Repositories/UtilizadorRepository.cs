@@ -20,4 +20,20 @@ public class UtilizadorRepository(AppDbContext context) : IUtilizadorRepository
         context.Utilizadores.AnyAsync(u => u.Perfil == perfil, ct);
 
     public async Task AddAsync(Utilizador utilizador, CancellationToken ct) => await context.Utilizadores.AddAsync(utilizador, ct);
+
+    public async Task<(IReadOnlyList<Utilizador> Itens, int Total)> ListAsync(PerfilUtilizador? perfil, EstadoUtilizador? estado,
+        string? pesquisa, int saltar, int tamanho, CancellationToken ct)
+    {
+        var q = context.Utilizadores.AsNoTracking().AsQueryable();
+        if (perfil is { } p) q = q.Where(u => u.Perfil == p);
+        if (estado is { } e) q = q.Where(u => u.Estado == e);
+        if (!string.IsNullOrWhiteSpace(pesquisa))
+        {
+            var termo = pesquisa.Trim().ToLower();
+            q = q.Where(u => u.Email.Contains(termo) || u.NomeCompleto.ToLower().Contains(termo));
+        }
+        var total = await q.CountAsync(ct);
+        var itens = await q.OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id).Skip(saltar).Take(tamanho).ToListAsync(ct);
+        return (itens, total);
+    }
 }

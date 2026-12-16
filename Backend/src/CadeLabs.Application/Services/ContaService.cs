@@ -207,6 +207,30 @@ public class ContaService(
         return ToResponse(utilizador);
     }
 
+    public const int TamanhoPaginaMaximo = 100;
+    private const int TamanhoPaginaPorOmissao = 20;
+
+    /// <summary>Lista para o Gestor. Nunca devolve hash, tokens, telefone nem NIF (UtilizadorResponse não os tem).</summary>
+    public async Task<PaginaNumeradaResponse<UtilizadorResponse>> ListarUtilizadoresAsync(PerfilUtilizador? perfil, EstadoUtilizador? estado,
+        string? pesquisa, int? pagina, int? tamanho, CancellationToken ct)
+    {
+        var erros = new Dictionary<string, string[]>();
+        if (pagina is < 1) erros["pagina"] = ["A página começa em 1."];
+        if (tamanho is < 1 or > TamanhoPaginaMaximo) erros["tamanho"] = [$"O tamanho vai de 1 a {TamanhoPaginaMaximo}."];
+        if (perfil is { } p && !Enum.IsDefined(p)) erros["perfil"] = ["Perfil desconhecido."];
+        if (estado is { } e && !Enum.IsDefined(e)) erros["estado"] = ["Estado desconhecido."];
+        if (pesquisa?.Length > MaxNome) erros["pesquisa"] = [$"No máximo {MaxNome} caracteres."];
+        if (erros.Count > 0)
+            throw new ValidacaoException("FILTRO_INVALIDO", "Filtros inválidos.", erros);
+        var n = pagina ?? 1;
+        var t = tamanho ?? TamanhoPaginaPorOmissao;
+        var (itens, total) = await utilizadores.ListAsync(perfil, estado, pesquisa, (n - 1) * t, t, ct);
+        return new PaginaNumeradaResponse<UtilizadorResponse>(itens.Select(ToResponse).ToList(), n, t, total);
+    }
+
+    public async Task<UtilizadorResponse> ObterUtilizadorAsync(Guid id, CancellationToken ct) =>
+        ToResponse(await utilizadores.GetByIdAsync(id, ct) ?? throw new NotFoundException("Utilizador não encontrado."));
+
     public async Task<UtilizadorResponse> MudarEstadoAsync(Guid id, MudarEstadoUtilizadorRequest request, CancellationToken ct)
     {
         var motivo = request.Motivo?.Trim() ?? string.Empty;
