@@ -15,6 +15,48 @@ import { useAgricultor } from './contexto'
 import { CHAVE_RASCUNHO, type Rascunho } from './Simular'
 import { lerNumero } from '../../componentes/Campo'
 
+/** Secção independente de pagamentos: lista apenas prémios ainda por pagar. */
+export function Pagamentos() {
+  const { pedido } = useAgricultor()
+  if (pedido.erro && !pedido.dados) return <Erro mensagem={pedido.erro} onRepetir={pedido.recarregar} />
+  if (!pedido.dados) return <Carregando />
+  const pendentes = pedido.dados.apolices.filter((a) => a.estado === 'AguardaPagamento')
+
+  return (
+    <div className="pilha-g">
+      <header className="pagina-topo">
+        <div>
+          <p className="pagina-kicker">PAGAMENTO SIMULADO</p>
+          <p className="secundario">Consulte os prémios pendentes e escolha o pagamento que quer concluir.</p>
+        </div>
+      </header>
+      {pendentes.length ? (
+        <ul className="lista-cartoes">
+          {pendentes.map((a) => {
+            const parcela = pedido.dados!.parcelas.find((p) => p.id === a.parcelaId)
+            const fazenda = pedido.dados!.fazendas.find((f) => f.id === parcela?.fazendaId)
+            return <li key={a.id}>
+              <Link to={`/agricultor/pagar/${a.id}`} className="item-lista">
+                <span className="pagamento-resumo">
+                  <span className="linha"><strong>Prémio · Apólice {a.numero}</strong><BadgeApolice estado={a.estado} /></span>
+                  <span className="secundario">{fazenda?.nome ?? 'Fazenda'} · {parcela?.nome ?? 'Parcela'}</span>
+                  <strong className="valor">{aoa(a.premioTotal)}</strong>
+                </span>
+                <span className="botao">Pagar prémio <Icone nome="avancar" /></span>
+              </Link>
+            </li>
+          })}
+        </ul>
+      ) : (
+        <section className="bloco pagamento-sem-pendencias" role="status">
+          <span className="dashboard-status-icon"><Icone nome="certo" /></span>
+          <div><h2>Não há prémios por pagar</h2><p className="secundario">Quando uma proposta aguardar pagamento, ela aparecerá nesta secção.</p></div>
+        </section>
+      )}
+    </div>
+  )
+}
+
 /** Rever condições numa página e enviar o pedido. Caixas SEM pré-selecção. */
 export function Contratar() {
   const { pedido } = useAgricultor()
@@ -24,65 +66,77 @@ export function Contratar() {
   const capital = r?.capital ? lerNumero(r.capital) : null
   const cot = usePedido(parcela && r ? (signal) => api.cotar({ parcelaId: parcela.id, dataSementeira: r.dataSementeira, capital }, { signal }) : null, [parcela?.id, r?.dataSementeira, capital])
   const [aceites, setAceites] = useState({ condicoes: false, risco: false, pagamento: false })
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState("")
   const [aEnviar, setAEnviar] = useState(false)
 
-  if (!r || !parcela) return <div className="pilha"><h1>Rever condições</h1><p>Comece pela simulação.</p><Link className="botao" to="/agricultor/simular">Simular seguro</Link></div>
+  if (!r || !parcela) return <div className="pilha"><p>Comece pela simulação para rever as condições do seguro.</p><Link className="botao" to="/agricultor/simular">Simular seguro</Link></div>
   if (cot.erro && !cot.dados) return <Erro mensagem={cot.erro} onRepetir={cot.recarregar} />
   if (!cot.dados || !pedido.dados) return <Carregando />
   const c = cot.dados
-  if (!c.elegivel || !c.premio) return <div className="pilha"><h1>Rever condições</h1><p>Esta parcela já não pode ser segurada: {c.motivosRecusa.join(' ')}</p><Link className="botao" to="/agricultor/simular">Voltar à simulação</Link></div>
+  if (!c.elegivel || !c.premio) return <div className="pilha"><p>Esta parcela já não pode ser segurada: {c.motivosRecusa.join(" ")}</p><Link className="botao" to="/agricultor/simular">Voltar à simulação</Link></div>
   const fazenda = pedido.dados.fazendas.find((f) => f.id === parcela.fazendaId)
   const tudo = aceites.condicoes && aceites.risco && aceites.pagamento
 
   async function enviar() {
-    setAEnviar(true); setErro('')
+    setAEnviar(true); setErro("")
     try {
       const a = await api.criarApolice({ parcelaId: parcela!.id, dataSementeira: r!.dataSementeira, capital })
       dadosMudaram()
-      if (a.estado === 'Recusada') { setErro(`O pedido ${a.numero} foi recusado: ${a.motivoRecusa ?? ''}`); return }
-      mostrarToast({ titulo: `Pedido ${a.numero} enviado`, texto: 'Falta pagar o prémio para a cobertura começar.' })
+      if (a.estado === "Recusada") { setErro(`O pedido ${a.numero} foi recusado: ${a.motivoRecusa ?? ""}`); return }
+      mostrarToast({ titulo: `Pedido ${a.numero} enviado`, texto: "Falta pagar o prémio para a cobertura começar." })
       navegar(`/agricultor/pagar/${a.id}`)
     } catch (x) {
-      setErro(x instanceof ApiErro ? `${x.message} O pedido não foi criado.` : 'Não foi possível enviar. O pedido não foi criado; tente de novo.')
+      setErro(x instanceof ApiErro ? `${x.message} O pedido não foi criado.` : "Não foi possível enviar. O pedido não foi criado; tente de novo.")
     } finally { setAEnviar(false) }
   }
 
   return (
-    <div className="pilha-g">
-      <header className="pilha"><h1>Rever condições e contratar</h1><p className="secundario">Leia com calma. Pode pedir ao agente de campo para ler consigo.</p></header>
-      <section className="bloco pilha documento-resumo" aria-label="Condições do seguro">
-        <dl className="resumo">
-          <div><dt>Quem fica protegido</dt><dd>{pedido.dados.agricultor.nome} (NIF {pedido.dados.agricultor.nif})</dd></div>
-          <div><dt>Seguradora</dt><dd>NOSSA Seguros</dd></div>
-          <div><dt>O que fica seguro</dt><dd>{parcela.nome} · {parcela.culturaNome} · {numero(parcela.areaHectares)} ha · {fazenda?.nome}, {fazenda?.localizacao.provinciaNome}</dd></div>
-          <div><dt>Contra o quê</dt><dd>Falta de chuva medida na estação {c.estacao?.nome}{c.distanciaEstacaoKm != null ? ` (a ${numero(c.distanciaEstacaoKm)} km)` : ''}</dd></div>
-          <div><dt>Vigência</dt><dd>{data(c.fases[0]?.dataInicio)} a {data(c.fases[c.fases.length - 1]?.dataFim)}, depois de pagar o prémio</dd></div>
-          <div><dt>Valor máximo a receber</dt><dd className="valor">{aoa(c.capital)}</dd></div>
-          <div><dt>Prémio (pago uma vez)</dt><dd><ValorMonetario valor={c.premio.total} /></dd></div>
+    <div className="contrato-pagina">
+      <section className="bloco contrato-resumo" aria-labelledby="titulo-revisao">
+        <header className="contrato-resumo-topo">
+          <p className="pagina-kicker">REVISÃO DA PROPOSTA</p>
+          <h2 id="titulo-revisao">Reveja antes de aceitar</h2>
+        </header>
+        <dl className="contrato-dados">
+          <div><dt>Fazenda</dt><dd>{fazenda?.nome ?? "Fazenda"}{fazenda?.localizacao.provinciaNome ? ` · ${fazenda.localizacao.provinciaNome}` : ""}</dd></div>
+          <div><dt>Parcela</dt><dd>{parcela.nome} · {numero(parcela.areaHectares)} ha</dd></div>
+          <div><dt>Cultura</dt><dd>{parcela.culturaNome}</dd></div>
+          <div><dt>Capital seguro</dt><dd>{aoa(c.capital)}</dd></div>
+          <div><dt>Prémio</dt><dd>{aoa(c.premio.total)}</dd></div>
+          <div><dt>Vigência</dt><dd>{data(c.fases[0]?.dataInicio)} — {data(c.fases[c.fases.length - 1]?.dataFim)}</dd></div>
+          <div><dt>Fonte e limite</dt><dd>{c.estacao?.nome ?? "Estação por confirmar"} · {c.fases.map((f) => `${mm(f.gatilhoMm)} em ${f.nome}`).join(" · ")}</dd></div>
         </dl>
-        <div className="tabela-rolar" role="region" aria-label="Fases da cobertura" tabIndex={0}>
-          <table className="tabela">
-            <thead><tr><th scope="col">Fase</th><th scope="col">Datas</th><th scope="col" className="num">Começa a pagar abaixo de</th><th scope="col" className="num">Paga o máximo com</th><th scope="col" className="num">Peso</th><th scope="col" className="num">Máximo</th></tr></thead>
-            <tbody>{c.fases.map((f) => <tr key={f.nome}><td>{f.nome}</td><td>{data(f.dataInicio)} a {data(f.dataFim)}</td><td className="num">{mm(f.gatilhoMm)}</td><td className="num">{mm(f.saidaMm)}</td><td className="num">{percentagem(f.pesoCapital)}</td><td className="num">{aoa(f.valorMaximo)}</td></tr>)}</tbody>
-          </table>
-        </div>
-        <Formula titulo="Como é calculado o prémio" passos={c.premio.passos} />
-        <AvisoRiscoBase texto={c.avisoRiscoBase} />
+        <fieldset className="contrato-aceites">
+          <legend>Para continuar, confirme</legend>
+          <label className="caixa"><input type="checkbox" checked={aceites.condicoes} onChange={(e) => setAceites({ ...aceites, condicoes: e.target.checked })} /> <span>Li as condições desta proposta e percebo como a chuva afecta o pagamento.</span></label>
+          <label className="caixa"><input type="checkbox" checked={aceites.risco} onChange={(e) => setAceites({ ...aceites, risco: e.target.checked })} /> <span>Compreendo que pode haver perda na lavra sem activação do índice.</span></label>
+          <label className="caixa"><input type="checkbox" checked={aceites.pagamento} onChange={(e) => setAceites({ ...aceites, pagamento: e.target.checked })} /> <span>Sei que aceitar as condições não confirma o pagamento; a cobertura começa depois de pagar.</span></label>
+        </fieldset>
+        {erro && <p className="erro-texto" role="alert">{erro}</p>}
+        <button className="botao botao-grande contrato-enviar" disabled={!tudo || aEnviar} onClick={enviar}>{aEnviar ? "A enviar o pedido…" : "Aceitar e escolher pagamento"} <Icone nome="avancar" /></button>
+        {!tudo && <p className="secundario pequeno contrato-ajuda">Marque as três confirmações para continuar.</p>}
+        <Link className="contrato-voltar" to="/agricultor/simular"><Icone nome="voltar" tamanho={16} /> Voltar à simulação</Link>
       </section>
 
-      <fieldset className="bloco pilha consentimentos">
-        <legend>Para continuar, confirme</legend>
-        <label className="caixa"><input type="checkbox" checked={aceites.condicoes} onChange={(e) => setAceites({ ...aceites, condicoes: e.target.checked })} /> <span>Li as condições: o seguro paga conforme a chuva das fases acima.</span></label>
-        <label className="caixa"><input type="checkbox" checked={aceites.risco} onChange={(e) => setAceites({ ...aceites, risco: e.target.checked })} /> <span>Percebo que a chuva é medida na estação e não na minha lavra (risco de base).</span></label>
-        <label className="caixa"><input type="checkbox" checked={aceites.pagamento} onChange={(e) => setAceites({ ...aceites, pagamento: e.target.checked })} /> <span>Percebo que aceitar não é pagar: a cobertura só começa depois de pagar o prémio.</span></label>
-      </fieldset>
-      {erro && <p className="erro-texto" role="alert">{erro}</p>}
-      <div className="linha">
-        <button className="botao botao-grande" disabled={!tudo || aEnviar} onClick={enviar}>{aEnviar ? 'A enviar o pedido…' : 'Enviar pedido'}</button>
-        <Link className="botao botao-sec" to="/agricultor/simular">Voltar à simulação</Link>
-      </div>
-      {!tudo && <p className="secundario pequeno">Marque as três confirmações para enviar o pedido.</p>}
+      <aside className="bloco contrato-informacao" aria-labelledby="titulo-aceitacao">
+        <span className="contrato-escudo" aria-hidden="true"><Icone nome="escudo" tamanho={23} /></span>
+        <h2 id="titulo-aceitacao">Aceitação informada</h2>
+        <p>Aceitar as condições não confirma o pagamento. A cobertura depende do pagamento do prémio e da data de início.</p>
+        <details className="contrato-condicoes">
+          <summary><Icone nome="documento" tamanho={18} /><span>Condições completas</span><Icone nome="avancar" tamanho={17} /></summary>
+          <div className="contrato-condicoes-conteudo">
+            <h3>Fases da cobertura</h3>
+            <div className="tabela-rolar" role="region" aria-label="Fases e limites da cobertura" tabIndex={0}>
+              <table className="tabela">
+                <thead><tr><th scope="col">Fase</th><th scope="col">Datas</th><th scope="col" className="num">Gatilho</th><th scope="col" className="num">Saída</th><th scope="col" className="num">Peso</th><th scope="col" className="num">Máximo</th></tr></thead>
+                <tbody>{c.fases.map((f) => <tr key={f.nome}><td>{f.nome}</td><td>{data(f.dataInicio)} a {data(f.dataFim)}</td><td className="num">{mm(f.gatilhoMm)}</td><td className="num">{mm(f.saidaMm)}</td><td className="num">{percentagem(f.pesoCapital)}</td><td className="num">{aoa(f.valorMaximo)}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <Formula titulo="Como é calculado o prémio" passos={c.premio.passos} />
+            <AvisoRiscoBase texto={c.avisoRiscoBase} />
+          </div>
+        </details>
+      </aside>
     </div>
   )
 }
@@ -114,7 +168,7 @@ export function Pagar() {
   return (
     <div className="pilha-g">
       <FaixaPagamentoSimulado />
-      <header className="pilha"><h1>Pagar prémio</h1><p className="linha"><span className="secundario">Apólice {a.numero}</span> <BadgeApolice estado={a.estado} /></p></header>
+      <header className="pilha"><p className="linha"><span className="secundario">Apólice {a.numero}</span> <BadgeApolice estado={a.estado} /></p></header>
       <section className="bloco pilha pagamento">
         <p>Valor a pagar</p>
         <p className="valor-destaque"><ValorMonetario valor={a.premioTotal} grande /></p>

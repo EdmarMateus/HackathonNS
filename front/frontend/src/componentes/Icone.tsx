@@ -1,6 +1,10 @@
 /** Ícones de traço simples. Decorativos por omissão (aria-hidden); o texto ao lado dá o significado. */
 const caminhos = {
   casa: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
+  folha: 'M20 4C10 4 4 9 4 17c0 1.1.9 2 2 2 8 0 13-5 14-15zM4 19c3-4 6-6 11-8',
+  planta: 'M12 21V11M12 14c-4 0-6-2-6-6 4 0 6 2 6 6ZM12 11c0-4 2-6 6-6 0 4-2 6-6 6ZM7 21h10',
+  edificio: 'M3 21h18M5 10h14M7 10v11M11 10v11M15 10v11M19 10v11M3 10l9-6 9 6M3 10h18',
+  prancheta: 'M9 4h6v3H9zM7 6h10a2 2 0 0 1 2 2v12H5V8a2 2 0 0 1 2-2zM8 12h6M8 16h4',
   escudo: 'M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z',
   chuva: 'M7 15a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 18.5 9 3.5 3.5 0 1 1 18 16H7M8 19l-1 2M12 19l-1 2M16 19l-1 2',
   sino: 'M6 16h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v3.5zM10 19a2 2 0 0 0 4 0',
@@ -11,8 +15,11 @@ const caminhos = {
   cruz: 'M6 6l12 12M18 6 6 18',
   relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   documento: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  camera: 'M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   moeda: 'M3 7h18v10H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 10v4M18 10v4',
   mapa: 'M12 21s6-5.5 6-11a6 6 0 1 0-12 0c0 5.5 6 11 6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  localizacao: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+  carteira: 'M4 6h15a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2V6zM3 8V5a2 2 0 0 1 2-2h13M15 12h6v4h-6a2 2 0 0 1 0-4z',
   pessoa: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   menu: 'M4 7h16M4 12h16M4 17h16',
   sair: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',

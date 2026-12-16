@@ -23,8 +23,7 @@ export function Casos() {
   const casos = usePedido<Caso[]>((signal) => api.casos({ tipo: f.tipo || undefined, estado: f.estado || undefined, prioridade: f.prioridade || undefined }, { signal }), [f])
   if (!api.disponivel('casos')) return <div className="pilha-g"><h1>Casos</h1><NaoDisponivel funcao="A fila de casos" /></div>
   return (
-    <div className="pilha-g">
-      <h1>Casos</h1>
+    <div className="pilha-g nossa-pagina">
       <div className="filtros" role="group" aria-label="Filtros">
         <label>Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoCaso })}>{TIPOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
         <label>Estado<select value={f.estado} onChange={(e) => setF({ ...f, estado: e.target.value as EstadoCaso })}>{ESTADOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
@@ -56,7 +55,7 @@ export function CasoDetalhe() {
   const [aEnviar, setAEnviar] = useState(false)
 
   return (
-    <div className="pilha-g">
+    <div className="pilha-g nossa-pagina">
       <p><Link to="/nossa/casos"><Icone nome="voltar" tamanho={16} /> Fila de casos</Link></p>
       <Conteudo pedido={caso} vazio={(c) => (c ? null : <p>Caso não encontrado.</p>)}>
         {(c) => {
@@ -127,7 +126,6 @@ export function Indemnizacoes() {
   return (
     <div className="pilha-g">
       <FaixaPagamentoSimulado />
-      <header className="pilha"><h1>Indemnizações e pagamentos</h1><p className="secundario">Calculado → autorizado → pago (simulado). Cada passo é uma decisão separada.</p></header>
       <Conteudo pedido={lista} vazio={(l) => (l.length === 0 ? <p className="secundario">Sem indemnizações calculadas. Avance a chuva do cenário A na consola demo.</p> : null)}>
         {(l) => (
           <div className="tabela-rolar" role="region" aria-label="Indemnizações (desloque para o lado)" tabIndex={0}>

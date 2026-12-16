@@ -109,8 +109,8 @@ export const clientReal: Api = {
   },
   publicarVersao: (id, p, motivo) => http.post<A.ProdutoB>(`${V}/produtos/${id}/versoes`, { ...A.parametrosParaServidor(p), motivo }, { semRepeticao: true }).then(A.versaoDoServidor),
   auditoria: (o) => ouVazio(http.get<A.AuditoriaB[]>(`${V}/auditoria`, { ...o, query: { limit: 200 }, semRepeticao: true }).then((l) => l.map(A.auditoriaDoServidor)), []),
-  missoes: (o) => ouVazio(http.get<T.Missao[]>(`${V}/missoes`, { ...o, semRepeticao: true }), []),
-  missao: (id, o) => ouVazio<T.Missao | null>(http.get<T.Missao>(`${V}/missoes/${id}`, { ...o, semRepeticao: true }), null),
+  missoes: (o) => http.get<T.Missao[]>(`${V}/missoes`, { ...o, semRepeticao: true }),
+  missao: (id, o) => http.get<T.Missao | null>(`${V}/missoes/${id}`, { ...o, semRepeticao: true }),
   enviarRelatorio: (id, r) => http.post(`${V}/missoes/${id}/relatorio`, r, { semRepeticao: true }),
   formulas: (o) => ouVazio(http.get<T.Formula[]>(`${V}/formulas`, { ...o, semRepeticao: true }), FORMULAS),
 }
