@@ -42,7 +42,11 @@ public record CasoDetalheResponse(
     IReadOnlyList<DecisaoPossivelResponse> DecisoesPossiveis,
     string? MotivoPrioridade = null,
     IReadOnlyList<EventoResponse>? EvidenciasGgpen = null,
-    string NotaGgpen = "Os alertas do GGPEN são evidência para a análise e podem subir a prioridade; nunca entram no cálculo do pagamento.");
+    string NotaGgpen = "Os alertas do GGPEN são evidência para a análise e podem subir a prioridade; nunca entram no cálculo do pagamento.")
+{
+    /// <summary>Fecho T7: o que o utilizador actual pode fazer agora (por estado, perfil e propriedade).</summary>
+    public IReadOnlyList<AccaoDisponivelResponse> ProximasAccoes { get; init; } = [];
+}
 
 public record ContextoCasoResponse(
     ApoliceResponse? Apolice,

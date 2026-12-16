@@ -34,6 +34,8 @@ public record EventoSinistroResponse(
     public DateTime? OrdemPagamentoEm { get; init; }
     /// <summary>"manual" (chuva e normal do pedido) ou "pentadas" (pêntadas + climatologia + consenso).</summary>
     public string OrigemDados { get; init; } = "manual";
+    /// <summary>Fecho T7: o que o utilizador actual pode fazer agora (por estado, perfil e propriedade).</summary>
+    public IReadOnlyList<AccaoDisponivelResponse> ProximasAccoes { get; init; } = [];
 }
 
 /// <summary>Recálculo a partir das entradas guardadas: tem de dar o mesmo valor.</summary>

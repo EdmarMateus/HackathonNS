@@ -21,7 +21,8 @@ namespace CadeLabs.Application.Services;
 /// Subscrição (P4). Regras: produto publicado (versão activa), campanha aberta (prazo de adesão da cotação), capital dentro de
 /// CAPITAL_MIN_AOA–CAPITAL_MAX_AOA, sem apólice sobreposta na parcela, campanha e cultura, proposta válida COTACAO_VALIDADE_DIAS.
 /// Aceitar não cobra; emitir só com prémio Confirmado; uma proposta dá no máximo uma apólice (índice único em apolices.PropostaId).
-/// TODO(P1g): elegibilidade por zona (polígonos), hoje só a da cotação.
+/// Cobertura por província (P1g): a proposta só se cria onde o estado de cobertura chega ao mínimo (ZONA_SEM_COBERTURA,
+/// ZONA_SO_GRELHA, ESTACAO_FORA_DO_RAIO). TODO(P1g): municípios e polígonos dos limites novos.
 /// </summary>
 public class PropostaService(
     IPropostaRepository repository,
@@ -36,7 +37,9 @@ public class PropostaService(
     IClock clock,
     IUnitOfWork unitOfWork,
     IParametroActuarialService? parametrosActuariais = null,
-    IAcessoDadosService? acesso = null) : IPropostaService
+    IAcessoDadosService? acesso = null,
+    ICoberturaService? cobertura = null,
+    IAccoesDisponiveis? accoes = null) : IPropostaService
 {
     public const string NaoElegivel = "PROPOSTA_NAO_ELEGIVEL";
     public const string ProdutoNaoPublicado = "PRODUTO_NAO_PUBLICADO";
@@ -57,6 +60,10 @@ public class PropostaService(
             new CreateCotacaoRequest(request.ParcelaId, request.DataSementeira, request.Capital, request.ParcelaCulturaId, request.Cultura,
                 request.ProdutoId), ct);
         var c = interna.Resposta;
+        // Fecho T6: a cobertura primeiro (a cotação já a conta na elegibilidade), para a recusa trazer o código da zona e 422.
+        if (cobertura is not null && interna.Local is { } local && await cobertura.VerificarAsync(local, ct) is { Cumpre: false } v)
+            throw new RegraNegocioException(v.Codigo!, v.Mensagem, // 422 (fecho T6)
+                new Dictionary<string, string[]> { ["cobertura"] = [$"{v.Codigo}: {v.Mensagem}", .. v.OQueFalta.Select(f => $"Falta: {f}")] });
         if (!c.Elegivel)
             throw new ValidacaoException(NaoElegivel, "A parcela não é elegível para esta proposta.",
                 new Dictionary<string, string[]> { ["elegibilidade"] = [.. c.MotivosRecusa] });
@@ -300,6 +307,9 @@ public class PropostaService(
             p.DataSementeira, p.Capital, p.PremioPuro, p.Margem, p.Imposto, p.PremioTotal,
             JsonSerializer.Deserialize<List<string>>(p.PremioPassosJson, Json) ?? [], p.CotadaEm, p.ExpiraEm, aceitacao?.AceiteEm,
             pagamento is null ? null : ToResponse(pagamento), p.ApoliceId, p.MotivoRecusa, Condicoes(p))
-        { Avisos = SnapshotRegras.Ler(p.SnapshotRegrasJson).Avisos() };
+        {
+            Avisos = SnapshotRegras.Ler(p.SnapshotRegrasJson).Avisos(),
+            ProximasAccoes = accoes?.DaProposta(p, pagamento?.Estado == EstadoPagamentoPremio.Confirmado) ?? []
+        };
     }
 }

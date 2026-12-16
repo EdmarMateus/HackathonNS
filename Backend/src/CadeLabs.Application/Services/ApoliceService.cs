@@ -26,7 +26,8 @@ public class ApoliceService(
     IClock clock,
     IUnitOfWork unitOfWork,
     IAcessoDadosService acesso,
-    IParametroActuarialService? parametrosActuariais = null) : IApoliceService
+    IParametroActuarialService? parametrosActuariais = null,
+    IAccoesDisponiveis? accoes = null) : IApoliceService
 {
     public async Task<ApoliceResponse> CreateAsync(CreateApoliceRequest request, CancellationToken ct)
     {
@@ -140,9 +141,11 @@ public class ApoliceService(
         await acesso.ExigirAsync(RecursoProtegido.Apolice, id, ct);
         var apolice = await repository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Apólice não encontrada.");
-        return ApoliceMapper.ToResponse(apolice, clock);
+        return ComAccoes(ApoliceMapper.ToResponse(apolice, clock));
     }
 
     public async Task<IReadOnlyList<ApoliceResponse>> ListAsync(Guid? agricultorId, CancellationToken ct) =>
-        (await repository.ListAsync(agricultorId, ct)).Select(a => ApoliceMapper.ToResponse(a, clock)).ToList();
+        (await repository.ListAsync(agricultorId, ct)).Select(a => ComAccoes(ApoliceMapper.ToResponse(a, clock))).ToList();
+
+    private ApoliceResponse ComAccoes(ApoliceResponse r) => r with { ProximasAccoes = accoes?.DaApolice(r.Id, r.Estado) ?? [] };
 }

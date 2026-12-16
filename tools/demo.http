@@ -1,0 +1,103 @@
+### Sequência completa da demonstração (VS Code REST Client ou Rider/JetBrains HTTP Client).
+### Em Development/Staging há contas de demonstração (Autenticacao:Demo:Activo) e o pagamento é sempre simulado.
+### As palavras-passe das contas de desenvolvimento aparecem uma vez no log do arranque; preencha-as abaixo.
+
+@base = http://localhost:5003/api/v1
+@gestorEmail = gestor@demo.cadelabs.local
+@gestorSenha = PREENCHER
+@operadorEmail = operador@demo.cadelabs.local
+@operadorSenha = PREENCHER
+
+### 0. Catálogos (público, com ETag)
+GET {{base}}/catalogos
+
+### 1. Entrar como Gestor
+# @name gestor
+POST {{base}}/auth/entrar
+Content-Type: application/json
+
+{ "email": "{{gestorEmail}}", "palavraPasse": "{{gestorSenha}}" }
+
+@tokenGestor = {{gestor.response.body.accessToken}}
+
+### 2. Painel do Gestor
+GET {{base}}/ecras/painel-gestor
+Authorization: Bearer {{tokenGestor}}
+
+### 3. Cobertura: mapa e uma província
+GET {{base}}/cobertura/mapa
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/cobertura/zonas/Huila
+Authorization: Bearer {{tokenGestor}}
+
+### 4. (Só se Huíla não tiver estação validada) vender também com só grelha, com motivo
+PUT {{base}}/parametros/COBERTURA_ACEITA_SO_GRELHA
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "valor": 1, "motivo": "Demonstração: Huíla ainda só com grelha." }
+
+### 5. Cenário Seca: cotação → proposta → aceitar → pagar (simulado) → emitir → evento → pago
+# @name seca
+POST {{base}}/demo/fluxo/Seca
+Authorization: Bearer {{tokenGestor}}
+
+@apoliceSeca = {{seca.response.body.apolice.id}}
+
+### 6. Ecrã da apólice (proposta, parcela, pagamentos, eventos, explicação, avisos, proximasAccoes)
+GET {{base}}/ecras/apolice/{{apoliceSeca}}
+Authorization: Bearer {{tokenGestor}}
+
+### 7. Explicação em texto simples do evento
+GET {{base}}/explicacao?tipo=evento&id={{seca.response.body.evento.id}}&formato=texto
+Authorization: Bearer {{tokenGestor}}
+
+### 8. Cenário Excesso de chuva (produto de excesso, termina pago)
+POST {{base}}/demo/fluxo/ExcessoChuva
+Authorization: Bearer {{tokenGestor}}
+
+### 9. Cenário Divergência (fontes não concordam: fica EmRevisao)
+# @name div
+POST {{base}}/demo/fluxo/Divergencia
+Authorization: Bearer {{tokenGestor}}
+
+### 10. Entrar como Operador e decidir o evento em revisão (com motivo)
+# @name operador
+POST {{base}}/auth/entrar
+Content-Type: application/json
+
+{ "email": "{{operadorEmail}}", "palavraPasse": "{{operadorSenha}}" }
+
+###
+POST {{base}}/eventos/{{div.response.body.evento.id}}/decisao
+Authorization: Bearer {{operador.response.body.accessToken}}
+Content-Type: application/json
+
+{ "aprovar": true, "motivo": "Confirmado com a estação vizinha." }
+
+### 11. Missão de vistoria para um Inspector (o id vem de GET /utilizadores?perfil=Inspector)
+# @name inspectores
+GET {{base}}/utilizadores?perfil=Inspector
+Authorization: Bearer {{tokenGestor}}
+
+###
+POST {{base}}/missoes
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "tipo": "VistoriaDeParcela", "parcelaId": "{{seca.response.body.apolice.parcelaId}}",
+  "inspectorId": "{{inspectores.response.body.itens[0].id}}", "dataLimite": "2027-01-31", "instrucoes": "Confirmar o estado do milho." }
+
+### 12. Parâmetros: o que falta confirmar com a NOSSA e prévia de uma importação
+GET {{base}}/parametros/pendentes/resumo
+Authorization: Bearer {{tokenGestor}}
+
+###
+POST {{base}}/parametros/importar?modo=previa
+Authorization: Bearer {{tokenGestor}}
+Content-Type: text/csv
+
+codigo,valor,unidade,estado,origem,justificacao,referencia,fonte,vigencia
+COTACAO_VALIDADE_DIAS,21,dias,Provisorio,NOSSA,Proposta comercial,,Tabela NOSSA 2027,

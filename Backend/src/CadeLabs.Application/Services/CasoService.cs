@@ -31,7 +31,8 @@ public class CasoService(
     IActorContext actor,
     IClock clock,
     IUnitOfWork unitOfWork,
-    IAcessoDadosService acesso) : ICasoService
+    IAcessoDadosService acesso,
+    IAccoesDisponiveis? accoes = null) : ICasoService
 {
     public async Task<CasoDetalheResponse> CriarAsync(CreateCasoRequest request, CancellationToken ct)
     {
@@ -121,7 +122,8 @@ public class CasoService(
             caso.Prioridade, caso.Origem, caso.Assunto, caso.Descricao, new PessoaRefResponse(caso.AgricultorId, resumo.AgricultorNome),
             caso.ApoliceId, resumo.NumeroApolice, caso.CreatedAt,
             new ContextoCasoResponse(apolice, avaliacoes, indemnizacao, eventos), linha, decisoes,
-            caso.MotivoPrioridade, eventos.Where(e => e.Fonte == OrigemDados.Ggpen).ToList());
+            caso.MotivoPrioridade, eventos.Where(e => e.Fonte == OrigemDados.Ggpen).ToList())
+        { ProximasAccoes = accoes?.DoCaso(caso.Id, caso.Estado) ?? [] };
     }
 
     public async Task<CasoDetalheResponse> AdicionarMensagemAsync(Guid id, MensagemCasoRequest request, CancellationToken ct)

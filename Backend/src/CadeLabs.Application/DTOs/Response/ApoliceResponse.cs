@@ -29,4 +29,6 @@ public record ApoliceResponse(
 {
     /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
     public IReadOnlyList<string> Avisos { get; init; } = [];
+    /// <summary>Fecho T7: o que o utilizador actual pode fazer agora (por estado, perfil e propriedade).</summary>
+    public IReadOnlyList<AccaoDisponivelResponse> ProximasAccoes { get; init; } = [];
 }

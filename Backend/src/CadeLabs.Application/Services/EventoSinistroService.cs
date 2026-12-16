@@ -1,3 +1,4 @@
+using CadeLabs.Application.Seguranca;
 using System.Text.Json;
 using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.Calculators;
@@ -30,7 +31,8 @@ public class EventoSinistroService(
     IClock clock,
     IUnitOfWork unitOfWork,
     IParametroActuarialService? parametrosActuariais = null,
-    IChuvaJanelaService? chuvaJanela = null) : IEventoSinistroService
+    IChuvaJanelaService? chuvaJanela = null,
+    IAccoesDisponiveis? accoes = null) : IEventoSinistroService
 {
     public const string EstadoInvalido = "EVENTO_ESTADO_INVALIDO";
     public const string MotivoObrigatorio = "DECISAO_SEM_MOTIVO";
@@ -247,6 +249,10 @@ public class EventoSinistroService(
         return new EventoSinistroResponse(e.Id, e.ApoliceId, e.JanelaInicio, e.JanelaFim, e.VersaoRegra, e.ChaveIdempotencia, e.Estado,
             e.Estado.GetDescription(), e.Fonte, e.FonteVersao, e.MedidoEm, e.ChuvaMm, e.NormalMm, e.Nivel, e.ValorCalculado, e.Limitrofe,
             JsonSerializer.Deserialize<List<string>>(e.PassosJson, Json) ?? [], JsonSerializer.Deserialize<List<string>>(e.MotivosJson, Json) ?? [],
-            decisoes, e.PagoEm, e.ReferenciaPagamento) { OrdemPagamentoEm = e.OrdemPagamentoEm, OrigemDados = e.OrigemDados };
+            decisoes, e.PagoEm, e.ReferenciaPagamento)
+        {
+            OrdemPagamentoEm = e.OrdemPagamentoEm, OrigemDados = e.OrigemDados,
+            ProximasAccoes = accoes?.DoEventoSinistro(e.Id, e.Estado, e.OrdemPagamentoEm is not null) ?? []
+        };
     }
 }
