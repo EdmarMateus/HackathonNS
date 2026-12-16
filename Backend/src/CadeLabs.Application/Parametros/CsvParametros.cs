@@ -5,8 +5,12 @@ using CadeLabs.Domain.Enums;
 namespace CadeLabs.Application.Parametros;
 
 /// <summary>Uma linha da tabela de parâmetros da NOSSA. Valores nulos: a coluna não se lê (erro na linha).</summary>
+/// <param name="Fonte">Coluna opcional "fonte": texto livre da fonte (ex.: "Tabela NOSSA 2027"); vazio = a descrição da origem.</param>
+/// <param name="Vigencia">Coluna opcional "vigencia" (AAAA-MM-DD): início da validade; vazio = mantém.</param>
+/// <param name="Avisos">Ex.: FORMULA_NEUTRALIZADA quando um texto começava por =, +, -, @.</param>
 public record LinhaCsvParametro(int Linha, string Codigo, decimal? Valor, string Unidade, EstadoParametro? Estado,
-    OrigemParametro? Origem, string Justificacao, string? Referencia, IReadOnlyList<string> Erros);
+    OrigemParametro? Origem, string Justificacao, string? Referencia, IReadOnlyList<string> Erros,
+    string? Fonte = null, DateOnly? Vigencia = null, IReadOnlyList<string>? Avisos = null);
 
 /// <summary>
 /// Lê o CSV de parâmetros (codigo, valor, unidade, estado, origem, justificacao, referencia). Separador "," ou ";"
@@ -15,7 +19,14 @@ public record LinhaCsvParametro(int Linha, string Codigo, decimal? Valor, string
 public static class CsvParametros
 {
     public static readonly string[] Colunas = ["codigo", "valor", "unidade", "estado", "origem", "justificacao", "referencia"];
+    /// <summary>Colunas opcionais (T4 do fecho).</summary>
+    public static readonly string[] ColunasOpcionais = ["fonte", "vigencia"];
     public const string CabecalhoInvalido = "CSV_CABECALHO_INVALIDO";
+    public const string LinhasDemais = "CSV_LINHAS_DEMAIS";
+    public const string FormulaNeutralizada = "FORMULA_NEUTRALIZADA";
+    /// <summary>Limite técnico de linhas de dados por ficheiro (o registo tem dezenas de parâmetros, não milhares).</summary>
+    public const int MaxLinhas = 2000;
+    private static readonly char[] InicioFormula = ['=', '+', '-', '@', '\t'];
 
     public static IReadOnlyList<LinhaCsvParametro> Ler(string texto)
     {
@@ -29,13 +40,24 @@ public static class CsvParametros
             throw new Domain.Exceptions.ValidacaoException(CabecalhoInvalido, "csv",
                 $"Faltam colunas no cabeçalho: {string.Join(", ", em)}. Esperado: {string.Join(sep, Colunas)}.");
         int Col(string n) => Array.IndexOf(cab, n);
+        if (linhas.Skip(primeira + 1).Count(l => !string.IsNullOrWhiteSpace(l)) > MaxLinhas)
+            throw new Domain.Exceptions.ValidacaoException(LinhasDemais, "csv", $"No máximo {MaxLinhas} linhas de dados por ficheiro.");
 
         var r = new List<LinhaCsvParametro>();
         for (var i = primeira + 1; i < linhas.Length; i++)
         {
             if (string.IsNullOrWhiteSpace(linhas[i])) continue;
             var c = Campos(linhas[i], sep);
-            string V(string n) => Col(n) < c.Count ? c[Col(n)].Trim() : "";
+            string V(string n) => Col(n) >= 0 && Col(n) < c.Count ? c[Col(n)].Trim() : "";
+            var avisos = new List<string>();
+            // Texto que o Excel leria como fórmula: guarda-se com apóstrofo à frente (fica texto) e avisa-se.
+            string T(string n)
+            {
+                var v = V(n);
+                if (v.Length == 0 || !InicioFormula.Contains(v[0])) return v;
+                avisos.Add($"{FormulaNeutralizada}: a coluna {n} começava por \"{v[0]}\" e foi guardada como texto.");
+                return "'" + v;
+            }
             var erros = new List<string>();
             var codigo = V("codigo").ToUpperInvariant();
             if (codigo.Length == 0) erros.Add("codigo vazio.");
@@ -50,9 +72,16 @@ public static class CsvParametros
             OrigemParametro? origem = Enum.TryParse<OrigemParametro>(V("origem").Replace(" ", ""), true, out var o) && Enum.IsDefined(o) && !int.TryParse(V("origem"), out _) ? o : null;
             if (origem is null) erros.Add($"origem \"{V("origem")}\" desconhecida (NOSSA, INAMET, Backtest, Literatura, EquipaCadeLabs).");
 
-            var referencia = V("referencia");
-            r.Add(new LinhaCsvParametro(i + 1, codigo, valor, V("unidade"), estado, origem, V("justificacao"),
-                referencia.Length == 0 ? null : referencia, erros));
+            DateOnly? vigencia = null;
+            if (V("vigencia") is { Length: > 0 } tvig)
+            {
+                if (DateOnly.TryParseExact(tvig, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dv)) vigencia = dv;
+                else erros.Add($"vigencia \"{tvig}\" não é uma data AAAA-MM-DD.");
+            }
+            var referencia = T("referencia");
+            var fonte = T("fonte");
+            r.Add(new LinhaCsvParametro(i + 1, codigo, valor, V("unidade"), estado, origem, T("justificacao"),
+                referencia.Length == 0 ? null : referencia, erros, fonte.Length == 0 ? null : fonte, vigencia, avisos));
         }
         return r;
     }

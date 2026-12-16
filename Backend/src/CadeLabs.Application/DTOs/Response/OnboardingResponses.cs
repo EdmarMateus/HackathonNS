@@ -49,10 +49,18 @@ public record ParametroPendenteResponse(string Codigo, string Descricao, decimal
 
 /// <param name="Antes">Resumo antes; nulo se o código não existe.</param>
 /// <param name="Depois">Resumo depois; nulo se a linha tem erros.</param>
-public record LinhaImportacaoParametroResponse(int Linha, string Codigo, string? Antes, string? Depois, bool Alterada, IReadOnlyList<string> Erros);
+/// <param name="Ok">Sem erros (no modo aplicar, só grava se todas as linhas estiverem ok).</param>
+/// <param name="Avisos">Ex.: PARAMETRO_ILUSTRATIVO, FORMULA_NEUTRALIZADA, SEM_ALTERACAO.</param>
+public record LinhaImportacaoParametroResponse(int Linha, string Codigo, string? Antes, string? Depois, bool Alterada, IReadOnlyList<string> Erros,
+    bool Ok = false, decimal? ValorActual = null, decimal? ValorNovo = null, IReadOnlyList<string>? Avisos = null);
+
+/// <summary>Contagem do que falta confirmar com a NOSSA (painel do Gestor).</summary>
+public record ParametrosPendentesResumoResponse(int Total, IReadOnlyDictionary<string, int> PorEstado, int SemJustificacao, int SemFonte);
 
 /// <param name="Gravado">false no modo simulado (gravar=false) ou se alguma linha tem erros.</param>
-public record ImportacaoParametrosResponse(bool Gravado, bool Valida, int Linhas, int Alteradas, IReadOnlyList<LinhaImportacaoParametroResponse> Resultado);
+/// <param name="Modo">"previa" ou "aplicar".</param>
+public record ImportacaoParametrosResponse(bool Gravado, bool Valida, int Linhas, int Alteradas, IReadOnlyList<LinhaImportacaoParametroResponse> Resultado,
+    string Modo = "previa");
 
 public record CamadaGeograficaResponse(Guid Id, string Nome, string Origem, string HashSha256, int NumeroPoligonos, DateTime RecebidoEm,
     string RecebidoPor, IReadOnlyList<string> Avisos, bool Nova);

@@ -65,9 +65,10 @@ public class ParametrosJustificadosTests
             new AlterarParametroRequest(65m, EstadoParametro.Oficial, null, null, null, null, null, null, "Tabela NOSSA"), CancellationToken.None));
         Assert.Equal(RegrasParametro.OficialSemReferencia, e.Codigo);
 
+        // Fecho T4: o CSV já não define Oficial (só pela homologação).
         var r = await s.ImportarCsvAsync($"{Cab}\n{Limite1},65,% da normal,Oficial,NOSSA,Tabela 2027,", false, CancellationToken.None);
         Assert.False(r.Valida);
-        Assert.Contains(r.Resultado.Single().Erros, x => x.StartsWith(RegrasParametro.OficialSemReferencia));
+        Assert.Contains(r.Resultado.Single().Erros, x => x.StartsWith(ParametroActuarialService.EstadoSoPorHomologacao));
     }
 
     [Fact]
@@ -83,13 +84,13 @@ public class ParametrosJustificadosTests
     public async Task Importar_DuasVezes_EIdempotente()
     {
         var (s, repo, aud, _) = Novo();
-        var csv = $"{Cab}\n{Limite1},65,% da normal,Oficial,NOSSA,\"Tabela oficial, anexo 2\",Tabela NOSSA 2027\n" +
-                  $"{CodigosParametros.CotacaoValidadeDias},30,dias,Oficial,NOSSA,Regra comercial,Tabela NOSSA 2027";
+        var csv = $"{Cab}\n{Limite1},65,% da normal,Provisorio,NOSSA,\"Tabela oficial, anexo 2\",Tabela NOSSA 2027\n" +
+                  $"{CodigosParametros.CotacaoValidadeDias},30,dias,Provisorio,NOSSA,Regra comercial,Tabela NOSSA 2027";
 
         var r1 = await s.ImportarCsvAsync(csv, true, CancellationToken.None);
         Assert.Equal((true, true, 2), (r1.Gravado, r1.Valida, r1.Alteradas));
         var p = repo.Parametros.Single(x => x.Codigo == Limite1);
-        Assert.Equal((65m, EstadoParametro.Oficial, 2, "Tabela oficial, anexo 2", OrigemParametro.NOSSA),
+        Assert.Equal((65m, EstadoParametro.Provisorio, 2, "Tabela oficial, anexo 2", OrigemParametro.NOSSA),
             (p.Valor, p.Estado, p.Versao, p.Justificacao, p.OrigemTipo));
         var versoes = repo.VersoesParametros.Count;
         var auditorias = aud.Registos.Count(x => x.Accao == AccoesAuditoria.ImportarParametrosActuariais);
@@ -105,11 +106,12 @@ public class ParametrosJustificadosTests
     public async Task Importar_Simulado_MostraAntesEDepois_SemGravar()
     {
         var (s, repo, aud, uow) = Novo();
-        var r = await s.ImportarCsvAsync($"{Cab}\n{Limite1},65,% da normal,Oficial,NOSSA,,Ref 1", false, CancellationToken.None);
+        var r = await s.ImportarCsvAsync($"{Cab}\n{Limite1},65,% da normal,Provisorio,NOSSA,Proposta da NOSSA,Ref 1", false, CancellationToken.None);
         var l = r.Resultado.Single();
         Assert.Equal((false, true, true), (r.Gravado, r.Valida, l.Alterada));
+        Assert.Equal((true, 70m, 65m, "previa"), (l.Ok, l.ValorActual, l.ValorNovo, r.Modo));
         Assert.StartsWith("70 % da normal, ilustrativo", l.Antes);
-        Assert.StartsWith("65 % da normal, oficial", l.Depois);
+        Assert.StartsWith("65 % da normal, provis", l.Depois);
         Assert.Equal(70m, repo.Parametros.Single(x => x.Codigo == Limite1).Valor);
         Assert.Empty(repo.VersoesParametros);
         Assert.Empty(aud.Registos);
@@ -120,8 +122,8 @@ public class ParametrosJustificadosTests
     public async Task Importar_ValidaCodigoUnidadeEIntervalo_ENaoGravaNada()
     {
         var (s, repo, _, _) = Novo();
-        var csv = $"{Cab}\nNAO_EXISTE,1,%,Oficial,NOSSA,,Ref\n{Limite1},65,mm,Oficial,NOSSA,,Ref\n" +
-                  $"{CodigosParametros.NivelCapitalPct(1)},150,% do capital,Oficial,NOSSA,,Ref\n{CodigosParametros.CotacaoValidadeDias},20,dias,Oficial,NOSSA,,Ref";
+        var csv = $"{Cab}\nNAO_EXISTE,1,%,Provisorio,NOSSA,J,Ref\n{Limite1},65,mm,Provisorio,NOSSA,J,Ref\n" +
+                  $"{CodigosParametros.NivelCapitalPct(1)},150,% do capital,Provisorio,NOSSA,J,Ref\n{CodigosParametros.CotacaoValidadeDias},20,dias,Provisorio,NOSSA,J,Ref";
         var r = await s.ImportarCsvAsync(csv, false, CancellationToken.None);
         Assert.False(r.Valida);
         Assert.Contains(r.Resultado[0].Erros, x => x.StartsWith("PARAMETRO_DESCONHECIDO"));
@@ -213,7 +215,9 @@ public class ParametrosJustificadosTests
         Assert.Equal(EstadoParametro.Ilustrativo, r[0].Estado);
         Assert.All(r, p => Assert.Contains("Qual é o valor oficial", p.Pergunta));
 
-        await s.ImportarCsvAsync($"{Cab}\n{Limite1},65,% da normal,Oficial,NOSSA,,Ref", true, CancellationToken.None);
+        // Fecho T4: Oficial só pela homologação (PUT), já não por CSV.
+        await s.AlterarAsync(Limite1, new AlterarParametroRequest(65m, EstadoParametro.Oficial, "Tabela NOSSA", null, null, "Ref", null, null,
+            "Homologado"), CancellationToken.None);
         Assert.DoesNotContain(await s.PendentesAsync(CancellationToken.None), p => p.Codigo == Limite1);
         Assert.Single(await s.ListAsync(EstadoParametro.Oficial, EscopoParametro.Global, CancellationToken.None));
     }

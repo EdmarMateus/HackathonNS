@@ -18,6 +18,10 @@ public interface IParametroActuarialService
     Task<IReadOnlyList<ParametroPendenteResponse>> PendentesAsync(CancellationToken ct);
     /// <summary>Importa a tabela da NOSSA. Com gravar=false só mostra o antes e o depois; com gravar=true grava se não houver erros.</summary>
     Task<ImportacaoParametrosResponse> ImportarCsvAsync(string csv, bool gravar, CancellationToken ct);
+    /// <summary>Contagem por estado dos pendentes, e quantos estão sem justificação ou sem fonte.</summary>
+    Task<ParametrosPendentesResumoResponse> PendentesResumoAsync(CancellationToken ct);
+    /// <summary>CSV modelo: cabeçalho e os parâmetros por confirmar com os valores em vigor (texto sem fórmulas).</summary>
+    Task<string> ModeloCsvAsync(CancellationToken ct);
 
     /// <summary>
     /// Regista que versão de cada parâmetro a entidade usou (não grava: quem chama faz SaveChanges). Num produto, os parâmetros

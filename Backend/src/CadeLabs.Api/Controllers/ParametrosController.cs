@@ -34,6 +34,19 @@ public class ParametrosController(IParametroActuarialService service) : Controll
     public async Task<ActionResult<IReadOnlyList<ParametroPendenteResponse>>> Pendentes(CancellationToken ct) =>
         Ok(await service.PendentesAsync(ct));
 
+    /// <summary>Contagem dos pendentes por estado, e quantos estão sem justificação ou sem fonte.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("pendentes/resumo")]
+    public async Task<ActionResult<ParametrosPendentesResumoResponse>> PendentesResumo(CancellationToken ct) =>
+        Ok(await service.PendentesResumoAsync(ct));
+
+    /// <summary>CSV modelo para descarregar: as colunas e os parâmetros por confirmar, com os valores em vigor.</summary>
+    [Authorize(Policy = Politicas.PodeConfigurar)]
+    [HttpGet("modelo.csv")]
+    [Produces("text/csv")]
+    public async Task<IActionResult> Modelo(CancellationToken ct) =>
+        File(Encoding.UTF8.GetBytes(await service.ModeloCsvAsync(ct)), "text/csv; charset=utf-8", "parametros-modelo.csv");
+
     [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("{codigo}")]
     public async Task<ActionResult<ParametroActuarialResponse>> Get(string codigo, CancellationToken ct) => Ok(await service.GetAsync(codigo, ct));
@@ -54,17 +67,26 @@ public class ParametrosController(IParametroActuarialService service) : Controll
         Ok(await service.AlterarAsync(codigo, request, ct));
 
     /// <summary>
-    /// Importa a tabela da NOSSA: CSV com codigo,valor,unidade,estado,origem,justificacao,referencia (multipart no campo
-    /// "ficheiro", text/csv no corpo, ou JSON { "csv": "..." }). Por omissão só simula (mostra antes e depois);
-    /// ?gravar=true grava se nenhuma linha tiver erros. Importar a mesma tabela duas vezes não cria versões novas.
+    /// Importa a tabela da NOSSA: CSV com codigo,valor,unidade,estado,origem,justificacao,referencia e, opcionais, fonte,vigencia
+    /// (multipart no campo "ficheiro", text/csv no corpo, ou JSON { "csv": "..." }). ?modo=previa (por omissão) só mostra, por
+    /// linha, ok/erro, valor actual e novo e avisos; ?modo=aplicar grava tudo ou nada (uma versão nova por parâmetro alterado).
+    /// O CSV só define Ilustrativo ou Provisorio; Provisorio exige justificação. Importar duas vezes não cria versões novas.
     /// </summary>
     [Authorize(Policy = Politicas.PodeConfigurar)]
     [EnableRateLimiting(Politicas.LimiteUploads)]
     [HttpPost("importar")]
     [Consumes("multipart/form-data", "text/csv", "text/plain", "application/json")]
     [RequestSizeLimit(2 * 1024 * 1024)]
-    public async Task<ActionResult<ImportacaoParametrosResponse>> Importar([FromQuery] bool gravar, CancellationToken ct)
+    public async Task<ActionResult<ImportacaoParametrosResponse>> Importar([FromQuery] bool gravar, [FromQuery] string? modo, CancellationToken ct)
     {
+        // T4: ?modo=previa (por omissão) ou ?modo=aplicar (tudo ou nada). ?gravar=true continua a valer como aplicar.
+        var aplicar = modo?.Trim().ToLowerInvariant() switch
+        {
+            null or "" => gravar,
+            "previa" or "prévia" => false,
+            "aplicar" => true,
+            _ => throw new ValidacaoException("MODO_INVALIDO", "modo", "Use modo=previa ou modo=aplicar.")
+        };
         var (_, conteudo) = await ObservacoesController.LerCorpoAsync(Request, ct);
         var texto = Encoding.UTF8.GetString(conteudo);
         if (Request.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true)
@@ -73,6 +95,6 @@ public class ParametrosController(IParametroActuarialService service) : Controll
             catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
             { throw new DomainException("Envie { \"csv\": \"codigo,valor,unidade,estado,origem,justificacao,referencia\\n...\" } ou o CSV com Content-Type text/csv."); }
         }
-        return Ok(await service.ImportarCsvAsync(texto, gravar, ct));
+        return Ok(await service.ImportarCsvAsync(texto, aplicar, ct));
     }
 }

@@ -77,8 +77,34 @@ public class ParametroActuarialService(
         return versoes;
     }
 
+    public const string EstadoSoPorHomologacao = "PARAMETRO_ESTADO_SO_POR_HOMOLOGACAO";
+    public const string SemJustificacao = "PARAMETRO_SEM_JUSTIFICACAO";
+
+    /// <summary>Pendente: Ilustrativo ou Provisório, ou (mesmo confirmado) sem justificação ou sem fonte.</summary>
+    private static bool Pendente(ParametroActuarial p) =>
+        !RegrasParametro.Confirmado(p.Estado) || string.IsNullOrWhiteSpace(p.Justificacao) || string.IsNullOrWhiteSpace(p.Origem);
+
+    public async Task<ParametrosPendentesResumoResponse> PendentesResumoAsync(CancellationToken ct)
+    {
+        var pendentes = (await parametros.ListAsync(ct)).Where(Pendente).ToList();
+        var porEstado = Enum.GetValues<EstadoParametro>().ToDictionary(e => e.ToString(), e => pendentes.Count(p => p.Estado == e));
+        return new ParametrosPendentesResumoResponse(pendentes.Count, porEstado,
+            pendentes.Count(p => string.IsNullOrWhiteSpace(p.Justificacao)), pendentes.Count(p => string.IsNullOrWhiteSpace(p.Origem)));
+    }
+
+    public async Task<string> ModeloCsvAsync(CancellationToken ct)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append(string.Join(",", CsvParametros.Colunas.Concat(CsvParametros.ColunasOpcionais))).Append('\n');
+        foreach (var p in (await parametros.ListAsync(ct)).Where(p => !RegrasParametro.Confirmado(p.Estado)).OrderBy(p => p.Codigo))
+            sb.Append(Uploads.CsvSeguro.Linha([p.Codigo, Uploads.CsvSeguro.Numero(p.Valor), p.Unidade, p.Estado.ToString(),
+                (p.OrigemTipo ?? OrigemParametro.EquipaCadeLabs).ToString(), p.Justificacao, p.ReferenciaDocumento, p.Origem,
+                p.ValidoDe.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)])).Append('\n');
+        return sb.ToString();
+    }
+
     public async Task<IReadOnlyList<ParametroPendenteResponse>> PendentesAsync(CancellationToken ct) =>
-        (await parametros.ListAsync(ct)).Where(p => !RegrasParametro.Confirmado(p.Estado))
+        (await parametros.ListAsync(ct)).Where(Pendente)
             .OrderBy(p => p.Estado).ThenBy(p => p.Codigo)
             .Select(p => new ParametroPendenteResponse(p.Codigo, p.Descricao, p.Valor, p.Unidade, p.Estado, RegrasParametro.Pergunta(p)))
             .ToList();
@@ -103,9 +129,15 @@ public class ParametroActuarialService(
             }
             if (!string.Equals(l.Unidade, p.Unidade, StringComparison.OrdinalIgnoreCase))
                 erros.Add($"PARAMETRO_UNIDADE_DIFERENTE: {p.Codigo} está em \"{p.Unidade}\", o CSV traz \"{l.Unidade}\".");
+            // T4: o CSV só define Ilustrativo ou Provisório; Calibrado e Oficial só pelo fluxo de homologação (PUT, PodeHomologar).
+            if (l.Estado is { } est && RegrasParametro.Confirmado(est))
+                erros.Add($"{EstadoSoPorHomologacao}: {l.Codigo} não passa a {est} por CSV; use a homologação (PUT /parametros/{l.Codigo}).");
+            if (l.Estado is not null and not EstadoParametro.Ilustrativo && l.Justificacao.Length == 0)
+                erros.Add($"{SemJustificacao}: {l.Codigo} {l.Estado} precisa de justificação.");
             if (erros.Count > 0)
             {
-                resultado.Add(new LinhaImportacaoParametroResponse(l.Linha, l.Codigo, Resumo(p), null, false, erros));
+                resultado.Add(new LinhaImportacaoParametroResponse(l.Linha, l.Codigo, Resumo(p), null, false, erros,
+                    false, p.Valor, l.Valor, l.Avisos));
                 continue;
             }
             var novo = Clonar(p);
@@ -115,9 +147,15 @@ public class ParametroActuarialService(
             novo.Origem = l.Origem.Value.GetDescription();
             if (l.Justificacao.Length > 0) novo.Justificacao = l.Justificacao;
             if (l.Referencia is not null) novo.ReferenciaDocumento = l.Referencia;
+            if (l.Fonte is not null) novo.Origem = l.Fonte;
+            if (l.Vigencia is { } vig) novo.ValidoDe = vig;
             erros.AddRange(RegrasParametro.Validar(novo));
             var alterada = erros.Count == 0 && Resumo(novo) != Resumo(p);
-            resultado.Add(new LinhaImportacaoParametroResponse(l.Linha, l.Codigo, Resumo(p), erros.Count == 0 ? Resumo(novo) : null, alterada, erros));
+            var avisos = (l.Avisos ?? []).ToList();
+            if (novo.Estado == EstadoParametro.Ilustrativo) avisos.Add($"{RegrasParametro.AvisoIlustrativo}: {l.Codigo} continua ilustrativo.");
+            if (erros.Count == 0 && !alterada) avisos.Add("SEM_ALTERACAO: igual ao valor em vigor; não cria versão.");
+            resultado.Add(new LinhaImportacaoParametroResponse(l.Linha, l.Codigo, Resumo(p), erros.Count == 0 ? Resumo(novo) : null, alterada, erros,
+                erros.Count == 0, p.Valor, novo.Valor, avisos));
             if (alterada) aplicar.Add((p, novo));
         }
 
@@ -131,7 +169,7 @@ public class ParametroActuarialService(
                 await NovaVersaoAsync(actual, novo, "Importação da tabela de parâmetros (CSV).", AccoesAuditoria.ImportarParametrosActuariais, ct);
             await unitOfWork.SaveChangesAsync(ct);
         }
-        return new ImportacaoParametrosResponse(gravar && valida, valida, linhas.Count, aplicar.Count, resultado);
+        return new ImportacaoParametrosResponse(gravar && valida, valida, linhas.Count, aplicar.Count, resultado, gravar ? "aplicar" : "previa");
     }
 
     public async Task<IReadOnlyList<string>> RegistarUsoAsync(TipoEntidadeParametro tipo, Guid entidadeId,
