@@ -18,4 +18,7 @@ public interface IFonteChuvaService
 
     /// <summary>Célula da grelha por código ou coordenadas ("CHIRPS:-14.925:13.475"); cria-a se for nova.</summary>
     Task<EstacaoMeteorologica> GarantirCelulaAsync(string id, Provincia? provincia, CancellationToken ct);
+
+    /// <summary>Local de observação (pêntadas, climatologia, consenso) da estação ou célula ligada a uma apólice. Nulo se não houver.</summary>
+    Task<LocalObservacao?> LocalDeObservacaoAsync(Guid estacaoId, CancellationToken ct);
 }

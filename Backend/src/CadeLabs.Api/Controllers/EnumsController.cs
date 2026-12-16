@@ -166,6 +166,9 @@ public class EnumsController : ControllerBase
     [HttpGet("estadoconsensojanela")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoConsensoJanela() => Ok(EnumExtensions.ToOpcoes<EstadoConsensoJanela>());
 
+    [HttpGet("riscocoberto")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> RiscoCoberto() => Ok(EnumExtensions.ToOpcoes<RiscoCoberto>());
+
     [HttpGet("tipoeventoseguranca")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoSeguranca() => Ok(EnumExtensions.ToOpcoes<TipoEventoSeguranca>());
 

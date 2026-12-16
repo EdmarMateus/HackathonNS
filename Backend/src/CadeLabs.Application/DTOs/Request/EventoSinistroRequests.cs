@@ -3,16 +3,17 @@ using CadeLabs.Domain.Enums;
 namespace CadeLabs.Application.DTOs.Request;
 
 /// <summary>
-/// Gera o evento de uma janela de uma apólice. A chuva vem do consenso das fontes (ChuvaMm = fonte decisora; ChuvaConfirmacaoMm =
-/// fonte de confirmação, opcional). TODO(P6): ler a chuva e a normal das pêntadas e da climatologia em vez de as receber.
+/// Gera o evento de uma janela de uma apólice. Sem ChuvaMm e NormalMm: lidas das pêntadas da estação/célula da apólice, da
+/// climatologia e do consenso (Consenso, ChuvaConfirmacaoMm e Fonte do pedido são ignorados); se faltar dado, SEM_DADOS_NA_JANELA.
+/// Com as duas: valores da demonstração, marcados "manual" na evidência (OrigemDados).
 /// </summary>
 public record GerarEventoRequest(
     Guid ApoliceId,
     DateOnly JanelaInicio,
     DateOnly JanelaFim,
-    decimal ChuvaMm,
-    decimal NormalMm,
-    string Fonte,
+    decimal? ChuvaMm,
+    decimal? NormalMm,
+    string? Fonte,
     EstadoConsensoJanela Consenso = EstadoConsensoJanela.Concordante,
     decimal? ChuvaConfirmacaoMm = null,
     string? FonteVersao = null,

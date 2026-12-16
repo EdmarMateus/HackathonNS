@@ -110,6 +110,34 @@ public static class ParametrosActuariaisSeed
         ValorMax = max
     };
 
+    /// <summary>
+    /// [DEMO] Gatilho e saída do produto de excesso de chuva (escopo Produto). Ilustrativos: 130 % e 160 % da normal são exemplos,
+    /// não medidos; a NOSSA confirma ou o backtest calibra.
+    /// </summary>
+    public static IReadOnlyList<ParametroActuarial> Excesso(Guid produtoId) =>
+    [
+        PorProduto(Ilustrativo(CodigosParametros.ExcessoGatilhoPctNormal,
+            "Excesso de chuva: acima desta percentagem da normal começa a pagar.", 130m, "% da normal", 100m, 1000m), produtoId),
+        PorProduto(Ilustrativo(CodigosParametros.ExcessoSaidaPctNormal,
+            "Excesso de chuva: a partir desta percentagem da normal paga o capital todo.", 160m, "% da normal", 100m, 1000m), produtoId)
+    ];
+
+    private static ParametroActuarial PorProduto(ParametroActuarial p, Guid produtoId)
+    {
+        p.Escopo = EscopoParametro.Produto;
+        p.EscopoId = produtoId.ToString();
+        return p;
+    }
+
+    /// <summary>Insere os parâmetros de excesso que faltam (idempotente, nunca altera um valor gravado).</summary>
+    public static async Task SeedExcessoAsync(AppDbContext context, Guid produtoId, CancellationToken ct)
+    {
+        var existentes = await context.ParametrosActuariais.Select(p => p.Codigo).ToListAsync(ct);
+        foreach (var p in Excesso(produtoId).Where(p => !existentes.Contains(p.Codigo)))
+            context.ParametrosActuariais.Add(p);
+        await context.SaveChangesAsync(ct);
+    }
+
     // TODO(P3a): margens de erro por fonte e região (escopo Regiao) quando houver backtest por região; hoje só o valor global.
 
     public static async Task SeedAsync(AppDbContext context, CancellationToken ct)

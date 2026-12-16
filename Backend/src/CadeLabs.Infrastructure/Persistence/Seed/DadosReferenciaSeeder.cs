@@ -15,6 +15,7 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes)
 {
     public const string NomeProdutoMilho = DadosReferencia.NomeProdutoMilho;
     public const string NomeEstacaoLubango = DadosReferencia.NomeEstacaoLubango;
+    public const string NomeProdutoExcessoMilho = DadosReferencia.NomeProdutoExcessoMilho;
 
     private static readonly (string Nome, Provincia Provincia, double Lat, double Lon)[] Estacoes =
     [
@@ -128,6 +129,32 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes)
 
         await FontesObservacoesSeed.SeedAsync(context, opcoes.ResolucaoGrelhaGraus, ct);
         await ParametrosActuariaisSeed.SeedAsync(context, ct);
+
+        // [DEMO] Excesso de chuva, milho, Huíla (região R6), campanha 2026/2027. Sem fases: a regra do evento é o gatilho e a saída
+        // em % da normal (parâmetros EXCESSO_*, escopo Produto, Ilustrativos). Só se pede pelo id (a cotação por cultura escolhe a seca).
+        var excesso = await context.ProdutosSeguro.FirstOrDefaultAsync(p => p.Nome == NomeProdutoExcessoMilho, ct);
+        if (excesso is null)
+        {
+            excesso = new ProdutoSeguro
+            {
+                Nome = NomeProdutoExcessoMilho,
+                Cultura = Cultura.Milho,
+                Risco = RiscoCoberto.ExcessoChuva,
+                Campanha = "2026/2027",
+                RegiaoCodigo = CatalogoProvincias.Obter(Provincia.Huila).RegiaoCodigo,
+                TaxaPremio = 0.035m,
+                MargemPercentual = 0.28m,
+                ImpostoPercentual = 0.03m,
+                CapitalPorHectare = 250_000m,
+                PrazoAdesaoDiasAposSementeira = 15,
+                Activo = true,
+                MotivoAlteracao = "[DEMO] Parâmetros ilustrativos de excesso de chuva, a confirmar com INAMET/NOSSA.",
+                CriadoPor = "Sistema (dados de exemplo)"
+            };
+            context.ProdutosSeguro.Add(excesso);
+            await context.SaveChangesAsync(ct);
+        }
+        await ParametrosActuariaisSeed.SeedExcessoAsync(context, excesso.Id, ct);
         await PacotesSeed.SeedAsync(context, ct);
     }
 }

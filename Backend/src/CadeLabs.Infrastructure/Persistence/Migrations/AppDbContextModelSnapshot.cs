@@ -958,6 +958,13 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("OrdemPagamentoEm")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("OrigemDados")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("manual");
+
                     b.Property<DateTime?>("PagoEm")
                         .HasColumnType("timestamp with time zone");
 
@@ -2174,6 +2181,13 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Campanha")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)")
+                        .HasDefaultValue("");
+
                     b.Property<decimal>("CapitalPorHectare")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
@@ -2237,6 +2251,13 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)")
                         .HasDefaultValue("");
+
+                    b.Property<string>("Risco")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Seca");
 
                     b.Property<decimal>("TaxaPremio")
                         .HasPrecision(9, 6)

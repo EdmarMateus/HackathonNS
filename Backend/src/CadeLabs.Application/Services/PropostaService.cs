@@ -54,7 +54,8 @@ public class PropostaService(
     {
         if (acesso is not null) await acesso.ExigirAsync(RecursoProtegido.Parcela, request.ParcelaId, ct);
         var interna = await cotacaoService.CotarAsync(
-            new CreateCotacaoRequest(request.ParcelaId, request.DataSementeira, request.Capital, request.ParcelaCulturaId, request.Cultura), ct);
+            new CreateCotacaoRequest(request.ParcelaId, request.DataSementeira, request.Capital, request.ParcelaCulturaId, request.Cultura,
+                request.ProdutoId), ct);
         var c = interna.Resposta;
         if (!c.Elegivel)
             throw new ValidacaoException(NaoElegivel, "A parcela não é elegível para esta proposta.",
@@ -76,7 +77,7 @@ public class PropostaService(
 
         // A célula da grelha só passa a existir na BD quando alguém pede proposta (a cotação não grava nada).
         var fonte = interna.Fonte is not null ? await fonteChuvaService.GarantirAsync(interna.Fonte, ct) : null;
-        var usados = parametrosActuariais is null ? [] : await parametrosActuariais.EmVigorAsync(CodigosParametros.Premio, ct);
+        var usados = parametrosActuariais is null ? [] : await parametrosActuariais.EmVigorAsync(CodigosParaFotografar(produto), ct);
         var proposta = new Proposta
         {
             ParcelaId = c.ParcelaId,
@@ -251,6 +252,10 @@ public class PropostaService(
         await unitOfWork.SaveChangesAsync(ct);
         return ApoliceMapper.ToResponse(apolice, clock);
     }
+
+    /// <summary>Prémio sempre; no excesso de chuva também o gatilho e a saída (o evento lê-os da fotografia da apólice).</summary>
+    internal static IReadOnlyList<string> CodigosParaFotografar(ProdutoSeguro produto) =>
+        produto.Risco == RiscoCoberto.ExcessoChuva ? [.. CodigosParametros.Premio, .. CodigosParametros.Excesso] : CodigosParametros.Premio;
 
     private async Task<Proposta> ObterAsync(Guid id, CancellationToken ct)
     {

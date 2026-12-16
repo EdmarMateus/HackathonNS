@@ -33,7 +33,8 @@ public class CotacaoService(
     IElegibilidadeService elegibilidadeService,
     OpcoesCobertura opcoes,
     IClock clock,
-    IParametroActuarialService? parametrosActuariais = null) : ICotacaoService
+    IParametroActuarialService? parametrosActuariais = null,
+    IParametroActuarialRepository? parametroRepository = null) : ICotacaoService
 {
     public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct) =>
         (await CotarAsync(request, ct)).Resposta;
@@ -50,9 +51,11 @@ public class CotacaoService(
         var segurada = await EscolherCulturaAsync(parcela, request, ct);
 
         // Fonte de chuva: o raio vem do produto, e o produto pode depender da região da fonte.
-        var produto = await produtoRepository.GetActiveByCulturaAsync(segurada.Cultura, ct);
+        // Com produtoId escolhido, usa esse (activo e da cultura); a região e a campanha verificam-se na elegibilidade.
+        var escolhido = request.ProdutoId is { } prodId ? await ProdutoEscolhidoAsync(prodId, segurada.Cultura, ct) : null;
+        var produto = escolhido ?? await produtoRepository.GetActiveByCulturaAsync(segurada.Cultura, ct);
         var fonte = await fonteChuvaService.EscolherAsync(fazenda.Localizacao, produto?.RaioMaximoEstacaoKm ?? 30m, ct);
-        if (fonte is not null)
+        if (fonte is not null && escolhido is null)
         {
             var regional = await produtoRepository.GetActiveByCulturaRegiaoAsync(segurada.Cultura, fonte.RegiaoCodigo, ct);
             if (regional is not null && regional.Id != produto?.Id)
@@ -86,8 +89,7 @@ public class CotacaoService(
         PremioResponse? premio = null;
         if (elegibilidade.Elegivel)
         {
-            var r = PremioCalculator.Calcular(capital!.Value, produto!);
-            premio = new PremioResponse(r.Puro, r.Margem, r.Imposto, r.Total, r.Passos);
+            premio = await Parametros.PremioProduto.CalcularAsync(capital!.Value, produto!, parametroRepository, ct);
         }
 
         var fases = produto is null || capital is not > 0
@@ -125,6 +127,19 @@ public class CotacaoService(
             Avisos = parametrosActuariais is null ? [] : await parametrosActuariais.AvisosAsync(Parametros.CodigosParametros.Premio, ct)
         };
         return new CotacaoInterna(resposta, fonte, segurada, produto);
+    }
+
+    public const string ProdutoInvalido = "PRODUTO_INVALIDO";
+
+    private async Task<ProdutoSeguro> ProdutoEscolhidoAsync(Guid id, Cultura cultura, CancellationToken ct)
+    {
+        var p = await produtoRepository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Produto não encontrado.");
+        if (!p.Activo)
+            throw new ValidacaoException(ProdutoInvalido, "produtoId", $"A versão {p.Versao} de {p.Nome} já não está publicada.");
+        if (p.Cultura != cultura)
+            throw new ValidacaoException(ProdutoInvalido, "produtoId",
+                $"O produto {p.Nome} é de {p.Cultura.GetDescription()}, não de {cultura.GetDescription()}.");
+        return p;
     }
 
     /// <summary>

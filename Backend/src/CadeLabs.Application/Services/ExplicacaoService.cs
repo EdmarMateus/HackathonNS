@@ -25,8 +25,24 @@ public class ExplicacaoService(
     IClock clock,
     IAcessoDadosService acesso,
     IPropostaRepository? propostaRepository = null,
-    IEventoSinistroRepository? eventoSinistroRepository = null) : IExplicacaoService
+    IEventoSinistroRepository? eventoSinistroRepository = null,
+    ICotacaoService? cotacaoService = null,
+    IParametroActuarialService? parametrosActuariais = null) : IExplicacaoService
 {
+    public async Task<ExplicacaoCadeiaResponse> ExplicarCotacaoAsync(Guid parcelaId, Guid? produtoId, decimal? capital, DateOnly? dataSementeira,
+        CancellationToken ct)
+    {
+        if (parcelaId == Guid.Empty)
+            throw new ValidacaoException(TipoInvalido, "parcelaId", "Indique a parcela (e, opcionalmente, produtoId e capital) ou o id de uma proposta.");
+        await acesso.ExigirAsync(RecursoProtegido.Parcela, parcelaId, ct);
+        var interna = await (cotacaoService ?? throw new NotSupportedException()).CotarAsync(
+            new DTOs.Request.CreateCotacaoRequest(parcelaId, dataSementeira ?? clock.Hoje, capital, ProdutoId: produtoId), ct);
+        var usados = interna.Produto is null || parametrosActuariais is null
+            ? []
+            : await parametrosActuariais.EmVigorAsync(PropostaService.CodigosParaFotografar(interna.Produto), ct);
+        return Calculators.ExplicacaoCadeia.Cotacao(interna.Resposta, Parametros.SnapshotRegras.Criar(interna.Produto, usados, clock.AgoraUtc));
+    }
+
     public const string TipoInvalido = "EXPLICACAO_TIPO_INVALIDO";
 
     public async Task<ExplicacaoCadeiaResponse> ExplicarAsync(string tipo, Guid id, CancellationToken ct)

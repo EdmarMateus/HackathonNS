@@ -15,8 +15,28 @@ namespace CadeLabs.Application.Services;
 /// Escolha da fonte de chuva. A elegibilidade deixa de ser "a província tem estação": passa a ser
 /// "a lavra tem uma fonte de chuva" (estação dentro do raio, ou célula da grelha de satélite CHIRPS).
 /// </summary>
-public class FonteChuvaService(IEstacaoMeteorologicaRepository repository, OpcoesCobertura opcoes) : IFonteChuvaService
+public class FonteChuvaService(IEstacaoMeteorologicaRepository repository, OpcoesCobertura opcoes,
+    ILocalObservacaoRepository? locais = null) : IFonteChuvaService
 {
+    /// <summary>Diferença máxima de coordenadas (graus) para uma estação da apólice ser o mesmo ponto que um local de observação.</summary>
+    private const double MesmoPontoGraus = 0.0005;
+
+    public async Task<LocalObservacao?> LocalDeObservacaoAsync(Guid estacaoId, CancellationToken ct)
+    {
+        if (locais is null) return null;
+        var estacao = await repository.GetByIdAsync(estacaoId, ct);
+        if (estacao is null) return null;
+        // 1. Pelo código (as células da grelha têm o mesmo código nos dois lados); 2. pelas coordenadas (estações).
+        if (!string.IsNullOrWhiteSpace(estacao.Codigo) && await locais.GetByCodigoAsync(estacao.Codigo, ct) is { } porCodigo)
+            return porCodigo;
+        var tipo = estacao.Tipo == TipoFonteChuva.ChirpsGrade ? TipoLocalObservacao.Celula : TipoLocalObservacao.Estacao;
+        return (await locais.ListAsync(ct))
+            .Where(l => l.Tipo == tipo && l.Estado != EstadoLocalObservacao.Fundida
+                        && Math.Abs(l.Latitude - estacao.Latitude) <= MesmoPontoGraus && Math.Abs(l.Longitude - estacao.Longitude) <= MesmoPontoGraus)
+            .OrderBy(l => Math.Abs(l.Latitude - estacao.Latitude) + Math.Abs(l.Longitude - estacao.Longitude))
+            .FirstOrDefault();
+    }
+
     public async Task<FonteChuva?> EscolherAsync(Localizacao localizacao, decimal raioMaximoKm, CancellationToken ct)
     {
         // 1. Ponto da lavra: GPS/coordenadas; sem elas, o centro da província (precisão "aproximada").

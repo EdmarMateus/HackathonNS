@@ -50,6 +50,14 @@ public static class CodigosParametros
     public const string VegetacaoAnomaliaLimiar = "VEGETACAO_ANOMALIA_LIMIAR";
     // Critérios de homologação de fontes: os cinco FONTE_GATE_* acima.
 
+    /// <summary>Excesso de chuva: começa a pagar acima desta % da normal (escopo Produto: o produto de excesso).</summary>
+    public const string ExcessoGatilhoPctNormal = "EXCESSO_GATILHO_PCT_NORMAL";
+    /// <summary>Excesso de chuva: a partir desta % da normal paga o capital todo (escopo Produto).</summary>
+    public const string ExcessoSaidaPctNormal = "EXCESSO_SAIDA_PCT_NORMAL";
+
+    /// <summary>Regra do evento dos produtos de excesso de chuva (fotografada na proposta, como os níveis da seca).</summary>
+    public static IReadOnlyList<string> Excesso => [ExcessoGatilhoPctNormal, ExcessoSaidaPctNormal];
+
     /// <summary>Parâmetros que entram no prémio (publicar produto, simular, cotar, emitir). Registados em LigacaoParametro (T1).</summary>
     public static IReadOnlyList<string> Premio =>
         [.. Niveis.SelectMany(n => new[] { NivelLimitePctNormal(n), NivelCapitalPct(n), NivelProbabilidadePct(n) }),

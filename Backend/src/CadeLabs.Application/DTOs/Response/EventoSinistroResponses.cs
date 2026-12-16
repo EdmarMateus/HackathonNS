@@ -32,6 +32,8 @@ public record EventoSinistroResponse(
     public IReadOnlyList<string> Avisos { get; init; } = [];
     /// <summary>Ordem de pagamento emitida (simulação); só é "recebido" quando PagoEm estiver preenchido.</summary>
     public DateTime? OrdemPagamentoEm { get; init; }
+    /// <summary>"manual" (chuva e normal do pedido) ou "pentadas" (pêntadas + climatologia + consenso).</summary>
+    public string OrigemDados { get; init; } = "manual";
 }
 
 /// <summary>Recálculo a partir das entradas guardadas: tem de dar o mesmo valor.</summary>

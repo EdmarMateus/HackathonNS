@@ -40,7 +40,7 @@ public class DemoController(IDemoService service) : ControllerBase
     public async Task<ActionResult<DemoRemocaoResponse>> Remover(CancellationToken ct) =>
         Ok(await service.RemoverAsync(ct));
 
-    /// <summary>Fluxo novo de ponta a ponta (T6): seca (paga), excessochuva (rejeitado) ou divergencia (em revisão).</summary>
+    /// <summary>Fluxo novo de ponta a ponta (T6): seca (paga), excessochuva (produto de excesso, pago) ou divergencia (em revisão).</summary>
     [HttpPost("fluxo/{cenario}")]
     public async Task<ActionResult<DemoFluxoResponse>> Fluxo(CenarioFluxo cenario, [FromServices] IDemoFluxoService fluxo, CancellationToken ct) =>
         Ok(await fluxo.CorrerAsync(cenario, ct));

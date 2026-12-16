@@ -29,7 +29,8 @@ public class EventoSinistroService(
     IActorContext actor,
     IClock clock,
     IUnitOfWork unitOfWork,
-    IParametroActuarialService? parametrosActuariais = null) : IEventoSinistroService
+    IParametroActuarialService? parametrosActuariais = null,
+    IChuvaJanelaService? chuvaJanela = null) : IEventoSinistroService
 {
     public const string EstadoInvalido = "EVENTO_ESTADO_INVALIDO";
     public const string MotivoObrigatorio = "DECISAO_SEM_MOTIVO";
@@ -45,43 +46,62 @@ public class EventoSinistroService(
         if (r.JanelaFim < r.JanelaInicio)
             throw new ValidacaoException(JanelaObservacao.Invalida, "janelaFim", "O fim da janela é anterior ao início.");
         JanelaObservacao.Criar(0, PeriodoObservacao.Dias(r.JanelaInicio, r.JanelaFim));
+        if (r.ChuvaMm.HasValue != r.NormalMm.HasValue)
+            throw new ValidacaoException("CHUVA_INVALIDA", r.ChuvaMm.HasValue ? "normalMm" : "chuvaMm",
+                "Indique a chuva e a normal (demonstração) ou nenhuma das duas (lidas das pêntadas e da climatologia).");
         if (r.ChuvaMm < 0 || r.NormalMm <= 0)
             throw new ValidacaoException("CHUVA_INVALIDA", "chuvaMm", "A chuva não pode ser negativa e a normal tem de ser positiva.");
 
         var snapshot = SnapshotRegras.Ler(apolice.SnapshotRegrasJson);
-        var versaoRegra = snapshot.ProdutoVersao
-            ?? (apolice.ProdutoId is { } pid ? (await produtoRepository.GetByIdAsync(pid, ct))?.Versao : null) ?? 1;
+        var produto = (snapshot.ProdutoId ?? apolice.ProdutoId) is { } pid ? await produtoRepository.GetByIdAsync(pid, ct) : null;
+        var versaoRegra = snapshot.ProdutoVersao ?? produto?.Versao ?? 1;
         var chave = $"{apolice.Id:N}:{r.JanelaInicio:yyyyMMdd}-{r.JanelaFim:yyyyMMdd}:v{versaoRegra}";
         if (await repository.GetByChaveAsync(chave, ct) is { } existente)
             return await ToResponseAsync(existente, ct) with { Duplicado = true };
 
+        // Chuva e normal: as do pedido (manual, demonstração) ou as das pêntadas, da climatologia e do consenso.
+        ChuvaJanela? lida = null;
+        if (r.ChuvaMm is null)
+            lida = await (chuvaJanela ?? throw new ValidacaoException(ChuvaJanelaService.SemDados, "chuvaMm",
+                    "Sem leitor de pêntadas configurado: indique a chuva e a normal."))
+                .LerAsync(apolice, r.JanelaInicio, r.JanelaFim, ct);
+        decimal chuva = lida?.ChuvaMm ?? r.ChuvaMm!.Value, normal = lida?.NormalMm ?? r.NormalMm!.Value;
+        var consenso = lida?.Consenso ?? r.Consenso;
+        var confirmacao = lida is null ? r.ChuvaConfirmacaoMm : lida.ConfirmacaoMm;
+        var origem = lida is null ? OrigensDadosEvento.Manual : OrigensDadosEvento.Pentadas;
+        var fonte = lida?.Fonte ?? (string.IsNullOrWhiteSpace(r.Fonte) ? OrigensDadosEvento.Manual : r.Fonte.Trim());
+        var evidencia = lida?.Evidencia ?? ["Dados: chuva e normal indicadas no pedido (manual, demonstração)."];
+
+        var excesso = produto?.Risco == RiscoCoberto.ExcessoChuva;
         var hoje = clock.Hoje;
         var p = await LeitorParametros.ObterAsync(parametroRepository,
             [CodigosParametros.MargemErroFonteMm, CodigosParametros.FontesToleranciaMm, CodigosParametros.AprovacaoAutomaticaLimiarAoa], hoje, ct);
-        var niveis = await NiveisAsync(snapshot, hoje, ct);
-        var entradas = new EntradasSinistro(apolice.Capital, await repository.ComprometidoAsync(apolice.Id, ct), r.ChuvaMm, r.ChuvaConfirmacaoMm,
-            r.NormalMm, niveis, p[CodigosParametros.MargemErroFonteMm].Valor, p[CodigosParametros.FontesToleranciaMm].Valor,
-            p[CodigosParametros.AprovacaoAutomaticaLimiarAoa].Valor, r.Consenso, r.JanelaFim < hoje, r.MotivoSuspensao);
+        var niveis = excesso ? [] : await NiveisAsync(snapshot, hoje, ct);
+        var regraExcesso = excesso ? await ExcessoAsync(snapshot, hoje, ct) : null;
+        var entradas = new EntradasSinistro(apolice.Capital, await repository.ComprometidoAsync(apolice.Id, ct), chuva, confirmacao,
+            normal, niveis, p[CodigosParametros.MargemErroFonteMm].Valor, p[CodigosParametros.FontesToleranciaMm].Valor,
+            p[CodigosParametros.AprovacaoAutomaticaLimiarAoa].Valor, consenso, r.JanelaFim < hoje, r.MotivoSuspensao, regraExcesso);
         var res = SinistroCalculator.Avaliar(entradas);
 
         var evento = new EventoSinistro
         {
             ApoliceId = apolice.Id, JanelaInicio = r.JanelaInicio, JanelaFim = r.JanelaFim, VersaoRegra = versaoRegra, ChaveIdempotencia = chave,
-            Estado = res.Estado, Fonte = r.Fonte.Trim(), FonteVersao = r.FonteVersao, MedidoEm = r.MedidoEm, ChuvaMm = r.ChuvaMm, NormalMm = r.NormalMm,
+            Estado = res.Estado, Fonte = fonte, FonteVersao = lida is null ? r.FonteVersao : lida.LocalCodigo,
+            MedidoEm = lida is null ? r.MedidoEm : r.JanelaFim, OrigemDados = origem, ChuvaMm = chuva, NormalMm = normal,
             Nivel = res.Nivel, ValorCalculado = res.Valor, Limitrofe = res.Limitrofe,
-            EntradasJson = JsonSerializer.Serialize(entradas, Json), PassosJson = JsonSerializer.Serialize(res.Passos, Json),
+            EntradasJson = JsonSerializer.Serialize(entradas, Json), PassosJson = JsonSerializer.Serialize(evidencia.Concat(res.Passos), Json),
             MotivosJson = JsonSerializer.Serialize(res.Motivos, Json)
         };
         await repository.AddAsync(evento, ct);
         IReadOnlyList<string> avisos = [];
         if (parametrosActuariais is not null)
             avisos = await parametrosActuariais.RegistarUsoAsync(TipoEntidadeParametro.Evento, evento.Id,
-                await parametrosActuariais.EmVigorAsync(CodigosParametros.Evento, ct), null, ct);
+                await parametrosActuariais.EmVigorAsync(excesso ? [.. CodigosParametros.Evento, .. CodigosParametros.Excesso] : CodigosParametros.Evento, ct), null, ct);
         await auditoria.RegistarAsync(AccoesAuditoria.GerarEventoSinistro, EntidadesAuditoria.EventoSinistro, evento.Id,
             $"Estado: — → {evento.Estado}. Apólice {apolice.Numero}, janela {r.JanelaInicio:yyyy-MM-dd} a {r.JanelaFim:yyyy-MM-dd}, " +
-            $"chuva {Arredondamento.Mm(r.ChuvaMm):0.0} mm, nível {res.Nivel?.ToString() ?? "—"}, valor calculado {res.Valor.ToValor()} AOA. {string.Join(" ", res.Motivos)}", ct);
+            $"chuva {Arredondamento.Mm(chuva):0.0} mm ({origem}), nível {res.Nivel?.ToString() ?? "—"}, valor calculado {res.Valor.ToValor()} AOA. {string.Join(" ", res.Motivos)}", ct);
         if (evento.Estado == EstadoEventoSinistro.Aprovado)
-            await NotificarConfirmadoAsync(apolice, ct);
+            await NotificarConfirmadoAsync(apolice, produto?.Risco, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await ToResponseAsync(evento, ct) with { Avisos = avisos };
     }
@@ -123,7 +143,8 @@ public class EventoSinistroService(
         await auditoria.RegistarAsync(AccoesAuditoria.DecidirEventoSinistro, EntidadesAuditoria.EventoSinistro, e.Id,
             $"Estado: {antes} → {e.Estado}. Motivo: {motivo}", ct);
         if (e.Estado == EstadoEventoSinistro.Aprovado && await apoliceRepository.GetByIdAsync(e.ApoliceId, ct) is { } apolice)
-            await NotificarConfirmadoAsync(apolice, ct);
+            await NotificarConfirmadoAsync(apolice,
+                apolice.ProdutoId is { } prod ? (await produtoRepository.GetByIdAsync(prod, ct))?.Risco : null, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await ToResponseAsync(e, ct);
     }
@@ -197,10 +218,24 @@ public class EventoSinistroService(
             v[CodigosParametros.NivelCapitalPct(n)], v[CodigosParametros.NivelProbabilidadePct(n)])).ToList();
     }
 
+    /// <summary>Gatilho e saída do excesso: da fotografia da apólice; se faltarem lá, os parâmetros em vigor (ou PARAMETRO_EM_FALTA).</summary>
+    private async Task<RegraExcesso> ExcessoAsync(SnapshotRegras snapshot, DateOnly hoje, CancellationToken ct)
+    {
+        var foto = snapshot.Parametros.ToDictionary(x => x.Codigo, x => x.Valor, StringComparer.OrdinalIgnoreCase);
+        IReadOnlyDictionary<string, decimal> v = CodigosParametros.Excesso.All(foto.ContainsKey)
+            ? foto
+            : (await LeitorParametros.ObterAsync(parametroRepository, CodigosParametros.Excesso, hoje, ct)).ToDictionary(x => x.Key, x => x.Value.Valor);
+        return new RegraExcesso(v[CodigosParametros.ExcessoGatilhoPctNormal], v[CodigosParametros.ExcessoSaidaPctNormal]);
+    }
+
     /// <summary>Sem montantes no título (a pré-visualização da notificação).</summary>
-    private Task<bool> NotificarConfirmadoAsync(Apolice apolice, CancellationToken ct) =>
-        notificacaoService.NotificarAsync(apolice, TipoNotificacao.Indemnizacao, "Evento de seca confirmado",
-            $"A seca na sua apólice {apolice.Numero} foi confirmada e a indemnização aprovada. Veja o valor e a explicação na sua apólice.", ct);
+    private Task<bool> NotificarConfirmadoAsync(Apolice apolice, RiscoCoberto? risco, CancellationToken ct)
+    {
+        var (titulo, oque) = risco == RiscoCoberto.ExcessoChuva ? ("Excesso de chuva confirmado", "O excesso de chuva") : ("Evento de seca confirmado", "A seca");
+        return notificacaoService.NotificarAsync(apolice, TipoNotificacao.Indemnizacao, titulo,
+            $"{oque} na sua apólice {apolice.Numero} foi confirmad{(risco == RiscoCoberto.ExcessoChuva ? "o" : "a")} e a indemnização aprovada. " +
+            "Veja o valor e a explicação na sua apólice.", ct);
+    }
 
     private async Task<EventoSinistro> ObterAsync(Guid id, CancellationToken ct) =>
         await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Evento não encontrado.");
@@ -212,6 +247,6 @@ public class EventoSinistroService(
         return new EventoSinistroResponse(e.Id, e.ApoliceId, e.JanelaInicio, e.JanelaFim, e.VersaoRegra, e.ChaveIdempotencia, e.Estado,
             e.Estado.GetDescription(), e.Fonte, e.FonteVersao, e.MedidoEm, e.ChuvaMm, e.NormalMm, e.Nivel, e.ValorCalculado, e.Limitrofe,
             JsonSerializer.Deserialize<List<string>>(e.PassosJson, Json) ?? [], JsonSerializer.Deserialize<List<string>>(e.MotivosJson, Json) ?? [],
-            decisoes, e.PagoEm, e.ReferenciaPagamento) { OrdemPagamentoEm = e.OrdemPagamentoEm };
+            decisoes, e.PagoEm, e.ReferenciaPagamento) { OrdemPagamentoEm = e.OrdemPagamentoEm, OrigemDados = e.OrigemDados };
     }
 }

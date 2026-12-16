@@ -25,14 +25,21 @@ public static class ExplicacaoCadeia
             var r = SinistroCalculator.Avaliar(entradas with { ChuvaMm = chuva });
             return new SensibilidadeResponse($"{(d < 0 ? "−" : "+")}{VariacaoMm:0} mm", chuva, r.Nivel, r.Valor, r.Estado.ToString());
         }).ToList();
-        var distancia = entradas.Niveis.Min(n => Math.Abs(entradas.ChuvaMm - n.LimitePctNormal / 100m * entradas.NormalMm));
+        var limites = entradas.Excesso is { } x
+            ? new[] { x.GatilhoPctNormal, x.SaidaPctNormal }
+            : entradas.Niveis.Select(n => n.LimitePctNormal).ToArray();
+        var distancia = limites.Min(l => Math.Abs(entradas.ChuvaMm - l / 100m * entradas.NormalMm));
         var margem = new MargemErroResponse(entradas.MargemErroMm, res.Limitrofe, Arredondamento.Mm(distancia),
             res.Limitrofe
                 ? $"Limítrofe: a chuva fica a {Arredondamento.Mm(distancia):0.0} mm de um limite, menos do que a margem de erro de {entradas.MargemErroMm:0.0} mm. Decide uma pessoa."
                 : $"A chuva fica a {Arredondamento.Mm(distancia):0.0} mm do limite mais próximo, mais do que a margem de erro de {entradas.MargemErroMm:0.0} mm.");
-        var regra = "Pior nível atingido: chuva ≤ limite % da normal → paga a % do capital desse nível, nunca acima do capital restante. " +
+        var regra = entradas.Excesso is { } ex
+            ? $"Excesso de chuva: acima de {ex.GatilhoPctNormal:0.##} % da normal começa a pagar, em linha recta até {ex.SaidaPctNormal:0.##} % " +
+              "(paga o capital todo), nunca acima do capital restante."
+            : "Pior nível atingido: chuva ≤ limite % da normal → paga a % do capital desse nível, nunca acima do capital restante. " +
                     string.Join("; ", entradas.Niveis.Select(n => $"nível {n.Nivel}: ≤ {n.LimitePctNormal:0.##} % → {n.CapitalPct:0.##} %"));
-        return Montar("evento", e.Id, new MedidoResponse(e.Fonte, e.FonteVersao, e.MedidoEm ?? e.JanelaFim, e.ChuvaMm, e.NormalMm), regra,
+        var fonte = e.OrigemDados == OrigensDadosEvento.Manual ? $"{e.Fonte} (manual: valores indicados no pedido)" : e.Fonte;
+        return Montar("evento", e.Id, new MedidoResponse(fonte, e.FonteVersao, e.MedidoEm ?? e.JanelaFim, e.ChuvaMm, e.NormalMm), regra,
             Parametros(snapshot), new ResultadoCadeiaResponse(res.Valor, "AOA", $"Valor calculado ({e.Estado}); nível {res.Nivel?.ToString() ?? "nenhum"}."),
             sens, margem, AvisoRiscoBase(e.Fonte));
     }
@@ -41,6 +48,19 @@ public static class ExplicacaoCadeia
         Montar("proposta", p.Id, null, "Prémio = prémio puro + margem + imposto (passos abaixo), fixado até " + p.ExpiraEm.ToString("yyyy-MM-dd") + ".",
             Parametros(snapshot), new ResultadoCadeiaResponse(p.PremioTotal, "AOA", "Prémio total. " + string.Join(" ", passos)),
             [], SemMedicao(), AvisoRiscoBase("na fonte indicada na proposta"));
+
+    /// <summary>Cotação sem proposta: o prémio que seria fixado agora (nada é gravado). Sem prémio se não for elegível.</summary>
+    public static ExplicacaoCadeiaResponse Cotacao(CotacaoResponse c, SnapshotRegras snapshot)
+    {
+        var regra = c.Premio is null
+            ? "Não elegível: " + string.Join(" ", c.MotivosRecusa)
+            : $"Prémio do produto {c.Produto?.Nome} para o capital de {c.Capital.ToString("0.00", CultureInfo.InvariantCulture)} AOA (passos abaixo). " +
+              "É uma simulação: o prémio só fica fixado ao pedir a proposta.";
+        var resultado = new ResultadoCadeiaResponse(c.Premio?.Total ?? 0m, "AOA",
+            c.Premio is null ? "Sem prémio: a parcela não é elegível." : "Prémio total. " + string.Join(" ", c.Premio.Passos));
+        return Montar("cotacao", c.Produto?.Id ?? Guid.Empty, null, regra, Parametros(snapshot), resultado, [], SemMedicao(),
+            c.AvisoRiscoBase);
+    }
 
     public static ExplicacaoCadeiaResponse Apolice(Apolice a, SnapshotRegras snapshot, IReadOnlyList<EventoSinistro> eventos)
     {

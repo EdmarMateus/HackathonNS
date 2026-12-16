@@ -1751,3 +1751,34 @@ Erros: 400 `ESTADO_ESTACAO_INVALIDO` (motivo < 5; `fundirComId` em falta, igual,
 
 ### GET /enums/estadoproposta · estadopagamentopremio · estadoeventosinistro · estadoconsensojanela — público (`[AllowAnonymous]`, como os outros `/enums`)
 200: `[{ "codigo": "Cotada", "nome": "Cotada" }, …]`.
+
+## Fluxo real (feature/fluxo-real) — só o que mudou
+
+### POST /cotacoes · POST /propostas — campo novo `produtoId` (opcional)
+Sem `produtoId`: como antes (o produto de **seca** activo da cultura e da região). Com `produtoId`: esse produto, que tem de estar activo e ser da cultura segurada; senão 400 `PRODUTO_INVALIDO` (404 se não existir). Motivos de recusa novos na elegibilidade: produto de outra campanha (`Campanha` do produto ≠ campanha da sementeira) e produto de outra região (região da fonte de chuva ≠ `RegiaoCodigo` do produto).
+```json
+{ "parcelaId": "…", "dataSementeira": "2026-12-15", "capital": null, "produtoId": "<id do produto de excesso>" }
+```
+Prémio: se a versão publicada do produto tiver ligados (ao publicar) todos os `NIVEL_n_LIMITE_PCT_NORMAL`, `NIVEL_n_CAPITAL_PCT`, `NIVEL_n_PROBABILIDADE_PCT` e `CARREGAMENTO_TOTAL_PCT`, o prémio é o **prémio por níveis** com os valores dessas versões; senão, o cálculo de sempre (taxa do produto). A resposta não muda de forma: no prémio por níveis `puro` = perda esperada, `margem` = carregamento, `imposto` = 0, e o primeiro passo diz que versões foram usadas.
+
+### Produto de excesso de chuva (seed)
+`[DEMO] Seguro Milho Excesso de Chuva · Huíla 2026/2027`: milho, região R6 (Huíla), campanha 2026/2027, `risco` = `ExcessoChuva`, sem fases. A regra do evento lê `EXCESSO_GATILHO_PCT_NORMAL` (130) e `EXCESSO_SAIDA_PCT_NORMAL` (160), Ilustrativos, escopo Produto: abaixo do gatilho não paga; entre os dois paga em linha recta; na saída ou acima paga o capital todo. Só se escolhe com `produtoId`.
+
+### POST /eventos/gerar — `chuvaMm`, `normalMm` e `fonte` passam a opcionais
+- **Sem `chuvaMm` e `normalMm`**: a chuva é a soma das pêntadas completas (`AcumuladoPentada`) do local de observação ligado à estação/célula da apólice, da fonte que decide em cada pêntada segundo o consenso; a normal é a soma do percentil `NORMAL_ESTATISTICA_PERCENTIL` da climatologia `NORMAL_PERIODO_ANO_INICIO`–`FIM`; o consenso fica `Preliminar` se decidiu a fonte de contingência; a confirmação é a soma da fonte de confirmação (se tiver todas as pêntadas). `consenso`, `chuvaConfirmacaoMm` e `fonte` do pedido são ignorados. A janela tem de coincidir com pêntadas inteiras.
+- **Com as duas**: como antes (demonstração); o evento fica com `origemDados: "manual"`.
+- Só uma das duas: 400 `CHUVA_INVALIDA`.
+- Falta de dados (sem local, pêntada em falta ou incompleta, sem climatologia, janela fora das pêntadas): **400 `SEM_DADOS_NA_JANELA`** e nada é calculado nem gravado.
+```json
+{ "apoliceId": "…", "janelaInicio": "2027-01-01", "janelaFim": "2027-01-25" }
+```
+Resposta (`EventoSinistroResponse`), campo novo `origemDados`: `"manual"` | `"pentadas"`. Os primeiros `passos` são a evidência (local, fonte e chuva/normal de cada pêntada, ou "manual"). Produto de excesso: `nivel` = null e o valor é o da regra de excesso. A notificação do excesso diz "Excesso de chuva confirmado" (sem montantes).
+
+### GET /explicacao?tipo=cotacao — sem id
+`GET /explicacao?tipo=cotacao&parcelaId=…&produtoId=…&capital=400000&dataSementeira=2026-12-15[&formato=texto]` (`simulacao` é sinónimo). `produtoId`, `capital` e `dataSementeira` (por omissão hoje) são opcionais. Faz a cotação sem gravar nada e devolve a explicação em cadeia (`tipo: "cotacao"`, resultado = prémio total, parâmetros em vigor que entrariam na proposta). Com `id` continua a explicar a proposta. Sem `id` nem `parcelaId`: 400 `EXPLICACAO_TIPO_INVALIDO`.
+
+### POST /demo/fluxo/ExcessoChuva
+Usa o produto de excesso: 261 de 180 mm = 145 % → 50 % do capital → `Aprovado` e pago (simulação), evento `Pago`, `origemDados: "manual"`. (Antes: `Rejeitado`.)
+
+### GET /enums/riscocoberto — público
+200: `[{ "codigo": "Seca", "nome": "Seca" }, { "codigo": "ExcessoChuva", "nome": "Excesso de chuva" }]`.

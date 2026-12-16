@@ -150,7 +150,7 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - possíveis duplicados comparados só dentro do pacote; falta comparar com estações de pacotes anteriores;
   - `docs/datasets-nossa.md` (resultado do pacote real e perguntas à NOSSA) fica para o P12.
 - TODO(P3a), parâmetros justificados (feature/parametros-justificados), fora do mínimo:
-  - Feito na noite (T1): `RegistarUsoAsync` ligado à publicação do produto, apólice e evento; simulação/cotação só mostram `avisos` (não gravam). TODO(P3): `PARAMETRO_ILUSTRATIVO` no painel; o cálculo do prémio continua a ler os números de `ProdutoSeguro`.
+  - Feito na noite (T1): `RegistarUsoAsync` ligado à publicação do produto, apólice e evento; simulação/cotação só mostram `avisos` (não gravam). TODO(P3): `PARAMETRO_ILUSTRATIVO` no painel. Desde feature/fluxo-real o prémio usa os níveis quando a versão publicada os tem ligados; os produtos do seed (sem ligações) continuam com a taxa de `ProdutoSeguro`.
   - TODO(P3a): margens de erro por fonte e região (escopo Regiao) quando houver backtest; o seed só tem o valor global.
   - TODO(P12): `docs/justificacao-parametros.md` gerado a partir da base (tabela por parâmetro e perguntas pendentes de `GET /api/v1/parametros/pendentes`).
   - Migração `20261215233659_ParametrosJustificados` (5 colunas em `parametros_actuariais`, tabelas `parametros_actuariais_versoes` e `ligacoes_parametro`; só aditiva): gerada, **não** aplicada à BD partilhada.
@@ -172,3 +172,12 @@ A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ai
   - D4–D7 (T3), D8–D10 (T4), D11–D12 (T6), D13 (T8): ver docs/NOITE.md.
   - D13 (T8): `GET /estacoes` já lista as estações das apólices (`EstacaoMeteorologica`); as estações dos pacotes da NOSSA (`LocalObservacao` tipo Estação) ficam em `GET /estacoes/nossa`, e `serie`, `qualidade` e `estado` recebem o id do local. TODO(P1f): juntar os dois modelos de estação.
   - Migrações geradas, **não** aplicadas: `20261216001114_NoiteSubscricao`, `20261216001633_NoiteSinistro`, `20261216002421_NoiteOrdemPagamento`, `20261216002806_NoiteEstadoEstacoes` (todas aditivas).
+
+- Fluxo real (feature/fluxo-real):
+  - TODO(P3): o prémio por níveis não acrescenta imposto (`imposto` = 0); confirmar com a NOSSA se o imposto já está no `CARREGAMENTO_TOTAL_PCT` ou vai por cima.
+  - TODO(P3): os produtos do seed não têm os níveis ligados (só as versões publicadas pela API têm), por isso continuam a cotar com a taxa. Para a demonstração usar o prémio por níveis, publicar uma versão do produto de milho.
+  - TODO(P6): o leitor de pêntadas liga a estação da apólice ao local de observação pelo código (células) ou pelas coordenadas (estações, ±0,0005°). TODO(P1f): juntar os dois modelos de estação acaba com esta ligação.
+  - TODO(P6): consenso `Divergente` não é calculado pela janela; a divergência vem da diferença entre a soma da fonte de confirmação e a da decisora (`FONTES_TOLERANCIA_MM`), como antes.
+  - TODO(P3): a escolha por cultura (`GetActiveByCultura…`) só devolve produtos de seca; publicar uma versão regional de um produto de excesso não verifica se já há outra activa nessa região.
+  - Migração `…_FluxoReal` (colunas `produtos_seguro.Risco`, `produtos_seguro.Campanha`, `eventos_sinistro.OrigemDados`, com valores por omissão; aditiva): gerada, **não** aplicada.
+

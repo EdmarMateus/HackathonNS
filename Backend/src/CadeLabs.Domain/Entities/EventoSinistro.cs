@@ -20,6 +20,8 @@ public class EventoSinistro : BaseEntity
     public string Fonte { get; set; } = string.Empty;
     public string? FonteVersao { get; set; }
     public DateOnly? MedidoEm { get; set; }
+    /// <summary>De onde vieram a chuva e a normal: "manual" (indicadas no pedido, demonstração) ou "pentadas" (pêntadas + climatologia + consenso).</summary>
+    public string OrigemDados { get; set; } = OrigensDadosEvento.Manual;
     public decimal ChuvaMm { get; set; }
     public decimal NormalMm { get; set; }
     public int? Nivel { get; set; }
@@ -44,4 +46,11 @@ public class DecisaoOperador : BaseEntity
     public EstadoEventoSinistro EstadoAntes { get; set; }
     public EstadoEventoSinistro EstadoDepois { get; set; }
     public DateTime DecididoEm { get; set; }
+}
+
+/// <summary>Valores de <see cref="EventoSinistro.OrigemDados"/>.</summary>
+public static class OrigensDadosEvento
+{
+    public const string Manual = "manual";
+    public const string Pentadas = "pentadas";
 }

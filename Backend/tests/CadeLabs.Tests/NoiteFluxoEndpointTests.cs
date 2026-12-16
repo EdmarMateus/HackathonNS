@@ -41,7 +41,8 @@ public class NoiteFluxoEndpointTests : IAsyncLifetime
         Assert.Equal(2, seca.Evento.Nivel);
         Assert.Equal(seca.Apolice.Capital / 2, seca.Evento.ValorCalculado);
 
-        Assert.Equal(EstadoEventoSinistro.Rejeitado, (await Correr("ExcessoChuva")).Evento.Estado);
+        // Fluxo real: o excesso usa o produto de excesso de chuva e termina pago (ver FluxoRealTests).
+        Assert.Equal(EstadoEventoSinistro.Pago, (await Correr("ExcessoChuva")).Evento.Estado);
         var div = await Correr("Divergencia");
         Assert.Equal(EstadoEventoSinistro.EmRevisao, div.Evento.Estado);
 

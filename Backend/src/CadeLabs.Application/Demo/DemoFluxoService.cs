@@ -2,7 +2,9 @@ using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Models;
 using CadeLabs.Domain.Enums;
+using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 
 namespace CadeLabs.Application.Demo;
@@ -12,7 +14,8 @@ public enum CenarioFluxo
 {
     /// <summary>Chuva a 40 % da normal (72 de 180 mm) → nível 2 com os níveis do seed → aprovado automaticamente e pago (simulação).</summary>
     Seca = 1,
-    /// <summary>Chuva a 145 % da normal → nenhum nível de seca → Rejeitado (o produto só cobre seca).</summary>
+    /// <summary>Produto de excesso de chuva (milho, Huíla, 2026/2027); chuva a 145 % da normal, entre o gatilho (130 %) e a saída (160 %)
+    /// do seed → 50 % do capital → aprovado automaticamente e pago (simulação).</summary>
     ExcessoChuva = 2,
     /// <summary>Fonte decisora 72 mm e confirmação 110 mm → fontes divergentes → EmRevisao (decide o Operador).</summary>
     Divergencia = 3
@@ -25,11 +28,12 @@ public interface IDemoFluxoService
 
 /// <summary>
 /// Corre o fluxo de ponta a ponta com os serviços reais e um agricultor "[DEMO] … · Fluxo …" na Huíla.
-/// A janela do evento é a dos 25 dias que acabaram ontem (fechada), com chuva e normal ilustrativas (normal 180 mm).
-/// TODO(P6): usar a chuva das pêntadas e a climatologia em vez de valores do roteiro.
+/// A janela do evento é a dos 25 dias que acabaram ontem (fechada), com chuva e normal ilustrativas (normal 180 mm), enviadas no
+/// pedido: o evento fica marcado "manual". Sem elas, POST /eventos/gerar lê as pêntadas (que a demonstração não tem).
 /// </summary>
 public class DemoFluxoService(
     IDadosReferenciaSeeder seeder,
+    IProdutoSeguroRepository produtos,
     IDemoRepository demoRepository,
     IAgricultorService agricultorService,
     IFazendaService fazendaService,
@@ -55,7 +59,11 @@ public class DemoFluxoService(
         var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, "Parcela de milho", Cultura.Milho, 2m), ct);
 
         var hoje = clock.Hoje;
-        var proposta = await propostas.CreateAsync(new CreatePropostaRequest(parcela.Id, hoje.AddDays(-1), null), ct);
+        Guid? produtoId = null;
+        if (cenario == CenarioFluxo.ExcessoChuva)
+            produtoId = (await produtos.ListAsync(ct)).FirstOrDefault(p => p.Activo && p.Nome == DadosReferencia.NomeProdutoExcessoMilho)?.Id
+                ?? throw new NotFoundException("Produto de excesso de chuva do seed não encontrado.");
+        var proposta = await propostas.CreateAsync(new CreatePropostaRequest(parcela.Id, hoje.AddDays(-1), null, ProdutoId: produtoId), ct);
         await propostas.AceitarAsync(proposta.Id, new AceitarPropostaRequest(true), ct);
         var pagamento = await propostas.PedirPagamentoAsync(proposta.Id, ct);
         await propostas.SimularConfirmacaoAsync(pagamento.Id, ct);
@@ -69,7 +77,7 @@ public class DemoFluxoService(
         };
         var evento = await eventos.GerarAsync(new GerarEventoRequest(apolice.Id, hoje.AddDays(-25), hoje.AddDays(-1), chuva, NormalMm,
             "SIMULADA", ChuvaConfirmacaoMm: confirmacao, FonteVersao: "demo", MedidoEm: hoje.AddDays(-1)), ct);
-        if (cenario == CenarioFluxo.Seca && evento.Estado == EstadoEventoSinistro.Aprovado)
+        if (cenario is CenarioFluxo.Seca or CenarioFluxo.ExcessoChuva && evento.Estado == EstadoEventoSinistro.Aprovado)
         {
             await eventos.PagarSimuladoAsync(evento.Id, ct);
             evento = await eventos.ConfirmarPagamentoSimuladoAsync(evento.Id, ct);

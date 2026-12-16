@@ -1,6 +1,7 @@
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Models;
+using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Services;
 
@@ -42,6 +43,12 @@ public class ElegibilidadeService(IClock clock) : IElegibilidadeService
                 $"que vai de {inicio.ToData()} a {fim.ToData()} (aceitamos até {c.ToleranciaEpocaDias} dias antes ou depois). " +
                 "Fora da época, a falta de chuva é normal e não é um risco que o seguro cubra.");
         }
+
+        // (6) produto de uma campanha ou de uma região: a sementeira e a fonte de chuva têm de coincidir
+        if (c.Produto is { Campanha.Length: > 0 } pc && Campanha.De(c.DataSementeira) != pc.Campanha)
+            motivos.Add($"O produto {pc.Nome} é da campanha {pc.Campanha}; a sementeira a {c.DataSementeira.ToData()} é da campanha {Campanha.De(c.DataSementeira)}.");
+        if (c.Produto is { RegiaoCodigo.Length: > 0 } pr && c.Fonte is { } f && f.RegiaoCodigo != pr.RegiaoCodigo)
+            motivos.Add($"O produto {pr.Nome} só se aplica à região {pr.RegiaoCodigo}; a fonte de chuva da lavra é da região {f.RegiaoCodigo}.");
 
         // (4) capital positivo
         if (c.Capital is <= 0)

@@ -33,6 +33,11 @@ public class ProdutoSeguro : BaseEntity
     /// <summary>Distância máxima (km) a uma estação para usar a estação; acima disto usa a grelha de satélite. Valor de exemplo: 30.</summary>
     public decimal RaioMaximoEstacaoKm { get; set; } = 30m;
 
+    /// <summary>Risco coberto. Produtos antigos: seca. A cotação por cultura só escolhe produtos de seca; os outros pedem-se pelo id.</summary>
+    public RiscoCoberto Risco { get; set; } = RiscoCoberto.Seca;
+    /// <summary>Campanha a que o produto se aplica ("2026/2027"); vazio = qualquer campanha.</summary>
+    public string Campanha { get; set; } = string.Empty;
+
     public Guid RaizId => ProdutoRaizId ?? Id;
     public List<FaseCobertura> Fases { get; set; } = [];
 }
