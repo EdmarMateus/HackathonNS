@@ -11,6 +11,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         try { await next(context); }
         catch (NotFoundException ex) { await WriteAsync(context, 404, ex.Message); }
         catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message); }
+        catch (RegraNegocioException ex) { await WriteValidacaoAsync(context, ex, 422, "Recusado pelas regras do produto"); }
         catch (ValidacaoException ex) { await WriteValidacaoAsync(context, ex); }
         catch (AutenticacaoException ex) { await WriteAsync(context, 401, ex.Message, ex.Codigo); }
         catch (LimiteTentativasException ex)
@@ -28,13 +29,13 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
     }
 
     /// <summary>400 com a lista de erros por campo e o código estável em "codigo".</summary>
-    private static Task WriteValidacaoAsync(HttpContext context, ValidacaoException ex)
+    private static Task WriteValidacaoAsync(HttpContext context, ValidacaoException ex, int status = 400, string titulo = "Pedido inválido")
     {
-        context.Response.StatusCode = 400;
+        context.Response.StatusCode = status;
         var problema = new ValidationProblemDetails(ex.Erros.ToDictionary(e => e.Key, e => e.Value))
         {
-            Status = 400,
-            Title = "Pedido inválido",
+            Status = status,
+            Title = titulo,
             Detail = ex.Message
         };
         problema.Extensions["codigo"] = ex.Codigo;

@@ -29,6 +29,34 @@ public static class ParametrosActuariaisSeed
             36m, "pêntadas", "Uma estação chuvosa (cerca de 6 meses) num local.")
     ];
 
+    private const string PorConfirmar = " Por confirmar com a NOSSA (estado Provisório).";
+
+    /// <summary>Mínimos da cobertura por província (P1g). Provisórios: valores de partida, por confirmar com a NOSSA.</summary>
+    public static IReadOnlyList<ParametroActuarial> Cobertura =>
+    [
+        Provisorio(CodigosParametros.CoberturaSerieAnosMin, "Anos de série mínimos de uma estação validada para a província contar como estação parcial.",
+            10m, "anos", 1m, 100m, "Dez anos dão uma normal grosseira por pêntada; a normal da OMM usa 30."),
+        Provisorio(CodigosParametros.CoberturaCompletudeMinPct, "Completude mínima da série dessa estação (dias com valor ÷ dias do período).",
+            80m, "%", 0m, 100m, "O mesmo limiar do gate de homologação das fontes."),
+        Provisorio(CodigosParametros.CoberturaRaioEstacaoKm, "Distância máxima da lavra à estação mais próxima que conta para a cobertura.",
+            50m, "km", 1m, 500m, "A chuva de uma estação representa mal uma lavra a mais de algumas dezenas de quilómetros."),
+        Provisorio(CodigosParametros.CoberturaSuspeitosMaxPct, "Percentagem de observações Suspeito acima da qual a estação junta um alerta de qualidade.",
+            5m, "%", 0m, 100m, "Alguns zeros suspeitos são normais; muitos indicam falta codificada como zero."),
+        Provisorio(CodigosParametros.CoberturaMinimaProduto, "Estado de cobertura mínimo para vender (1 Sem dados, 2 Só grelha, 3 Estação parcial, 4 Calibrada).",
+            3m, "nível", 1m, 4m, "Estação parcial para a demonstração: só se vende onde há uma estação validada com série."),
+        Provisorio(CodigosParametros.CoberturaAceitaSoGrelha, "Vender também onde só há grelha (1 = sim, 0 = não), mesmo que o mínimo peça estação.",
+            0m, "sim/não", 0m, 1m, "Não por omissão: com só grelha o resultado é Preliminar e o risco de base é alto.")
+    ];
+
+    private static ParametroActuarial Provisorio(string codigo, string descricao, decimal valor, string unidade, decimal min, decimal max, string razao)
+    {
+        var p = Gate(codigo, descricao, valor, unidade, razao);
+        p.Justificacao = razao + PorConfirmar;
+        p.ValorMin = min;
+        p.ValorMax = max;
+        return p;
+    }
+
     private static ParametroActuarial Gate(string codigo, string descricao, decimal valor, string unidade, string razao) => new()
     {
         Codigo = codigo,
@@ -143,7 +171,7 @@ public static class ParametrosActuariaisSeed
     public static async Task SeedAsync(AppDbContext context, CancellationToken ct)
     {
         var existentes = await context.ParametrosActuariais.Select(p => p.Codigo).ToListAsync(ct);
-        foreach (var p in Iniciais.Concat(Catalogo).Where(p => !existentes.Contains(p.Codigo)))
+        foreach (var p in Iniciais.Concat(Catalogo).Concat(Cobertura).Where(p => !existentes.Contains(p.Codigo)))
             context.ParametrosActuariais.Add(p);
         await context.SaveChangesAsync(ct);
     }

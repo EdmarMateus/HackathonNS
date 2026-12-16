@@ -58,6 +58,25 @@ public static class CodigosParametros
     /// <summary>Regra do evento dos produtos de excesso de chuva (fotografada na proposta, como os níveis da seca).</summary>
     public static IReadOnlyList<string> Excesso => [ExcessoGatilhoPctNormal, ExcessoSaidaPctNormal];
 
+    // Cobertura por zona (P1g, nível província). Provisórios: por confirmar com a NOSSA.
+    /// <summary>Anos de série mínimos de uma estação validada para a província contar como EstacaoParcial.</summary>
+    public const string CoberturaSerieAnosMin = "COBERTURA_SERIE_ANOS_MIN";
+    /// <summary>Completude mínima da série dessa estação (% de dias com valor entre o primeiro e o último dia).</summary>
+    public const string CoberturaCompletudeMinPct = "COBERTURA_COMPLETUDE_MIN_PCT";
+    /// <summary>Distância máxima (km) da lavra à estação mais próxima que conta para a cobertura.</summary>
+    public const string CoberturaRaioEstacaoKm = "COBERTURA_RAIO_ESTACAO_KM";
+    /// <summary>Acima desta % de observações Suspeito a estação junta um alerta de qualidade ao estado.</summary>
+    public const string CoberturaSuspeitosMaxPct = "COBERTURA_SUSPEITOS_MAX_PCT";
+    /// <summary>Estado mínimo para vender (1 SemDados, 2 SoGrelha, 3 EstacaoParcial, 4 Calibrada).</summary>
+    public const string CoberturaMinimaProduto = "COBERTURA_MINIMA_PRODUTO";
+
+    /// <summary>1 = vender também com só grelha (ZONA_SO_GRELHA deixa de bloquear); 0 por omissão (fecho T6).</summary>
+    public const string CoberturaAceitaSoGrelha = "COBERTURA_ACEITA_SO_GRELHA";
+
+    public static IReadOnlyList<string> Cobertura =>
+        [CoberturaSerieAnosMin, CoberturaCompletudeMinPct, CoberturaRaioEstacaoKm, CoberturaSuspeitosMaxPct, CoberturaMinimaProduto,
+         CoberturaAceitaSoGrelha];
+
     /// <summary>Parâmetros que entram no prémio (publicar produto, simular, cotar, emitir). Registados em LigacaoParametro (T1).</summary>
     public static IReadOnlyList<string> Premio =>
         [.. Niveis.SelectMany(n => new[] { NivelLimitePctNormal(n), NivelCapitalPct(n), NivelProbabilidadePct(n) }),

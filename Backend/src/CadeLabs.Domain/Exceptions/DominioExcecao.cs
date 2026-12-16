@@ -18,6 +18,12 @@ public class ValidacaoException(string codigo, string mensagem, IReadOnlyDiction
         : this(codigo, mensagem, new Dictionary<string, string[]> { [campo] = [$"{codigo}: {mensagem}"] }) { }
 }
 
+/// <summary>
+/// Pedido bem formado mas recusado por uma regra de negócio (422), com código estável (ex.: ZONA_SEM_COBERTURA) e erros por campo.
+/// </summary>
+public class RegraNegocioException(string codigo, string mensagem, IReadOnlyDictionary<string, string[]> erros)
+    : ValidacaoException(codigo, mensagem, erros);
+
 /// <summary>Autenticação recusada. A API devolve 401 com a extensão "codigo" (ex.: CREDENCIAIS_INVALIDAS).</summary>
 public class AutenticacaoException(string codigo, string mensagem) : DomainException(mensagem)
 {

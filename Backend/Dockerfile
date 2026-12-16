@@ -13,4 +13,6 @@ RUN dotnet publish src/CadeLabs.Api/CadeLabs.Api.csproj -c Release -o /app --no-
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /app .
+# Províncias (Lei 14/24) e limites provinciais, lidos em tempo de execução pelo seed das zonas.
+COPY dados/ ./dados/
 ENTRYPOINT ["dotnet", "CadeLabs.Api.dll"]

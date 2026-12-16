@@ -37,18 +37,28 @@ public class FonteChuvaService(IEstacaoMeteorologicaRepository repository, Opcoe
             .FirstOrDefault();
     }
 
+    /// <summary>Ponto da lavra: as coordenadas, ou o centro da província quando faltam (Aproximada = true).</summary>
+    public static (double Lat, double Lon, bool Aproximada) PontoDaLavra(Localizacao localizacao)
+    {
+        if (localizacao.Latitude is { } lat && localizacao.Longitude is { } lon) return (lat, lon, false);
+        var info = CatalogoProvincias.Obter(localizacao.Provincia);
+        return (info.Latitude, info.Longitude, true);
+    }
+
+    /// <summary>O ponto mais próximo de (lat, lon) entre os candidatos, com a distância em km (haversine). Default se não houver.</summary>
+    public static (T Estacao, double Km) MaisProxima<T>(double lat, double lon, IEnumerable<T> candidatos, Func<T, (double Lat, double Lon)> ponto) =>
+        candidatos.Select(e => (Estacao: e, Km: DistanciaCalculator.Km(lat, lon, ponto(e).Lat, ponto(e).Lon)))
+            .OrderBy(x => x.Km)
+            .FirstOrDefault();
+
     public async Task<FonteChuva?> EscolherAsync(Localizacao localizacao, decimal raioMaximoKm, CancellationToken ct)
     {
         // 1. Ponto da lavra: GPS/coordenadas; sem elas, o centro da província (precisão "aproximada").
-        var aproximada = localizacao.Latitude is null || localizacao.Longitude is null;
+        var (lat, lon, aproximada) = PontoDaLavra(localizacao);
         var info = CatalogoProvincias.Obter(localizacao.Provincia);
-        var (lat, lon) = aproximada ? (info.Latitude, info.Longitude) : (localizacao.Latitude!.Value, localizacao.Longitude!.Value);
 
         // 2. Estação mais próxima (de qualquer província: a fronteira não importa à chuva).
-        var maisProxima = (await repository.ListEstacoesAsync(ct))
-            .Select(e => (Estacao: e, Km: DistanciaCalculator.Km(lat, lon, e.Latitude, e.Longitude)))
-            .OrderBy(x => x.Km)
-            .FirstOrDefault();
+        var maisProxima = MaisProxima(lat, lon, await repository.ListEstacoesAsync(ct), e => (e.Latitude, e.Longitude));
         if (maisProxima.Estacao is not null && (decimal)maisProxima.Km <= raioMaximoKm)
             return FonteChuva.DeEstacao(maisProxima.Estacao, Math.Round(maisProxima.Km, 1), aproximada);
 

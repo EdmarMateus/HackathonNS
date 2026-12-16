@@ -5,13 +5,14 @@ using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Catalogos;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace CadeLabs.Infrastructure.Persistence.Seed;
 
 /// <summary>
 /// Dados de referência do motor paramétrico. Idempotente: só insere o que ainda não existe (por nome).
 /// </summary>
-public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes) : IDadosReferenciaSeeder
+public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes, ILogger<DadosReferenciaSeeder>? logger = null) : IDadosReferenciaSeeder
 {
     public const string NomeProdutoMilho = DadosReferencia.NomeProdutoMilho;
     public const string NomeEstacaoLubango = DadosReferencia.NomeEstacaoLubango;
@@ -155,6 +156,11 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes)
             await context.SaveChangesAsync(ct);
         }
         await ParametrosActuariaisSeed.SeedExcessoAsync(context, excesso.Id, ct);
+        await PremioNiveisSeed.SeedAsync(context, DateTime.UtcNow, ct);
         await PacotesSeed.SeedAsync(context, ct);
+        // Zonas (províncias) e limites: ficheiros em dados/, lidos em tempo de execução.
+        var pasta = ZonasGeograficasSeed.LocalizarPasta(opcoes.PastaDados);
+        foreach (var aviso in await ZonasGeograficasSeed.SeedAsync(context, pasta, ct))
+            logger?.LogWarning("Zonas geográficas: {Aviso}", aviso);
     }
 }

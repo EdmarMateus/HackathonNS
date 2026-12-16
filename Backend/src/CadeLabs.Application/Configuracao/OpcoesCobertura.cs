@@ -13,4 +13,6 @@ public class OpcoesCobertura
     public bool GrelhaChirpsActiva { get; set; } = true;
     /// <summary>Resolução da grelha CHIRPS em graus (0,05° ≈ 5,5 km).</summary>
     public double ResolucaoGrelhaGraus { get; set; } = 0.05;
+    /// <summary>Pasta dos ficheiros de referência (províncias e limites). Relativa: procura-se subindo a partir da aplicação.</summary>
+    public string PastaDados { get; set; } = "dados";
 }

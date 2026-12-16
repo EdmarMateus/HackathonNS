@@ -21,7 +21,8 @@ namespace CadeLabs.Application.Services;
 public record CulturaSegurada(Guid? ParcelaCulturaId, Cultura Cultura, decimal PercentagemArea, string Campanha);
 
 /// <summary>Tudo o que a cotação decidiu, para a apólice gravar sem voltar a calcular.</summary>
-public record CotacaoInterna(CotacaoResponse Resposta, FonteChuva? Fonte, CulturaSegurada Cultura, ProdutoSeguro? Produto);
+/// <param name="Local">Localização da lavra (para a verificação de cobertura da proposta).</param>
+public record CotacaoInterna(CotacaoResponse Resposta, FonteChuva? Fonte, CulturaSegurada Cultura, ProdutoSeguro? Produto, Localizacao? Local = null);
 
 public class CotacaoService(
     IParcelaRepository parcelaRepository,
@@ -34,7 +35,8 @@ public class CotacaoService(
     OpcoesCobertura opcoes,
     IClock clock,
     IParametroActuarialService? parametrosActuariais = null,
-    IParametroActuarialRepository? parametroRepository = null) : ICotacaoService
+    IParametroActuarialRepository? parametroRepository = null,
+    ICoberturaService? cobertura = null) : ICotacaoService
 {
     public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct) =>
         (await CotarAsync(request, ct)).Resposta;
@@ -86,10 +88,25 @@ public class CotacaoService(
             segurada.Cultura, fazenda.Localizacao.Provincia, produto, estacao,
             request.DataSementeira, capital, dataAdesao, fonte, regiao, opcoes.ToleranciaEpocaDias));
 
+        // Fecho T6: sem cobertura suficiente a cotação não é elegível (motivosRecusa com o código); avisos de zona não bloqueiam.
+        IReadOnlyList<string> avisosZona = [];
+        if (elegibilidade.Elegivel && cobertura is not null)
+        {
+            var v = await cobertura.VerificarAsync(fazenda.Localizacao, ct);
+            avisosZona = v.Avisos;
+            if (!v.Cumpre)
+                elegibilidade = elegibilidade with
+                {
+                    Elegivel = false,
+                    Motivos = [.. elegibilidade.Motivos, $"{v.Codigo}: {v.Mensagem}", .. v.OQueFalta.Select(f => $"Falta: {f}")]
+                };
+        }
+
         PremioResponse? premio = null;
+        var porNiveis = false;
         if (elegibilidade.Elegivel)
         {
-            premio = await Parametros.PremioProduto.CalcularAsync(capital!.Value, produto!, parametroRepository, ct);
+            (premio, porNiveis) = await Parametros.PremioProduto.CalcularComOrigemAsync(capital!.Value, produto!, parametroRepository, ct);
         }
 
         var fases = produto is null || capital is not > 0
@@ -124,9 +141,11 @@ public class CotacaoService(
             segurada.Campanha)
         {
             // A simulação não grava: só mostra os avisos. A proposta e a apólice registam as versões (LigacaoParametro).
-            Avisos = parametrosActuariais is null ? [] : await parametrosActuariais.AvisosAsync(Parametros.CodigosParametros.Premio, ct)
+            Avisos = [.. parametrosActuariais is null ? [] : await parametrosActuariais.AvisosAsync(Parametros.CodigosParametros.Premio, ct),
+                      .. avisosZona,
+                      .. porNiveis ? [$"{Parametros.PremioProduto.AvisoImposto}: o imposto ainda não está definido pela NOSSA; o prémio por níveis não o inclui."] : Array.Empty<string>()]
         };
-        return new CotacaoInterna(resposta, fonte, segurada, produto);
+        return new CotacaoInterna(resposta, fonte, segurada, produto, fazenda.Localizacao);
     }
 
     public const string ProdutoInvalido = "PRODUTO_INVALIDO";
