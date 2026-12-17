@@ -129,8 +129,68 @@ Verificação comum, sempre depois de os ficheiros estarem no disco: `cd front/f
    - limites (2 MB, 6 por missão, JPG/PNG/WebP) validados antes de entrar na fila.
 9. **Pagamento do prémio em produção:** se `…/simular` devolver 404, 405 ou 501, a UI diz que não está disponível em produção.
 10. **Código morto antigo** (`App.tsx`, `screens/`, `services/`, `components/`, `features/`, `lib/`, `styles/`, `data/`, `types/`, `index.css`, `api/tipos.ts`, `dominio/*` excepto `formato.ts`, componentes antigos): não foi apagado por não ser do mock. É autónomo e compila; fica como pendência.
+11. **Entrada pública em três rotas:**
+    - `/` é a página pública (`perfis/Publica.tsx`);
+    - `/entrar` e `/criar-conta` são o ecrã dividido (`perfis/Entrada.tsx`);
+    - o hero do protótipo foi recuperado do commit 7e7b041 e não redesenhado;
+    - sem sessão, as áreas mandam para `/entrar`;
+    - com sessão, as três rotas mandam para a área do perfil;
+    - "Terminar sessão" leva a `/entrar`.
+12. **Formulários de entrada:**
+    - o botão nunca fica desactivado;
+    - valida ao sair de cada campo e ao submeter, com o erro junto ao campo e o foco no primeiro erro;
+    - `ProblemDetails.errors` é mapeado para os campos (`validacao.ts`, com testes);
+    - o conflito de registo (email ou NIF já usados) aparece como aviso geral, com a mensagem neutra do servidor.
+13. **Navegação abaixo de 1024 px igual nos três perfis:**
+    - o menu de baixo tem 2 a 4 atalhos e um botão "Menu";
+    - o botão abre um `<dialog>` com o menu completo agrupado, a identidade e "Terminar sessão";
+    - antes, a 390 px o agricultor só chegava aos 5 primeiros itens e não tinha "Terminar sessão".
+14. **Retoma de sessão tolerante:**
+    - se `/auth/renovar` responder 429, 5xx ou falhar a rede, a app tenta de novo após 2 s, 5 s e 12 s antes de mostrar a entrada;
+    - o refresh token só é apagado com 401;
+    - antes, um reload durante o limite de 20 pedidos públicos por minuto, ou um arranque a frio da Render, deitava o utilizador fora da sessão.
+15. **Acabamento visual num só ficheiro** (`estilos/app.css`, importado por último, só com tokens):
+    - um estilo de campo e de botão para toda a app;
+    - hover, foco e disabled visíveis, e contraste AA medido;
+    - tabelas a rolar dentro do cartão a 390 px, sem partir palavras.
+    - `acabamento.css` continua sem ser importado (já estava morto).
+16. **Revisão visual automatizada** (`@playwright/test` como devDependency):
+    - `scripts/qa-capturas.mjs` percorre todos os ecrãs por perfil a 390, 768 e 1440 px e mede transbordo, alvos com menos de 44 px, contraste abaixo de 4.5:1, erros visíveis e `main` vazio;
+    - `scripts/qa-registo.mjs` faz o registo ponta a ponta;
+    - as capturas vão para `front/qa/`, que está no `.gitignore`;
+    - as contas vêm de um JSON da sessão (`QA_CONTAS`), nunca do repositório.
 
-## Passos manuais do Dalton
+## Revisão visual (17/12/2026)
+Corrida contra uma API local descartável (Postgres 16 em contentor, segredos só da sessão, tudo apagado no fim) com dados dos cenários demo A, B e C, a carteira e uma conta Cliente ligada ao agricultor do cenário A.
+
+**Ecrãs e capturas:**
+- 44 ecrãs × 3 larguras = 132 capturas;
+- público: 4 ecrãs (`/`, `/entrar`, `/criar-conta`, `/criar-conta` com erros);
+- agricultor: 13 (A01–A12 e o detalhe da apólice);
+- Gestor: 21 (N01–N14, as 6 abas de N08, as abas de N05 e de N14, e o detalhe do caso);
+- Operador: 3;
+- inspector: 3 (I01, a missão e a sincronização).
+
+**Resultado da medição:** 0 transbordos, 0 alvos com menos de 44 px, 0 contrastes abaixo de AA e 0 `main` vazios. Em `/` o medidor dá falsos positivos sobre a fotografia do hero, e a leitura das capturas confirma texto branco sobre um fundo escuro.
+
+**Auditoria posterior (17/12/2026):** o workspace contém 132 imagens e `relatorio.json`, mas o JSON preservado ainda assinalava baixo contraste na marca e nos números dos passos de `/`; portanto, o resumo acima não é evidência válida de “0 contrastes”. A marca e os números foram corrigidos. Executei novamente as 12 rotas públicas nas larguras 390/768/1440 com Chrome: sem transbordo, alvo pequeno, alerta inesperado, `main` vazio ou alerta de contraste. Li visualmente `/` a 390 px e `/entrar` a 1440 px; ambas sem corte, painel vazio ou texto ilegível. A execução de 132 capturas por perfil e o registo E2E não foram reproduzidos nesta auditoria: não há API/Postgres de teste ativos neste ambiente. Os resultados E2E anteriores constam do registo da corrida, sem artefacto de logs do browser disponível para nova conferência.
+
+**Registo ponta a ponta** (`qa-registo.mjs`) a 390 e 1440 px: 14/14 verificações.
+- Submeter vazio mostra 4 erros, com o foco no nome.
+- Uma palavra-passe curta dá erro ao sair do campo; uma válida mostra "Comprimento suficiente".
+- A conta é criada, a sessão iniciada e o utilizador chega ao início do agricultor.
+- "Terminar sessão" (a 390 px pelo Menu) leva a `/entrar`, e `/agricultor` sem sessão também.
+
+**Corrigido nas capturas:**
+- O ecrã de entrada estava partido em duas colunas, com metade vazia e o logótipo ilegível.
+- Havia cartões com 260 px em branco (`flex-basis` num cabeçalho em coluna) e cartões aninhados a sair do ecrã a 390 px.
+- O separador seleccionado tinha contraste de 1.16:1, e os botões desactivados, o código do ecrã e algumas etiquetas ficavam abaixo de AA.
+- O menu da NOSSA tinha alvos de 38 px, e as ligações "Ver avisos" e "MS-001" eram pequenas demais.
+- Os rótulos do menu de baixo sobrepunham-se, e as iniciais do avatar saíam "[M".
+- O input de ficheiro saía do cartão, e o ícone da faixa de pagamento aparecia espremido.
+- Nas tabelas, códigos e nomes partiam-se a meio ("PR-/000/4").
+- Os passos da missão estavam desalinhados.
+
 1. **CORS nos dois serviços Render** (o env do Render sobrepõe-se ao `appsettings`):
    - `cadelabs-api-dev`: `Cors__AllowedOrigins__0=https://cadelabs-dev.vercel.app`, `Cors__AllowedOrigins__1=https://cadelabs.vercel.app`;
    - `cadelabs-api-prod`: os mesmos dois valores;
@@ -157,4 +217,8 @@ Verificação comum, sempre depois de os ficheiros estarem no disco: `cd front/f
   - mapa visual no N03 (hoje é uma tabela das 21 províncias);
   - selector de parcela na criação de missão;
   - os 11 avisos `only-export-components` (separar os utilitários do `kit.tsx` e do `Lavra.tsx` em ficheiros `.ts`).
+- Visual:
+  - a saudação do início usa o primeiro token do nome que vem do backend; com os dados demo aparece "Boa tarde, [DEMO]" (nas contas reais está correcto);
+  - os formulários internos (simular, registar fazenda, nova missão…) ainda desactivam o botão até o formulário estar válido, sem explicar porquê; só a entrada e o registo seguem a regra nova;
+  - as listas de eventos e de pagamentos PAY ficam vazias com os cenários demo, porque a decisão do cenário A segue o caminho antigo (estado vazio honesto).
 - Dados: numa base nova não se consegue vender (só grelha ou satélite). Para uma demo completa, carregar uma série terrestre pelo N08 → Ficheiros, ou correr os cenários `/demo` numa base com estações.

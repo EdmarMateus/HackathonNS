@@ -92,4 +92,31 @@ git add front/INTEGRACAO.md front/COMMITS-SUGERIDOS.md
 git commit -m "docs(front): estado da integração, decisões e passos manuais"
 ```
 
+## Correcção visual e entrada (a seguir aos anteriores)
+
+```bash
+# V1. Entrada pública: "/" + /entrar e /criar-conta em ecrã dividido, com validação por campo
+git add front/frontend/src/perfis/Publica.tsx front/frontend/src/perfis/Entrada.tsx \
+        front/frontend/src/perfis/validacao.ts front/frontend/src/perfis/validacao.test.ts front/frontend/src/Aplicacao.tsx
+git commit -m "feat(front): página pública e entrada em ecrã dividido com validação por campo em PT-AO"
+
+# V2. Navegação em ecrã estreito e retoma de sessão tolerante a 429/5xx
+git add front/frontend/src/perfis/Layouts.tsx front/frontend/src/estado/sessao.ts
+git commit -m "fix(front): menu completo a 390 px para os três perfis e retoma de sessão sem cair em 429/5xx"
+
+# V3. Acabamento visual (contraste AA, alvos de 44 px, tabelas, campos e botões num só estilo)
+git add front/frontend/src/estilos/app.css front/frontend/src/main.tsx \
+        front/frontend/src/ecras/agricultor/Lavra.tsx front/frontend/src/ecras/inspector/Campo.tsx
+git commit -m "style(front): acabamento visual de todos os ecrãs a partir da revisão por capturas"
+
+# V4. Revisão visual automatizada com Playwright
+git add front/frontend/package.json front/frontend/package-lock.json \
+        front/frontend/scripts/qa-capturas.mjs front/frontend/scripts/qa-registo.mjs .gitignore
+git commit -m "chore(front): Playwright para capturas por perfil e registo ponta a ponta; front/qa ignorado"
+
+# V5. Documentação
+git add front/INTEGRACAO.md front/COMMITS-SUGERIDOS.md
+git commit -m "docs(front): revisão visual, decisões e pendências"
+```
+
 Depois: `git push -u origin feature/integracao-backend` e PR para `dev` (ver "Passos manuais" em `front/INTEGRACAO.md`).

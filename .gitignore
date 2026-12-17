@@ -3,3 +3,6 @@
 **/.env
 TestResults/
 **/.vs/
+
+# Capturas da revisão visual (Playwright)
+front/qa/
