@@ -21,4 +21,8 @@ public class MissaoRepository(AppDbContext context) : IMissaoRepository
     }
 
     public async Task AddAsync(Missao missao, CancellationToken ct) => await context.Missoes.AddAsync(missao, ct);
+
+    public Task<Missao?> GetPorCasoAsync(Guid casoId, CancellationToken ct) =>
+        context.Missoes.Where(m => m.CasoId == casoId).OrderBy(m => m.Estado == EstadoMissao.Cancelada).ThenByDescending(m => m.CreatedAt)
+            .FirstOrDefaultAsync(ct);
 }

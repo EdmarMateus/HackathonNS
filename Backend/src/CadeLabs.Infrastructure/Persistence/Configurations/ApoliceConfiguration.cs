@@ -27,6 +27,9 @@ public class ApoliceConfiguration : IEntityTypeConfiguration<Apolice>
         builder.Property(x => x.LocalizacaoAproximada).HasDefaultValue(false);
         builder.HasOne<ParcelaCultura>().WithMany().HasForeignKey(x => x.ParcelaCulturaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.Numero).IsUnique();
+        builder.Property(x => x.Referencia).HasMaxLength(30);
+        builder.HasIndex(x => x.Referencia).IsUnique().HasFilter("\"Referencia\" IS NOT NULL");
+        builder.HasIndex(x => new { x.Estado, x.DataSementeira });
         builder.Property(x => x.SnapshotRegrasJson).HasColumnType("text").IsRequired().HasDefaultValue("{}");
         builder.HasOne<Proposta>().WithMany().HasForeignKey(x => x.PropostaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.PropostaId).IsUnique().HasFilter("\"PropostaId\" IS NOT NULL");

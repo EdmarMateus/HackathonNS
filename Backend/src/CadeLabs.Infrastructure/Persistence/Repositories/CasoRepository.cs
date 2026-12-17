@@ -44,9 +44,11 @@ public class CasoRepository(AppDbContext context) : ICasoRepository
 
     public async Task<int> ProximaSequenciaAsync(CancellationToken ct)
     {
+        // A1: o número sai do contador sem condições de corrida (sequencias_referencia), com o piso no maior já gravado.
         var naBd = await context.Casos.MaxAsync(c => (int?)c.Sequencia, ct) ?? 0;
         var local = context.Casos.Local.Select(c => c.Sequencia).DefaultIfEmpty(0).Max();
-        return Math.Max(naBd, local) + 1;
+        return (int)await ReferenciasLegiveis.ProximoAsync(context, context.Contadores, Domain.Regras.FormatoReferencia.Caso.Tipo, 0,
+            Math.Max(naBd, local), ct);
     }
 
     public async Task AddAsync(Caso caso, CancellationToken ct) => await context.Casos.AddAsync(caso, ct);

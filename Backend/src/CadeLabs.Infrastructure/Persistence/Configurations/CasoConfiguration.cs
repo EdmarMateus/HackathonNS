@@ -23,6 +23,12 @@ public class CasoConfiguration : IEntityTypeConfiguration<Caso>
         builder.HasIndex(x => x.Sequencia).IsUnique();
         builder.HasIndex(x => x.Numero).IsUnique();
         builder.HasIndex(x => new { x.Estado, x.Tipo });
+        builder.Property(x => x.Referencia).HasMaxLength(30);
+        builder.HasIndex(x => x.Referencia).IsUnique().HasFilter("\"Referencia\" IS NOT NULL");
+        builder.Property(x => x.AssuntoCodigo).HasMaxLength(40);
+        builder.Property(x => x.Classificacao).HasMaxLength(200);
+        builder.Property(x => x.TriadoPor).HasMaxLength(150);
+        builder.HasIndex(x => new { x.Estado, x.PrazoResposta });
     }
 }
 

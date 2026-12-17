@@ -1,3 +1,4 @@
+using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,6 +32,16 @@ public class DemoRepository(AppDbContext context) : IDemoRepository
         var casoIds = context.Casos
             .Where(c => agricultorIds.Contains(c.AgricultorId) || (c.ApoliceId != null && apoliceIds.Contains(c.ApoliceId.Value)))
             .Select(c => c.Id);
+        // Painéis e campo: missões das parcelas (com relatórios, complementos e evidências), anexos dos casos e pagamentos PAY-….
+        var missaoIds = context.Missoes.Where(m => parcelaIds.Contains(m.ParcelaId) || (m.CasoId != null && casoIds.Contains(m.CasoId.Value)))
+            .Select(m => m.Id);
+        await context.Anexos.Where(x => (x.Dono == DonoAnexo.Missao && missaoIds.Contains(x.DonoId))
+                                        || (x.Dono == DonoAnexo.Caso && casoIds.Contains(x.DonoId))).ExecuteDeleteAsync(ct);
+        await context.ComplementosMissao.Where(x => missaoIds.Contains(x.MissaoId)).ExecuteDeleteAsync(ct);
+        await context.RelatoriosMissao.Where(x => missaoIds.Contains(x.MissaoId)).ExecuteDeleteAsync(ct);
+        await context.Missoes.Where(m => parcelaIds.Contains(m.ParcelaId) || (m.CasoId != null && casoIds.Contains(m.CasoId.Value)))
+            .ExecuteDeleteAsync(ct);
+        await context.PagamentosIndemnizacao.Where(p => apoliceIds.Contains(p.ApoliceId)).ExecuteDeleteAsync(ct);
         await context.CasoEventos.Where(e => casoIds.Contains(e.CasoId)).ExecuteDeleteAsync(ct);
         await context.Casos
             .Where(c => agricultorIds.Contains(c.AgricultorId) || (c.ApoliceId != null && apoliceIds.Contains(c.ApoliceId.Value)))

@@ -20,5 +20,15 @@ public class MissaoConfiguration : IEntityTypeConfiguration<Missao>
         builder.HasOne<Utilizador>().WithMany().HasForeignKey(x => x.InspectorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.InspectorId, x.Estado });
         builder.HasIndex(x => x.ParcelaId);
+        builder.Property(x => x.Referencia).HasMaxLength(30);
+        builder.HasIndex(x => x.Referencia).IsUnique().HasFilter("\"Referencia\" IS NOT NULL");
+        builder.Property(x => x.Objectivo).HasMaxLength(1000);
+        builder.Property(x => x.EstadoVisita).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.MotivoVisita).HasMaxLength(500);
+        builder.Property(x => x.PreparacaoJson).HasMaxLength(4000);
+        builder.Property(x => x.EstadoRelatorio).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.RelatorioAprovadoPor).HasMaxLength(150);
+        builder.HasOne<Caso>().WithMany().HasForeignKey(x => x.CasoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.CasoId);
     }
 }

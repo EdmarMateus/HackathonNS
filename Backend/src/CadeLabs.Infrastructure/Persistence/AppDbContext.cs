@@ -7,8 +7,12 @@ using Microsoft.EntityFrameworkCore;
 namespace CadeLabs.Infrastructure.Persistence;
 
 /// <param name="versoes">Para invalidar a cache de catálogos e mapa quando mudam (opcional: fora da API não há cache).</param>
-public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecursos? versoes = null) : DbContext(options), IUnitOfWork
+/// <param name="contadores">Contadores das referências na base em memória (testes); no PostgreSQL não se usam.</param>
+public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecursos? versoes = null,
+    ContadoresReferenciaMemoria? contadores = null) : DbContext(options), IUnitOfWork
 {
+    internal ContadoresReferenciaMemoria Contadores => contadores ?? ContadoresReferenciaMemoria.Global;
+
     public DbSet<Agricultor> Agricultores => Set<Agricultor>();
     public DbSet<Fazenda> Fazendas => Set<Fazenda>();
     public DbSet<Parcela> Parcelas => Set<Parcela>();
@@ -59,6 +63,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
     public DbSet<SessaoUtilizador> SessoesUtilizador => Set<SessaoUtilizador>();
     public DbSet<EventoSeguranca> EventosSeguranca => Set<EventoSeguranca>();
+    public DbSet<SequenciaReferencia> SequenciasReferencia => Set<SequenciaReferencia>();
+    public DbSet<PagamentoIndemnizacao> PagamentosIndemnizacao => Set<PagamentoIndemnizacao>();
+    public DbSet<Anexo> Anexos => Set<Anexo>();
+    public DbSet<RelatorioMissaoVersao> RelatoriosMissao => Set<RelatorioMissaoVersao>();
+    public DbSet<ComplementoMissao> ComplementosMissao => Set<ComplementoMissao>();
+    public DbSet<ChaveIdempotencia> ChavesIdempotencia => Set<ChaveIdempotencia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
@@ -92,6 +102,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
         // Concorrência optimista da fila: cada gravação muda a versão; quem gravar com a versão antiga perde.
         foreach (var entry in ChangeTracker.Entries<TrabalhoSegundoPlano>().Where(e => e.State == EntityState.Modified))
             entry.Entity.Versao = Guid.NewGuid();
+
+        // A1: referências legíveis dos recursos novos (contador por tipo e ano, sem condições de corrida).
+        await ReferenciasLegiveis.AtribuirAsync(this, Contadores, ct);
 
         var mudados = ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)

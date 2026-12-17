@@ -24,6 +24,9 @@ public class PropostaConfiguration : IEntityTypeConfiguration<Proposta>
         builder.HasOne<Parcela>().WithMany().HasForeignKey(x => x.ParcelaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ProdutoSeguro>().WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.ParcelaId, x.Campanha });
+        builder.Property(x => x.Referencia).HasMaxLength(30);
+        builder.HasIndex(x => x.Referencia).IsUnique().HasFilter("\"Referencia\" IS NOT NULL");
+        builder.HasIndex(x => new { x.Estado, x.CotadaEm });
     }
 }
 
@@ -54,5 +57,8 @@ public class PagamentoPremioConfiguration : IEntityTypeConfiguration<PagamentoPr
         builder.HasOne<Proposta>().WithMany().HasForeignKey(x => x.PropostaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.Referencia).IsUnique();
         builder.HasIndex(x => x.PropostaId);
+        builder.Property(x => x.ReferenciaPagamento).HasMaxLength(9);
+        builder.HasIndex(x => x.ReferenciaPagamento).IsUnique().HasFilter("\"ReferenciaPagamento\" IS NOT NULL");
+        builder.Property(x => x.Metodo).HasConversion<string>().HasMaxLength(30);
     }
 }

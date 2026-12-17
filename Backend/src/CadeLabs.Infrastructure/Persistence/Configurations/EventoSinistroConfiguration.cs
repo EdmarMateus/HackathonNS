@@ -12,6 +12,9 @@ public class EventoSinistroConfiguration : IEntityTypeConfiguration<EventoSinist
         builder.HasKey(x => x.Id);
         builder.Property(x => x.ChaveIdempotencia).HasMaxLength(120).IsRequired();
         builder.HasIndex(x => x.ChaveIdempotencia).IsUnique();
+        builder.Property(x => x.Consenso).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.Referencia).HasMaxLength(30);
+        builder.HasIndex(x => x.Referencia).IsUnique().HasFilter("\"Referencia\" IS NOT NULL");
         builder.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.Fonte).HasMaxLength(60).IsRequired();
         builder.Property(x => x.FonteVersao).HasMaxLength(60);
