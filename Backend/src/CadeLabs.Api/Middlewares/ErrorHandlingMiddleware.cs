@@ -10,7 +10,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
     {
         try { await next(context); }
         catch (NotFoundException ex) { await WriteAsync(context, 404, ex.Message); }
-        catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message); }
+        catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message, ex.Codigo); }
         catch (RegraNegocioException ex) { await WriteValidacaoAsync(context, ex, 422, "Recusado pelas regras do produto"); }
         catch (PedidoDemasiadoGrandeException ex) { await WriteValidacaoAsync(context, ex, 413, "Ficheiro demasiado grande"); }
         catch (ConteudoNaoReconhecidoException ex) { await WriteValidacaoAsync(context, ex, 422, "Formato não reconhecido"); }

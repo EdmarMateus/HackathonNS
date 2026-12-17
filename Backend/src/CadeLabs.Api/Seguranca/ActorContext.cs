@@ -11,4 +11,6 @@ public class ActorContext : IActorContext
     public string? Sub { get; set; }
     public Guid? AgricultorId { get; set; }
     public Guid? SessaoId { get; set; }
+    public string? NomeAutenticado { get; set; }
+    public string? SubAutenticado { get; set; }
 }

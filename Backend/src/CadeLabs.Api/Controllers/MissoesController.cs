@@ -1,3 +1,4 @@
+using CadeLabs.Api.Infra;
 using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
@@ -38,11 +39,13 @@ public class MissoesController(IMissaoService service) : ControllerBase
     /// <summary>Atribuida → EmCurso (Inspector a quem foi atribuída).</summary>
     [Authorize(Policy = Politicas.PodeExecutarMissoes)]
     [HttpPost("{id:guid}/iniciar")]
+    [Idempotente]
     public async Task<ActionResult<MissaoResponse>> Iniciar(Guid id, CancellationToken ct) => Ok(await service.IniciarAsync(id, ct));
 
     /// <summary>EmCurso → Concluida, com relatório (≥ 20 caracteres). Não altera decisões nem eventos de sinistro.</summary>
     [Authorize(Policy = Politicas.PodeExecutarMissoes)]
     [HttpPost("{id:guid}/relatorio")]
+    [Idempotente]
     public async Task<ActionResult<MissaoResponse>> Relatorio(Guid id, RelatorioMissaoRequest request, CancellationToken ct) =>
         Ok(await service.RelatorioAsync(id, request, ct));
 

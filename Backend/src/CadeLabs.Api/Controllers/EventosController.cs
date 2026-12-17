@@ -4,6 +4,8 @@ using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Enums;
+using CadeLabs.Application.Services;
+using CadeLabs.Api.Infra;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
@@ -59,11 +61,19 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
     public async Task<ActionResult<EvidenciaEventoResponse>> Evidencia(Guid id, [FromServices] CadeLabs.Application.Services.IEventosAutomaticosService auto,
         CancellationToken ct) => Ok(await auto.EvidenciaAsync(id, ct));
 
+    /// <summary>Sem os parâmetros novos: a lista antiga (array, até limit). Com consenso, produtoId, provincia, janelaDe, janelaAte, q,
+    /// pagina ou tamanho (A8): página com referência, apólice, agricultor, província, produto, janela, chuva, nível, valor e consenso.</summary>
     [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("sinistros")]
-    public async Task<ActionResult<IReadOnlyList<EventoSinistroResponse>>> ListSinistros(Guid? apoliceId, EstadoEventoSinistro? estado,
-        [FromServices] IEventoSinistroService sinistros, int limit = 50, CancellationToken ct = default) =>
-        Ok(await sinistros.ListAsync(apoliceId, estado, limit, ct));
+    [ProducesResponseType(typeof(PaginaNumeradaResponse<EventoListaItemResponse>), 200)]
+    public async Task<IActionResult> ListSinistros(Guid? apoliceId, EstadoEventoSinistro? estado,
+        [FromServices] IEventoSinistroService sinistros, [FromServices] ICarteiraService carteira, [FromQuery] EstadoConsensoJanela? consenso,
+        [FromQuery] Guid? produtoId, [FromQuery] Provincia? provincia, [FromQuery] DateOnly? janelaDe, [FromQuery] DateOnly? janelaAte,
+        [FromQuery] string? q, [FromQuery] int? pagina, [FromQuery] int? tamanho, int limit = 50, CancellationToken ct = default) =>
+        consenso is null && produtoId is null && provincia is null && janelaDe is null && janelaAte is null && q is null && pagina is null && tamanho is null
+            ? Ok(await sinistros.ListAsync(apoliceId, estado, limit, ct))
+            : Ok(await carteira.EventosAsync(new FiltroEventos(pagina ?? 1, tamanho ?? 20, estado, consenso, produtoId, provincia, janelaDe,
+                janelaAte, apoliceId, q), ct));
 
     /// <summary>Janelas das apólices activas e eventos de sinistro pendentes.</summary>
     [Authorize(Policy = Politicas.PodeVerCarteira)]

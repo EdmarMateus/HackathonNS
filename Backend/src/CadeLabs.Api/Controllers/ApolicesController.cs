@@ -3,6 +3,9 @@ using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Services;
+using CadeLabs.Domain.Enums;
+using CadeLabs.Api.Infra;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
@@ -11,10 +14,17 @@ namespace CadeLabs.Api.Controllers;
 [Route("api/v1/apolices")]
 public class ApolicesController(IApoliceService service) : ControllerBase
 {
+    /// <summary>Sem os parâmetros novos: a lista antiga (array). Com estado, produtoId, provincia, q, pagina ou tamanho (A5): página com
+    /// agricultor, fazenda, parcela, produto, capital, prémio, vigência, estado, estadoCobertura (calculado) e etapas.</summary>
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ApoliceResponse>>> List(Guid? agricultorId, CancellationToken ct) =>
-        Ok(await service.ListAsync(agricultorId, ct));
+    [ProducesResponseType(typeof(PaginaNumeradaResponse<ApoliceListaItemResponse>), 200)]
+    public async Task<IActionResult> List(Guid? agricultorId, [FromServices] ICarteiraService carteira, [FromQuery] EstadoApolice? estado,
+        [FromQuery] Guid? produtoId, [FromQuery] Provincia? provincia, [FromQuery] string? q, [FromQuery] int? pagina, [FromQuery] int? tamanho,
+        CancellationToken ct) =>
+        estado is null && produtoId is null && provincia is null && q is null && pagina is null && tamanho is null
+            ? Ok(await service.ListAsync(agricultorId, ct))
+            : Ok(await carteira.ApolicesAsync(estado, produtoId, provincia, q, pagina, tamanho, ct));
 
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpGet("{id:guid}")]
@@ -47,4 +57,11 @@ public class ApolicesController(IApoliceService service) : ControllerBase
     [HttpPost("{id:guid}/pagamento-simulado")]
     public async Task<ActionResult<ApoliceResponse>> PagarSimulado(Guid id, CancellationToken ct) =>
         Ok(await service.PagarSimuladoAsync(id, ct));
+
+    /// <summary>A10: chuva diária da apólice nos últimos dias (1 a 366, por omissão 30), com o limite e a fonte. A fonte é sempre a
+    /// Principal da zona (INAMET quando houver), nunca uma grelha de satélite; dias sem valor ficam a null.</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpGet("{id:guid}/clima")]
+    public async Task<ActionResult<ClimaApoliceResponse>> Clima(Guid id, [FromServices] IClimaApoliceService clima, CancellationToken ct,
+        [FromQuery] int dias = 30) => Ok(await clima.ClimaAsync(id, dias, ct));
 }

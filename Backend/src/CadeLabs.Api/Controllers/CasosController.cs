@@ -4,6 +4,8 @@ using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Enums;
+using CadeLabs.Application.Services;
+using CadeLabs.Api.Infra;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
@@ -15,9 +17,9 @@ public class CasosController(ICasoService service) : ControllerBase
 {
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpPost]
-    public async Task<ActionResult<CasoDetalheResponse>> Criar(CreateCasoRequest request, CancellationToken ct)
+    public async Task<ActionResult<CasoDetalheResponse>> Criar(CreateCasoRequest request, [FromServices] ICasoFluxoService fluxo, CancellationToken ct)
     {
-        var caso = await service.CriarAsync(request, ct);
+        var caso = request.Rascunho == true ? await fluxo.CriarRascunhoAsync(request, ct) : await service.CriarAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = caso.Id }, caso);
     }
 
@@ -45,4 +47,30 @@ public class CasosController(ICasoService service) : ControllerBase
     [HttpPost("{id:guid}/decisao")]
     public async Task<ActionResult<CasoDetalheResponse>> Decisao(Guid id, DecisaoCasoRequest request, CancellationToken ct) =>
         Ok(await service.DecidirAsync(id, request, ct));
+
+    /// <summary>A9: edita um rascunho (só o agricultor dono; outro dá 404; já submetido dá 409 CASO_NAO_E_RASCUNHO).</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpPut("{id:guid}")]
+    [Idempotente]
+    public async Task<ActionResult<CasoDetalheResponse>> Editar(Guid id, UpdateCasoRequest request, [FromServices] ICasoFluxoService fluxo,
+        CancellationToken ct) => Ok(await fluxo.EditarRascunhoAsync(id, request, ct));
+
+    /// <summary>A9: submete o rascunho (fica Aberto, com prazo de resposta pela prioridade).</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpPost("{id:guid}/submeter")]
+    [Idempotente]
+    public async Task<ActionResult<CasoDetalheResponse>> Submeter(Guid id, [FromServices] ICasoFluxoService fluxo, CancellationToken ct) =>
+        Ok(await fluxo.SubmeterAsync(id, ct));
+
+    /// <summary>A9: triagem (classificação e prioridade; recalcula o prazo). Gestor e Operador.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpPost("{id:guid}/triagem")]
+    public async Task<ActionResult<CasoDetalheResponse>> Triagem(Guid id, TriagemCasoRequest request, [FromServices] ICasoFluxoService fluxo,
+        CancellationToken ct) => Ok(await fluxo.TriarAsync(id, request, ct));
+
+    /// <summary>A9: cria a missão de campo do caso {inspectorId, objectivo, prazo, parcelaId?}. Gestor e Operador.</summary>
+    [Authorize(Policy = Politicas.PodeGerirMissoes)]
+    [HttpPost("{id:guid}/atribuir-missao")]
+    public async Task<ActionResult<MissaoResponse>> AtribuirMissao(Guid id, AtribuirMissaoCasoRequest request, [FromServices] ICasoFluxoService fluxo,
+        CancellationToken ct) => Ok(await fluxo.AtribuirMissaoAsync(id, request, ct));
 }

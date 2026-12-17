@@ -39,6 +39,8 @@ public static class Politicas
     public const string PodeGerirMissoes = "PodeGerirMissoes";
     /// <summary>Iniciar uma missão e enviar o relatório (só o Inspector a quem foi atribuída).</summary>
     public const string PodeExecutarMissoes = "PodeExecutarMissoes";
+    /// <summary>A7: autorizar ou rejeitar pagamentos de indemnização (com separação de funções no serviço).</summary>
+    public const string PodeAutorizarPagamentos = "PodeAutorizarPagamentos";
 
     public static readonly IReadOnlyDictionary<string, PerfilUtilizador[]> Matriz = new Dictionary<string, PerfilUtilizador[]>
     {
@@ -53,6 +55,7 @@ public static class Politicas
         [PodeVerMissoes] = [PerfilUtilizador.Inspector, PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
         [PodeGerirMissoes] = [PerfilUtilizador.Gestor, PerfilUtilizador.Operador],
         [PodeExecutarMissoes] = [PerfilUtilizador.Inspector],
+        [PodeAutorizarPagamentos] = [PerfilUtilizador.Gestor],
         [PodeGerirUtilizadores] = [PerfilUtilizador.Gestor],
         [PodeVerAuditoriaSeguranca] = [PerfilUtilizador.Gestor]
     };

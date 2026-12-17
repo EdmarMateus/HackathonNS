@@ -24,6 +24,17 @@ public class ActorMiddleware(RequestDelegate next)
         {
             actor.Perfil = PerfilActor.Sistema;
             actor.Nome = NomeSistemaDemo;
+            // A7: em POST /eventos guarda-se à parte quem está autenticado (separação de funções); na consola /demo não.
+            if (!context.Request.Path.StartsWithSegments("/api/v1/demo", StringComparison.OrdinalIgnoreCase))
+            {
+                var real = new ActorContext();
+                Preencher(real, context.User);
+                if (real.Perfil != PerfilActor.Sistema)
+                {
+                    actor.NomeAutenticado = real.Nome;
+                    actor.SubAutenticado = real.Sub;
+                }
+            }
             return next(context);
         }
 

@@ -3,6 +3,9 @@ using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using CadeLabs.Application.Services;
+using CadeLabs.Domain.Enums;
+using CadeLabs.Api.Infra;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
@@ -21,9 +24,38 @@ public class PropostasController(IPropostaService service) : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = criada.Id }, criada);
     }
 
+    /// <summary>Sem parâmetros: a lista antiga (array). Com estado, produtoId, provincia, q, pagina ou tamanho (A5): página com agricultor,
+    /// fazenda, parcela, produto e versão, capital, prémio, vigência, estado e etapas. O Cliente só vê as suas.</summary>
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<PropostaResponse>>> List(CancellationToken ct) => Ok(await service.ListAsync(ct));
+    [ProducesResponseType(typeof(PaginaNumeradaResponse<PropostaListaItemResponse>), 200)]
+    public async Task<IActionResult> List([FromServices] ICarteiraService carteira, [FromQuery] EstadoProposta? estado,
+        [FromQuery] Guid? produtoId, [FromQuery] Provincia? provincia, [FromQuery] string? q, [FromQuery] int? pagina, [FromQuery] int? tamanho,
+        CancellationToken ct) =>
+        estado is null && produtoId is null && provincia is null && q is null && pagina is null && tamanho is null
+            ? Ok(await service.ListAsync(ct))
+            : Ok(await carteira.PropostasAsync(estado, produtoId, provincia, q, pagina, tamanho, ct));
+
+    /// <summary>A6: cobrança do prémio desta proposta (valor, referência de 9 dígitos, métodos e estado). O Cliente só nas suas (404).</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpGet("{id:guid}/pagamento")]
+    public async Task<ActionResult<PagamentoPropostaResponse>> VerPagamento(Guid id, [FromServices] ICarteiraService carteira, CancellationToken ct) =>
+        Ok(await carteira.PagamentoPropostaAsync(id, ct));
+
+    /// <summary>
+    /// A6: paga o prémio (simulação) com o método escolhido. Aceita Idempotency-Key: repetir devolve o mesmo resultado e nunca cobra duas
+    /// vezes. Só em Development, Staging e Testing (noutros 404).
+    /// </summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpPost("{id:guid}/pagamento/simular")]
+    [Idempotente]
+    public async Task<ActionResult<PagamentoPropostaResponse>> SimularPagamento(Guid id, SimularPagamentoRequest request,
+        [FromServices] ICarteiraService carteira, [FromServices] IWebHostEnvironment ambiente, CancellationToken ct)
+    {
+        if (!(ambiente.IsDevelopment() || ambiente.IsStaging() || ambiente.IsEnvironment("Testing")))
+            return NotFound();
+        return Ok(await carteira.SimularPagamentoAsync(id, request, ct));
+    }
 
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpGet("{id:guid}")]

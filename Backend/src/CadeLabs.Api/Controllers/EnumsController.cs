@@ -200,4 +200,37 @@ public class EnumsController : ControllerBase
 
     [HttpGet("estadoconflitoobservacao")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoConflitoObservacao() => Ok(EnumExtensions.ToOpcoes<EstadoConflitoObservacao>());
+
+    [HttpGet("metodopagamento")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> MetodoPagamento() => Ok(EnumExtensions.ToOpcoes<MetodoPagamento>());
+
+    [HttpGet("estadocobranca")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoCobranca() => Ok(EnumExtensions.ToOpcoes<EstadoCobranca>());
+
+    [HttpGet("estadocoberturaapolice")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoCoberturaApolice() => Ok(EnumExtensions.ToOpcoes<EstadoCoberturaApolice>());
+
+    [HttpGet("estadopagamentoindemnizacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoPagamentoIndemnizacao() => Ok(EnumExtensions.ToOpcoes<EstadoPagamentoIndemnizacao>());
+
+    [HttpGet("estadovisita")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoVisita() => Ok(EnumExtensions.ToOpcoes<EstadoVisita>());
+
+    [HttpGet("passomissao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> PassoMissao() => Ok(EnumExtensions.ToOpcoes<PassoMissao>());
+
+    [HttpGet("estadopasso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoPasso() => Ok(EnumExtensions.ToOpcoes<EstadoPasso>());
+
+    [HttpGet("estadorelatoriomissao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoRelatorioMissao() => Ok(EnumExtensions.ToOpcoes<EstadoRelatorioMissao>());
+
+    [HttpGet("donoanexo")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> DonoAnexo() => Ok(EnumExtensions.ToOpcoes<DonoAnexo>());
+
+    [HttpGet("assuntocaso")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> AssuntoCaso() => Ok(EnumExtensions.ToOpcoes<AssuntoCaso>());
+
+    [HttpGet("prioridadefila")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> PrioridadeFila() => Ok(EnumExtensions.ToOpcoes<PrioridadeFila>());
 }
