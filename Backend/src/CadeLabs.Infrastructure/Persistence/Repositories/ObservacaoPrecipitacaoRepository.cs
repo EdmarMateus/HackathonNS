@@ -1,3 +1,4 @@
+using NpgsqlTypes;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,59 @@ public class ObservacaoPrecipitacaoRepository(AppDbContext context) : IObservaca
 
     public async Task AddAsync(ObservacaoPrecipitacao observacao, CancellationToken ct) =>
         await context.ObservacoesPrecipitacao.AddAsync(observacao, ct);
+
+    /// <summary>
+    /// F4: no PostgreSQL, COPY binário directo para observacoes_precipitacao, na transacção em curso (sem o EF a seguir milhares de
+    /// entidades: 12 700 linhas passaram de ~9 s para menos de 1 s). As regras (duplicados, conflitos, quarentena) já correram antes.
+    /// </summary>
+    public async Task AddRangeAsync(IReadOnlyList<ObservacaoPrecipitacao> observacoes, CancellationToken ct)
+    {
+        if (observacoes.Count == 0) return;
+        if (!context.Database.IsNpgsql())
+        {
+            await context.ObservacoesPrecipitacao.AddRangeAsync(observacoes, ct);
+            await context.SaveChangesAsync(ct);
+            return;
+        }
+        await context.ExecutarEmTransacaoAsync(async () =>
+        {
+            var conn = (Npgsql.NpgsqlConnection)context.Database.GetDbConnection();
+            await using var copy = await conn.BeginBinaryImportAsync(
+                "COPY observacoes_precipitacao (\"Id\",\"FonteDadosId\",\"VersaoId\",\"LocalObservacaoId\",\"Inicio\",\"Fim\",\"Granularidade\"," +
+                "\"Milimetros\",\"Qualidade\",\"IngeridaEm\",\"HashOrigem\",\"HashBruto\",\"LoteImportacaoId\",\"EstadoQualidade\",\"ValorBruto\"," +
+                "\"UnidadeOriginal\",\"CodigoFalta\",\"LinhaOrigem\",\"OrigemDados\",\"CreatedAt\") FROM STDIN (FORMAT BINARY)", ct);
+            foreach (var o in observacoes)
+            {
+                await copy.StartRowAsync(ct);
+                await copy.WriteAsync(o.Id, NpgsqlDbType.Uuid, ct);
+                await copy.WriteAsync(o.FonteDadosId, NpgsqlDbType.Uuid, ct);
+                await copy.WriteAsync(o.VersaoId, NpgsqlDbType.Uuid, ct);
+                await copy.WriteAsync(o.LocalObservacaoId, NpgsqlDbType.Uuid, ct);
+                await copy.WriteAsync(o.Inicio, NpgsqlDbType.Date, ct);
+                await copy.WriteAsync(o.Fim, NpgsqlDbType.Date, ct);
+                await copy.WriteAsync(o.Granularidade.ToString(), NpgsqlDbType.Varchar, ct);
+                if (o.Milimetros is { } mm) await copy.WriteAsync(mm, NpgsqlDbType.Numeric, ct); else await copy.WriteNullAsync(ct);
+                await copy.WriteAsync(o.Qualidade.ToString(), NpgsqlDbType.Varchar, ct);
+                await copy.WriteAsync(DateTime.SpecifyKind(o.IngeridaEm, DateTimeKind.Utc), NpgsqlDbType.TimestampTz, ct);
+                await copy.WriteAsync(o.HashOrigem, NpgsqlDbType.Varchar, ct);
+                await copy.WriteAsync(o.HashBruto, NpgsqlDbType.Varchar, ct);
+                if (o.LoteImportacaoId is { } lote) await copy.WriteAsync(lote, NpgsqlDbType.Uuid, ct); else await copy.WriteNullAsync(ct);
+                await copy.WriteAsync(o.EstadoQualidade.ToString(), NpgsqlDbType.Varchar, ct);
+                await Texto(copy, o.ValorBruto, ct);
+                await Texto(copy, o.UnidadeOriginal, ct);
+                await Texto(copy, o.CodigoFalta, ct);
+                await Texto(copy, o.LinhaOrigem, ct);
+                await copy.WriteAsync(o.OrigemDados, NpgsqlDbType.Varchar, ct);
+                await copy.WriteAsync(DateTime.SpecifyKind(o.CreatedAt, DateTimeKind.Utc), NpgsqlDbType.TimestampTz, ct);
+            }
+            await copy.CompleteAsync(ct);
+        }, ct);
+    }
+
+    private static async Task Texto(Npgsql.NpgsqlBinaryImporter copy, string? valor, CancellationToken ct)
+    {
+        if (valor is null) await copy.WriteNullAsync(ct); else await copy.WriteAsync(valor, NpgsqlDbType.Varchar, ct);
+    }
 
     public Task<int> CountByLoteAsync(Guid loteImportacaoId, CancellationToken ct) =>
         context.ObservacoesPrecipitacao.CountAsync(o => o.LoteImportacaoId == loteImportacaoId, ct);

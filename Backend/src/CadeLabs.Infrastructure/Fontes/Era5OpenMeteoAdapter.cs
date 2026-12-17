@@ -59,7 +59,7 @@ public class Era5OpenMeteoAdapter(HttpClient http, OpcoesFontesExternas opcoes) 
             throw new ValidacaoException("UNIDADE_INESPERADA", "era5", $"Unidade {unidade}: esperava mm.");
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(corpo))).ToLowerInvariant();
-        var codigoFonte = pedido.Fonte?.Codigo ?? "ERA5";
+        var codigoFonte = pedido.Fonte?.Codigo ?? CadeLabs.Domain.Catalogos.CatalogoFontes.Era5;
         var local = pedido.Local;
         var documentos = new List<DocumentoObservacao>();
         for (var i = 0; i < dias.Count; i++)

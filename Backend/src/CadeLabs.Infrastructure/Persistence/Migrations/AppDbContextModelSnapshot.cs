@@ -1561,6 +1561,18 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Municipio")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("MunicipioNormalizado")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("OrigemCoordenadas")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("Provincia")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
@@ -1591,6 +1603,8 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Regiao");
 
+                    b.HasIndex("Provincia", "MunicipioNormalizado");
+
                     b.ToTable("locais_observacao", (string)null);
                 });
 
@@ -1600,10 +1614,17 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AjusteJson")
+                        .HasColumnType("text");
+
                     b.Property<string>("ArmazenamentoRef")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("CodigoLocal")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1624,10 +1645,21 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("MapeamentoId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Municipio")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("NomeFicheiro")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("PreviaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Provincia")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<DateTime>("RecebidoEm")
                         .HasColumnType("timestamp with time zone");

@@ -21,5 +21,10 @@ public class LocalObservacaoConfiguration : IEntityTypeConfiguration<LocalObserv
         builder.HasOne<LocalObservacao>().WithMany().HasForeignKey(x => x.FundidaEmId).OnDelete(DeleteBehavior.Restrict); // linhas antigas: "Validado" (na migração)
         builder.HasIndex(x => x.Codigo).IsUnique();
         builder.HasIndex(x => x.Regiao);
+        // Importação por ficheiro (F3): o local do formulário é (província, município normalizado).
+        builder.Property(x => x.Municipio).HasMaxLength(120);
+        builder.Property(x => x.MunicipioNormalizado).HasMaxLength(120);
+        builder.Property(x => x.OrigemCoordenadas).HasConversion<string>().HasMaxLength(30);
+        builder.HasIndex(x => new { x.Provincia, x.MunicipioNormalizado });
     }
 }

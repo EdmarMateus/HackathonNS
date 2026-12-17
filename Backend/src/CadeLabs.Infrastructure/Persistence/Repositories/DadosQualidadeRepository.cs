@@ -33,6 +33,51 @@ public class DadosQualidadeRepository(AppDbContext context) : IDadosQualidadeRep
         return await q.OrderBy(o => o.FonteDadosId).ThenBy(o => o.LocalObservacaoId).ThenBy(o => o.Inicio).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<ObservacaoPrecipitacao>> ObservacoesParaQualidadeLeituraAsync(Guid? fonteId, Guid? localId, DateOnly? desde, CancellationToken ct)
+    {
+        var q = context.ObservacoesPrecipitacao.AsNoTracking().Where(o => o.Granularidade == Granularidade.Diaria);
+        if (fonteId is { } f) q = q.Where(o => o.FonteDadosId == f);
+        if (localId is { } l) q = q.Where(o => o.LocalObservacaoId == l);
+        if (desde is { } d) q = q.Where(o => o.Inicio >= d);
+        return await q.OrderBy(o => o.FonteDadosId).ThenBy(o => o.LocalObservacaoId).ThenBy(o => o.Inicio).ToListAsync(ct);
+    }
+
+    public async Task GravarQualidadeAsync(IReadOnlyList<ObservacaoPrecipitacao> alteradas, CancellationToken ct)
+    {
+        if (alteradas.Count == 0) return;
+        if (!context.Database.IsNpgsql())
+        {
+            // Outras bases (testes em memória): as não acompanhadas passam a sê-lo como alteradas; o SaveChanges grava-as.
+            foreach (var o in alteradas)
+                if (context.Entry(o).State == EntityState.Detached) context.ObservacoesPrecipitacao.Update(o);
+            return;
+        }
+        await context.ExecutarEmTransacaoAsync(async () =>
+        {
+            var conn = (Npgsql.NpgsqlConnection)context.Database.GetDbConnection();
+            await context.Database.ExecuteSqlRawAsync(
+                "CREATE TEMP TABLE IF NOT EXISTS stg_qualidade (id uuid NOT NULL, estado varchar(20) NOT NULL, motivo varchar(300)) ON COMMIT DROP", ct);
+            await using (var copy = await conn.BeginBinaryImportAsync("COPY stg_qualidade (id, estado, motivo) FROM STDIN (FORMAT BINARY)", ct))
+            {
+                foreach (var o in alteradas)
+                {
+                    await copy.StartRowAsync(ct);
+                    await copy.WriteAsync(o.Id, NpgsqlTypes.NpgsqlDbType.Uuid, ct);
+                    await copy.WriteAsync(o.EstadoQualidade.ToString(), NpgsqlTypes.NpgsqlDbType.Varchar, ct);
+                    if (o.MotivoQualidade is { } m) await copy.WriteAsync(m, NpgsqlTypes.NpgsqlDbType.Varchar, ct); else await copy.WriteNullAsync(ct);
+                }
+                await copy.CompleteAsync(ct);
+            }
+            await context.Database.ExecuteSqlRawAsync(
+                "UPDATE observacoes_precipitacao o SET \"EstadoQualidade\" = s.estado, \"MotivoQualidade\" = s.motivo " +
+                "FROM stg_qualidade s WHERE o.\"Id\" = s.id", ct);
+            await context.Database.ExecuteSqlRawAsync("DROP TABLE stg_qualidade", ct);
+        }, ct);
+        // Já gravadas: o SaveChanges seguinte não as volta a escrever uma a uma.
+        foreach (var o in alteradas)
+            if (context.Entry(o).State != EntityState.Detached) context.Entry(o).State = EntityState.Unchanged;
+    }
+
     public Task<ObservacaoPrecipitacao?> GetObservacaoAsync(Guid id, CancellationToken ct) =>
         context.ObservacoesPrecipitacao.FirstOrDefaultAsync(o => o.Id == id, ct);
 

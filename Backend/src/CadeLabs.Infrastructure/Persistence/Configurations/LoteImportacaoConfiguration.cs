@@ -19,5 +19,9 @@ public class LoteImportacaoConfiguration : IEntityTypeConfiguration<LoteImportac
         builder.HasOne<FonteDados>().WithMany().HasForeignKey(x => x.FonteDadosId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<MapeamentoFonte>().WithMany().HasForeignKey(x => x.MapeamentoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.FonteDadosId, x.HashSha256 }).IsUnique();
+        // Importação por ficheiro (F2): formulário do painel.
+        builder.Property(x => x.Provincia).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.Municipio).HasMaxLength(120);
+        builder.Property(x => x.CodigoLocal).HasMaxLength(80);
     }
 }
