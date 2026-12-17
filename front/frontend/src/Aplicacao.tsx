@@ -1,25 +1,22 @@
+import { useEffect } from 'react'
 import { createBrowserRouter, Link, Outlet, RouterProvider } from 'react-router'
 import { Faixas, Toasts } from './componentes/Global'
+import { retomarSessao } from './estado/sessao'
 import { Entrada } from './perfis/Entrada'
-import { LayoutAgricultor, LayoutTrabalho } from './perfis/Layouts'
-import { Inicio } from './perfis/agricultor/Inicio'
-import { Fazendas } from './perfis/agricultor/Fazendas'
-import { Localizacao } from './perfis/agricultor/Localizacao'
-import { Simular } from './perfis/agricultor/Simular'
-import { Contratar, Pagar, Pagamentos } from './perfis/agricultor/Contratar'
-import { ApoliceDetalhe, Apolices } from './perfis/agricultor/Apolices'
-import { Clima } from './perfis/agricultor/Clima'
-import { Indemnizacoes } from './perfis/agricultor/Indemnizacoes'
-import { Ajuda, Avisos, PedidosVisitas, Problema } from './perfis/agricultor/Apoio'
-import { VisaoGeral } from './perfis/nossa/VisaoGeral'
-import { ClimaDados, Eventos } from './perfis/nossa/Eventos'
-import { CasoDetalhe, Casos, Indemnizacoes as IndemnizacoesNossa } from './perfis/nossa/Casos'
-import { Agricultores, Apolices as ApolicesNossa, Auditoria, Provincias } from './perfis/nossa/Carteira'
-import { Parametros } from './perfis/nossa/Parametros'
-import { Cobrancas, MissoesNossa, PagamentosNossa, ProdutosNossa, RelatoriosNossa } from './perfis/nossa/Operacao'
-import { MissaoDetalhe, Missoes } from './perfis/inspector/Inspector'
+import { Layout } from './perfis/Layouts'
+import { Fazendas, Inicio, Localizacao } from './ecras/agricultor/Lavra'
+import { ApoliceDetalhe, Apolices, Clima, Indemnizacoes, Pagamento, Propostas, Simular } from './ecras/agricultor/Seguro'
+import { Avisos, Pedidos, Problema } from './ecras/agricultor/Apoio'
+import { Distribuicao, VisaoGeral } from './ecras/nossa/Painel'
+import { Agricultores, CasoDetalhe, Casos, Cobrancas, Eventos, Missoes, Pagamentos, Produtos, PropostasApolices, RelatoriosEquipa } from './ecras/nossa/Operacao'
+import { RegrasAprovacoes } from './ecras/nossa/Regras'
+import { HubDados } from './ecras/nossa/Dados'
+import { Inicio as InicioInspector, Missao, Sincronizacao } from './ecras/inspector/Campo'
+import { Demo } from './ecras/demo/Demo'
+import { DEMO_ACTIVA } from './ecras/demo/flag'
 
 function Raiz() {
+  useEffect(() => { void retomarSessao() }, [])
   return (
     <>
       <a href="#conteudo" className="saltar">Saltar para o conteúdo</a>
@@ -41,53 +38,51 @@ const router = createBrowserRouter([
       { path: '/', element: <Entrada /> },
       {
         path: '/agricultor',
-        element: <LayoutAgricultor />,
+        element: <Layout perfil="agricultor" />,
         children: [
           { index: true, element: <Inicio /> },
           { path: 'fazendas', element: <Fazendas /> },
           { path: 'localizacao', element: <Localizacao /> },
+          { path: 'clima', element: <Clima /> },
           { path: 'simular', element: <Simular /> },
-          { path: 'contratar', element: <Contratar /> },
-          { path: 'pagamento', element: <Pagamentos /> },
-          { path: 'pagar/:id', element: <Pagar /> },
+          { path: 'propostas', element: <Propostas /> },
+          { path: 'pagamento', element: <Pagamento /> },
           { path: 'apolices', element: <Apolices /> },
           { path: 'apolices/:id', element: <ApoliceDetalhe /> },
-          { path: 'clima', element: <Clima /> },
           { path: 'indemnizacoes', element: <Indemnizacoes /> },
           { path: 'problema', element: <Problema /> },
-          { path: 'pedidos', element: <PedidosVisitas /> },
+          { path: 'pedidos', element: <Pedidos /> },
           { path: 'avisos', element: <Avisos /> },
-          { path: 'ajuda', element: <Ajuda /> },
         ],
       },
       {
         path: '/nossa',
-        element: <LayoutTrabalho perfil="nossa" />,
+        element: <Layout perfil="nossa" />,
         children: [
           { index: true, element: <VisaoGeral /> },
+          { path: 'agricultores', element: <Agricultores /> },
+          { path: 'provincias', element: <Distribuicao /> },
+          { path: 'produtos', element: <Produtos /> },
+          { path: 'parametros', element: <RegrasAprovacoes /> },
+          { path: 'apolices', element: <PropostasApolices /> },
+          { path: 'cobrancas', element: <Cobrancas /> },
+          { path: 'pagamentos', element: <Pagamentos /> },
+          { path: 'clima', element: <HubDados /> },
           { path: 'eventos', element: <Eventos /> },
-          { path: 'clima', element: <ClimaDados /> },
           { path: 'casos', element: <Casos /> },
           { path: 'casos/:id', element: <CasoDetalhe /> },
-          { path: 'indemnizacoes', element: <IndemnizacoesNossa /> },
-          { path: 'cobrancas', element: <Cobrancas /> },
-          { path: 'pagamentos', element: <PagamentosNossa /> },
-          { path: 'apolices', element: <ApolicesNossa /> },
-          { path: 'agricultores', element: <Agricultores /> },
-          { path: 'produtos', element: <ProdutosNossa /> },
-          { path: 'parametros', element: <Parametros /> },
-          { path: 'provincias', element: <Provincias /> },
-          { path: 'auditoria', element: <Auditoria /> },
-          { path: 'missoes', element: <MissoesNossa /> },
-          { path: 'relatorios', element: <RelatoriosNossa /> },
+          { path: 'missoes', element: <Missoes /> },
+          { path: 'relatorios', element: <RelatoriosEquipa /> },
+          ...(DEMO_ACTIVA ? [{ path: 'demo', element: <Demo /> }] : []),
         ],
       },
       {
         path: '/inspector',
-        element: <LayoutTrabalho perfil="inspector" />,
+        element: <Layout perfil="inspector" />,
         children: [
-          { index: true, element: <Missoes /> },
-          { path: 'missoes/:id', element: <MissaoDetalhe /> },
+          { index: true, element: <InicioInspector /> },
+          { path: 'missoes/:id', element: <Missao /> },
+          { path: 'sincronizacao', element: <Sincronizacao /> },
         ],
       },
       { path: '*', element: <NaoEncontrado /> },
