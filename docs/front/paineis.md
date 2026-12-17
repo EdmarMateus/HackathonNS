@@ -641,6 +641,23 @@ Exemplo de `GET /missoes/{id}/relatorio` (Gestor, depois de um complemento):
   "aprovadoEm": null, "aprovadoPor": null }
 ```
 
+### C — Área do agricultor e listas de dados (aditivos, I0b)
+Todos paginados com `pagina` e `tamanho` (máx. 100) e resposta `{ itens, pagina, tamanho, total }`. Nenhum devolve campos internos
+(chaves de idempotência, quem criou/decidiu, notas internas, instruções da missão, NIF, telefone completo).
+
+| Endpoint | Política | Notas |
+|---|---|---|
+| `GET /parcelas/{id}/zona` | PodeGerirPropriaCarteira (C, G, O) | Zona de cobertura, `podeContratar`, `oQueFalta`, distância à estação e a fonte **Principal** (nunca Grelha nem CHIRPS). Parcela de outro agricultor → 404. Inspector → 403. |
+| `GET /apolices/{id}/eventos` | PodeVerDadosProprios | Eventos da apólice com chuva medida, limite (`LimiteEvento`), nível, valor e o pagamento associado. Apólice alheia → 404. |
+| `GET /apolices/{id}/pagamentos` | PodeVerDadosProprios | Pagamentos de indemnização da apólice (`PAY-…`): valor, estado, regra aplicada, valor observado e limite; `recebidoEm` só com estado `Recebida`. |
+| `GET /visitas?agricultorId=` | PodeVerDadosProprios | Visitas/missões nas parcelas do agricultor: data proposta, estado da visita, `podeResponder` e `responderHref`. O Cliente usa o seu; staff tem de indicar `agricultorId` (sem ele: 400 `AGRICULTOR_OBRIGATORIO`). Cliente com `agricultorId` alheio → 403 `SEM_PERMISSAO`. |
+| `GET /backtest` | PodeVerCarteira (G, O) | Trabalhos de backtest, mais recentes primeiro. |
+| `GET /calibracao` | PodeVerCarteira (G, O) | Trabalhos de calibração. |
+| `GET /ficheiros-dados` | PodeCarregarDados (G, O) | Ficheiros recebidos (hash, nome, contrato, quem, quando, tamanho, uso permitido), sem o conteúdo. |
+
+CORS: `appsettings.json` permite `https://cadelabs-dev.vercel.app` e `https://cadelabs.vercel.app` (preflight testado em `AreaFrontTests`).
+No Render a variável `Cors__AllowedOrigins__N` sobrepõe-se: confirmar os dois serviços.
+
 ### Adiado
 - **B5 `POST /sincronizacao/lote`**: cada escrita de campo já aceita `Idempotency-Key`, por isso o front pode reenviar a fila sem rede uma a uma.
 - **C1 escopo regional, C2 preferências da conta, C3 exportação CSV**: não pedidos pelos ecrãs obrigatórios; ficam para depois.

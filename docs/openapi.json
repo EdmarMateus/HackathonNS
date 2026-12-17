@@ -534,6 +534,213 @@
                 }
             }
         },
+        "/api/v1/parcelas/{id}/zona": {
+            "get": {
+                "tags": [
+                    "AreaAgricultor"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZonaParcelaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZonaParcelaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZonaParcelaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/apolices/{id}/eventos": {
+            "get": {
+                "tags": [
+                    "AreaAgricultor"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "pagina",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "tamanho",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventoAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventoAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventoAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/apolices/{id}/pagamentos": {
+            "get": {
+                "tags": [
+                    "AreaAgricultor"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "pagina",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "tamanho",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PagamentoAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PagamentoAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PagamentoAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/visitas": {
+            "get": {
+                "tags": [
+                    "AreaAgricultor"
+                ],
+                "parameters": [
+                    {
+                        "name": "agricultorId",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "pagina",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "tamanho",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VisitaAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VisitaAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VisitaAgricultorResponsePaginaNumeradaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/auditoria": {
             "get": {
                 "tags": [
@@ -1084,6 +1291,51 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "ListasDados"
+                ],
+                "parameters": [
+                    {
+                        "name": "pagina",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "tamanho",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponsePaginaNumeradaResponse"
                                 }
                             }
                         }
@@ -5982,6 +6234,51 @@
                         }
                     }
                 }
+            },
+            "get": {
+                "tags": [
+                    "ListasDados"
+                ],
+                "parameters": [
+                    {
+                        "name": "pagina",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "tamanho",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FicheiroDadosResumoResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FicheiroDadosResumoResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FicheiroDadosResumoResponsePaginaNumeradaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/fila-trabalho": {
@@ -7276,6 +7573,53 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/IndemnizacaoListaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/calibracao": {
+            "get": {
+                "tags": [
+                    "ListasDados"
+                ],
+                "parameters": [
+                    {
+                        "name": "pagina",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "tamanho",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponsePaginaNumeradaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponsePaginaNumeradaResponse"
                                 }
                             }
                         }
@@ -17615,6 +17959,107 @@
                 },
                 "additionalProperties": false
             },
+            "EventoAgricultorResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "referencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "janelaInicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "janelaFim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoEventoSinistro"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "chuvaMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "limiteMm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "direccao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nivel": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    },
+                    "valorCalculado": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "moeda": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonte": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "medidoEm": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "pagamento": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PagamentoAgricultorResponse"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "EventoAgricultorResponsePaginaNumeradaResponse": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventoAgricultorResponse"
+                        },
+                        "nullable": true
+                    },
+                    "pagina": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "tamanho": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
             "EventoListaItemResponse": {
                 "type": "object",
                 "properties": {
@@ -18531,6 +18976,72 @@
                             "nullable": true
                         },
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "FicheiroDadosResumoResponse": {
+                "type": "object",
+                "properties": {
+                    "hash": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "contrato": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "recebidoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "recebidoPor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tamanhoBytes": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "usoPermitido": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UsoPermitido"
+                            }
+                        ]
+                    },
+                    "usoPermitidoNome": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "FicheiroDadosResumoResponsePaginaNumeradaResponse": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FicheiroDadosResumoResponse"
+                        },
+                        "nullable": true
+                    },
+                    "pagina": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "tamanho": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "additionalProperties": false
@@ -21504,6 +22015,98 @@
                     },
                     "novo": {
                         "type": "boolean"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "PagamentoAgricultorResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "referencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "eventoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "eventoReferencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "valor": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "moeda": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoPagamentoIndemnizacao"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "valorObservado": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "limite": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "regraAplicada": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "criadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "enviadoEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "recebidoEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "PagamentoAgricultorResponsePaginaNumeradaResponse": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PagamentoAgricultorResponse"
+                        },
+                        "nullable": true
+                    },
+                    "pagina": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "tamanho": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "additionalProperties": false
@@ -25672,6 +26275,31 @@
                 },
                 "additionalProperties": false
             },
+            "TrabalhoResponsePaginaNumeradaResponse": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TrabalhoResponse"
+                        },
+                        "nullable": true
+                    },
+                    "pagina": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "tamanho": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
             "TrabalhoResponsePaginaResponse": {
                 "type": "object",
                 "properties": {
@@ -26051,6 +26679,107 @@
                 },
                 "additionalProperties": false
             },
+            "VisitaAgricultorResponse": {
+                "type": "object",
+                "properties": {
+                    "missaoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "referencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoMissao"
+                            }
+                        ]
+                    },
+                    "tipoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoMissao"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fazendaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "parcelaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataProposta": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "estadoVisita": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoVisita"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "estadoVisitaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "motivoVisita": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataLimite": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "podeResponder": {
+                        "type": "boolean"
+                    },
+                    "responderHref": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "VisitaAgricultorResponsePaginaNumeradaResponse": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VisitaAgricultorResponse"
+                        },
+                        "nullable": true
+                    },
+                    "pagina": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "tamanho": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
             "ZonaCoberturaResponse": {
                 "type": "object",
                 "properties": {
@@ -26164,6 +26893,92 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/RecursoEmFaltaResponse"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "ZonaParcelaResponse": {
+                "type": "object",
+                "properties": {
+                    "parcelaId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "parcelaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fazendaId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fazendaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "provinciaCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "provinciaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "municipio": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "temCoordenadas": {
+                        "type": "boolean"
+                    },
+                    "estadoCobertura": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoCobertura"
+                            }
+                        ]
+                    },
+                    "estadoCoberturaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "podeContratar": {
+                        "type": "boolean"
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "mensagem": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "oQueFalta": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "distanciaEstacaoKm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "fontePrincipal": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FonteClimaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "avisos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
                         },
                         "nullable": true
                     }
