@@ -52,8 +52,7 @@ https://cadelabs-api-dev.onrender.com
 ```
 
 Portanto, para abrir o frontend, não é obrigatório iniciar o backend local.
-Na primeira requisição, a API gratuita do Render pode levar até cerca de um
-minuto para acordar.
+Na primeira requisição, a API gratuita do Render pode levar até cerca de um minuto para acordar.
 
 Para usar o backend local, crie `front/frontend/.env.local` com:
 
