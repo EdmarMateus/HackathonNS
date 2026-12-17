@@ -78,9 +78,18 @@ public class ContratoObservacaoV1 : IContratoObservacao
             d0["milimetros"] is { } mm ? Numero<decimal>(mm) : null,
             Enum.Parse<QualidadeObservacao>(d0["qualidade"]!.GetValue<string>()),
             d0["hashBruto"]!.GetValue<string>(),
-            documento.Origem);
+            documento.Origem)
+        {
+            ValorBruto = Texto(d0["valorBruto"]),
+            UnidadeOriginal = Texto(d0["unidadeOriginal"]),
+            CodigoFalta = Texto(d0["codigoFalta"]),
+            LinhaOrigem = Texto(d0["linhaOrigem"]),
+            OrigemDados = Texto(d0["origemDados"])
+        };
         return (obs, Fim());
     }
+
+    private static string? Texto(JsonNode? n) => n is null ? null : n.GetValue<string>();
 
     private static DateTime? Data(string texto) =>
         DateTime.TryParseExact(texto, FormatoData, CultureInfo.InvariantCulture,

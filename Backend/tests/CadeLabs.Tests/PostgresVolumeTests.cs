@@ -72,6 +72,7 @@ public class PostgresFixture : IAsyncLifetime
     public string ConnectionString { get; private set; } = "";
     public TimeSpan TempoImportacao { get; private set; }
     public TimeSpan TempoPentadas { get; private set; }
+    public TimeSpan TempoQualidade { get; private set; }
     public TimeSpan TempoClimatologia { get; private set; }
     public long BytesFicheiro { get; private set; }
     public Guid TrabalhoImportacao { get; private set; }
@@ -128,6 +129,7 @@ public class PostgresFixture : IAsyncLifetime
 
         var motor = Factory.Services.GetRequiredService<MotorTrabalhos>();
         TempoImportacao = await CorrerUmAsync(motor, TipoTrabalho.ImportarObservacoes);
+        TempoQualidade = await CorrerUmAsync(motor, TipoTrabalho.AvaliarQualidade);   // pipeline único (fecho dos dados, D2)
         TempoPentadas = await CorrerUmAsync(motor, TipoTrabalho.RecalcularPentadas);
         TempoClimatologia = await CorrerUmAsync(motor, TipoTrabalho.RecalcularClimatologia);
     }
@@ -186,14 +188,15 @@ public class PostgresVolumeTests
         ? db.ObservacoesPrecipitacao.CountAsync()
         : db.ObservacoesPrecipitacao.CountAsync(o => db.VersoesConjuntoDados.Any(v => v.Id == o.VersaoId && v.Versao == versao)));
 
-    // TODO(P1e): orçamento por cumprir. Medido no Postgres 16 local (docker, 4 threads, 7 GB): 32–37 s para 200 mil linhas
-    // (leitura+COPY ~10 s, INSERT ~23 s: 3 FKs não nulas ~8 s, índice HashOrigem ~7 s). Ver docs/pendentes.md.
-    [FactPostgres(Skip = "TODO(P1e): orçamento de importação (200 mil linhas < 20 s) por cumprir; medido 32–37 s. Ver docs/pendentes.md.")]
+    // TODO(P1e): orçamento por cumprir. Fecho dos dados (D5): 31,7–48,6 s para 200 mil linhas (máquina carregada). O INSERT
+    // gasta-se a manter 11 índices e 5 FKs (só heap: ~1 s; índice único de 5 colunas ~7 s). Baixar de 20 s pede retirar ou trocar
+    // índices (não aditivo): decisão da equipa. Ver docs/desempenho.md.
+    [FactPostgres(Skip = "TODO(P1e): 200 mil linhas < 20 s por cumprir (medido 31,7–48,6 s). Ver docs/desempenho.md.")]
     public async Task Importar200MilLinhas_EmMenosDe20Segundos()
     {
         saida.WriteLine($"Ficheiro: {pg.BytesFicheiro / 1024.0 / 1024.0:0.0} MB, {PostgresFixture.Estacoes * PostgresFixture.Dias} linhas.");
         saida.WriteLine($"Importação (COPY + ON CONFLICT): {pg.TempoImportacao.TotalSeconds:0.00} s");
-        saida.WriteLine($"Pêntadas: {pg.TempoPentadas.TotalSeconds:0.00} s; climatologia: {pg.TempoClimatologia.TotalSeconds:0.00} s");
+        saida.WriteLine($"Qualidade: {pg.TempoQualidade.TotalSeconds:0.00} s; pêntadas: {pg.TempoPentadas.TotalSeconds:0.00} s; climatologia: {pg.TempoClimatologia.TotalSeconds:0.00} s");
         var t = await TrabalhoAsync(pg.TrabalhoImportacao);
         Assert.Equal(EstadoTrabalho.Concluido, t.Estado);
         Assert.Equal(200_000, await ContarAsync("v3-prelim"));
@@ -227,10 +230,9 @@ public class PostgresVolumeTests
         Assert.Equal(antes, await ContarAsync());
     }
 
-    // TODO(P1e): a reimportação na retoma passa o tempo limite de comando (30 s) na verificação de conflitos: o plano junta
-    // só por VersaoId (n × n) com estatísticas ainda sem as linhas acabadas de gravar. Correcção candidata: procura por linha
-    // no índice único (CROSS JOIN LATERAL … LIMIT 1), 1,9 s para 220 mil linhas no psql. Ver docs/pendentes.md.
-    [FactPostgres(Skip = "TODO(P1e): retoma no Postgres falha por tempo limite na verificação de conflitos. Ver docs/pendentes.md.")]
+    // Fecho dos dados (D5): corrigido. A verificação de conflitos procura linha a linha no índice único (CROSS JOIN LATERAL …
+    // LIMIT 1) e os comandos em massa têm tempo limite de 600 s. Reactivado.
+    [FactPostgres]
     public async Task WorkerParadoAMeioDaImportacao_RetomaNoArranqueSeguinte_SemDuplicar()
     {
         var csv = PostgresFixture.Csv(4, 5_000, "v-retoma");

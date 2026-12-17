@@ -27,4 +27,15 @@ public record EcraPainelGestorResponse(
     IReadOnlyList<EventoSinistroResponse> EventosEmRevisao,
     ParametrosPendentesResumoResponse ParametrosPendentes,
     IReadOnlyList<MissaoResponse> MissoesAbertas,
-    IReadOnlyList<string> AvisosParametrosIlustrativos);
+    IReadOnlyList<string> AvisosParametrosIlustrativos)
+{
+    // Fecho dos dados (D11 d): campos novos.
+    public ExposicaoCarteiraResponse? Exposicao { get; init; }
+    /// <summary>Alertas operacionais: fontes críticas, conflitos em quarentena, eventos suspensos, janelas fechadas sem evento.</summary>
+    public IReadOnlyList<string> Alertas { get; init; } = [];
+}
+
+/// <param name="PerdaMaximaAoa">Se todas as apólices activas atingissem o nível mais severo (% do capital desse nível).</param>
+/// <param name="IndemnizacoesPendentesAoa">Valor calculado dos eventos ainda por pagar (Confirmado, Aprovado, EmRevisao).</param>
+public record ExposicaoCarteiraResponse(int ApolicesActivas, decimal CapitalExpostoAoa, decimal PremiosActivosAoa, decimal PerdaMaximaAoa,
+    decimal IndemnizacoesPendentesAoa, int JanelasAbertas, int JanelasFechadasSemEvento);

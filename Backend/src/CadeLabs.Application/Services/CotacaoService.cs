@@ -36,7 +36,8 @@ public class CotacaoService(
     IClock clock,
     IParametroActuarialService? parametrosActuariais = null,
     IParametroActuarialRepository? parametroRepository = null,
-    ICoberturaService? cobertura = null) : ICotacaoService
+    ICoberturaService? cobertura = null,
+    IGeoespacialService? geoespacial = null) : ICotacaoService
 {
     public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct) =>
         (await CotarAsync(request, ct)).Resposta;
@@ -94,6 +95,9 @@ public class CotacaoService(
         {
             var v = await cobertura.VerificarAsync(fazenda.Localizacao, ct);
             avisosZona = v.Avisos;
+            // Fecho dos dados (D8): fora das áreas agrícolas do GGPEN é só aviso, nunca recusa.
+            if (geoespacial is not null && await geoespacial.AvisoAreaAgricolaAsync(fazenda.Localizacao, ct) is { } avisoArea)
+                avisosZona = [.. avisosZona, avisoArea];
             if (!v.Cumpre)
                 elegibilidade = elegibilidade with
                 {
@@ -143,12 +147,31 @@ public class CotacaoService(
             // A simulação não grava: só mostra os avisos. A proposta e a apólice registam as versões (LigacaoParametro).
             Avisos = [.. parametrosActuariais is null ? [] : await parametrosActuariais.AvisosAsync(Parametros.CodigosParametros.Premio, ct),
                       .. avisosZona,
-                      .. porNiveis ? [$"{Parametros.PremioProduto.AvisoImposto}: o imposto ainda não está definido pela NOSSA; o prémio por níveis não o inclui."] : Array.Empty<string>()]
+                      .. porNiveis ? [$"{Parametros.PremioProduto.AvisoImposto}: o imposto ainda não está definido pela NOSSA; o prémio por níveis não o inclui."] : Array.Empty<string>()],
+            NiveisIndemnizacao = capital is { } cap ? await NiveisAsync(cap, ct) : []
         };
         return new CotacaoInterna(resposta, fonte, segurada, produto, fazenda.Localizacao);
     }
 
     public const string ProdutoInvalido = "PRODUTO_INVALIDO";
+
+
+    /// <summary>Indemnização por nível (D11 a): % do capital × capital, arredondada a AOA no fim.</summary>
+    private async Task<IReadOnlyList<NivelIndemnizacaoResponse>> NiveisAsync(decimal capital, CancellationToken ct)
+    {
+        if (parametroRepository is null) return [];
+        var lista = new List<NivelIndemnizacaoResponse>();
+        foreach (var n in Parametros.CodigosParametros.Niveis)
+        {
+            var limite = await parametroRepository.GetByCodigoAsync(Parametros.CodigosParametros.NivelLimitePctNormal(n), ct);
+            var pct = await parametroRepository.GetByCodigoAsync(Parametros.CodigosParametros.NivelCapitalPct(n), ct);
+            var prob = await parametroRepository.GetByCodigoAsync(Parametros.CodigosParametros.NivelProbabilidadePct(n), ct);
+            if (limite is null || pct is null) return [];
+            lista.Add(new NivelIndemnizacaoResponse(n, limite.Valor, $"chuva da janela ≤ {limite.Valor:0.##} % da normal", pct.Valor,
+                Arredondamento.Aoa(capital * pct.Valor / 100m), prob?.Valor ?? 0m));
+        }
+        return lista;
+    }
 
     private async Task<ProdutoSeguro> ProdutoEscolhidoAsync(Guid id, Cultura cultura, CancellationToken ct)
     {

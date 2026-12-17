@@ -336,7 +336,10 @@ public class PacoteImportacaoService(
     private async Task<ConfigMapeamento> PresetAsync(LotePacote pacote, CancellationToken ct)
     {
         var m = await mapeamentos.GetByIdAsync(pacote.MapeamentoId, ct) ?? throw new NotFoundException("Mapeamento base do pacote não encontrado.");
-        return ConfigMapeamento.Ler(m.ConfigJson, m.Formato);
+        var cfg = ConfigMapeamento.Ler(m.ConfigJson, m.Formato);
+        // Fecho dos dados (D4): códigos de falta por configuração (Pacotes:CodigosEmFaltaAdicionais), somados aos do mapeamento.
+        // Um -999 ou NA fica em falta (com o código guardado), nunca valor nem zero. [A CONFIRMAR] com a NOSSA.
+        return cfg with { CodigosEmFalta = cfg.CodigosEmFalta.Concat(opcoes.CodigosEmFaltaAdicionais).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() };
     }
 
     private static List<string> Notas(ConfigMapeamento preset) =>

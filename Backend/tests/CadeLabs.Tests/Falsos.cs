@@ -100,6 +100,8 @@ public class ObservacaoRepositorioFalso : IObservacaoChuvaRepository
     public Task<IReadOnlyList<ObservacaoChuva>> ListAsync(Guid estacaoId, DateOnly de, DateOnly ate, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ObservacaoChuva>>(Observacoes.Where(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate).ToList());
     public Task AddAsync(ObservacaoChuva observacao, CancellationToken ct) { Observacoes.Add(observacao); return Task.CompletedTask; }
+    public Task<ObservacaoChuva?> GetByIdExternoAsync(OrigemDados fonte, string idExterno, CancellationToken ct) =>
+        Task.FromResult(Observacoes.FirstOrDefault(o => o.Fonte == fonte && o.IdExterno == idExterno));
     public Task<int> DeleteSimuladasAsync(Guid estacaoId, DateOnly de, DateOnly ate, CancellationToken ct) =>
         Task.FromResult(Observacoes.RemoveAll(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate && o.Fonte == OrigemDados.Simulada));
 }

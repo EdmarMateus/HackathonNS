@@ -32,6 +32,14 @@ public record ObservacaoContrato(
     public DateOnly DataInicio => DateOnly.FromDateTime(InicioUtc);
     /// <summary>Último dia do período (incluído), como se guarda em ObservacaoPrecipitacao.</summary>
     public DateOnly DataFim => DateOnly.FromDateTime(FimUtc).AddDays(-1);
+
+    // Campos opcionais do contrato (fecho dos dados, D4): a origem do valor. Nulos nos ficheiros antigos.
+    public string? ValorBruto { get; init; }
+    public string? UnidadeOriginal { get; init; }
+    public string? CodigoFalta { get; init; }
+    public string? LinhaOrigem { get; init; }
+    /// <summary>"real" (omissão), "simulada" ou "manual".</summary>
+    public string? OrigemDados { get; init; }
 }
 
 /// <summary>Um documento ainda por validar contra o esquema do contrato, com a sua posição no ficheiro.</summary>
@@ -52,4 +60,11 @@ public record PedidoLeitura(FonteDados? Fonte, string? Conteudo = null, LocalObs
 /// ProvinciaPorLocal: província declarada pela fonte para os locais novos.
 /// </summary>
 public record OpcoesIngestao(Guid? LoteImportacaoId = null, bool Seco = false,
-    IReadOnlyDictionary<string, CadeLabs.Domain.Enums.Provincia>? ProvinciaPorLocal = null);
+    IReadOnlyDictionary<string, CadeLabs.Domain.Enums.Provincia>? ProvinciaPorLocal = null)
+{
+    /// <summary>
+    /// Fecho dos dados (D3): o mesmo local e período com outro valor na mesma versão vai para quarentena (ConflitoObservacao) em vez
+    /// de recusar o ficheiro inteiro. Usado nos lotes e pacotes; a ingestão directa do contrato continua a recusar.
+    /// </summary>
+    public bool ConflitosEmQuarentena { get; init; }
+}

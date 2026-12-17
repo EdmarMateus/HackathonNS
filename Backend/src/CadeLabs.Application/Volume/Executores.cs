@@ -20,9 +20,10 @@ public class ImportarObservacoesExecutor(IImportadorObservacoesMassa importador,
     {
         var e = EntradaTrabalho.Ler<EntradaImportacao>(trabalho);
         var r = await importador.ImportarAsync(e.HashFicheiro, e.NomeFicheiro, progresso, ct);
+        // Pipeline único (fecho dos dados, D2): importar → qualidade → pêntadas → climatologia (cada passo pede o seguinte).
         foreach (var fonte in r.FontesAfectadas)
-            await trabalhos.EnfileirarAsync(TipoTrabalho.RecalcularPentadas, new EntradaRecalculo(fonte, null),
-                $"pentadas:{fonte}:{e.HashFicheiro}", ct);
+            await trabalhos.EnfileirarAsync(TipoTrabalho.AvaliarQualidade, new EntradaRecalculo(fonte, null),
+                $"qualidade:{fonte}:{e.HashFicheiro}", ct);
         await auditoria.RegistarSistemaAsync(AccoesAuditoria.ImportarObservacoesMassa, EntidadesAuditoria.FicheiroRecebido, null,
             $"Importação em massa de \"{e.NomeFicheiro}\" (sha256 {e.HashFicheiro}, trabalho {trabalho.Id}): " +
             string.Join("; ", r.Ficheiros.Select(f => $"{f.Ficheiro}: {f.Lidas} lidas, {f.Gravadas} gravadas, {f.JaExistentes} já existiam, " +
@@ -40,7 +41,8 @@ public class ImportarObservacoesExecutor(IImportadorObservacoesMassa importador,
 }
 
 /// <summary>Recalcula AcumuladoPentada por (local, fonte). Idempotente: substitui as linhas do par.</summary>
-public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoService trabalhos, IClock clock) : IExecutorTrabalho
+public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoService trabalhos, IClock clock,
+    IParametroActuarialRepository? parametros = null) : IExecutorTrabalho
 {
     public TipoTrabalho Tipo => TipoTrabalho.RecalcularPentadas;
 
@@ -49,11 +51,14 @@ public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoServ
         var e = EntradaTrabalho.Ler<EntradaRecalculo>(trabalho);
         var pares = await volume.ParesComObservacoesAsync(e.FonteDadosId, e.LocalObservacaoId, ct);
         var linhas = 0;
+        // Fecho dos dados (D3): Rejeitadas nunca entram; Suspeitas só com QUALIDADE_PENTADAS_ACEITA_SUSPEITA = 1.
+        var aceitaSuspeita = parametros is not null
+                             && (await parametros.GetByCodigoAsync(Parametros.CodigosParametros.QualidadePentadasAceitaSuspeita, ct))?.Valor == 1m;
         for (var i = 0; i < pares.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
             var (local, fonte) = pares[i];
-            var obs = EntramNasPentadas(await volume.ObservacoesAsync(local, fonte, ct));
+            var obs = EntramNasPentadas(await volume.ObservacoesAsync(local, fonte, ct), aceitaSuspeita);
             var estados = await volume.EstadosVersoesAsync(obs.Select(o => o.VersaoId).Distinct().ToList(), ct);
             var pentadas = AcumuladoPentadaCalculator.Calcular(local, fonte, obs.Select(Entidade), estados, clock.AgoraUtc);
             await volume.SubstituirAcumuladosAsync(local, fonte, pentadas, ct);
@@ -69,8 +74,10 @@ public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoServ
     /// Observações que entram nas pêntadas (e por isso na normal): as Suspeito ficam de fora — a pêntada fica incompleta, nunca com
     /// zero. TODO(P1f): reintegrá-las só com decisão registada.
     /// </summary>
-    public static IReadOnlyList<ObservacaoLeve> EntramNasPentadas(IEnumerable<ObservacaoLeve> obs) =>
-        obs.Where(o => o.Qualidade != QualidadeObservacao.Suspeito).ToList();
+    public static IReadOnlyList<ObservacaoLeve> EntramNasPentadas(IEnumerable<ObservacaoLeve> obs, bool aceitaSuspeita = false) =>
+        obs.Where(o => o.Qualidade != QualidadeObservacao.Suspeito
+                       && o.EstadoQualidade != EstadoQualidadeObservacao.Rejeitada
+                       && (aceitaSuspeita || o.EstadoQualidade != EstadoQualidadeObservacao.Suspeita)).ToList();
 
     public static ObservacaoPrecipitacao Entidade(ObservacaoLeve o) => new()
     {
@@ -102,5 +109,24 @@ public class RecalcularClimatologiaExecutor(IRepositorioVolume volume, OpcoesCli
             await progresso.ReportarAsync((i + 1) * 100 / pares.Count, $"{i + 1} de {pares.Count} pares local × fonte.", ct);
         }
         return new { pares = pares.Count, pentadasComEstatisticas = comEstatisticas, metodo = ClimatologiaCalculator.Metodo(opcoes) };
+    }
+}
+
+/// <summary>
+/// Pipeline único (fecho dos dados, D2): depois de uma ingestão, aplica as regras de qualidade à fonte e/ou local e pede o recálculo
+/// idempotente das pêntadas (que pede a climatologia). A cobertura é calculada na hora a partir destes derivados.
+/// </summary>
+public class AvaliarQualidadeExecutor(Services.IQualidadeDadosService qualidade, ITrabalhoService trabalhos) : IExecutorTrabalho
+{
+    public TipoTrabalho Tipo => TipoTrabalho.AvaliarQualidade;
+
+    public async Task<object?> ExecutarAsync(TrabalhoSegundoPlano trabalho, IProgressoTrabalho progresso, CancellationToken ct)
+    {
+        var e = EntradaTrabalho.Ler<EntradaRecalculo>(trabalho);
+        await progresso.ReportarAsync(10, "A aplicar as regras de qualidade.", ct);
+        var r = await qualidade.AvaliarAsync(e.FonteDadosId, e.LocalObservacaoId, ct);
+        await trabalhos.EnfileirarAsync(TipoTrabalho.RecalcularPentadas, new EntradaRecalculo(e.FonteDadosId, e.LocalObservacaoId),
+            $"pentadas:{trabalho.Id}", ct);
+        return r;
     }
 }

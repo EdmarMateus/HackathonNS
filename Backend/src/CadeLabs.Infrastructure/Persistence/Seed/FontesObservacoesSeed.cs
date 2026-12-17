@@ -19,6 +19,11 @@ public static class FontesObservacoesSeed
     public const string Imerg = "IMERG";
     public const string Tamsat = "TAMSAT";
     public const string Simulada = "SIMULADA";
+    // Fecho dos dados (D1): modelo de fontes recomendado pela NOSSA. Acrescentadas sem mexer nas fontes já configuradas.
+    public const string Ggpen = "GGPEN";
+    public const string Era5 = "ERA5";
+    public const string NasaPower = "NASA_POWER";
+    public const string ChirpsPentadas = "CHIRPS_PENTADAS";
 
     public static IReadOnlyList<FonteDados> Fontes =>
     [
@@ -65,6 +70,39 @@ public static class FontesObservacoesSeed
             Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria,
             Licenca = null, CustoNota = null, TipoAdapter = "FonteSimulada",
             Justificacao = "Cenários de demonstração. Nunca decide pagamentos e não tem atribuições."
+        },
+        new()
+        {
+            Codigo = Ggpen, Nome = "GGPEN — estimativa de precipitação por satélite", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Confirmacao,
+            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
+            Licenca = "Dados do GGPEN mediante acordo (a formalizar).", CustoNota = "A negociar com o GGPEN.",
+            Justificacao = "Prioridade Crítica para a NOSSA: observação da Terra e dados geoespaciais. Com o INAMET forma o modelo nacional " +
+                           "combinado: a estação decide e a estimativa por satélite confirma; sem ela o evento fica Preliminar."
+        },
+        new()
+        {
+            Codigo = Era5, Nome = "Copernicus ERA5 (via Open-Meteo)", Tipo = TipoFonteDados.Reanalise, Papel = PapelFonte.Contingencia,
+            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "Era5OpenMeteo",
+            Licenca = "Contém informação modificada do Copernicus Climate Change Service (ERA5). Dados servidos pela Open-Meteo " +
+                      "(CC BY 4.0); o uso gratuito da API é só não comercial — o uso comercial pede plano pago (a confirmar com a NOSSA).",
+            CustoNota = "Gratuito para uso não comercial; plano pago para uso comercial.",
+            Justificacao = "Confirmação internacional e contingência quando o INAMET e o GGPEN estão incompletos: decide no máximo " +
+                           "Preliminar (vai sempre à revisão do Operador). Atraso de cerca de 5 dias."
+        },
+        new()
+        {
+            Codigo = NasaPower, Nome = "NASA POWER (opcional)", Tipo = TipoFonteDados.Reanalise, Papel = PapelFonte.Sombra,
+            Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
+            Licenca = "NASA, dados abertos.", CustoNota = "Sem custo de licença.",
+            Justificacao = "Extra, não recomendada pela NOSSA. Em sombra e desactivada: sem adaptador próprio (só por ficheiro)."
+        },
+        new()
+        {
+            Codigo = ChirpsPentadas, Nome = "CHIRPS v3.0 (pêntadas, extraídas offline)", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Sombra,
+            Estado = EstadoFonte.Sombra, Activa = true, ResolucaoTemporal = Granularidade.Pentada, TipoAdapter = "ImportadorFicheiro",
+            Licenca = "CC BY 4.0. Citar https://doi.org/10.15780/G2JQ0P e Funk et al. (2026).", CustoNota = "Sem custo de licença.",
+            Justificacao = "Papel recomendado pela NOSSA para o CHIRPS: sombra (nunca decide pagamentos). Recebe o CSV de " +
+                           "tools/extrair_chuva.py por POST /fontes/chirps/importar; serve para lacunas, comparação e calibração."
         }
     ];
 
@@ -76,7 +114,10 @@ public static class FontesObservacoesSeed
         (Era5Land, PapelFonte.Confirmacao, 1),
         (Imerg, PapelFonte.Confirmacao, 2),
         (Tamsat, PapelFonte.Confirmacao, 3),
-        (Era5Land, PapelFonte.Contingencia, 1)
+        (Era5Land, PapelFonte.Contingencia, 1),
+        // Fecho dos dados (D1): o GGPEN confirma primeiro; o ERA5 da Open-Meteo é a contingência a seguir ao ERA5-Land.
+        (Ggpen, PapelFonte.Confirmacao, 0),
+        (Era5, PapelFonte.Contingencia, 2)
     ];
 
     /// <summary>Estações de exemplo (nome INAMET da cidade; os códigos oficiais chegam com a lista do INAMET).</summary>

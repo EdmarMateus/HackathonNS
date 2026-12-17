@@ -148,3 +148,17 @@ As regras estão em `tools/verificar_segredos.json`. Para aceitar uma linha (um 
 - **proximasAccoes**: cada resposta de proposta, apólice, evento de sinistro, processo e missão traz o que o utilizador pode fazer agora. Os perfis vêm desta matriz (via `IMatrizPermissoes`), por isso mudar a matriz muda os botões. É só uma sugestão: o servidor volta a verificar tudo quando o pedido chega.
 - **Utilizadores**: a listagem nunca devolve hash, tokens, telefone nem NIF (o `UtilizadorResponse` não tem esses campos).
 - **Recusas por regra de negócio** (cobertura da zona) dão **422** com `codigo` (`ZONA_SEM_COBERTURA`, `ZONA_SO_GRELHA`, `ESTACAO_FORA_DO_RAIO`).
+
+## 11. Fecho dos dados (2026-12-17)
+
+- **Perfis dos endpoints novos:**
+  - leitura (`/dados/estado`, `/qualidade/*`, lacunas, temperaturas, GGPEN, backtest, calibração, evidência): Gestor e Operador;
+  - carregar dados (`/fontes/chirps/importar`, `/fontes/ggpen/*` POST, `/qualidade/avaliar`, `/eventos/gerar-automatico`): Gestor e Operador;
+  - resolver conflitos, backtest, calibração e propor parâmetros: só o Gestor;
+  - Cliente e Inspector: 403. Sem sessão: 401. Ids inexistentes: 404. Testes em `FechoDados*Tests` e `DemonstracoesObrigatoriasTests`.
+- **Chamadas externas (ERA5 via Open-Meteo):** só para `archive-api.open-meteo.com` (lista fixa no código), nunca para URLs vindos de pedidos (sem SSRF). Tempo limite, tentativas com recuo, limite de pedidos por ciclo, `User-Agent` genérico. Ligado por omissão, porque o Open-Meteo não pede chave; desliga-se com `FontesExternas:Era5Activo=false`. Nenhuma chave é obrigatória. Os testes usam um `HttpMessageHandler` falso: nunca a rede.
+- **CHIRPS:** o importador aceita só os códigos `CHIRPS_PENTADAS` e `CHIRPS` (lista fixa). Os GeoTIFF são lidos offline pela ferramenta Python; a API não descarrega nada.
+- **Valores nunca alterados:** a qualidade marca (Valida, Suspeita, Rejeitada) e guarda o motivo; o valor bruto fica sempre. Os conflitos ficam em quarentena até o Gestor decidir, e a decisão é auditada.
+- **Origem dos dados:** `origemDados` (`real`, `simulado`, `manual`) em cada observação e evento. Dados simulados nunca levam um evento além de `Preliminar`; uma fonte decisora Crítica suspende o evento.
+- **Ficheiros da NOSSA:** ficam `Restrito`: fora de exportações, da demonstração e do repositório.
+- **Concorrência:** a geração do mesmo evento em pedidos simultâneos dá um só evento (bloqueio por chave e índice único). No Postgres, a violação de chave única é traduzida para 409 `CHAVE_DUPLICADA` sem expor detalhes da base.

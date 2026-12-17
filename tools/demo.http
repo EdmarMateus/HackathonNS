@@ -101,3 +101,62 @@ Content-Type: text/csv
 
 codigo,valor,unidade,estado,origem,justificacao,referencia,fonte,vigencia
 COTACAO_VALIDADE_DIAS,21,dias,Provisorio,NOSSA,Proposta comercial,,Tabela NOSSA 2027,
+
+### ───── Fecho dos dados (2026-12-17) ─────
+
+### 13. Demonstração 6: sem activação (94 % da normal, nada a pagar)
+POST {{base}}/demo/fluxo/SemActivacao
+Authorization: Bearer {{tokenGestor}}
+
+### 14. Demonstração 10: evento duplicado (o mesmo id, duplicado: true) e falha de dados (Suspenso)
+POST {{base}}/demo/fluxo/EventoDuplicado
+Authorization: Bearer {{tokenGestor}}
+
+###
+POST {{base}}/demo/fluxo/FalhaDeDados
+Authorization: Bearer {{tokenGestor}}
+
+### 15. Demonstração 9: evidência do evento da seca
+GET {{base}}/eventos/{{seca.response.body.evento.id}}/evidencia
+Authorization: Bearer {{tokenGestor}}
+
+### 16. Demonstração 7: um ciclo da geração automática (janelas fechadas sem evento)
+POST {{base}}/eventos/gerar-automatico
+Authorization: Bearer {{tokenGestor}}
+
+### 17. Dados: estado, qualidade e conflitos
+GET {{base}}/dados/estado
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/qualidade/resumo
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/qualidade/conflitos
+Authorization: Bearer {{tokenGestor}}
+
+### 18. Backtest de 30 anos numa estação (ids de GET /estacoes e GET /fontes)
+# @name backtest
+POST {{base}}/backtest
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "localObservacaoId": "PREENCHER", "fonteDadosId": "PREENCHER", "anoInicio": 1991, "anoFim": 2020,
+  "mesInicio": 1, "diaInicio": 1, "duracaoDias": 30 }
+
+###
+GET {{base}}/backtest/{{backtest.response.body.id}}
+Authorization: Bearer {{tokenGestor}}
+
+### 19. Calibração das fontes contra a de referência
+# @name calibracao
+POST {{base}}/calibracao/executar
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "referenciaFonteDadosId": "PREENCHER", "inicio": "2015-01-01", "fim": "2020-12-31" }
+
+###
+GET {{base}}/calibracao/{{calibracao.response.body.id}}
+Authorization: Bearer {{tokenGestor}}

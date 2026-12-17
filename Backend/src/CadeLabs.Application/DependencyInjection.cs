@@ -32,6 +32,18 @@ public static class DependencyInjection
         services.AddScoped<IMissaoService, MissaoService>();
         services.AddScoped<IAccoesDisponiveis, AccoesDisponiveis>();
         services.AddScoped<IEcrasService, EcrasService>();
+        // Fecho dos dados.
+        services.AddSingleton<OpcoesQualidade>();        // a API substitui pelos valores da secção "Qualidade"
+        services.AddSingleton<OpcoesFontesExternas>();   // a API substitui pelos valores da secção "FontesExternas"
+        services.AddScoped<IQualidadeDadosService, QualidadeDadosService>();
+        services.AddScoped<IActualizacaoFontesExternasService, ActualizacaoFontesExternasService>();
+        services.AddScoped<IGeoespacialService, GeoespacialService>();
+        services.AddScoped<IDadosEstadoService, DadosEstadoService>();
+        services.AddScoped<IBacktestCalibracaoService, BacktestCalibracaoService>();
+        services.AddScoped<IEventosAutomaticosService, EventosAutomaticosService>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, BacktestExecutor>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, CalibracaoExecutor>();
+        services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.AvaliarQualidadeExecutor>();
         services.AddScoped<Demo.IDemoFluxoService, Demo.DemoFluxoService>();
         services.AddScoped<INotificacaoService, NotificacaoService>();
         services.AddScoped<IMotorParametricoService, MotorParametricoService>();

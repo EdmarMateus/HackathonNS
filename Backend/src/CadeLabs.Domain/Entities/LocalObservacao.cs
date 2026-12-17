@@ -25,4 +25,9 @@ public class LocalObservacao : BaseEntity
     public Guid? FundidaEmId { get; set; }
     /// <summary>Motivo da última mudança de estado (PUT /estacoes/{id}/estado).</summary>
     public string? MotivoEstado { get; set; }
+    /// <summary>
+    /// Estação virtual (ex.: "Calulo (Virtual Station)"): série estimada, não medida. Marcada na importação, nunca apagada;
+    /// não conta como estação medida para a cobertura (fecho dos dados, D4).
+    /// </summary>
+    public bool Virtual { get; set; }
 }

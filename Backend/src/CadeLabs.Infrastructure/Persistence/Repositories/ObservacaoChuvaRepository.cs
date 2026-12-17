@@ -7,6 +7,9 @@ namespace CadeLabs.Infrastructure.Persistence.Repositories;
 
 public class ObservacaoChuvaRepository(AppDbContext context) : IObservacaoChuvaRepository
 {
+    public Task<ObservacaoChuva?> GetByIdExternoAsync(OrigemDados fonte, string idExterno, CancellationToken ct) =>
+        context.ObservacoesChuva.FirstOrDefaultAsync(o => o.Fonte == fonte && o.IdExterno == idExterno, ct);
+
     public Task<ObservacaoChuva?> GetAsync(Guid estacaoId, DateOnly data, CancellationToken ct) =>
         context.ObservacoesChuva.FirstOrDefaultAsync(o => o.EstacaoId == estacaoId && o.Data == data, ct);
 

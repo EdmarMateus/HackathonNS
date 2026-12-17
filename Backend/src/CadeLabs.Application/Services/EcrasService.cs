@@ -30,7 +30,9 @@ public class EcrasService(
     ICoberturaService cobertura,
     IParametroActuarialService parametros,
     IMissaoService missoes,
-    IActorContext actor) : IEcrasService
+    IActorContext actor,
+    IQualidadeDadosService? qualidade = null,
+    IParametroActuarialRepository? parametroRepository = null) : IEcrasService
 {
     private const int LimiteEventos = 100;
 
@@ -57,6 +59,28 @@ public class EcrasService(
         var monitorizacao = await eventos.MonitorizarAsync(ct);
         var abertas = (await missoes.ListAsync(null, EstadoMissao.Atribuida, null, null, ct))
             .Concat(await missoes.ListAsync(null, EstadoMissao.EmCurso, null, null, ct)).OrderBy(m => m.DataLimite).ToList();
+        // Fecho dos dados (D11 d): exposição e alertas.
+        var activas = (await apoliceRepository.ListAsync(null, ct)).Where(a => a.Estado == EstadoApolice.Activa).ToList();
+        var pctMax = 100m;
+        if (parametroRepository is not null && CodigosParametros.Niveis.Count > 0
+            && await parametroRepository.GetByCodigoAsync(CodigosParametros.NivelCapitalPct(CodigosParametros.Niveis.Max()), ct) is { } p)
+            pctMax = p.Valor;
+        var pendentesValor = monitorizacao.Pendentes.Where(e => e.Estado is EstadoEventoSinistro.Confirmado or EstadoEventoSinistro.Aprovado or EstadoEventoSinistro.EmRevisao)
+            .Sum(e => e.ValorCalculado);
+        var semEvento = monitorizacao.Janelas.Count(j => j.EstadoJanela == "Fechada" && !j.TemEvento);
+        var exposicao = new ExposicaoCarteiraResponse(activas.Count, activas.Sum(a => a.Capital), activas.Sum(a => a.PremioTotal),
+            Calculators.Arredondamento.Aoa(activas.Sum(a => a.Capital) * pctMax / 100m), pendentesValor,
+            monitorizacao.Janelas.Count(j => j.EstadoJanela == "Aberta"), semEvento);
+        var alertas = new List<string>();
+        if (qualidade is not null)
+        {
+            var q = await qualidade.ResumoAsync(ct);
+            alertas.AddRange(q.Alertas);
+            if (q.ConflitosPendentes > 0) alertas.Add($"CONFLITOS_EM_QUARENTENA: {q.ConflitosPendentes} valores por resolver (GET /qualidade/conflitos).");
+        }
+        var suspensos = monitorizacao.PendentesPorEstado.GetValueOrDefault(EstadoEventoSinistro.Suspenso);
+        if (suspensos > 0) alertas.Add($"EVENTOS_SUSPENSOS: {suspensos} eventos sem ordem de pagamento por falta de dados mínimos.");
+        if (semEvento > 0) alertas.Add($"JANELAS_SEM_EVENTO: {semEvento} janelas fechadas ainda sem evento (geração automática ou dados em falta).");
         return new EcraPainelGestorResponse(
             await painel.GetResumoAsync(ct),
             await painel.GetIndicadoresAsync(null, ct),
@@ -65,6 +89,6 @@ public class EcrasService(
             monitorizacao.Pendentes.Where(e => e.Estado == EstadoEventoSinistro.EmRevisao).ToList(),
             await parametros.PendentesResumoAsync(ct),
             abertas,
-            await parametros.AvisosAsync(CodigosParametros.Premio, ct));
+            await parametros.AvisosAsync(CodigosParametros.Premio, ct)) { Exposicao = exposicao, Alertas = alertas };
     }
 }

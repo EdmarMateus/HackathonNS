@@ -281,6 +281,7 @@ class Contexto:
     aceito_grande: bool
     manter_brutos: bool
     log: Callable[[str], None]
+    pasta_geotiff: Path | None = None  # modo offline (CHIRPS): GeoTIFF já descarregados, nenhum pedido HTTP
 
 
 @dataclass
@@ -305,7 +306,45 @@ def _confirmar_volume(ctx: Contexto, mb: float, fonte: str) -> None:
                            "Corra primeiro com --plano e repita com --aceito-descarga-grande.")
 
 
+def extrair_chirps_local(ctx: Contexto, f: dict, abrir: Callable | None = None) -> Extraccao:
+    """
+    Modo offline: lê as pêntadas GeoTIFF de ctx.pasta_geotiff (nomes como em padrao_ficheiro; também aceites dentro de
+    subpastas final/ e prelim/), amostra o valor em cada ponto (estações e centróides das zonas) e não faz pedidos HTTP.
+    Ficheiro em falta → sem linha (nunca zero). `abrir` permite testar sem GDAL (fixture sintética).
+    """
+    pasta = ctx.pasta_geotiff
+    if pasta is None or not pasta.is_dir():
+        raise ErroExtracao("PASTA_INEXISTENTE", f"--geotiff-dir {pasta} não é uma pasta.")
+    if abrir is None:
+        import rasterio  # só aqui: os testes passam um leitor falso
+        abrir = rasterio.open
+    inicio = max(ctx.inicio, date.fromisoformat(f["inicio_dados"]))
+    obs: list[Observacao] = []
+    origens: list[Origem] = []
+    em_falta = 0
+    for (ano, mes, n, d0, d1) in pentadas(inicio, ctx.fim):
+        nome = f["padrao_ficheiro"].format(ano=ano, mes=mes, pentada=n)
+        candidatos = [(pasta / "final" / nome, f["versao_final"], "final"), (pasta / nome, f["versao_final"], "final"),
+                      (pasta / "prelim" / nome, f["versao_prelim"], "prelim")]
+        achado = next(((c, v, e) for c, v, e in candidatos if c.is_file()), None)
+        if achado is None:
+            em_falta += 1
+            continue
+        caminho, versao, estado = achado
+        with abrir(str(caminho)) as ds:
+            brutos = [float(v[0]) for v in ds.sample([(p.lon, p.lat) for p in ctx.pontos])]
+        origens.append(Origem(caminho.name, {"estado": estado, "sha256": sha256_ficheiro(caminho)}))
+        for p, bruto in zip(ctx.pontos, brutos):
+            v = valor_valido(bruto, f["codigos_em_falta"], f["valor_minimo_valido"])
+            obs.append(Observacao(f["codigo"], p.local, d0, d1, para_decimal(v), versao))
+    notas = [f"Modo offline ({pasta}): {em_falta} pêntadas sem ficheiro na pasta, sem linha no CSV.",
+             "origemDados: real (valores lidos dos GeoTIFF oficiais; nada simulado)."]
+    return Extraccao(obs, origens, notas)
+
+
 def extrair_chirps(ctx: Contexto, f: dict) -> Extraccao:
+    if ctx.pasta_geotiff is not None:
+        return extrair_chirps_local(ctx, f)
     ua = ctx.cfg["user_agent"]
     inicio = max(ctx.inicio, date.fromisoformat(f["inicio_dados"]))
     lista = pentadas(inicio, ctx.fim)
@@ -542,6 +581,7 @@ def gravar(ctx: Contexto, chave: str, f: dict, ex: Extraccao, saida: Path) -> li
         ctx.log(f"{f['codigo']}: {nome} ({len(parte)} linhas)")
     manifesto = {
         "contrato": cfg["contrato"], "gerado_em": agora, "fonte": f["codigo"], "chave_config": chave,
+        "origemDados": "real", "papel_recomendado_nossa": f.get("papel_recomendado"),
         "periodo_pedido": [ctx.inicio.isoformat(), ctx.fim.isoformat()],
         "licenca": f["licenca"], "citacao": f["citacao"],
         "mapeamento": f, "pontos": [p.__dict__ for p in ctx.pontos],
@@ -555,10 +595,11 @@ def gravar(ctx: Contexto, chave: str, f: dict, ex: Extraccao, saida: Path) -> li
 
 # ------------------------------------------------------------------ main ----
 
-def carregar_pontos(cfg: dict, filtro: set[str] | None) -> list[Ponto]:
+def carregar_pontos(cfg: dict, filtro: set[str] | None, extra: list[dict] | None = None) -> list[Ponto]:
     pontos = []
-    for p in cfg["pontos"]:
-        if filtro and p["id"] not in filtro:
+    extras = {p["id"] for p in (extra or [])}  # os pontos do --pontos-ficheiro entram sempre
+    for p in cfg["pontos"] + (extra or []):
+        if filtro and p["id"] not in filtro and p["id"] not in extras:
             continue
         local = celula(p["lat"], p["lon"], cfg["resolucao_celula_graus"], cfg["prefixo_celula"])
         pontos.append(Ponto(p["id"], p["tipo"], p["nome"], p["lat"], p["lon"], p["metodo"], local))
@@ -578,6 +619,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path, default=AQUI / ".cache")
     ap.add_argument("--plano", action="store_true", help="só mostra o que faria (lê listagens, não descarrega dados)")
     ap.add_argument("--aceito-descarga-grande", action="store_true")
+    ap.add_argument("--geotiff-dir", type=Path, help="CHIRPS offline: pasta com as pêntadas GeoTIFF já descarregadas")
+    ap.add_argument("--pontos-ficheiro", type=Path,
+                    help="JSON com pontos extra (ex.: estações): [{id, tipo, nome, lat, lon, metodo}]")
     ap.add_argument("--manter-brutos", action="store_true", help="guarda os netCDF do TAMSAT em .cache/tamsat/brutos")
     a = ap.parse_args(argv)
 
@@ -587,9 +631,10 @@ def main(argv: list[str] | None = None) -> int:
         print("ERRO PERIODO_INVALIDO: --inicio depois de --fim.", file=sys.stderr)
         return 2
     try:
-        pontos = carregar_pontos(cfg, set(a.pontos.split(",")) if a.pontos else None)
+        extra = json.loads(a.pontos_ficheiro.read_text(encoding="utf-8")) if a.pontos_ficheiro else None
+        pontos = carregar_pontos(cfg, set(a.pontos.split(",")) if a.pontos else None, extra)
         ctx = Contexto(cfg, pontos, inicio, a.fim, a.cache, a.plano, a.aceito_descarga_grande, a.manter_brutos,
-                       lambda m: print(m, flush=True))
+                       lambda m: print(m, flush=True), a.geotiff_dir)
         for p in pontos:
             ctx.log(f"ponto {p.id}: ({p.lat}, {p.lon}) → {p.local}")
         if not a.plano:

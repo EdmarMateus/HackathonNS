@@ -1,6 +1,6 @@
 # Roteiro da demonstração (backend)
 
-Cerca de 10 minutos. Os pedidos estão por ordem em `tools/demo.http`. O pagamento é **sempre simulado**: dizemos "valor calculado" e só dizemos "pagamento recebido" quando o evento está `Pago`.
+Cerca de 12 minutos (10 demonstrações + 2 minutos de dados). Os pedidos estão por ordem em `tools/demo.http`. O pagamento é **sempre simulado**: dizemos "valor calculado" e só dizemos "pagamento recebido" quando o evento está `Pago`.
 
 ## Antes de começar
 
@@ -10,20 +10,33 @@ Cerca de 10 minutos. Os pedidos estão por ordem em `tools/demo.http`. O pagamen
    - se Huíla estiver `SoGrelha`, há duas saídas. A melhor é importar o pacote da NOSSA e validar a estação (`docs/cobertura.md`, passo a passo);
    - a alternativa é `PUT /parametros/COBERTURA_ACEITA_SO_GRELHA` com `{ "valor": 1, "motivo": "…" }`. Diga-o em voz alta: é uma decisão do Gestor, fica auditada e é reversível.
 
-## Sequência
+## Sequência: as 10 demonstrações obrigatórias do enunciado
 
-| # | O que mostrar | Pedido | O que dizer |
+Cada linha é provada por `DemonstracoesObrigatoriasTests` (matriz em `docs/requisitos-nossa.md`).
+
+| # | Demonstração | Pedido | O que dizer |
 |---|---|---|---|
-| 1 | Painel | `GET /ecras/painel-gestor` | Carteira, cobertura por província, parâmetros por confirmar, missões abertas. |
-| 2 | Mapa | `GET /cobertura/mapa` | 21 províncias (Lei 14/24). Cor por estado; Luanda e Moxico com limite anterior a 2024. |
-| 3 | Seca | `POST /demo/fluxo/Seca` | Cotação, proposta, aceitação, prémio (simulado), apólice, evento. A chuva acumulada na janela ficou abaixo do limite da apólice. |
-| 4 | Apólice | `GET /ecras/apolice/{id}` | Tudo num ecrã; os botões vêm de `proximasAccoes`. Avisos `PARAMETRO_ILUSTRATIVO` e `IMPOSTO_POR_DEFINIR` visíveis. |
-| 5 | Explicação | `GET /explicacao?tipo=evento&id=…&formato=texto` | Porque pagou: janela, chuva acumulada, gatilho, saída, valor calculado. |
-| 6 | Excesso de chuva | `POST /demo/fluxo/ExcessoChuva` | Produto de excesso: 261 mm contra 180 mm, 50 % do capital. |
-| 7 | Divergência | `POST /demo/fluxo/Divergencia` | As fontes não concordam: fica `EmRevisao`. Ninguém paga sem uma pessoa decidir. |
-| 8 | Decisão | Operador: `POST /eventos/{id}/decisao` com motivo | Só o Operador decide (o Gestor não vê o botão). Fica na auditoria. |
-| 9 | Missão | `POST /missoes` e o Inspector a ver só a sua | Vistoria no terreno. O relatório não muda decisões. |
-| 10 | Parâmetros | `GET /parametros/pendentes/resumo`, `POST /parametros/importar?modo=previa` | O que falta a NOSSA confirmar; a prévia mostra antes e depois sem gravar. |
+| 1 | Cliente fictício e localização | `POST /agricultores`, `/fazendas` (GPS), `/parcelas` | Dados fictícios, marcados `[DEMO]`. |
+| 2 | Cobertura, prémio e indemnização possível | `POST /cotacoes` | `niveisIndemnizacao`: nível, "chuva ≤ X % da normal", % do capital e valor em AOA. |
+| 3 | Aceitar e pagar o prémio (simulado) | `POST /propostas/{id}/aceitar`, `/pagamento`, `/pagamentos-premio/{id}/simular-confirmacao` | Pagamento sempre simulado. |
+| 4 | Apólice digital | `POST /propostas/{id}/emitir`, `GET /ecras/apolice/{id}` | O cliente só vê as suas. |
+| 5 | Dado climático externo | `POST /eventos/inamet/chuva` (ou `GET /dados/estado`) | Fonte, data, local, versão e `origemDados` guardados. |
+| 6 | Sem activação e com activação | `POST /demo/fluxo/SemActivacao`, `POST /demo/fluxo/Seca` | 94 % da normal: nada a pagar. 40 %: nível 2. |
+| 7 | Indemnização automática | resultado do passo 6; `POST /eventos/gerar-automatico` | O worker gera o evento quando a janela fecha; repetir não duplica. |
+| 8 | Pagamento e notificação | evento `Pago`; `GET /notificacoes?agricultorId=…` | Ordem e confirmação auditadas. |
+| 9 | Evento, regra e evidência no painel | `GET /eventos/{id}/evidencia`, `GET /ecras/painel-gestor` | Entradas gravadas, passos, trilho de auditoria; exposição e alertas. |
+| 10 | Falha de dados e evento duplicado | `POST /demo/fluxo/FalhaDeDados`, `POST /demo/fluxo/EventoDuplicado` | Fonte crítica → Suspenso, sem pagamento. O mesmo evento duas vezes → o mesmo id. |
+
+Extras, se houver tempo: `POST /demo/fluxo/Divergencia` e a decisão do Operador (`POST /eventos/{id}/decisao`).
+
+## Dois minutos de dados: ingestão, qualidade, backtest e calibração
+
+| Pedido | O que dizer |
+|---|---|
+| `GET /dados/estado` | O caminho do dado em 8 passos; frescura, saúde e calibração por fonte. |
+| `GET /qualidade/resumo`, `GET /qualidade/conflitos` | Valores suspeitos e rejeitados nunca são alterados; conflitos ficam em quarentena até o Gestor decidir. |
+| `POST /backtest` → `GET /backtest/{id}` | Com quantos anos acertaria a apólice: frequência por nível, perda empírica vs assumida, loss ratio. |
+| `POST /calibracao/executar` → `GET /calibracao/{id}` | Viés, RMSE e concordância de cada fonte contra a de referência; `propor-parametros` cria versões Provisórias, nunca promove. |
 
 ## O que dizer se perguntarem
 

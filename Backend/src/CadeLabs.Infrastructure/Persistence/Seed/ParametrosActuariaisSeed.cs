@@ -166,12 +166,31 @@ public static class ParametrosActuariaisSeed
         await context.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Fecho dos dados: limiares de qualidade, frescura, calibração e NDVI. Ilustrativos (a NOSSA não deu números): a lista
+    /// "a confirmar com a NOSSA" está em docs/FECHO-DADOS.md.
+    /// </summary>
+    public static IReadOnlyList<ParametroActuarial> FechoDados =>
+    [
+        Ilustrativo(CodigosParametros.QualidadeMaxDiarioMm, "Chuva diária acima da qual a observação fica suspeita (não rejeitada).", 300m, "mm", 50m, 2000m),
+        Ilustrativo(CodigosParametros.QualidadeZerosSeguidosMax, "Dias seguidos com 0 na época das chuvas a partir dos quais os zeros ficam suspeitos.", 30m, "dias", 5m, 365m),
+        Ilustrativo(CodigosParametros.QualidadeRepetidosMax, "Dias seguidos com o mesmo valor (não zero) a partir dos quais ficam suspeitos.", 7m, "dias", 3m, 365m),
+        Ilustrativo(CodigosParametros.QualidadePentadasAceitaSuspeita, "Observações suspeitas entram nas pêntadas (1 = sim, 0 = não).", 0m, "sim/não", 0m, 1m),
+        Ilustrativo(CodigosParametros.QualidadeCompletudeDegradadaPct, "Completude abaixo da qual a estação ou fonte fica degradada.", 95m, "%", 0m, 100m),
+        Ilustrativo(CodigosParametros.FrescuraDegradadaDias, "Dias sem dados novos a partir dos quais a estação ou fonte fica degradada.", 5m, "dias", 0m, 365m),
+        Ilustrativo(CodigosParametros.FrescuraJanelaDias, "Janela em que se mede a completude para a saúde dos dados.", 30m, "dias", 5m, 366m),
+        Ilustrativo(CodigosParametros.CalibracaoAnosMin, "Anos de série abaixo dos quais o backtest devolve amostra pequena.", 10m, "anos", 2m, 100m),
+        Ilustrativo(CodigosParametros.CalibracaoParesMin, "Pares mínimos para a calibração de uma fonte numa região.", 30m, "pares", 5m, 100000m),
+        Ilustrativo(CodigosParametros.CalibracaoPentadaSecaMm, "Pêntada seca (mm) para a concordância na detecção de eventos entre fontes.", 5m, "mm", 0m, 100m),
+        Ilustrativo(CodigosParametros.NdviPodeSuspenderPagamento, "Um NDVI anómalo pode suspender um pagamento (1 = sim, 0 = não).", 0m, "sim/não", 0m, 1m)
+    ];
+
     // TODO(P3a): margens de erro por fonte e região (escopo Regiao) quando houver backtest por região; hoje só o valor global.
 
     public static async Task SeedAsync(AppDbContext context, CancellationToken ct)
     {
         var existentes = await context.ParametrosActuariais.Select(p => p.Codigo).ToListAsync(ct);
-        foreach (var p in Iniciais.Concat(Catalogo).Concat(Cobertura).Where(p => !existentes.Contains(p.Codigo)))
+        foreach (var p in Iniciais.Concat(Catalogo).Concat(Cobertura).Concat(FechoDados).Where(p => !existentes.Contains(p.Codigo)))
             context.ParametrosActuariais.Add(p);
         await context.SaveChangesAsync(ct);
     }

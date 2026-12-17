@@ -8,6 +8,11 @@ public class OpcoesPacotes
 {
     /// <summary>Fonte a que pertencem os pacotes quando o pedido não indica fonteId (a do seed).</summary>
     public string CodigoFonte { get; set; } = "NOSSA_ESTACOES";
+    /// <summary>
+    /// Fecho dos dados (D4): códigos de falta somados aos de qualquer mapeamento de pacote (-999, NA). A célula vazia já conta.
+    /// [A CONFIRMAR] com a NOSSA: outros códigos (9999, -99).
+    /// </summary>
+    public string[] CodigosEmFaltaAdicionais { get; set; } = ["-999", "NA"];
     /// <summary>Zeros seguidos na época das chuvas a partir dos quais se suspeita de falta codificada como zero (exemplo do pedido: 30).</summary>
     public int DiasZerosSeguidosSuspeitos { get; set; } = 30;
     /// <summary>Meses da época das chuvas para a procura de zeros suspeitos (exemplo do pedido: Novembro a Março).</summary>

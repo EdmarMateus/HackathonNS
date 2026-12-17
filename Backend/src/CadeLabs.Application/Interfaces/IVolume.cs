@@ -46,7 +46,8 @@ public interface IImportadorObservacoesMassa
 
 /// <summary>Observação reduzida ao necessário para agregar (projecção, sem a entidade inteira).</summary>
 public record ObservacaoLeve(Guid FonteDadosId, Guid LocalObservacaoId, Guid VersaoId, DateOnly Inicio, DateOnly Fim,
-    Granularidade Granularidade, decimal? Milimetros, DateTime IngeridaEm, QualidadeObservacao Qualidade = QualidadeObservacao.Actualizado);
+    Granularidade Granularidade, decimal? Milimetros, DateTime IngeridaEm, QualidadeObservacao Qualidade = QualidadeObservacao.Actualizado,
+    EstadoQualidadeObservacao EstadoQualidade = EstadoQualidadeObservacao.Valida);
 
 /// <summary>Leitura e escrita das tabelas pré-calculadas (pêntadas e climatologia).</summary>
 public interface IRepositorioVolume

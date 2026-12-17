@@ -39,4 +39,8 @@ public record IngestaoObservacoesResponse(
     int EmFalta,
     string Mensagem,
     string Contrato = "",
-    int LocaisCriados = 0);
+    int LocaisCriados = 0)
+{
+    /// <summary>Observações com outro valor para o mesmo local e período, postas em quarentena (fecho dos dados, D3).</summary>
+    public int EmQuarentena { get; init; }
+}

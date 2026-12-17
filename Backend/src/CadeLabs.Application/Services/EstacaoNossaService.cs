@@ -24,7 +24,9 @@ public class EstacaoNossaService(
     IConsultasVolume consultas,
     IAuditoriaService auditoria,
     IClock clock,
-    IUnitOfWork unitOfWork) : IEstacaoNossaService
+    IUnitOfWork unitOfWork,
+    IQualidadeDadosService? qualidade = null,
+    IFonteDadosRepository? fontes = null) : IEstacaoNossaService
 {
     public const string MudancaInvalida = "ESTADO_ESTACAO_INVALIDO";
     /// <summary>Janela por omissão da série e da qualidade (dias). Não é regra de negócio: só o tamanho da consulta.</summary>
@@ -46,7 +48,17 @@ public class EstacaoNossaService(
     {
         var (_, d, a) = await JanelaAsync(id, de, ate, ct);
         var obs = await consultas.JanelaAsync(id, null, d, a, ct);
-        return Qualidade(id, d, a, obs);
+        var local = await ObterAsync(id, ct);
+        var saude = new List<SaudeLocalResponse>();
+        if (qualidade is not null && fontes is not null)
+            foreach (var fonteId in obs.Select(o => o.FonteDadosId).Distinct())
+                if (await qualidade.SaudeLocalAsync(fonteId, id, ct) is { } s) saude.Add(s);
+        return Qualidade(id, d, a, obs) with
+        {
+            PorEstadoQualidade = Enum.GetValues<EstadoQualidadeObservacao>().ToDictionary(e => e, e => obs.Count(o => o.EstadoQualidade == e)),
+            Virtual = local.Virtual,
+            Saude = saude
+        };
     }
 
     /// <summary>Pura: contagens e completude. Suspeito e EmFalta não contam como dias com valor.</summary>

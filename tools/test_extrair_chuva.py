@@ -156,5 +156,47 @@ class Configuracao(unittest.TestCase):
         self.assertEqual(set(ec.EXTRACTORES), set(cfg["fontes"]))
 
 
+class ChirpsOffline(unittest.TestCase):
+    """Fecho dos dados (D6): CHIRPS offline com fixture sintética (sem GDAL nem rede)."""
+
+    class _Raster:
+        def __init__(self, valores):
+            self.valores = valores
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def sample(self, coords):
+            return [[self.valores[i]] for i, _ in enumerate(coords)]
+
+    def test_le_as_pentadas_da_pasta_e_falta_fica_sem_linha(self):
+        cfg = json.loads((ec.AQUI / "extrair_chuva.json").read_text(encoding="utf-8"))
+        f = cfg["fontes"]["chirps"]
+        with tempfile.TemporaryDirectory() as d:
+            pasta = Path(d)
+            (pasta / "final").mkdir()
+            (pasta / "final" / f["padrao_ficheiro"].format(ano=2025, mes=1, pentada=1)).write_bytes(b"tif sintetico 1")
+            (pasta / f["padrao_ficheiro"].format(ano=2025, mes=1, pentada=2)).write_bytes(b"tif sintetico 2")
+            pontos = ec.carregar_pontos(cfg, {"R1"}, [{"id": "EST-LUB", "tipo": "estacao", "nome": "Lubango", "lat": -14.92,
+                                                       "lon": 13.49, "metodo": "estação"}])
+            ctx = ec.Contexto(cfg, pontos, date(2025, 1, 1), date(2025, 1, 15), pasta, False, False, False, lambda m: None, pasta)
+            valores = {"1": [12.5, -9999.0], "2": [0.0, 3.25]}
+            abrir = lambda caminho: self._Raster(valores[caminho.rsplit(".", 2)[-2]])
+            ex = ec.extrair_chirps_local(ctx, f, abrir)
+        self.assertEqual(4, len(ex.observacoes))                 # 2 pêntadas × 2 pontos; a 3.ª não tem ficheiro
+        self.assertEqual(Decimal("12.5"), ex.observacoes[0].mm)
+        self.assertIsNone(ex.observacoes[1].mm)                  # -9999 = em falta, nunca zero
+        self.assertEqual(Decimal("0"), ex.observacoes[2].mm)
+        self.assertTrue(any("origemDados: real" in n for n in ex.notas))
+        self.assertTrue(any("1 pêntadas sem ficheiro" in n for n in ex.notas))
+
+    def test_pasta_inexistente_e_erro(self):
+        cfg = json.loads((ec.AQUI / "extrair_chuva.json").read_text(encoding="utf-8"))
+        ctx = ec.Contexto(cfg, ec.carregar_pontos(cfg, {"R1"}), date(2025, 1, 1), date(2025, 1, 5), Path("."), False, False, False,
+                          lambda m: None, Path("/nao/existe"))
+        with self.assertRaises(ec.ErroExtracao):
+            ec.extrair_chirps_local(ctx, cfg["fontes"]["chirps"], lambda c: None)
+
+
 if __name__ == "__main__":
     unittest.main()

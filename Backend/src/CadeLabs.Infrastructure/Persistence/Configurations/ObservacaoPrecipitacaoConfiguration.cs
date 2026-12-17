@@ -32,5 +32,14 @@ public class ObservacaoPrecipitacaoConfiguration : IEntityTypeConfiguration<Obse
         builder.HasIndex(x => x.HashOrigem);
         builder.HasOne<LoteImportacao>().WithMany().HasForeignKey(x => x.LoteImportacaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.LoteImportacaoId);
+        // Fecho dos dados (D3, D4): colunas novas com valor por omissão na base, para o INSERT em massa e as linhas antigas.
+        builder.Property(x => x.EstadoQualidade).HasConversion<string>().HasMaxLength(20).IsRequired().HasDefaultValueSql("'Valida'").HasSentinel((CadeLabs.Domain.Enums.EstadoQualidadeObservacao)0);
+        builder.Property(x => x.MotivoQualidade).HasMaxLength(300);
+        builder.Property(x => x.ValorBruto).HasMaxLength(40);
+        builder.Property(x => x.UnidadeOriginal).HasMaxLength(30);
+        builder.Property(x => x.CodigoFalta).HasMaxLength(20);
+        builder.Property(x => x.LinhaOrigem).HasMaxLength(60);
+        builder.Property(x => x.OrigemDados).HasMaxLength(10).IsRequired().HasDefaultValueSql("'real'");
+        // Sem índice para EstadoQualidade: cada índice a mais custa na importação em massa (docs/desempenho.md).
     }
 }

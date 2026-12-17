@@ -57,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<ISegredoSistemaRepository, SegredoSistemaRepository>();
         services.AddScoped<IUtilizadorRepository, UtilizadorRepository>();
         services.AddScoped<IMissaoRepository, MissaoRepository>();
+        services.AddScoped<IDadosQualidadeRepository, DadosQualidadeRepository>();
         services.AddScoped<ISessaoUtilizadorRepository, SessaoUtilizadorRepository>();
         services.AddScoped<IRepositorioVolume, RepositorioVolume>();
         services.AddScoped<IConsultasVolume, ConsultasVolume>();

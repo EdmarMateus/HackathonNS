@@ -63,7 +63,7 @@ public class RepositorioVolume(AppDbContext context) : IRepositorioVolume
     public async Task<IReadOnlyList<ObservacaoLeve>> ObservacoesAsync(Guid localId, Guid fonteId, CancellationToken ct) =>
         await context.ObservacoesPrecipitacao.AsNoTracking()
             .Where(o => o.LocalObservacaoId == localId && o.FonteDadosId == fonteId)
-            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade))
+            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade, o.EstadoQualidade))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyDictionary<Guid, EstadoVersao>> EstadosVersoesAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
@@ -72,7 +72,43 @@ public class RepositorioVolume(AppDbContext context) : IRepositorioVolume
             : await context.VersoesConjuntoDados.AsNoTracking().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Estado, ct);
 
     public Task SubstituirAcumuladosAsync(Guid localId, Guid fonteId, IReadOnlyList<AcumuladoPentada> linhas, CancellationToken ct) =>
-        Substituir(context.AcumuladosPentada.Where(a => a.LocalObservacaoId == localId && a.FonteDadosId == fonteId), linhas, ct);
+        context.Database.IsNpgsql()
+            ? SubstituirAcumuladosCopyAsync(localId, fonteId, linhas, ct)
+            : Substituir(context.AcumuladosPentada.Where(a => a.LocalObservacaoId == localId && a.FonteDadosId == fonteId), linhas, ct);
+
+    /// <summary>
+    /// Fecho dos dados (D5): no Postgres, apagar e voltar a escrever as pêntadas do par com COPY binário (sem o EF a seguir milhares
+    /// de entidades), na mesma transacção. O cálculo continua em AcumuladoPentadaCalculator: as regras não mudam.
+    /// </summary>
+    private async Task SubstituirAcumuladosCopyAsync(Guid localId, Guid fonteId, IReadOnlyList<AcumuladoPentada> linhas, CancellationToken ct)
+    {
+        await context.ExecutarEmTransacaoAsync(async () =>
+        {
+            await context.AcumuladosPentada.Where(a => a.LocalObservacaoId == localId && a.FonteDadosId == fonteId).ExecuteDeleteAsync(ct);
+            var conn = (Npgsql.NpgsqlConnection)context.Database.GetDbConnection();
+            await using var copy = await conn.BeginBinaryImportAsync(
+                "COPY acumulados_pentada (\"Id\",\"LocalObservacaoId\",\"FonteDadosId\",\"Inicio\",\"Fim\",\"PentadaDoAno\",\"Milimetros\"," +
+                "\"DiasComDado\",\"DiasEsperados\",\"CompletudePct\",\"Publicada\",\"CalculadoEm\",\"CreatedAt\") FROM STDIN (FORMAT BINARY)", ct);
+            foreach (var a in linhas)
+            {
+                await copy.StartRowAsync(ct);
+                await copy.WriteAsync(a.Id, NpgsqlTypes.NpgsqlDbType.Uuid, ct);
+                await copy.WriteAsync(a.LocalObservacaoId, NpgsqlTypes.NpgsqlDbType.Uuid, ct);
+                await copy.WriteAsync(a.FonteDadosId, NpgsqlTypes.NpgsqlDbType.Uuid, ct);
+                await copy.WriteAsync(a.Inicio, NpgsqlTypes.NpgsqlDbType.Date, ct);
+                await copy.WriteAsync(a.Fim, NpgsqlTypes.NpgsqlDbType.Date, ct);
+                await copy.WriteAsync(a.PentadaDoAno, NpgsqlTypes.NpgsqlDbType.Integer, ct);
+                if (a.Milimetros is { } mm) await copy.WriteAsync(mm, NpgsqlTypes.NpgsqlDbType.Numeric, ct); else await copy.WriteNullAsync(ct);
+                await copy.WriteAsync(a.DiasComDado, NpgsqlTypes.NpgsqlDbType.Integer, ct);
+                await copy.WriteAsync(a.DiasEsperados, NpgsqlTypes.NpgsqlDbType.Integer, ct);
+                await copy.WriteAsync(a.CompletudePct, NpgsqlTypes.NpgsqlDbType.Numeric, ct);
+                await copy.WriteAsync(a.Publicada, NpgsqlTypes.NpgsqlDbType.Boolean, ct);
+                await copy.WriteAsync(DateTime.SpecifyKind(a.CalculadoEm, DateTimeKind.Utc), NpgsqlTypes.NpgsqlDbType.TimestampTz, ct);
+                await copy.WriteAsync(DateTime.SpecifyKind(a.CreatedAt, DateTimeKind.Utc), NpgsqlTypes.NpgsqlDbType.TimestampTz, ct);
+            }
+            await copy.CompleteAsync(ct);
+        }, ct);
+    }
 
     public async Task<IReadOnlyList<AcumuladoPentada>> AcumuladosAsync(Guid localId, Guid fonteId, int anoInicio, int anoFim, CancellationToken ct)
     {
@@ -125,14 +161,14 @@ public class ConsultasVolume(AppDbContext context) : IConsultasVolume
         var q = context.ObservacoesPrecipitacao.AsNoTracking()
             .Where(o => o.LocalObservacaoId == localId && o.Inicio >= inicio && o.Inicio <= fim);
         if (fonteId is { } f) q = q.Where(o => o.FonteDadosId == f);
-        return await q.Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade))
+        return await q.Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade, o.EstadoQualidade))
             .ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<ObservacaoLeve>> MapaAsync(Guid fonteId, DateOnly inicio, DateOnly fim, CancellationToken ct) =>
         await context.ObservacoesPrecipitacao.AsNoTracking()
             .Where(o => o.FonteDadosId == fonteId && o.Inicio >= inicio && o.Inicio <= fim)
-            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade))
+            .Select(o => new ObservacaoLeve(o.FonteDadosId, o.LocalObservacaoId, o.VersaoId, o.Inicio, o.Fim, o.Granularidade, o.Milimetros, o.IngeridaEm, o.Qualidade, o.EstadoQualidade))
             .ToListAsync(ct);
 
     private IQueryable<ObservacaoPrecipitacao> Filtro(Guid? fonteId, Guid? localId, DateOnly inicio, DateOnly fim)

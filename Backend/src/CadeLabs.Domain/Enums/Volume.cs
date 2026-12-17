@@ -24,7 +24,13 @@ public enum TipoTrabalho
     /// <summary>Inspecciona e valida cada ficheiro de um pacote (relatório por ficheiro e resumo do pacote).</summary>
     [Description("Validar pacote")] ValidarPacote = 4,
     /// <summary>Aceita os ficheiros validados de um pacote (os outros não bloqueiam) e pede o recálculo das pêntadas.</summary>
-    [Description("Aceitar pacote")] AceitarPacote = 5
+    [Description("Aceitar pacote")] AceitarPacote = 5,
+    /// <summary>Aplica as regras de qualidade (QUALIDADE_*) às observações de uma fonte e/ou local e pede o recálculo dos derivados.</summary>
+    [Description("Avaliar qualidade")] AvaliarQualidade = 6,
+    /// <summary>Aplica a regra de um produto a cada ano histórico das séries válidas (frequências, perda esperada).</summary>
+    [Description("Backtest")] Backtest = 7,
+    /// <summary>Compara fontes com a referência por região (viés, RMSE, correlação, concordância) e propõe margens.</summary>
+    [Description("Calibração")] Calibracao = 8
 }
 
 /// <summary>O que a licença de um ficheiro recebido permite. Restrito: usa-se nos cálculos, mas nunca sai em exportações.</summary>

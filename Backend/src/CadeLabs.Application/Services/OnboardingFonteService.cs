@@ -211,7 +211,7 @@ public class OnboardingFonteService(
             await unitOfWork.SaveChangesAsync(ct);
 
             resultado = await ingestao.IngerirAsync(contrato, lote.HashSha256, ct,
-                new OpcoesIngestao(lote.Id, Seco: false, ProvinciaPorLocal: provincias));
+                new OpcoesIngestao(lote.Id, Seco: false, ProvinciaPorLocal: provincias) { ConflitosEmQuarentena = true });
             var antes = lote.Estado;
             lote.Estado = EstadoLote.Aceite;
             lote.MapeamentoId = mapeamento.Id;
@@ -374,7 +374,7 @@ public class OnboardingFonteService(
                 r = new ResultadoMapeamento([], [], 0, new Dictionary<string, LocalMapeado>(), oc);
             }
             oc = r.Ocorrencias;
-            documentos.AddRange(r.Observacoes.Select(o => Documento(o, fonte, versaoConjunto, config.Qualidade, lote.HashSha256)));
+            documentos.AddRange(r.Observacoes.Select(o => Documento(o, fonte, versaoConjunto, config.Qualidade, lote.HashSha256, config.Unidade)));
         }
 
         // Esquema do contrato observacao_v1, documento a documento.
@@ -413,7 +413,7 @@ public class OnboardingFonteService(
             oc.Erro("SEM_OBSERVACOES", "O mapeamento não produziu nenhuma observação.", $"{r.LinhasLidas} linhas lidas");
         else if (!oc.TemErros)
         {
-            try { seco = await ingestao.IngerirAsync(convertidas, lote.HashSha256, ct, new OpcoesIngestao(lote.Id, Seco: true, ProvinciaPorLocal: provincias)); }
+            try { seco = await ingestao.IngerirAsync(convertidas, lote.HashSha256, ct, new OpcoesIngestao(lote.Id, Seco: true, ProvinciaPorLocal: provincias) { ConflitosEmQuarentena = true }); }
             catch (ValidacaoException e)
             {
                 foreach (var (campo, msgs) in e.Erros)
@@ -437,7 +437,8 @@ public class OnboardingFonteService(
         return (relatorio, convertidas, provincias);
     }
 
-    private static DocumentoObservacao Documento(ObservacaoMapeada o, FonteDados fonte, string versao, QualidadeObservacao qualidade, string hash) =>
+    private static DocumentoObservacao Documento(ObservacaoMapeada o, FonteDados fonte, string versao, QualidadeObservacao qualidade, string hash,
+        UnidadeValor unidade) =>
         new(new JsonObject
         {
             ["fonte"] = fonte.Codigo,
@@ -455,7 +456,12 @@ public class OnboardingFonteService(
             ["granularidade"] = o.Granularidade.ToString(),
             ["milimetros"] = o.Milimetros is { } mm ? JsonValue.Create(mm) : null,
             ["qualidade"] = (o.Milimetros is null ? QualidadeObservacao.EmFalta : qualidade).ToString(),
-            ["hashBruto"] = hash
+            ["hashBruto"] = hash,
+            // Origem do valor (fecho dos dados, D4): texto bruto, unidade, código de falta e linha.
+            ["valorBruto"] = o.ValorBruto is { } vb && vb.Length <= 40 ? vb : null,
+            ["unidadeOriginal"] = UnidadeValorJsonConverter.Nomes[unidade],
+            ["codigoFalta"] = o.Milimetros is null ? o.CodigoFalta ?? "" : null,
+            ["linhaOrigem"] = o.Origem.Length <= 60 ? o.Origem : o.Origem[..60]
         }, o.Origem);
 
     private async Task<MapeamentoFonte> MapeamentoParaAsync(LoteImportacao lote, FonteDados fonte, Guid? mapeamentoId, CancellationToken ct)

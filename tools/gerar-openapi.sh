@@ -14,6 +14,8 @@ export ASPNETCORE_URLS="http://127.0.0.1:$PORTA"
 export Swagger__Enabled=true
 export Database__ApplyMigrationsOnStartup=false
 export Trabalhos__WorkerActivo=false
+export Eventos__GeracaoAutomaticaActiva=false
+export FontesExternas__Era5Activo=false
 export ConnectionStrings__Default="Host=nao-usado;Database=nao-usado"
 
 dotnet build "$RAIZ/Backend/src/CadeLabs.Api/CadeLabs.Api.csproj" -v q -nologo >/dev/null

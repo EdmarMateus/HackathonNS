@@ -18,7 +18,13 @@ public enum CenarioFluxo
     /// do seed → 50 % do capital → aprovado automaticamente e pago (simulação).</summary>
     ExcessoChuva = 2,
     /// <summary>Fonte decisora 72 mm e confirmação 110 mm → fontes divergentes → EmRevisao (decide o Operador).</summary>
-    Divergencia = 3
+    Divergencia = 3,
+    /// <summary>Fecho dos dados (D11 c): chuva a 94 % da normal (170 de 180 mm) → nenhum nível atingido → sem indemnização.</summary>
+    SemActivacao = 4,
+    /// <summary>Fecho dos dados (D11 c): o mesmo evento pedido duas vezes → a segunda devolve o primeiro (Duplicado), nada se paga duas vezes.</summary>
+    EventoDuplicado = 5,
+    /// <summary>Fecho dos dados (D11 c): a fonte decisora está Crítica (sem dados há 12 dias) → evento Suspenso, sem ordem de pagamento.</summary>
+    FalhaDeDados = 6
 }
 
 public interface IDemoFluxoService
@@ -73,10 +79,18 @@ public class DemoFluxoService(
         {
             CenarioFluxo.Seca => (72m, (decimal?)null),
             CenarioFluxo.ExcessoChuva => (261m, null),
+            CenarioFluxo.SemActivacao => (170m, null),
+            CenarioFluxo.EventoDuplicado or CenarioFluxo.FalhaDeDados => (72m, null),
             _ => (72m, 110m)
         };
-        var evento = await eventos.GerarAsync(new GerarEventoRequest(apolice.Id, hoje.AddDays(-25), hoje.AddDays(-1), chuva, NormalMm,
-            "SIMULADA", ChuvaConfirmacaoMm: confirmacao, FonteVersao: "demo", MedidoEm: hoje.AddDays(-1)), ct);
+        var pedido = new GerarEventoRequest(apolice.Id, hoje.AddDays(-25), hoje.AddDays(-1), chuva, NormalMm,
+            "SIMULADA", ChuvaConfirmacaoMm: confirmacao, FonteVersao: "demo", MedidoEm: hoje.AddDays(-1),
+            MotivoSuspensao: cenario == CenarioFluxo.FalhaDeDados
+                ? "FONTE_CRITICA: demonstração — a fonte decisora não envia dados há 12 dias (acima de DADOS_ATRASO_MAX_DIAS); não se paga sem dados mínimos."
+                : null);
+        var evento = await eventos.GerarAsync(pedido, ct);
+        if (cenario == CenarioFluxo.EventoDuplicado)
+            evento = await eventos.GerarAsync(pedido, ct); // a segunda chegada do mesmo evento: devolve o primeiro, marcado Duplicado
         if (cenario is CenarioFluxo.Seca or CenarioFluxo.ExcessoChuva && evento.Estado == EstadoEventoSinistro.Aprovado)
         {
             await eventos.PagarSimuladoAsync(evento.Id, ct);
@@ -84,7 +98,7 @@ public class DemoFluxoService(
         }
 
         var mensagem = $"Cenário {cenario}: apólice {apolice.Numero} emitida; evento {evento.EstadoNome}" +
-                       $"{(evento.Nivel is null ? "" : $" (nível {evento.Nivel})")}.";
+                       $"{(evento.Nivel is null ? "" : $" (nível {evento.Nivel})")}{(evento.Duplicado ? "; pedido repetido: devolvido o evento existente (Duplicado)" : "")}.";
         await auditoria.RegistarAsync(AccoesAuditoria.CenarioDemo, EntidadesAuditoria.Demo, null, mensagem, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return new DemoFluxoResponse(cenario.ToString(), await propostas.GetAsync(proposta.Id, ct), apolice, evento, mensagem);

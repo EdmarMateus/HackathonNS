@@ -190,4 +190,14 @@ public class EnumsController : ControllerBase
 
     [HttpGet("usopermitido")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> UsoPermitido() => Ok(EnumExtensions.ToOpcoes<UsoPermitido>());
+
+    // Fecho dos dados (D3).
+    [HttpGet("estadoqualidadeobservacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoQualidadeObservacao() => Ok(EnumExtensions.ToOpcoes<EstadoQualidadeObservacao>());
+
+    [HttpGet("saudedados")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> SaudeDados() => Ok(EnumExtensions.ToOpcoes<SaudeDados>());
+
+    [HttpGet("estadoconflitoobservacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoConflitoObservacao() => Ok(EnumExtensions.ToOpcoes<EstadoConflitoObservacao>());
 }

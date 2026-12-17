@@ -144,3 +144,10 @@ Nesse caso, o endereço continua a ser [http://localhost:5173](http://localhost:
 3. Se estiver a usar o backend local, confirme
    `http://localhost:5003/health` e verifique se `VITE_API_URL` está correto.
 
+## Dados climáticos e requisitos da NOSSA
+
+- Fontes, papéis (decisora, confirmação, contingência, sombra), licenças e custos: `docs/dados/FONTES-DADOS.md`.
+- Dados entregues pela NOSSA (ficam Restritos, fora do repositório): `docs/datasets-nossa.md`.
+- As 10 demonstrações obrigatórias e onde cada requisito está: `docs/requisitos-nossa.md`; roteiro em `docs/roteiro-demo.md`.
+- Desempenho medido no Postgres: `docs/desempenho.md`. Fecho desta fase: `docs/FECHO-DADOS.md`.
+- O ERA5 (Open-Meteo, sem chave) é consultado por omissão como contingência; desliga-se com `FontesExternas__Era5Activo=false`.

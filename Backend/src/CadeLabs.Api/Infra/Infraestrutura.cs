@@ -88,6 +88,60 @@ public class WorkerTrabalhos(MotorTrabalhos motor, ILogger<WorkerTrabalhos> logg
     }
 }
 
+/// <summary>
+/// Worker do ERA5 (fecho dos dados, D7): de FontesExternas:Era5IntervaloMinutos em Era5IntervaloMinutos, um ciclo com no máximo
+/// Era5MaxPedidosPorCiclo pedidos. Nunca corre em Testing. Os dados entram pelo pipeline único, como "real".
+/// </summary>
+public class WorkerFontesExternas(IServiceScopeFactory scopes, CadeLabs.Application.Configuracao.OpcoesFontesExternas opcoes,
+    ILogger<WorkerFontesExternas> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken); // deixa o arranque e as migrações acabarem
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var r = await scope.ServiceProvider.GetRequiredService<CadeLabs.Application.Services.IActualizacaoFontesExternasService>()
+                    .CicloEra5Async(stoppingToken);
+                if (r is not null)
+                    logger.LogInformation("Ciclo {Fonte}: {Pontos} pontos, {Pedidos} pedidos, {Gravadas} gravadas, {Erros} erros",
+                        r.Fonte, r.Pontos, r.Pedidos, r.Gravadas, r.Erros.Count);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+            catch (Exception e) { logger.LogWarning("Ciclo do ERA5 falhou ({Tipo}).", e.GetType().Name); }
+            await Task.Delay(TimeSpan.FromMinutes(Math.Max(5, opcoes.Era5IntervaloMinutos)), stoppingToken);
+        }
+    }
+}
+
+/// <summary>
+/// Geração automática de eventos (fecho dos dados, D11 b): de Eventos:GeracaoAutomaticaMinutos em minutos (60), um ciclo. Nunca em
+/// Testing. Idempotente: a chave do evento e o índice único impedem duplicados, mesmo com várias instâncias.
+/// </summary>
+public class WorkerEventosAutomaticos(IServiceScopeFactory scopes, IConfiguration config, ILogger<WorkerEventosAutomaticos> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var minutos = Math.Max(5, config.GetValue("Eventos:GeracaoAutomaticaMinutos", 60));
+        await Task.Delay(TimeSpan.FromMinutes(2), stoppingToken);
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var r = await scope.ServiceProvider.GetRequiredService<CadeLabs.Application.Services.IEventosAutomaticosService>().CicloAsync(stoppingToken);
+                logger.LogInformation("Geração automática: {Fechadas} janelas fechadas, {Gerados} eventos novos, {SemDados} sem dados",
+                    r.JanelasFechadas, r.Gerados, r.SemDados);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+            catch (Exception e) { logger.LogWarning("Geração automática falhou ({Tipo}).", e.GetType().Name); }
+            await Task.Delay(TimeSpan.FromMinutes(minutos), stoppingToken);
+        }
+    }
+}
+
 public static class InfraestruturaExtensions
 {
     public static IServiceCollection AddVolumeApi(this IServiceCollection services, IConfiguration configuracao)

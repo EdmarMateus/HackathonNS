@@ -181,19 +181,21 @@ public class ImportadorObservacoesMassa(AppDbContext context, IArmazenamentoFich
         await using (var cmd = new NpgsqlCommand("""
             SELECT min(linha), max(linha) FROM stg_observacoes GROUP BY fonte, versao, local, inicio, fim
             HAVING count(DISTINCT mm) + max(CASE WHEN mm IS NULL THEN 1 ELSE 0 END) > 1 ORDER BY 1
-            """, conn, npgTx))
+            """, conn, npgTx) { CommandTimeout = TempoLimiteComandoSegundos })
         await using (var rd = await cmd.ExecuteReaderAsync(ct))
             while (await rd.ReadAsync(ct))
                 Erro(rd.GetInt32(1), "milimetros", $"DUPLICADO_COM_VALOR_DIFERENTE: O mesmo local e período aparece mais de uma vez com valores diferentes (também na linha {rd.GetInt32(0)}).");
 
-        // Conflitos com o que já está gravado na mesma versão.
+        // Conflitos com o que já está gravado na mesma versão. Fecho dos dados (D5): procura por linha no índice único
+        // (CROSS JOIN LATERAL … LIMIT 1); o JOIN anterior juntava só por VersaoId (n × n) e passava o tempo limite na retoma.
         await using (var cmd = new NpgsqlCommand("""
             SELECT s.linha, o."Milimetros", v."Versao" FROM stg_observacoes s
-            JOIN observacoes_precipitacao o ON o."FonteDadosId" = s.fonte AND o."VersaoId" = s.versao AND o."LocalObservacaoId" = s.local
-                 AND o."Inicio" = s.inicio AND o."Fim" = s.fim
+            CROSS JOIN LATERAL (SELECT p."Milimetros" FROM observacoes_precipitacao p
+                 WHERE p."FonteDadosId" = s.fonte AND p."VersaoId" = s.versao AND p."LocalObservacaoId" = s.local
+                   AND p."Inicio" = s.inicio AND p."Fim" = s.fim LIMIT 1) o
             JOIN versoes_conjunto_dados v ON v."Id" = s.versao
             WHERE o."Milimetros" IS DISTINCT FROM s.mm ORDER BY s.linha
-            """, conn, npgTx))
+            """, conn, npgTx) { CommandTimeout = TempoLimiteComandoSegundos })
         await using (var rd = await cmd.ExecuteReaderAsync(ct))
             while (await rd.ReadAsync(ct))
                 Erro(rd.GetInt32(0), "milimetros",
@@ -211,7 +213,7 @@ public class ImportadorObservacoesMassa(AppDbContext context, IArmazenamentoFich
               ON CONFLICT ("FonteDadosId","VersaoId","LocalObservacaoId","Inicio","Fim") DO NOTHING
               RETURNING "Milimetros")
             SELECT count(*)::int, (count(*) FILTER (WHERE "Milimetros" IS NULL))::int FROM ins
-            """, conn, npgTx))
+            """, conn, npgTx) { CommandTimeout = TempoLimiteComandoSegundos })
         {
             cmd.Parameters.AddWithValue("agora", clock.AgoraUtc);
             cmd.Parameters.AddWithValue("hash", hashFicheiro);
@@ -228,9 +230,12 @@ public class ImportadorObservacoesMassa(AppDbContext context, IArmazenamentoFich
         ResultadoFicheiroMassa Falhou() => new(nome, lidas, 0, 0, 0, 0, totalErros, erros, 0);
     }
 
+    /// <summary>Fecho dos dados (D5): os comandos em massa não usam o tempo limite por omissão (30 s), que cortava ficheiros grandes.</summary>
+    public const int TempoLimiteComandoSegundos = 600;
+
     private static async Task Executar(NpgsqlConnection conn, NpgsqlTransaction tx, string sql, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand(sql, conn, tx);
+        await using var cmd = new NpgsqlCommand(sql, conn, tx) { CommandTimeout = TempoLimiteComandoSegundos };
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

@@ -42,3 +42,6 @@ public class ConflitoException(string codigo, string mensagem) : DomainException
 {
     public string Codigo { get; } = codigo;
 }
+
+/// <summary>Fecho dos dados (D11 b): a base recusou uma linha por chave única (ex.: o mesmo evento gerado em dois pedidos ao mesmo tempo).</summary>
+public class ChaveDuplicadaException(string mensagem) : ConflitoException("CHAVE_DUPLICADA", mensagem);

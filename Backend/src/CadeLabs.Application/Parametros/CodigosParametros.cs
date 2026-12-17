@@ -77,6 +77,36 @@ public static class CodigosParametros
         [CoberturaSerieAnosMin, CoberturaCompletudeMinPct, CoberturaRaioEstacaoKm, CoberturaSuspeitosMaxPct, CoberturaMinimaProduto,
          CoberturaAceitaSoGrelha];
 
+    // Fecho dos dados (D1, D3, D8, D9). Ilustrativos: a NOSSA não deu estes números (o "nível crítico" dos documentos é a
+    // prioridade Crítica do INAMET, do GGPEN e do modelo combinado, sem limiares). Os críticos de completude e atraso são os
+    // DADOS_COMPLETUDE_MIN_PCT e DADOS_ATRASO_MAX_DIAS que já existiam.
+    /// <summary>Chuva diária acima da qual a observação fica Suspeita (não rejeitada: pode ser um evento extremo real).</summary>
+    public const string QualidadeMaxDiarioMm = "QUALIDADE_MAX_DIARIO_MM";
+    /// <summary>Dias seguidos com 0 na época das chuvas da região a partir dos quais os zeros ficam Suspeitos.</summary>
+    public const string QualidadeZerosSeguidosMax = "QUALIDADE_ZEROS_SEGUIDOS_MAX";
+    /// <summary>Dias seguidos com o mesmo valor (diferente de 0) a partir dos quais ficam Suspeitos.</summary>
+    public const string QualidadeRepetidosMax = "QUALIDADE_REPETIDOS_MAX";
+    /// <summary>1 = as observações Suspeitas entram nas pêntadas e na climatologia; 0 (omissão) = só as Válidas.</summary>
+    public const string QualidadePentadasAceitaSuspeita = "QUALIDADE_PENTADAS_ACEITA_SUSPEITA";
+    /// <summary>Completude (últimos FRESCURA_JANELA_DIAS) abaixo da qual a estação ou fonte fica Degradada.</summary>
+    public const string QualidadeCompletudeDegradadaPct = "QUALIDADE_COMPLETUDE_DEGRADADA_PCT";
+    /// <summary>Dias sem dados novos a partir dos quais a estação ou fonte fica Degradada (Crítica: DADOS_ATRASO_MAX_DIAS).</summary>
+    public const string FrescuraDegradadaDias = "FRESCURA_DEGRADADA_DIAS";
+    /// <summary>Janela (dias até hoje) em que se mede a completude para a saúde dos dados.</summary>
+    public const string FrescuraJanelaDias = "FRESCURA_JANELA_DIAS";
+    /// <summary>Anos de série abaixo dos quais o backtest devolve AMOSTRA_PEQUENA em vez de números.</summary>
+    public const string CalibracaoAnosMin = "CALIBRACAO_ANOS_MIN";
+    /// <summary>Pares (local × pêntada) mínimos para a calibração de uma fonte numa região produzir uma margem.</summary>
+    public const string CalibracaoParesMin = "CALIBRACAO_PARES_MIN";
+    /// <summary>Pêntada "seca" para a concordância na detecção de eventos entre fontes (mm).</summary>
+    public const string CalibracaoPentadaSecaMm = "CALIBRACAO_PENTADA_SECA_MM";
+    /// <summary>1 = um NDVI anómalo pode suspender um pagamento; 0 (omissão): o NDVI é só evidência. Decisão da NOSSA por tomar.</summary>
+    public const string NdviPodeSuspenderPagamento = "NDVI_PODE_SUSPENDER_PAGAMENTO";
+
+    public static IReadOnlyList<string> Qualidade =>
+        [QualidadeMaxDiarioMm, QualidadeZerosSeguidosMax, QualidadeRepetidosMax, QualidadePentadasAceitaSuspeita,
+         QualidadeCompletudeDegradadaPct, FrescuraDegradadaDias, FrescuraJanelaDias, DadosCompletudeMinPct, DadosAtrasoMaxDias];
+
     /// <summary>Parâmetros que entram no prémio (publicar produto, simular, cotar, emitir). Registados em LigacaoParametro (T1).</summary>
     public static IReadOnlyList<string> Premio =>
         [.. Niveis.SelectMany(n => new[] { NivelLimitePctNormal(n), NivelCapitalPct(n), NivelProbabilidadePct(n) }),

@@ -51,6 +51,26 @@
     "hashBruto": {
       "description": "SHA-256 (hex minúsculo) do ficheiro bruto de onde o valor saiu.",
       "type": "string", "pattern": "^[0-9a-f]{64}$"
+    },
+    "valorBruto": {
+      "description": "Opcional (fecho dos dados): texto do valor tal como estava no ficheiro, antes de converter para mm.",
+      "type": ["string", "null"], "maxLength": 40
+    },
+    "unidadeOriginal": {
+      "description": "Opcional: unidade em que o valor veio (ex.: mm, polegadas).",
+      "type": ["string", "null"], "maxLength": 30
+    },
+    "codigoFalta": {
+      "description": "Opcional: código de falta encontrado (ex.: -999, NA, texto vazio) quando milimetros é null.",
+      "type": ["string", "null"], "maxLength": 20
+    },
+    "linhaOrigem": {
+      "description": "Opcional: onde estava no ficheiro (ex.: linha 12).",
+      "type": ["string", "null"], "maxLength": 60
+    },
+    "origemDados": {
+      "description": "Opcional: real (medido ou publicado pela fonte), simulada (demonstração) ou manual. Por omissão real; simulada nunca decide pagamentos.",
+      "enum": ["real", "simulada", "manual", null]
     }
   },
   "if": { "properties": { "milimetros": { "type": "null" } }, "required": ["milimetros"] },

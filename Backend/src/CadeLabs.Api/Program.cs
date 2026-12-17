@@ -62,6 +62,21 @@ builder.Services.AddSingleton(builder.Configuration.GetSection("Observacoes").Ge
 builder.Services.AddSingleton(builder.Configuration.GetSection("FonteSimulada").Get<CadeLabs.Application.Configuracao.OpcoesFonteSimulada>() ?? new());
 builder.Services.AddSingleton(builder.Configuration.GetSection("Onboarding").Get<CadeLabs.Application.Configuracao.OpcoesOnboarding>() ?? new());
 builder.Services.AddSingleton(builder.Configuration.GetSection("Pacotes").Get<CadeLabs.Application.Configuracao.OpcoesPacotes>() ?? new());
+builder.Services.AddSingleton(builder.Configuration.GetSection("Qualidade").Get<CadeLabs.Application.Configuracao.OpcoesQualidade>() ?? new());
+var opcoesFontesExternas = builder.Configuration.GetSection("FontesExternas").Get<CadeLabs.Application.Configuracao.OpcoesFontesExternas>() ?? new();
+builder.Services.AddSingleton(opcoesFontesExternas);
+// ERA5 pela Open-Meteo (fecho dos dados, D7): cliente HTTP tipado, host fixo no adaptador; worker nunca em Testing.
+builder.Services.AddHttpClient<CadeLabs.Infrastructure.Fontes.Era5OpenMeteoAdapter>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(Math.Max(5, opcoesFontesExternas.TimeoutSegundos * Math.Max(1, opcoesFontesExternas.Tentativas) + 10));
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("CadeLabs-Backend/1.0");
+});
+builder.Services.AddScoped<CadeLabs.Application.Interfaces.IFonteClimaticaAdapter>(sp =>
+    sp.GetRequiredService<CadeLabs.Infrastructure.Fontes.Era5OpenMeteoAdapter>());
+if (builder.Configuration.GetValue("Eventos:GeracaoAutomaticaActiva", true) && !builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService<CadeLabs.Api.Infra.WorkerEventosAutomaticos>();
+if (opcoesFontesExternas.Era5Activo && !builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService<CadeLabs.Api.Infra.WorkerFontesExternas>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddVolumeApi(builder.Configuration); // P1e: trabalhos, uploads, cache, compressão, limitação de pedidos
 builder.Services.AddSegurancaApi(builder.Configuration, builder.Environment); // P13: JWT, X-Demo-Perfil só em dev/testes, políticas por perfil

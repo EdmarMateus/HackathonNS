@@ -904,6 +904,286 @@
                 }
             }
         },
+        "/api/v1/backtest": {
+            "post": {
+                "tags": [
+                    "BacktestCalibracao"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/BacktestRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/BacktestRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/BacktestRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/backtest/{id}": {
+            "get": {
+                "tags": [
+                    "BacktestCalibracao"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/calibracao/executar": {
+            "post": {
+                "tags": [
+                    "BacktestCalibracao"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CalibracaoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CalibracaoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CalibracaoRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/calibracao/{id}": {
+            "get": {
+                "tags": [
+                    "BacktestCalibracao"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/calibracao/{id}/propor-parametros": {
+            "post": {
+                "tags": [
+                    "BacktestCalibracao"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ProporParametrosRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ProporParametrosRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ProporParametrosRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ParametroActuarialResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ParametroActuarialResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ParametroActuarialResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "tags": [
@@ -1604,6 +1884,35 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/CotacaoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/dados/estado": {
+            "get": {
+                "tags": [
+                    "Dados"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DadosEstadoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DadosEstadoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DadosEstadoResponse"
                                 }
                             }
                         }
@@ -3477,6 +3786,62 @@
                 }
             }
         },
+        "/api/v1/estacoes/{id}/lacunas": {
+            "get": {
+                "tags": [
+                    "Estacoes"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "de",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "ate",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LacunasEstacaoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LacunasEstacaoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LacunasEstacaoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/estacoes/{id}/estado": {
             "put": {
                 "tags": [
@@ -3601,6 +3966,71 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/IngestaoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/eventos/inamet/temperaturas/{estacaoId}": {
+            "get": {
+                "tags": [
+                    "Eventos"
+                ],
+                "parameters": [
+                    {
+                        "name": "estacaoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "de",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "ate",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TemperaturaResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TemperaturaResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TemperaturaResponse"
+                                    }
                                 }
                             }
                         }
@@ -3770,6 +4200,75 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/EventoSinistroResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/eventos/gerar-automatico": {
+            "post": {
+                "tags": [
+                    "Eventos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CicloGeracaoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CicloGeracaoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CicloGeracaoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/eventos/{id}/evidencia": {
+            "get": {
+                "tags": [
+                    "Eventos"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenciaEventoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenciaEventoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenciaEventoResponse"
                                 }
                             }
                         }
@@ -5050,6 +5549,286 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/fontes/chirps/importar": {
+            "post": {
+                "tags": [
+                    "FontesChirps"
+                ],
+                "parameters": [
+                    {
+                        "name": "codigo",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/fontes/ggpen/indices": {
+            "post": {
+                "tags": [
+                    "FontesGgpen"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/IndicesVegetacaoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/IndicesVegetacaoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/IndicesVegetacaoRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecepcaoGgpenResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecepcaoGgpenResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecepcaoGgpenResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "FontesGgpen"
+                ],
+                "parameters": [
+                    {
+                        "name": "parcelaId",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "provincia",
+                        "in": "query",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Provincia"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "de",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "ate",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/IndiceVegetacaoResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/IndiceVegetacaoResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/IndiceVegetacaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/fontes/ggpen/areas-agricolas": {
+            "post": {
+                "tags": [
+                    "FontesGgpen"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AreasAgricolasRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AreasAgricolasRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AreasAgricolasRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecepcaoGgpenResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecepcaoGgpenResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecepcaoGgpenResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "FontesGgpen"
+                ],
+                "parameters": [
+                    {
+                        "name": "provincia",
+                        "in": "query",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Provincia"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AreaAgricolaResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AreaAgricolaResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AreaAgricolaResponse"
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -7989,6 +8768,217 @@
                 }
             }
         },
+        "/api/v1/qualidade/resumo": {
+            "get": {
+                "tags": [
+                    "Qualidade"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QualidadeResumoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QualidadeResumoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QualidadeResumoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/qualidade/conflitos": {
+            "get": {
+                "tags": [
+                    "Qualidade"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/EstadoConflitoObservacao"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ConflitoObservacaoResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ConflitoObservacaoResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ConflitoObservacaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/qualidade/conflitos/{id}/resolver": {
+            "post": {
+                "tags": [
+                    "Qualidade"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ResolverConflitoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ResolverConflitoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ResolverConflitoRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflitoObservacaoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflitoObservacaoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflitoObservacaoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/qualidade/avaliar": {
+            "post": {
+                "tags": [
+                    "Qualidade"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AvaliarQualidadeRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AvaliarQualidadeRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AvaliarQualidadeRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrabalhoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/provincias": {
             "get": {
                 "tags": [
@@ -9431,6 +10421,100 @@
                 },
                 "additionalProperties": false
             },
+            "AreaAgricolaItem": {
+                "type": "object",
+                "properties": {
+                    "idExterno": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "usoSolo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitudeMin": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "latitudeMax": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitudeMin": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitudeMax": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AreaAgricolaResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "idExterno": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "usoSolo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitudeMin": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "latitudeMax": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitudeMin": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitudeMax": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "fonte": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "recebidoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "additionalProperties": false
+            },
             "AreaRequest": {
                 "type": "object",
                 "properties": {
@@ -9466,6 +10550,19 @@
                     },
                     "texto": {
                         "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AreasAgricolasRequest": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AreaAgricolaItem"
+                        },
                         "nullable": true
                     }
                 },
@@ -9656,6 +10753,89 @@
                     "unidadeIndice": {
                         "type": "string",
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AvaliarQualidadeRequest": {
+                "type": "object",
+                "properties": {
+                    "fonteDadosId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "localObservacaoId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "BacktestRequest": {
+                "type": "object",
+                "properties": {
+                    "localObservacaoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fonteDadosId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "anoInicio": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "anoFim": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "mesInicio": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "diaInicio": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "duracaoDias": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CalibracaoRequest": {
+                "type": "object",
+                "properties": {
+                    "referenciaFonteDadosId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fonteDadosIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "nullable": true
+                    },
+                    "regioes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RegiaoClimatica"
+                        },
+                        "nullable": true
+                    },
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
                     }
                 },
                 "additionalProperties": false
@@ -10056,18 +11236,27 @@
                 "enum": [
                     "Seca",
                     "ExcessoChuva",
-                    "Divergencia"
+                    "Divergencia",
+                    "SemActivacao",
+                    "EventoDuplicado",
+                    "FalhaDeDados"
                 ],
                 "type": "string",
                 "x-enum-varnames": [
                     "Seca",
                     "ExcessoChuva",
-                    "Divergencia"
+                    "Divergencia",
+                    "SemActivacao",
+                    "EventoDuplicado",
+                    "FalhaDeDados"
                 ],
                 "x-enum-descriptions": [
                     "Seca",
                     "ExcessoChuva",
-                    "Divergencia"
+                    "Divergencia",
+                    "SemActivacao",
+                    "EventoDuplicado",
+                    "FalhaDeDados"
                 ]
             },
             "ChuvaInametRequest": {
@@ -10092,6 +11281,58 @@
                     },
                     "fonteId": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "idExterno": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "observadoEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "temperaturaMinimaC": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "temperaturaMaximaC": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CicloGeracaoResponse": {
+                "type": "object",
+                "properties": {
+                    "hoje": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "janelasFechadas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "gerados": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "jaExistiam": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "semDados": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "detalhes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
                         "nullable": true
                     }
                 },
@@ -10492,6 +11733,82 @@
                 },
                 "additionalProperties": false
             },
+            "ConflitoObservacaoResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fonteCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "localCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "milimetrosGravado": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "milimetrosNovo": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "versaoNova": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "hashOrigemNovo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "linhaOrigemNovo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoConflitoObservacao"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "motivoResolucao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "resolvidoPor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "resolvidoEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "criadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "additionalProperties": false
+            },
             "ConsensoResponse": {
                 "type": "object",
                 "properties": {
@@ -10728,6 +12045,13 @@
                         "type": "array",
                         "items": {
                             "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "niveisIndemnizacao": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NivelIndemnizacaoResponse"
                         },
                         "nullable": true
                     }
@@ -11113,6 +12437,47 @@
                     "percentagemArea": {
                         "type": "number",
                         "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "DadosEstadoResponse": {
+                "type": "object",
+                "properties": {
+                    "geradoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "pipeline": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "observacoesPorEstado": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int32"
+                        },
+                        "nullable": true
+                    },
+                    "conflitosPendentes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "ultimaCalibracao": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "fontes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstadoFonteDadosResponse"
+                        },
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -11654,6 +13019,21 @@
                             "type": "string"
                         },
                         "nullable": true
+                    },
+                    "exposicao": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ExposicaoCarteiraResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "alertas": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -12076,6 +13456,28 @@
                     "Calibrada"
                 ]
             },
+            "EstadoConflitoObservacao": {
+                "enum": [
+                    "Pendente",
+                    "FicouGravado",
+                    "FicouNovo",
+                    "Rejeitado"
+                ],
+                "type": "string",
+                "description": "Pendente \u00b7 FicouGravado = Ficou o valor gravado \u00b7 FicouNovo = Ficou o valor novo \u00b7 Rejeitado = Ambos rejeitados",
+                "x-enum-varnames": [
+                    "Pendente",
+                    "FicouGravado",
+                    "FicouNovo",
+                    "Rejeitado"
+                ],
+                "x-enum-descriptions": [
+                    "Pendente",
+                    "Ficou o valor gravado",
+                    "Ficou o valor novo",
+                    "Ambos rejeitados"
+                ]
+            },
             "EstadoConsensoJanela": {
                 "enum": [
                     "Concordante",
@@ -12146,6 +13548,89 @@
                     "Provis\u00f3ria",
                     "Homologada"
                 ]
+            },
+            "EstadoFonteDadosResponse": {
+                "type": "object",
+                "properties": {
+                    "fonteDadosId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "papel": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PapelFonte"
+                            }
+                        ]
+                    },
+                    "papelNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoFonte"
+                            }
+                        ]
+                    },
+                    "activa": {
+                        "type": "boolean"
+                    },
+                    "ultimaIngestao": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "diasSemDados": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    },
+                    "frescura": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "saude": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SaudeDados"
+                            }
+                        ]
+                    },
+                    "saudeNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "completudePct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "locaisComDados": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "estadoCalibracao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "motivos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
             },
             "EstadoIndemnizacao": {
                 "enum": [
@@ -12364,6 +13849,25 @@
                     "Emitida",
                     "Recusada",
                     "Expirada"
+                ]
+            },
+            "EstadoQualidadeObservacao": {
+                "enum": [
+                    "Valida",
+                    "Suspeita",
+                    "Rejeitada"
+                ],
+                "type": "string",
+                "description": "Valida = V\u00e1lida \u00b7 Suspeita \u00b7 Rejeitada",
+                "x-enum-varnames": [
+                    "Valida",
+                    "Suspeita",
+                    "Rejeitada"
+                ],
+                "x-enum-descriptions": [
+                    "V\u00e1lida",
+                    "Suspeita",
+                    "Rejeitada"
                 ]
             },
             "EstadoTrabalho": {
@@ -12686,6 +14190,122 @@
                 },
                 "additionalProperties": false
             },
+            "EvidenciaEventoResponse": {
+                "type": "object",
+                "properties": {
+                    "eventoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "apoliceId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "apoliceNumero": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "janelaInicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "janelaFim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "versaoRegra": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "chaveIdempotencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoEventoSinistro"
+                            }
+                        ]
+                    },
+                    "fonte": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteVersao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "medidoEm": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "origemDados": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "chuvaMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "normalMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "pctNormal": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "nivel": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    },
+                    "valorCalculado": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "limitrofe": {
+                        "type": "boolean"
+                    },
+                    "entradas": {},
+                    "passos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "motivos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "decisoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DecisaoOperadorResponse"
+                        },
+                        "nullable": true
+                    },
+                    "auditoria": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PassoAuditoriaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "reproduzir": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "ExplicacaoCadeiaResponse": {
                 "type": "object",
                 "properties": {
@@ -12821,6 +14441,40 @@
                             }
                         ],
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "ExposicaoCarteiraResponse": {
+                "type": "object",
+                "properties": {
+                    "apolicesActivas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "capitalExpostoAoa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "premiosActivosAoa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "perdaMaximaAoa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "indemnizacoesPendentesAoa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "janelasAbertas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "janelasFechadasSemEvento": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "additionalProperties": false
@@ -13629,6 +15283,123 @@
                 },
                 "additionalProperties": false
             },
+            "IndiceVegetacaoItem": {
+                "type": "object",
+                "properties": {
+                    "idExterno": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "indice": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "data": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "valor": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "anomalia": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "resolucaoMetros": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "parcelaId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "IndiceVegetacaoResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "idExterno": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "indice": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "data": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "valor": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "anomalia": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "resolucaoMetros": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "parcelaId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "fonte": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "recebidoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "nota": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "IndicesVegetacaoRequest": {
+                "type": "object",
+                "properties": {
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IndiceVegetacaoItem"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "IngestaoObservacoesResponse": {
                 "type": "object",
                 "properties": {
@@ -13664,6 +15435,10 @@
                         "nullable": true
                     },
                     "locaisCriados": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "emQuarentena": {
                         "type": "integer",
                         "format": "int32"
                     }
@@ -13727,6 +15502,17 @@
                             "type": "string"
                         },
                         "nullable": true
+                    },
+                    "duplicado": {
+                        "type": "boolean"
+                    },
+                    "atrasoHoras": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "temperaturaGuardada": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -13870,6 +15656,78 @@
                     "dias": {
                         "type": "integer",
                         "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "LacunaResponse": {
+                "type": "object",
+                "properties": {
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "dias": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "chirpsMm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "chirpsDiasComValor": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "LacunasEstacaoResponse": {
+                "type": "object",
+                "properties": {
+                    "localObservacaoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "diasSemDadosValidos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lacunas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LacunaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "celulaChirps": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "aviso": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -14819,6 +16677,36 @@
                     "motivo": {
                         "type": "string",
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "NivelIndemnizacaoResponse": {
+                "type": "object",
+                "properties": {
+                    "nivel": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "limitePctNormal": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "limiar": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "capitalPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "valorAoa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "probabilidadePct": {
+                        "type": "number",
+                        "format": "double"
                     }
                 },
                 "additionalProperties": false
@@ -15817,6 +17705,32 @@
                 },
                 "additionalProperties": false
             },
+            "PassoAuditoriaResponse": {
+                "type": "object",
+                "properties": {
+                    "em": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "actor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "perfil": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "accao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "detalhe": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "PedidoTokenRequest": {
                 "type": "object",
                 "properties": {
@@ -16278,6 +18192,16 @@
                 },
                 "additionalProperties": false
             },
+            "ProporParametrosRequest": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "PropostaResponse": {
                 "type": "object",
                 "properties": {
@@ -16618,6 +18542,35 @@
                     "nota": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "porEstadoQualidade": {
+                        "type": "object",
+                        "properties": {
+                            "Valida": {
+                                "type": "integer",
+                                "format": "int32"
+                            },
+                            "Suspeita": {
+                                "type": "integer",
+                                "format": "int32"
+                            },
+                            "Rejeitada": {
+                                "type": "integer",
+                                "format": "int32"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "nullable": true
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "saude": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SaudeLocalResponse"
+                        },
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -16650,6 +18603,61 @@
                     "Suspeito"
                 ]
             },
+            "QualidadeResumoResponse": {
+                "type": "object",
+                "properties": {
+                    "observacoesPorEstado": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int32"
+                        },
+                        "nullable": true
+                    },
+                    "conflitosPendentes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "fontes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SaudeFonteResponse"
+                        },
+                        "nullable": true
+                    },
+                    "estacoesCriticas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "estacoesDegradadas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "estacoesComProblemas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SaudeLocalResponse"
+                        },
+                        "nullable": true
+                    },
+                    "alertas": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "janelaDias": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "calculadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "additionalProperties": false
+            },
             "RecalculoEventoResponse": {
                 "type": "object",
                 "properties": {
@@ -16676,6 +18684,31 @@
                         ]
                     },
                     "passos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "RecepcaoGgpenResponse": {
+                "type": "object",
+                "properties": {
+                    "recebidos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "novos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "jaExistentes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "erros": {
                         "type": "array",
                         "items": {
                             "type": "string"
@@ -17175,6 +19208,20 @@
                 },
                 "additionalProperties": false
             },
+            "ResolverConflitoRequest": {
+                "type": "object",
+                "properties": {
+                    "escolha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "ResultadoCadeiaResponse": {
                 "type": "object",
                 "properties": {
@@ -17278,6 +19325,148 @@
                 "properties": {
                     "refreshToken": {
                         "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "SaudeDados": {
+                "enum": [
+                    "Saudavel",
+                    "Degradada",
+                    "Critica",
+                    "SemDados"
+                ],
+                "type": "string",
+                "description": "Saudavel = Saud\u00e1vel \u00b7 Degradada \u00b7 Critica = Cr\u00edtica \u00b7 SemDados = Sem dados",
+                "x-enum-varnames": [
+                    "Saudavel",
+                    "Degradada",
+                    "Critica",
+                    "SemDados"
+                ],
+                "x-enum-descriptions": [
+                    "Saud\u00e1vel",
+                    "Degradada",
+                    "Cr\u00edtica",
+                    "Sem dados"
+                ]
+            },
+            "SaudeFonteResponse": {
+                "type": "object",
+                "properties": {
+                    "fonteDadosId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "papel": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PapelFonte"
+                            }
+                        ]
+                    },
+                    "activa": {
+                        "type": "boolean"
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SaudeDados"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "completudePct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "diasSemDados": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    },
+                    "ultimaIngestao": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "locais": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "motivos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "SaudeLocalResponse": {
+                "type": "object",
+                "properties": {
+                    "localObservacaoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SaudeDados"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "completudePct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "diasSemDados": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    },
+                    "suspeitas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rejeitadas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "motivos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
                         "nullable": true
                     }
                 },
@@ -17451,6 +19640,30 @@
                     "motivo": {
                         "type": "string",
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "TemperaturaResponse": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "minimaC": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "maximaC": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "recebidaEm": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 },
                 "additionalProperties": false
@@ -17725,23 +19938,32 @@
                     "RecalcularPentadas",
                     "RecalcularClimatologia",
                     "ValidarPacote",
-                    "AceitarPacote"
+                    "AceitarPacote",
+                    "AvaliarQualidade",
+                    "Backtest",
+                    "Calibracao"
                 ],
                 "type": "string",
-                "description": "ImportarObservacoes = Importar observa\u00e7\u00f5es \u00b7 RecalcularPentadas = Recalcular p\u00eantadas \u00b7 RecalcularClimatologia = Recalcular climatologia \u00b7 ValidarPacote = Validar pacote \u00b7 AceitarPacote = Aceitar pacote",
+                "description": "ImportarObservacoes = Importar observa\u00e7\u00f5es \u00b7 RecalcularPentadas = Recalcular p\u00eantadas \u00b7 RecalcularClimatologia = Recalcular climatologia \u00b7 ValidarPacote = Validar pacote \u00b7 AceitarPacote = Aceitar pacote \u00b7 AvaliarQualidade = Avaliar qualidade \u00b7 Backtest \u00b7 Calibracao = Calibra\u00e7\u00e3o",
                 "x-enum-varnames": [
                     "ImportarObservacoes",
                     "RecalcularPentadas",
                     "RecalcularClimatologia",
                     "ValidarPacote",
-                    "AceitarPacote"
+                    "AceitarPacote",
+                    "AvaliarQualidade",
+                    "Backtest",
+                    "Calibracao"
                 ],
                 "x-enum-descriptions": [
                     "Importar observa\u00e7\u00f5es",
                     "Recalcular p\u00eantadas",
                     "Recalcular climatologia",
                     "Validar pacote",
-                    "Aceitar pacote"
+                    "Aceitar pacote",
+                    "Avaliar qualidade",
+                    "Backtest",
+                    "Calibra\u00e7\u00e3o"
                 ]
             },
             "TokenResponse": {

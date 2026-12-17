@@ -38,6 +38,17 @@ public static class AccoesAuditoria
     public const string EnviarRelatorio = "EnviarRelatorio";
     public const string RevisaoRelatorio = "RevisaoRelatorio";
     public const string ImportarObservacoes = "ImportarObservacoes";
+    // Fecho dos dados.
+    public const string ConflitoObservacaoQuarentena = "ConflitoObservacaoQuarentena";
+    public const string ResolverConflitoObservacao = "ResolverConflitoObservacao";
+    public const string AvaliarQualidade = "AvaliarQualidade";
+    public const string AlertaDadosGestor = "AlertaDadosGestor";
+    public const string ReceberIndiceVegetacao = "ReceberIndiceVegetacao";
+    public const string ReceberAreaAgricola = "ReceberAreaAgricola";
+    public const string ExecutarBacktest = "ExecutarBacktest";
+    public const string ExecutarCalibracao = "ExecutarCalibracao";
+    public const string ProporParametrosCalibracao = "ProporParametrosCalibracao";
+    public const string ImportarChirps = "ImportarChirps";
     public const string AlterarEstadoFonte = "AlterarEstadoFonte";
     public const string AlterarPapelAtribuicao = "AlterarPapelAtribuicao";
     public const string CriarLocalObservacao = "CriarLocalObservacao";

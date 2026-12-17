@@ -58,6 +58,9 @@ public class EventoSinistroService(
         var produto = (snapshot.ProdutoId ?? apolice.ProdutoId) is { } pid ? await produtoRepository.GetByIdAsync(pid, ct) : null;
         var versaoRegra = snapshot.ProdutoVersao ?? produto?.Versao ?? 1;
         var chave = $"{apolice.Id:N}:{r.JanelaInicio:yyyyMMdd}-{r.JanelaFim:yyyyMMdd}:v{versaoRegra}";
+        // Fecho dos dados (D11 b): um evento por apólice e janela, mesmo com pedidos simultâneos (bloqueio por chave neste
+        // processo; entre processos, o índice único de ChaveIdempotencia).
+        using var bloqueio = await BloquearAsync(chave, ct);
         if (await repository.GetByChaveAsync(chave, ct) is { } existente)
             return await ToResponseAsync(existente, ct) with { Duplicado = true };
 
@@ -82,7 +85,7 @@ public class EventoSinistroService(
         var regraExcesso = excesso ? await ExcessoAsync(snapshot, hoje, ct) : null;
         var entradas = new EntradasSinistro(apolice.Capital, await repository.ComprometidoAsync(apolice.Id, ct), chuva, confirmacao,
             normal, niveis, p[CodigosParametros.MargemErroFonteMm].Valor, p[CodigosParametros.FontesToleranciaMm].Valor,
-            p[CodigosParametros.AprovacaoAutomaticaLimiarAoa].Valor, consenso, r.JanelaFim < hoje, r.MotivoSuspensao, regraExcesso);
+            p[CodigosParametros.AprovacaoAutomaticaLimiarAoa].Valor, consenso, r.JanelaFim < hoje, r.MotivoSuspensao ?? lida?.MotivoSuspensao, regraExcesso);
         var res = SinistroCalculator.Avaliar(entradas);
 
         var evento = new EventoSinistro
@@ -104,8 +107,28 @@ public class EventoSinistroService(
             $"chuva {Arredondamento.Mm(chuva):0.0} mm ({origem}), nível {res.Nivel?.ToString() ?? "—"}, valor calculado {res.Valor.ToValor()} AOA. {string.Join(" ", res.Motivos)}", ct);
         if (evento.Estado == EstadoEventoSinistro.Aprovado)
             await NotificarConfirmadoAsync(apolice, produto?.Risco, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        try { await unitOfWork.SaveChangesAsync(ct); }
+        catch (ChaveDuplicadaException)
+        {
+            if (await repository.GetByChaveAsync(chave, ct) is { } outro) return await ToResponseAsync(outro, ct) with { Duplicado = true };
+            throw;
+        }
         return await ToResponseAsync(evento, ct) with { Avisos = avisos };
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> Bloqueios = new();
+
+    private static async Task<IDisposable> BloquearAsync(string chave, CancellationToken ct)
+    {
+        var s = Bloqueios.GetOrAdd(chave, _ => new SemaphoreSlim(1, 1));
+        await s.WaitAsync(ct);
+        return new Libertar(s);
+    }
+
+    private sealed class Libertar(SemaphoreSlim s) : IDisposable
+    {
+        private int _feito;
+        public void Dispose() { if (Interlocked.Exchange(ref _feito, 1) == 0) s.Release(); }
     }
 
     public async Task<EventoSinistroResponse> GetAsync(Guid id, CancellationToken ct) => await ToResponseAsync(await ObterAsync(id, ct), ct);

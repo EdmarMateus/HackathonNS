@@ -27,7 +27,8 @@ public class EventoProcessor(
     ICasoRegisto casoRegisto,
     IClock clock,
     IUnitOfWork unitOfWork,
-    IParametroActuarialService? parametrosActuariais = null) : IEventoProcessor
+    IParametroActuarialService? parametrosActuariais = null,
+    IDadosQualidadeRepository? dadosQualidade = null) : IEventoProcessor
 {
     public const decimal MaximoMmPorDia = 500m;
 
@@ -42,7 +43,26 @@ public class EventoProcessor(
         if (request.Milimetros > MaximoMmPorDia)
             throw new DomainException($"Leitura inválida: mais de {MaximoMmPorDia.ToMm()} num só dia.");
 
+        if (request.TemperaturaMinimaC is < -30 or > 60 || request.TemperaturaMaximaC is < -30 or > 60
+            || request.TemperaturaMinimaC > request.TemperaturaMaximaC)
+            throw new DomainException("Temperatura inválida: entre -30 °C e 60 °C, e a mínima não acima da máxima.");
+        var idExterno = string.IsNullOrWhiteSpace(request.IdExterno) ? null : request.IdExterno.Trim();
+        if (idExterno is { Length: > 100 })
+            throw new DomainException("O idExterno tem no máximo 100 caracteres.");
+
         var estacao = await ResolverFonteAsync(request, ct);
+
+        // 0. Idempotência por identificador externo (fecho dos dados, D8).
+        if (idExterno is not null && await observacaoRepository.GetByIdExternoAsync(fonte, idExterno, ct) is { } ja)
+        {
+            if (ja.EstacaoId != estacao.Id || ja.Data != request.Data || ja.Milimetros != request.Milimetros)
+                throw new ConflitoException("ID_EXTERNO_CONFLITO",
+                    $"O idExterno {idExterno} já foi recebido com outra estação, data ou valor ({ja.Data:yyyy-MM-dd}, {ja.Milimetros.ToMm()}). " +
+                    "Uma correcção chega com um idExterno novo.");
+            return new IngestaoResponse(Guid.Empty, false, estacao.Id, estacao.Nome, request.Data, request.Milimetros, fonte, false,
+                $"{request.Milimetros.ToMm()} de chuva: leitura já recebida (idExterno {idExterno}); nada mudou.", [], 0)
+                { Duplicado = true, AtrasoHoras = Atraso(ja.ObservadoEm, ja.Data, ja.RecebidoEm) };
+        }
 
         // 1. leitura (upsert por estação+dia)
         var observacao = await observacaoRepository.GetAsync(estacao.Id, request.Data, ct);
@@ -55,6 +75,16 @@ public class EventoProcessor(
         observacao.Milimetros = request.Milimetros;
         observacao.Fonte = fonte;
         observacao.RecebidoEm = clock.AgoraUtc;
+        if (idExterno is not null) observacao.IdExterno = idExterno;
+        observacao.ObservadoEm = request.ObservadoEm?.ToUniversalTime() ?? observacao.ObservadoEm;
+        var temperatura = false;
+        if (dadosQualidade is not null && (request.TemperaturaMinimaC is not null || request.TemperaturaMaximaC is not null))
+        {
+            var t = await dadosQualidade.GetTemperaturaAsync(estacao.Id, request.Data, ct);
+            if (t is null) await dadosQualidade.AddTemperaturaAsync(t = new TemperaturaObservada { EstacaoId = estacao.Id, Data = request.Data }, ct);
+            (t.MinimaC, t.MaximaC, t.RecebidaEm) = (request.TemperaturaMinimaC, request.TemperaturaMaximaC, clock.AgoraUtc);
+            temperatura = true;
+        }
         var acumuladoMudou = (anterior ?? 0m) != request.Milimetros;
 
         // 2. evento (um por fonte+estação/célula+dia; repetir actualiza)
@@ -115,7 +145,15 @@ public class EventoProcessor(
         return new IngestaoResponse(
             evento.Id, novo, estacao.Id, estacao.Nome, request.Data, request.Milimetros, fonte, acumuladoMudou,
             $"{request.Milimetros.ToMm()} de chuva = {request.Milimetros.ToLitros()} litros de água por metro quadrado.",
-            avaliadas, notificacoes) { Avisos = avisos };
+            avaliadas, notificacoes)
+            { Avisos = avisos, AtrasoHoras = Atraso(observacao.ObservadoEm, observacao.Data, observacao.RecebidoEm), TemperaturaGuardada = temperatura };
+    }
+
+    /// <summary>Frescura: horas entre a observação (ou o fim do dia observado, 24:00 de Luanda) e a recepção.</summary>
+    private decimal Atraso(DateTime? observadoEm, DateOnly data, DateTime recebidoEm)
+    {
+        var referencia = observadoEm ?? clock.ParaUtc(data.AddDays(1), TimeOnly.MinValue);
+        return Math.Max(0m, Math.Round((decimal)(recebidoEm - referencia).TotalHours, 1, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>Formato 1 (estacaoId) ou formato 2 (fonteTipo + fonteId).</summary>

@@ -1932,3 +1932,40 @@ Propostas e apólices já emitidas não mudam (usam a fotografia das regras).
 **GET /ecras/apolice/{id}** — Cliente (só a sua; outra: 404), Gestor, Operador. `{ apolice, proposta, parcela, fazenda, pagamentos: { premio, indemnizacoes }, eventos, resumoExplicacao, avisos, proximasAccoes }`. Para o Cliente `eventos` e `pagamentos.indemnizacoes` vêm `null` (secções da carteira). Inspector: 403.
 
 **GET /ecras/painel-gestor** — Gestor e Operador. `{ resumo, indicadores, cobertura, monitorizacao, eventosEmRevisao, parametrosPendentes, missoesAbertas, avisosParametrosIlustrativos }`.
+
+## Fecho dos dados (feature/fecho-dados, 2026-12-17) — endpoints novos ou alterados
+
+Só se acrescentaram campos e endpoints: nenhuma resposta existente mudou de forma. `GET /eventos` e `GET /estacoes` mantêm o significado.
+Perfis: PodeVerCarteira = Gestor e Operador; PodeCarregarDados = Gestor e Operador; PodeHomologar = Gestor. Sem sessão: 401.
+Fontes, papéis e licenças em `docs/dados/FONTES-DADOS.md`; requisitos em `docs/requisitos-nossa.md`.
+
+### Estado e qualidade dos dados
+- `GET /dados/estado` (PodeVerCarteira): o caminho do dado em 8 passos e, por fonte, frescura (`Fresca`, `Atrasada`, `SemDados`), saúde (`Saudavel`, `Degradada`, `Critica`, `SemDados`) e calibração (`NuncaCalibrada`, `Actualizada`, `Desactualizada`).
+- `GET /qualidade/resumo` (PodeVerCarteira): observações por estado (`Valida`, `Suspeita`, `Rejeitada`), conflitos pendentes, saúde por fonte e estação, alertas.
+- `GET /qualidade/conflitos` (PodeVerCarteira) e `POST /qualidade/conflitos/{id}/resolver` (PodeHomologar) `{ "escolha": "gravado|novo|rejeitar", "motivo": "…" }`. Auditado. Escolha inválida: 400; conflito inexistente: 404; já resolvido: 409.
+- `POST /qualidade/avaliar` (PodeCarregarDados): 202 com o trabalho `AvaliarQualidade` em fila.
+- `GET /estacoes/{id}/lacunas?de=&ate=` (PodeVerCarteira): dias sem valor, agrupados em intervalos. 404 se a estação não existe.
+- `GET /estacoes/{id}/qualidade`: campos novos `porEstadoQualidade`, `virtual`, `saude`.
+- `GET /estacoes/{id}/lacunas`: intervalos `{ inicio, fim, dias, chirpsMm, chirpsDiasComValor }` (o CHIRPS da mesma célula só como referência, nunca preenche a lacuna).
+- Resultado da ingestão (`IngestaoObservacoesResponse`): campo novo `emQuarentena`. Na base, cada observação guarda agora `EstadoQualidade`, `MotivoQualidade`, `ValorBruto`, `UnidadeOriginal`, `CodigoFalta`, `LinhaOrigem` e `OrigemDados` (`real`, `simulado`, `manual`); a resposta das observações não mudou.
+
+### Fontes
+- `POST /eventos/inamet/chuva`: campos novos opcionais `idExterno` (≤ 100), `observadoEm`, `temperaturaMinimaC`, `temperaturaMaximaC` (−30 a 60, mínima ≤ máxima). Mesmo `idExterno` e mesmo valor: 200 com `duplicado: true`; valor diferente: 409 `ID_EXTERNO_CONFLITO`. Resposta com `atrasoHoras` e `temperaturaGuardada`.
+- `GET /eventos/inamet/temperaturas/{estacaoId}?de=&ate=` (PodeVerCarteira).
+- `POST /fontes/chirps/importar?codigo=CHIRPS_PENTADAS` (PodeCarregarDados): corpo `observacao_v1` (gerado por `tools/extrair_chuva.py`, também offline com `--geotiff-dir`). Só `CHIRPS_PENTADAS` ou `CHIRPS`; outro código: 400.
+- `POST|GET /fontes/ggpen/indices` e `/fontes/ggpen/areas-agricolas` (POST: PodeCarregarDados; GET: PodeVerCarteira). NDVI entre −1 e 1, idempotente por `idExterno`, até 1000 itens, erros por item. Áreas: caixa dentro de Angola.
+- `POST /cotacoes`: se a província tem áreas agrícolas GGPEN e a parcela está fora, aviso `PARCELA_FORA_DE_AREA_AGRICOLA` (nunca bloqueia).
+- ERA5 (Open-Meteo): sem endpoint; o worker `WorkerFontesExternas` corre por omissão (sem chave; desliga-se com `FontesExternas:Era5Activo=false`), nunca em Testing. Host fixo, tempo limite, tentativas com recuo e limite de pedidos por ciclo. Em contingência, o evento fica no máximo `Preliminar`.
+
+### Backtest e calibração
+- `POST /backtest` (PodeHomologar, 202) `{ localObservacaoId, fonteDadosId, anoInicio, anoFim, mesInicio, diaInicio (1, 6, 11, 16, 21, 26), duracaoDias (múltiplo de 5, ≤ 180) }`. `GET /backtest/{id}` (PodeVerCarteira): frequência por nível (intervalo de Wilson), perda empírica e assumida, prémio, loss ratio, aviso `AMOSTRA_PEQUENA`. 404 se o id não for de um backtest.
+- `POST /calibracao/executar` (PodeHomologar, 202) `{ referenciaFonteDadosId, fonteDadosIds?, regioes?, inicio, fim }`. `GET /calibracao/{id}` (PodeVerCarteira): viés, RMSE, correlação, concordância e detecção por fonte e estação do ano.
+- `POST /calibracao/{id}/propor-parametros` (PodeHomologar) `{ "motivo": "…" }`: propõe `FONTES_TOLERANCIA_MM` e `MARGEM_ERRO_FONTE_MM` como `Provisorio` (nunca promove). 409 `CALIBRACAO_NAO_CONCLUIDA`; 422 `SEM_PARES_SUFICIENTES`.
+
+### Eventos, cotação e painel (D11)
+- `POST /cotacoes`: campo novo `niveisIndemnizacao` `[ { nivel, limitePctNormal, limiar, capitalPct, valorAoa, probabilidadePct } ]`.
+- `POST /eventos/gerar`: dois pedidos ao mesmo tempo para a mesma apólice e janela dão um só evento; os outros recebem `duplicado: true`. No Postgres, uma violação de chave única dá 409 `CHAVE_DUPLICADA` em vez de 500.
+- `POST /eventos/gerar-automatico` (PodeCarregarDados): corre já um ciclo da geração automática (o worker `WorkerEventosAutomaticos` fá-lo de `Eventos:GeracaoAutomaticaMinutos` em minutos, por omissão 60; desliga-se com `Eventos:GeracaoAutomaticaActiva=false`). Resposta `{ hoje, janelasFechadas, gerados, jaExistiam, semDados, detalhes }`.
+- `GET /eventos/{id}/evidencia` (PodeVerCarteira): entradas gravadas, `pctNormal`, regra (nível, valor), passos, motivos, decisões, trilho de auditoria e como reproduzir. 404 se o evento não existe.
+- `GET /ecras/painel-gestor`: campos novos `exposicao` `{ apolicesActivas, capitalExpostoAoa, premiosActivosAoa, perdaMaximaAoa, indemnizacoesPendentesAoa, janelasAbertas, janelasFechadasSemEvento }` e `alertas` (fontes críticas, conflitos, eventos suspensos, janelas sem evento).
+- `POST /demo/fluxo/{cenario}`: cenários novos `SemActivacao`, `EventoDuplicado`, `FalhaDeDados`.

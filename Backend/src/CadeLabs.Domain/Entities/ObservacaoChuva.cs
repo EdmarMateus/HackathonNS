@@ -10,4 +10,8 @@ public class ObservacaoChuva : BaseEntity
     public decimal Milimetros { get; set; }
     public OrigemDados Fonte { get; set; }
     public DateTime RecebidoEm { get; set; } = DateTime.UtcNow;
+    /// <summary>Identificador da leitura no sistema que a enviou (idempotência; fecho dos dados, D8). Nulo nas leituras antigas.</summary>
+    public string? IdExterno { get; set; }
+    /// <summary>Quando a leitura foi feita na origem (para a frescura: atraso até RecebidoEm). Nulo se não enviado.</summary>
+    public DateTime? ObservadoEm { get; set; }
 }

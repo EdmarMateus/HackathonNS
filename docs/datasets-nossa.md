@@ -29,3 +29,15 @@ Só o que está verificado no código e nos testes. Tudo o que não foi verifica
 3. O que é uma "Virtual Station": interpolação, satélite ou outro método? Pode contar para a cobertura como estação? **[A CONFIRMAR]**
 4. A data `DD/MM/AAAA` é sempre dia/mês? **[A CONFIRMAR]**
 5. Licença e uso permitido dos dados (hoje `Restrito`). **[A CONFIRMAR]**
+
+## Fecho dos dados (2026-12-17): como cada pergunta ficou resolvida por configuração
+
+Nenhuma resposta foi assumida como verdadeira; cada uma ficou num sítio onde se muda sem alterar código.
+
+1. **Unidade e hora do dia:** cada observação guarda agora `ValorBruto` e `UnidadeOriginal`. Se a NOSSA disser outra unidade, muda-se o mapeamento do preset e reimporta-se; o valor original não se perde.
+2. **Códigos de falta:** `Pacotes:CodigosEmFaltaAdicionais` (por omissão `-999` e `NA`) junta-se à célula vazia em todos os presets. A linha em falta fica com `CodigoFalta` e `LinhaOrigem`; falta nunca conta como zero.
+3. **Estação virtual:** fica marcada `LocalObservacao.Virtual = true` e aparece em `GET /estacoes/{id}/qualidade`. Continua em papel Sombra: não decide pagamentos até a NOSSA dizer o método.
+4. **Datas `DD/MM/AAAA`:** o preset lê dia/mês; uma data impossível (mês > 12) é recusada com `DATA_ILEGIVEL` e a origem da linha, sem adivinhar. **[A CONFIRMAR]** continua.
+5. **Licença:** os ficheiros continuam `Restrito`: fora de exportações, da demonstração e do repositório.
+
+Qualidade: cada valor importado passa por `AvaliarQualidade` (Valida, Suspeita ou Rejeitada) antes das pêntadas. Ver `docs/dados/FONTES-DADOS.md`.

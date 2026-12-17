@@ -152,7 +152,7 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     public async Task ActivarOInamet_PassaOPrincipalDoChirpsParaOInamet()
     {
         var fontes = (await _http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!;
-        Assert.Equal(7, fontes.Count); // 6 do FontesObservacoesSeed + NOSSA_ESTACOES (PacotesSeed)
+        Assert.Equal(11, fontes.Count); // 10 do FontesObservacoesSeed (fecho dos dados: + GGPEN, ERA5, NASA_POWER, CHIRPS_PENTADAS) + NOSSA_ESTACOES
         var inamet = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Inamet);
         Assert.False(inamet.Activa);
 
@@ -214,7 +214,10 @@ public class ObservacoesEndpointTests : IAsyncLifetime
         var fontes = (await _http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!;
         var simulada = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Simulada);
         Assert.Equal("FonteSimulada", simulada.TipoAdapter);
-        Assert.All(fontes.Where(f => f.Codigo != FontesObservacoesSeed.Simulada), f => Assert.Equal("ImportadorFicheiro", f.TipoAdapter));
+        // Fecho dos dados: o ERA5 tem adaptador HTTP próprio (Era5OpenMeteo); as outras entram por ficheiro.
+        Assert.Equal("Era5OpenMeteo", fontes.Single(f => f.Codigo == FontesObservacoesSeed.Era5).TipoAdapter);
+        Assert.All(fontes.Where(f => f.Codigo is not (FontesObservacoesSeed.Simulada or FontesObservacoesSeed.Era5)),
+            f => Assert.Equal("ImportadorFicheiro", f.TipoAdapter));
         var local = await LocalIdAsync("INAMET-LUBANGO");
 
         var r = await _http.PostAsync($"/api/v1/fontes/{simulada.Id}/ingerir?localId={local}&inicio=2026-11-01&fim=2026-11-30", null);

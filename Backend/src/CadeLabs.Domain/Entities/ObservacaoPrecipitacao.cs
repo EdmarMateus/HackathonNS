@@ -31,4 +31,34 @@ public class ObservacaoPrecipitacao : BaseEntity
     public Guid? CalibracaoId { get; set; }
     /// <summary>Lote de onde veio (onboarding de fonte). Reverter o lote apaga só as observações com este Id.</summary>
     public Guid? LoteImportacaoId { get; set; }
+
+    // Fecho dos dados (D3, D4): estado de qualidade e origem do valor. O valor original nunca muda.
+    /// <summary>Válida por omissão; as regras QUALIDADE_* podem marcá-la Suspeita ou Rejeitada (com motivo).</summary>
+    public EstadoQualidadeObservacao EstadoQualidade { get; set; } = EstadoQualidadeObservacao.Valida;
+    public string? MotivoQualidade { get; set; }
+    /// <summary>Texto da célula tal como veio no ficheiro (antes de converter para mm). Nulo nos dados antigos.</summary>
+    public string? ValorBruto { get; set; }
+    /// <summary>Unidade declarada no mapeamento (ex.: "mm", "polegadas"). Nula nos dados antigos.</summary>
+    public string? UnidadeOriginal { get; set; }
+    /// <summary>Código de falta encontrado (ex.: "-999", "NA", vazio). Nulo quando havia valor.</summary>
+    public string? CodigoFalta { get; set; }
+    /// <summary>Onde estava no ficheiro (ex.: "linha 12").</summary>
+    public string? LinhaOrigem { get; set; }
+    /// <summary>"real" (omissão), "simulada" ou "manual". As simuladas nunca decidem pagamentos (fecho D6).</summary>
+    public string OrigemDados { get; set; } = OrigensObservacao.Real;
+}
+
+/// <summary>Valores de <see cref="ObservacaoPrecipitacao.OrigemDados"/>.</summary>
+public static class OrigensObservacao
+{
+    public const string Real = "real";
+    public const string Simulada = "simulada";
+    public const string Manual = "manual";
+
+    public static string Normalizar(string? texto) => texto?.Trim().ToLowerInvariant() switch
+    {
+        Simulada => Simulada,
+        Manual => Manual,
+        _ => Real
+    };
 }

@@ -35,7 +35,9 @@ public class ObservacaoService(
     IActorContext actor,
     IClock clock,
     OpcoesObservacoes opcoes,
-    IUnitOfWork unitOfWork) : IObservacaoService
+    IUnitOfWork unitOfWork,
+    IDadosQualidadeRepository? qualidade = null,
+    Trabalhos.ITrabalhoService? trabalhos = null) : IObservacaoService
 {
     public const string CodigoImportacaoInvalida = "IMPORTACAO_INVALIDA";
     public const int MaxDiasConsulta = 366;
@@ -213,6 +215,7 @@ public class ObservacaoService(
         }
 
         var aGravar = new List<(ObservacaoContrato O, FonteDados F, LocalObservacao L, Granularidade G)>();
+        var emQuarentena = new List<(ObservacaoContrato O, FonteDados F, LocalObservacao L, ObservacaoPrecipitacao Gravada)>();
         var jaExistentes = 0;
         var chavesVistas = new HashSet<(Guid, string, string, DateOnly, DateOnly)>();
         foreach (var v in validas)
@@ -222,6 +225,11 @@ public class ObservacaoService(
             if (versao is not null && existentes.TryGetValue((versao.Id, v.L.Id, v.O.DataInicio, v.O.DataFim), out var gravada))
             {
                 if (gravada.Milimetros == v.O.Milimetros) { jaExistentes++; continue; }
+                if (oi.ConflitosEmQuarentena && qualidade is not null)
+                {
+                    emQuarentena.Add((v.O, v.F, v.L, gravada));
+                    continue;
+                }
                 Erro(v.O, "milimetros", "CONFLITO_MESMA_VERSAO",
                     $"Já existe um valor diferente para este local e período na versão {v.O.VersaoConjunto} ({Texto(gravada.Milimetros)}). " +
                     "Uma versão publicada não muda: uma correcção chega como versão nova.");
@@ -243,6 +251,9 @@ public class ObservacaoService(
                 string.Join(", ", lote.Select(o => o.Contrato).Distinct()), criados.Count);
         foreach (var novo in criados)
         {
+            // Estação virtual (ex.: "Calulo (Virtual Station)"): marcada, nunca apagada (fecho dos dados, D4).
+            novo.Virtual = novo.Codigo.Contains("VIRTUAL", StringComparison.OrdinalIgnoreCase)
+                           || lote.Any(o => o.Local.Codigo == novo.Codigo && (o.LinhaOrigem ?? "").Contains("virtual", StringComparison.OrdinalIgnoreCase));
             await locais.AddAsync(novo, ct);
             await auditoria.RegistarAsync(AccoesAuditoria.CriarLocalObservacao, EntidadesAuditoria.LocalObservacao, novo.Id,
                 $"Antes: não existia. Depois: {novo.Tipo} {novo.Codigo} em ({novo.Latitude}, {novo.Longitude}), altitude " +
@@ -276,9 +287,31 @@ public class ObservacaoService(
                 IngeridaEm = agora,
                 HashOrigem = hashOrigem,
                 HashBruto = v.O.HashBruto,
-                LoteImportacaoId = oi.LoteImportacaoId
+                LoteImportacaoId = oi.LoteImportacaoId,
+                ValorBruto = v.O.ValorBruto,
+                UnidadeOriginal = v.O.UnidadeOriginal,
+                CodigoFalta = v.O.Milimetros is null ? v.O.CodigoFalta : null,
+                LinhaOrigem = v.O.LinhaOrigem ?? (v.O.Origem.Length <= 60 ? v.O.Origem : v.O.Origem[..60]),
+                OrigemDados = OrigensObservacao.Normalizar(v.O.OrigemDados)
             }, ct);
         }
+
+        // Quarentena (fecho dos dados, D3): os dois valores ficam guardados; o gravado continua a contar até o Gestor decidir.
+        foreach (var (o, f, l, gravada) in emQuarentena)
+        {
+            if (await qualidade!.ExisteConflitoAsync(gravada.Id, hashOrigem, ct)) continue;
+            await qualidade.AddConflitoAsync(new ConflitoObservacao
+            {
+                FonteDadosId = f.Id, LocalObservacaoId = l.Id, Inicio = o.DataInicio, Fim = o.DataFim, ObservacaoId = gravada.Id,
+                MilimetrosGravado = gravada.Milimetros, MilimetrosNovo = o.Milimetros, VersaoNova = o.VersaoConjunto,
+                HashOrigemNovo = hashOrigem, LinhaOrigemNovo = o.LinhaOrigem ?? o.Origem, LoteImportacaoId = oi.LoteImportacaoId
+            }, ct);
+        }
+        if (emQuarentena.Count > 0)
+            await auditoria.RegistarAsync(AccoesAuditoria.ConflitoObservacaoQuarentena, EntidadesAuditoria.Observacao, null,
+                $"Antes: {emQuarentena.Count} observações já gravadas. Depois: o mesmo local e período chegou com outro valor no ficheiro sha256 " +
+                $"{hashOrigem}; ficam em quarentena (os dois valores guardados) até o Gestor resolver. Exemplo: " +
+                string.Join("; ", emQuarentena.Take(3).Select(q => $"{q.L.Codigo} {q.O.DataInicio:yyyy-MM-dd}: {Texto(q.Gravada.Milimetros)} vs {Texto(q.O.Milimetros)}")) + ".", ct);
 
         var contratosLidos = string.Join(", ", lote.Select(o => o.Contrato).Distinct());
         var mensagem = $"{lote.Count} lidas: {aGravar.Count} gravadas ({emFalta} em falta, sem valor), {jaExistentes} já existiam e foram ignoradas" +
@@ -287,7 +320,14 @@ public class ObservacaoService(
             $"Ingestão {contratosLidos}, ficheiro sha256 {hashOrigem}{(oi.LoteImportacaoId is { } loteId ? $", lote {loteId}" : "")}. Antes: {jaExistentes} destas observações já gravadas. " +
             $"Depois: {aGravar.Count} novas ({emFalta} em falta). Fontes: {string.Join(", ", aGravar.Select(v => v.F.Codigo).Distinct())}.", ct);
         await unitOfWork.SaveChangesAsync(ct);
-        return new IngestaoObservacoesResponse(hashOrigem, true, lote.Count, aGravar.Count, jaExistentes, emFalta, mensagem, contratosLidos, criados.Count);
+
+        // Pipeline único (fecho dos dados, D2): qualidade → pêntadas → climatologia, em segundo plano e idempotente.
+        if (trabalhos is not null && aGravar.Count > 0)
+            foreach (var fonteId in aGravar.Select(v => v.F.Id).Distinct())
+                await trabalhos.EnfileirarAsync(TipoTrabalho.AvaliarQualidade, new Trabalhos.EntradaRecalculo(fonteId, null),
+                    $"qualidade:{fonteId:N}:{hashOrigem}", ct);
+        return new IngestaoObservacoesResponse(hashOrigem, true, lote.Count, aGravar.Count, jaExistentes, emFalta, mensagem, contratosLidos, criados.Count)
+            { EmQuarentena = emQuarentena.Count };
     }
 
     public async Task<IReadOnlyList<ObservacaoPrecipitacaoResponse>> ListAsync(Guid localId, DateOnly inicio, DateOnly fim, CancellationToken ct)

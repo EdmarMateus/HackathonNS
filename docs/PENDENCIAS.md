@@ -202,3 +202,12 @@ Resumo completo em `docs/FECHO.md`. O que fica pendente:
 - TODO(fecho): missões com fotografias (hoje só texto e um ponto GPS); notificação ao Inspector quando recebe uma missão.
 - TODO(fecho): `GET /ecras/*` não têm ETag; o front pode pedir de novo ao voltar ao ecrã.
 - Migração `MissoesInspector` (tabela `missoes`, só aditiva): gerada, **não** aplicada à BD partilhada.
+
+## Fecho dos dados (2026-12-17): o que ficou por fazer
+
+1. **Migração `FechoDadosQualidade`** gerada e só aditiva; aplica-se no arranque da API. Testar antes numa base local (`docs/FECHO-DADOS.md`).
+2. **Importar 200 mil linhas em menos de 20 s:** não cumprido (31,7–48,6 s). Pede tornar parciais ou retirar índices (não aditivo). Ver `docs/desempenho.md`.
+3. **NASA POWER e Copernicus CDS:** a fonte NASA_POWER está semeada inactiva; não há adaptador. O CDS tem só a interface `IClienteCopernicusCds` (precisa de conta e chave, que seriam opcionais).
+4. **Índices de desempenho dos endpoints novos:** `/qualidade/resumo` e `/dados/estado` não foram medidos com 200 mil linhas.
+5. **A confirmar com a NOSSA:** limites e percentagens dos níveis, carregamento, `FONTES_TOLERANCIA_MM`, `MARGEM_ERRO_FONTE_MM`, `CALIBRACAO_PENTADA_SECA_MM` (Ilustrativos); as 5 perguntas de `docs/datasets-nossa.md`; licença do Open-Meteo/ERA5 para uso comercial.
+

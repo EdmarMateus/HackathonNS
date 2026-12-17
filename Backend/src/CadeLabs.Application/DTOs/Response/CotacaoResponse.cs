@@ -33,4 +33,12 @@ public record CotacaoResponse(
 {
     /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
     public IReadOnlyList<string> Avisos { get; init; } = [];
+    /// <summary>
+    /// Fecho dos dados (D11 a): indemnização possível por nível de severidade: limite (% da normal), % do capital e valor em AOA.
+    /// Vazia quando os parâmetros NIVEL_* não estão disponíveis.
+    /// </summary>
+    public IReadOnlyList<NivelIndemnizacaoResponse> NiveisIndemnizacao { get; init; } = [];
 }
+
+/// <param name="Limiar">Texto simples: "chuva da janela ≤ 50 % da normal".</param>
+public record NivelIndemnizacaoResponse(int Nivel, decimal LimitePctNormal, string Limiar, decimal CapitalPct, decimal ValorAoa, decimal ProbabilidadePct);

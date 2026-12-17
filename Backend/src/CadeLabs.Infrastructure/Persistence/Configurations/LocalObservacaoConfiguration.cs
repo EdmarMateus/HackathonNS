@@ -17,6 +17,7 @@ public class LocalObservacaoConfiguration : IEntityTypeConfiguration<LocalObserv
         // Os locais que já existem (seed e ingestões anteriores) ficam validados.
         builder.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.MotivoEstado).HasMaxLength(500);
+        builder.Property(x => x.Virtual).HasDefaultValue(false);
         builder.HasOne<LocalObservacao>().WithMany().HasForeignKey(x => x.FundidaEmId).OnDelete(DeleteBehavior.Restrict); // linhas antigas: "Validado" (na migração)
         builder.HasIndex(x => x.Codigo).IsUnique();
         builder.HasIndex(x => x.Regiao);

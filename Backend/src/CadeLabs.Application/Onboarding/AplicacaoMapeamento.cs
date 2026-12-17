@@ -10,7 +10,13 @@ namespace CadeLabs.Application.Onboarding;
 /// <param name="EstacaoFonte">Código da estação tal como vem no ficheiro.</param>
 /// <param name="Origem">Onde está no ficheiro (ex.: "linha 12", "linha 4, coluna D05", "linhas 30–54").</param>
 public record ObservacaoMapeada(string EstacaoFonte, LocalMapeado Local, DateOnly Inicio, DateOnly Fim, Granularidade Granularidade,
-    decimal? Milimetros, string Origem);
+    decimal? Milimetros, string Origem)
+{
+    /// <summary>Texto da célula antes de converter (fecho dos dados, D4). Nulo quando o valor resulta de várias leituras.</summary>
+    public string? ValorBruto { get; init; }
+    /// <summary>Código de falta encontrado (o texto da célula), quando o valor está em falta.</summary>
+    public string? CodigoFalta { get; init; }
+}
 
 /// <summary>O local de observação a que uma estação da fonte corresponde.</summary>
 public record LocalMapeado(string Codigo, TipoLocalObservacao Tipo, double Latitude, double Longitude, double? Altitude, Provincia? Provincia);
@@ -34,7 +40,7 @@ public static class AplicacaoMapeamento
 {
     public const decimal MmPorPolegada = 25.4m;
 
-    private sealed record Leitura(string Estacao, DateOnly? Dia, DateTime? Instante, decimal? Valor, string Origem);
+    private sealed record Leitura(string Estacao, DateOnly? Dia, DateTime? Instante, decimal? Valor, string Origem, string? Texto = null);
 
     /// <param name="locaisExistentes">Locais já registados, por código (dão coordenadas a estações sem coordenadas no mapeamento).</param>
     public static ResultadoMapeamento Aplicar(byte[] bruto, FormatoMapeamento formato, ConfigMapeamento c,
@@ -112,7 +118,8 @@ public static class AplicacaoMapeamento
                 var origem = $"linha {l.Numero}";
                 var est = Estacao(l);
                 if (est is null) continue;
-                var v = Valor(est, Celula(l, cVal), origem, out var ok);
+                var textoValor = Celula(l, cVal).Trim();
+                var v = Valor(est, textoValor, origem, out var ok);
                 if (!ok) continue;
                 var textoData = Celula(l, cData) + (cHora >= 0 ? " " + Celula(l, cHora) : "");
                 var formatoData = c.FormatoData + (cHora >= 0 ? " " + (c.FormatoHora ?? "HH:mm") : "");
@@ -120,13 +127,13 @@ public static class AplicacaoMapeamento
                 {
                     if (!Instante(textoData, formatoData, c.Fuso(), out var t))
                     { oc.Erro("DATA_ILEGIVEL", $"Data/hora que não segue o formato \"{formatoData}\".", $"{origem}: \"{textoData}\""); continue; }
-                    leituras.Add(new Leitura(est, null, t, v, origem));
+                    leituras.Add(new Leitura(est, null, t, v, origem, textoValor));
                 }
                 else
                 {
                     if (!DateOnly.TryParseExact(textoData.Trim(), c.FormatoData, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
                     { oc.Erro("DATA_ILEGIVEL", $"Data que não segue o formato \"{c.FormatoData}\".", $"{origem}: \"{textoData}\""); continue; }
-                    leituras.Add(new Leitura(est, c.DataDoValor == DataDoValor.FimDoDia ? d.AddDays(-1) : d, null, v, origem));
+                    leituras.Add(new Leitura(est, c.DataDoValor == DataDoValor.FimDoDia ? d.AddDays(-1) : d, null, v, origem, textoValor));
                 }
             }
         }
@@ -149,7 +156,8 @@ public static class AplicacaoMapeamento
                 {
                     if (colDia[dia] < 0) continue;
                     var origem = $"linha {l.Numero}, coluna {tabela.Cabecalho[colDia[dia]]}";
-                    var v = Valor(est, Celula(l, colDia[dia]), origem, out var ok);
+                    var textoValor = Celula(l, colDia[dia]).Trim();
+                    var v = Valor(est, textoValor, origem, out var ok);
                     if (!ok) continue;
                     if (dia > diasMes)
                     {
@@ -158,7 +166,7 @@ public static class AplicacaoMapeamento
                         brutos.RemoveAt(brutos.Count - 1);
                         continue;
                     }
-                    leituras.Add(new Leitura(est, new DateOnly(ano, mes, dia), null, v, origem));
+                    leituras.Add(new Leitura(est, new DateOnly(ano, mes, dia), null, v, origem, textoValor));
                 }
             }
         }
@@ -231,7 +239,11 @@ public static class AplicacaoMapeamento
             }
             var dias = PeriodoObservacao.Dias(inicio, fim);
             yield return new ObservacaoMapeada(estacao, local, inicio, fim, c.Granularidade,
-                valores[0] is { } v ? Converter(v, c.Unidade, dias) : null, dia.First().Origem);
+                valores[0] is { } v ? Converter(v, c.Unidade, dias) : null, dia.First().Origem)
+            {
+                ValorBruto = dia.First().Texto,
+                CodigoFalta = valores[0] is null ? dia.First().Texto ?? "" : null
+            };
         }
     }
 

@@ -19,6 +19,12 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
     public async Task<ActionResult<IngestaoResponse>> ChuvaInamet(ChuvaInametRequest request, CancellationToken ct) =>
         Ok(await processor.ProcessarChuvaAsync(request, OrigemDados.Inamet, ct));
 
+    /// <summary>Temperaturas recebidas com a chuva do INAMET (estação antiga). Guardadas, não entram no cálculo.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("inamet/temperaturas/{estacaoId:guid}")]
+    public async Task<ActionResult<IReadOnlyList<TemperaturaResponse>>> Temperaturas(Guid estacaoId, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate,
+        [FromServices] CadeLabs.Application.Services.IGeoespacialService geo, CancellationToken ct) => Ok(await geo.TemperaturasAsync(estacaoId, de, ate, ct));
+
     /// <summary>Alerta de seca numa província. Notifica quem tem apólice activa lá; não paga nada.</summary>
     [Authorize(Policy = Politicas.PodeCarregarDados)]
     [HttpPost("ggpen/alerta")]
@@ -37,6 +43,21 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
     [HttpPost("gerar")]
     public async Task<ActionResult<EventoSinistroResponse>> Gerar(GerarEventoRequest request, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
         Ok(await sinistros.GerarAsync(request, ct));
+
+    /// <summary>
+    /// Fecho dos dados (D11 b): corre já um ciclo da geração automática (o worker fá-lo de hora a hora). Cada janela fechada sem evento
+    /// gera o seu, a partir das pêntadas; repetir não duplica.
+    /// </summary>
+    [Authorize(Policy = Politicas.PodeCarregarDados)]
+    [HttpPost("gerar-automatico")]
+    public async Task<ActionResult<CicloGeracaoResponse>> GerarAutomatico([FromServices] CadeLabs.Application.Services.IEventosAutomaticosService auto,
+        CancellationToken ct) => Ok(await auto.CicloAsync(ct));
+
+    /// <summary>Fecho dos dados (D11 e): evidência do evento — entradas gravadas, regra, passos, decisões e trilho de auditoria.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("{id:guid}/evidencia")]
+    public async Task<ActionResult<EvidenciaEventoResponse>> Evidencia(Guid id, [FromServices] CadeLabs.Application.Services.IEventosAutomaticosService auto,
+        CancellationToken ct) => Ok(await auto.EvidenciaAsync(id, ct));
 
     [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("sinistros")]

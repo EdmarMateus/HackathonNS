@@ -35,6 +35,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<LocalObservacao> LocaisObservacao => Set<LocalObservacao>();
     public DbSet<ZonaGeografica> ZonasGeograficas => Set<ZonaGeografica>();
     public DbSet<Missao> Missoes => Set<Missao>();
+    // Fecho dos dados: quarentena de conflitos, NDVI e áreas agrícolas do GGPEN, temperatura do INAMET.
+    public DbSet<ConflitoObservacao> ConflitosObservacao => Set<ConflitoObservacao>();
+    public DbSet<IndiceVegetacao> IndicesVegetacao => Set<IndiceVegetacao>();
+    public DbSet<AreaAgricola> AreasAgricolas => Set<AreaAgricola>();
+    public DbSet<TemperaturaObservada> TemperaturasObservadas => Set<TemperaturaObservada>();
     public DbSet<ObservacaoPrecipitacao> ObservacoesPrecipitacao => Set<ObservacaoPrecipitacao>();
     public DbSet<AtribuicaoFonte> AtribuicoesFonte => Set<AtribuicaoFonte>();
     public DbSet<FicheiroRecebido> FicheirosRecebidos => Set<FicheiroRecebido>();
@@ -91,7 +96,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
         var mudados = ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .Select(e => e.Entity.GetType()).ToHashSet();
-        var r = await base.SaveChangesAsync(ct);
+        int r;
+        try { r = await base.SaveChangesAsync(ct); }
+        catch (DbUpdateException e) when (e.InnerException is Npgsql.PostgresException { SqlState: "23505" } pg)
+        {
+            // Fecho dos dados (D11 b): chave única violada (dois pedidos ao mesmo tempo) → conflito de domínio, nunca 500.
+            throw new Domain.Exceptions.ChaveDuplicadaException($"Já existe um registo com a mesma chave ({pg.ConstraintName}).");
+        }
         if (versoes is not null)
         {
             if (mudados.Overlaps(TiposMapa)) versoes.Invalidar(IVersoesRecursos.Mapa);

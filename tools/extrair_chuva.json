@@ -13,7 +13,8 @@
 
   "fontes": {
     "chirps": {
-      "codigo": "CHIRPS",
+      "codigo": "CHIRPS_PENTADAS",
+      "papel_recomendado": "Sombra",
       "nome": "CHIRPS v3.0 (pêntadas, África)",
       "granularidade": "pentada",
       "licenca": "CC BY 4.0 (Creative Commons Attribution 4.0 International)",

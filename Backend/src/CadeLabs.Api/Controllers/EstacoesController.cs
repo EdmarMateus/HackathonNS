@@ -71,6 +71,15 @@ public class EstacoesController(IEstacaoService service) : ControllerBase
     public async Task<ActionResult<QualidadeEstacaoResponse>> Qualidade(Guid id, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate,
         [FromServices] IEstacaoNossaService nossa, CancellationToken ct) => Ok(await nossa.QualidadeAsync(id, de, ate, ct));
 
+    /// <summary>
+    /// Períodos sem dados válidos da estação (id do local) e, para cada um, a chuva CHIRPS na célula mais próxima — só informação:
+    /// a lacuna continua em falta na série usada nos cálculos (fecho dos dados, D6).
+    /// </summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("{id:guid}/lacunas")]
+    public async Task<ActionResult<LacunasEstacaoResponse>> Lacunas(Guid id, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate,
+        [FromServices] IQualidadeDadosService qualidade, CancellationToken ct) => Ok(await qualidade.LacunasAsync(id, de, ate, ct));
+
     /// <summary>Validar, suspender ou fundir (com motivo). Só Gestor.</summary>
     [Authorize(Policy = Politicas.PodeConfigurar)]
     [HttpPut("{id:guid}/estado")]

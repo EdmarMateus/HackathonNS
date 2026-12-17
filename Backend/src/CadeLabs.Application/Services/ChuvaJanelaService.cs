@@ -15,8 +15,9 @@ namespace CadeLabs.Application.Services;
 /// <param name="NormalMm">Soma, pêntada a pêntada, do percentil NORMAL_ESTATISTICA_PERCENTIL da climatologia NORMAL_PERIODO_ANO_INICIO–FIM.</param>
 /// <param name="ConfirmacaoMm">Soma da fonte de confirmação se tiver todas as pêntadas; senão nulo.</param>
 /// <param name="Evidencia">Linhas em texto: local, fontes, cada pêntada (chuva e normal).</param>
+/// <param name="MotivoSuspensao">Fecho dos dados (D3): as fontes que decidiram estão Críticas → o evento fica Suspenso (sem ordem de pagamento).</param>
 public record ChuvaJanela(decimal ChuvaMm, decimal NormalMm, decimal? ConfirmacaoMm, EstadoConsensoJanela Consenso, string Fonte,
-    string LocalCodigo, IReadOnlyList<string> Evidencia);
+    string LocalCodigo, IReadOnlyList<string> Evidencia, string? MotivoSuspensao = null);
 
 public interface IChuvaJanelaService
 {
@@ -36,8 +37,14 @@ public class ChuvaJanelaService(
     IRepositorioVolume volume,
     IFonteDadosRepository fontes,
     IParametroActuarialRepository parametros,
-    IClock clock) : IChuvaJanelaService
+    IClock clock,
+    IQualidadeDadosService? qualidade = null,
+    IDadosQualidadeRepository? dadosQualidade = null) : IChuvaJanelaService
 {
+    public const string FonteCritica = "FONTE_CRITICA";
+    public const string SemConfirmacaoSatelite = "SEM_CONFIRMACAO_SATELITE";
+    public const string DadosSimulados = "DADOS_SIMULADOS";
+
     public const string SemDados = "SEM_DADOS_NA_JANELA";
     private const decimal Completa = 100m;
 
@@ -61,7 +68,13 @@ public class ChuvaJanelaService(
         var percentil = p[CodigosParametros.NormalPercentil].Valor.ToString("0.##", CultureInfo.InvariantCulture);
 
         var cons = await consenso.CalcularAsync(provincia, local.Id, inicio, fim, ct);
-        var idPorCodigo = (await fontes.ListAsync(ct)).ToDictionary(f => f.Codigo, f => f.Id, StringComparer.OrdinalIgnoreCase);
+        var todasFontes = await fontes.ListAsync(ct);
+        var idPorCodigo = todasFontes.ToDictionary(f => f.Codigo, f => f.Id, StringComparer.OrdinalIgnoreCase);
+        var tipoPorCodigo = todasFontes.ToDictionary(f => f.Codigo, f => f.Tipo, StringComparer.OrdinalIgnoreCase);
+        // Modelo nacional combinado (fecho dos dados, D8): decisora terrestre (estação) com confirmação por satélite (grelha) atribuída
+        // e activa → a confirmação é obrigatória; sem ela o estado é no máximo Preliminar.
+        var exigeSatelite = false;
+        var semSatelite = false;
         var acumulados = new Dictionary<Guid, IReadOnlyList<AcumuladoPentada>>();
         var climas = new Dictionary<Guid, IReadOnlyList<ClimatologiaPentada>>();
 
@@ -104,7 +117,13 @@ public class ChuvaJanelaService(
 
             chuva += mm;
             normal += norm.Value;
-            var conf = pc.Outras.FirstOrDefault(o => o.Papel == PapelFonte.Confirmacao && o.Milimetros is not null);
+            var satelites = pc.Outras.Where(o => o.Papel == PapelFonte.Confirmacao && tipoPorCodigo.GetValueOrDefault(o.FonteCodigo) == TipoFonteDados.Grelha).ToList();
+            var terrestre = tipoPorCodigo.GetValueOrDefault(dec.FonteCodigo) == TipoFonteDados.Estacao;
+            if (terrestre && satelites.Count > 0) exigeSatelite = true;
+            var conf = terrestre && satelites.Count > 0
+                ? satelites.FirstOrDefault(o => o.Milimetros is not null)
+                : pc.Outras.FirstOrDefault(o => o.Papel == PapelFonte.Confirmacao && o.Milimetros is not null);
+            if (terrestre && satelites.Count > 0 && conf is null) semSatelite = true;
             if (conf is null) confirmacaoCompleta = false; else confirmacao += conf.Milimetros!.Value;
             evidencia.Add($"Pêntada {quando}: {mm.ToMm()} ({dec.FonteCodigo}, {dec.Papel.GetDescription().ToLowerInvariant()}), " +
                           $"normal {norm.Value.ToMm()}{(conf is null ? "" : $", confirmação {conf.FonteCodigo} {conf.Milimetros!.Value.ToMm()}")}.");
@@ -115,10 +134,38 @@ public class ChuvaJanelaService(
         if (normal <= 0)
             throw Falta("A normal da janela é zero: sem base para comparar a chuva.");
 
+        // Simuladas (fecho dos dados, D6): nunca contam para um consenso concordante nem para ordens de pagamento automáticas.
+        var idsUsadas = usadas.Select(c => idPorCodigo[c]).ToList();
+        var simuladas = dadosQualidade is not null && await dadosQualidade.ContarSimuladasAsync(local.Id, idsUsadas, inicio, fim, ct) > 0;
+        if (simuladas) evidencia.Add($"{DadosSimulados}: há valores simulados na janela; nunca decidem um pagamento automático.");
+        if (exigeSatelite)
+            evidencia.Add(semSatelite
+                ? $"{SemConfirmacaoSatelite}: o modelo combinado (estação + satélite) pede a estimativa por satélite em todas as pêntadas; falta em pelo menos uma."
+                : "Modelo combinado: estação e satélite presentes em todas as pêntadas (a diferença é comparada com a tolerância entre fontes).");
+
         // Contingência a decidir = a fonte principal faltou: dados preliminares (vai à revisão, nunca aprovação automática).
-        var estado = contingencia ? EstadoConsensoJanela.Preliminar : EstadoConsensoJanela.Concordante;
+        var estado = contingencia || semSatelite || simuladas ? EstadoConsensoJanela.Preliminar : EstadoConsensoJanela.Concordante;
         evidencia.Add($"Consenso: {estado.GetDescription()}{(contingencia ? " (decidiu a fonte de contingência)" : "")}.");
-        return new ChuvaJanela(chuva, normal, confirmacaoCompleta ? confirmacao : null, estado, string.Join("+", usadas), local.Codigo, evidencia);
+
+        // Fonte crítica (fecho dos dados, D3): se todas as fontes que decidiram estão Críticas e a janela é recente, Suspenso.
+        string? suspensao = null;
+        if (qualidade is not null)
+        {
+            var janelaDias = (await parametros.GetByCodigoAsync(CodigosParametros.FrescuraJanelaDias, ct))?.Valor ?? 30m;
+            if (fim >= clock.Hoje.AddDays(-(int)janelaDias))
+            {
+                var criticas = new List<string>();
+                foreach (var (codigo, id) in usadas.Select(c => (c, idPorCodigo[c])))
+                    if (await qualidade.SaudeLocalAsync(id, local.Id, ct) is { Estado: SaudeDados.Critica } sd)
+                        criticas.Add($"{codigo} ({string.Join(" ", sd.Motivos)})");
+                if (criticas.Count > 0 && criticas.Count == usadas.Count)
+                {
+                    suspensao = $"{FonteCritica}: o evento depende só de fontes em estado crítico — {string.Join("; ", criticas)}";
+                    evidencia.Add(suspensao + ".");
+                }
+            }
+        }
+        return new ChuvaJanela(chuva, normal, confirmacaoCompleta ? confirmacao : null, estado, string.Join("+", usadas), local.Codigo, evidencia, suspensao);
     }
 
     private static decimal? Percentil(string json, string chave)
