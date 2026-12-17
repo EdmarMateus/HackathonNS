@@ -19,6 +19,7 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 | `PodeVerMissoes` (o Inspector só as suas, fecho T3) | | ✔ | ✔ | ✔ |
 | `PodeGerirMissoes` (criar e cancelar) | | ✔ | ✔ | |
 | `PodeExecutarMissoes` (iniciar e relatório; só o Inspector atribuído) | | | | ✔ |
+| `PodeAutorizarPagamentos` (autorizar e rejeitar pagamentos de indemnização, com separação de funções) | | ✔ | | |
 
 - Sem política no endpoint aplica-se a **política de reserva**: só exige um utilizador autenticado. Os endpoints públicos têm `[AllowAnonymous]`.
 - **Autorização por objecto** (`AcessoDadosService`): o Cliente só chega aos recursos do seu `agricultorId`. Os recursos de outro agricultor dão **404**, e não 403, para não revelar que existem.
@@ -53,6 +54,19 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 | `demo` | — | `PodeConfigurar` |
 | enumerações (`/api/v1/<enum>`), `catalogos` (fecho T7, com ETag), `provincias`, `culturas`, `catalogos/*` | público | — |
 | `/health`, `/ready`, `/health/ready` | público | — |
+| `painel/evolucao`, `painel/distribuicao`, `fila-trabalho`, `cobrancas`, `referencias/{referencia}` (painéis) | `PodeVerCarteira` | — |
+| `pagamentos` (PAY-…) | `PodeVerCarteira` | autorizar e rejeitar: `PodeAutorizarPagamentos` (só o Gestor) |
+| `propostas/{id}/pagamento` e `/pagamento/simular` | `PodeVerDadosProprios` (Cliente: só as suas → 404) | `PodeVerDadosProprios`; simular só em Development, Staging e Testing |
+| `casos/{id}` (PUT), `/submeter` | — | `PodeVerDadosProprios`, só o agricultor dono e em rascunho (rascunho invisível ao staff → 404) |
+| `casos/{id}/triagem` · `/atribuir-missao` | — | `PodeVerCarteira` · `PodeGerirMissoes` |
+| `casos/{id}/anexos` | `PodeVerDadosProprios` (dono ou staff) | `PodeVerDadosProprios` (dono ou staff; o agricultor só remove os seus) |
+| `apolices/{id}/clima`, `ecras/inicio-agricultor` | `PodeVerDadosProprios` (Cliente: só os seus) | — |
+| `ecras/inspector-inicio` | `PodeVerMissoes` (Inspector: o seu; staff indica `inspectorId`) | — |
+| `missoes/{id}/proposta-visita`, `/preparacao`, `/check-in`, `/evidencias` (POST, DELETE), `/relatorio` (PUT), `/relatorio/enviar`, `/contacto` | — | `PodeExecutarMissoes`, só o Inspector atribuído (outro → 404) |
+| `missoes/{id}/visita/responder` | — | `PodeVerDadosProprios` (agricultor dono da parcela, ou staff por ele) |
+| `missoes/{id}/evidencias`, `/relatorio`, `/relatorio/versoes`, `/complementos` (GET) | `PodeVerMissoes` | — |
+| `missoes/{id}/relatorio/revisao` | — | `PodeGerirMissoes` |
+| `sincronizacao/estado` | `PodeExecutarMissoes` | — |
 
 ## 3. Contas e sessões
 
@@ -177,3 +191,34 @@ As regras estão em `tools/verificar_segredos.json`. Para aceitar uma linha (um 
 - **Licença:** os ficheiros ficam `Restrito` por omissão: fora de exportações, da demonstração e do repositório.
 - **Entrada em massa:** desligada por omissão (`Importacao:EmMassaActiva=false`). As 4 rotas respondem 410 depois da autenticação e da autorização, e saem do Swagger.
 - **ERA5:** desligado em produção (`appsettings.Production.json`). O plano gratuito do Open-Meteo é só para uso não comercial.
+
+## 13. Painéis, referências e campo (2026-12-17)
+
+- **Separação de funções (pagamentos PAY-…):** quem gerou o evento (e por isso criou o pagamento) ou o decidiu não o autoriza:
+  403 `SEPARACAO_DE_FUNCOES`, registado na auditoria (`SeparacaoFuncoesRecusada`). A identidade é o `sub` do token e o nome.
+  - Os `POST /eventos/…` continuam a correr como "Sistema" na auditoria (como antes); a pessoa autenticada fica guardada à parte
+    (`NomeAutenticado`) só para esta verificação.
+  - O que as demonstrações (`/demo/…`) criam é do Sistema e fica isento.
+  - A regra vale também na rota antiga `POST /eventos/{id}/pagamento-simulado`.
+  - Configurável: `Pagamentos:SeparacaoDeFuncoes` (por omissão `true`).
+- **Contacto do agricultor:**
+  - O telefone aparece mascarado em todas as listas.
+  - Completo só em `GET /missoes/{id}/contacto`, para o Inspector da missão, enquanto ela está Atribuida ou EmCurso (depois, 403 `CONTACTO_INDISPONIVEL`).
+  - Cada leitura fica na auditoria (`RevelarContacto`) e a resposta leva `Cache-Control: no-store`.
+  - O NIF nunca sai nestas rotas.
+- **Evidências e anexos:**
+  - Só JPG, PNG e WebP, reconhecidos pelos primeiros bytes; SVG, HTML e o resto são recusados, mesmo com a extensão certa.
+  - Até 2 MB por ficheiro (`Campo:AnexoMaxBytes`; acima, 413) e 6 por recurso (`Campo:AnexosMaxPorRecurso`; o 7.º dá 409).
+  - O pedido inteiro tem um tecto de 8 MB e o formulário no máximo 16 campos de 1 KB.
+  - Política `LimiteUploads`: 20 envios por minuto por pessoa e IP.
+  - O nome do ficheiro é limpo (só letras, dígitos, espaço, `-` e `_`) e a extensão vem do tipo reconhecido.
+  - Os ficheiros iguais (sha256) não se repetem.
+  - Os bytes ficam numa tabela (`anexos`, bytea), nunca no disco, e saem com `X-Content-Type-Options: nosniff`, CSP `default-src 'none'; sandbox` e cache só privada.
+  - Não se alteram depois de o relatório ser enviado ou de o caso ser decidido.
+- **Idempotency-Key:**
+  - A chave fica guardada por âmbito: método, caminho e pessoa. A mesma chave de outra pessoa não colide.
+  - Guarda-se o hash SHA-256 do corpo e a resposta (< 500 e até 1 MB) durante 7 dias (`Campo:IdempotenciaDias`).
+  - Duas chamadas iguais em simultâneo executam uma vez: há um semáforo por chave e um índice único na tabela.
+- **Rascunhos de casos:** invisíveis ao staff (404 em `GET /casos/{id}` e fora de `GET /casos`); só o agricultor dono os edita.
+- **Paginação:** as rotas novas aceitam no máximo 100 por página (`Paineis:TamanhoMaximoPagina`).
+- **Painéis:** os agregados são calculados no SQL (sem N+1) e respondem com `Cache-Control: private` de 30 s (15 s na contagem da fila).
