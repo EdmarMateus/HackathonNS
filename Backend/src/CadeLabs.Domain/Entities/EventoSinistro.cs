@@ -8,8 +8,11 @@ namespace CadeLabs.Domain.Entities;
 /// (apólice + janela + versão da regra): gerar outra vez devolve o existente. As entradas do cálculo ficam em EntradasJson.
 /// Não confundir com EventoRecebido (dados recebidos do INAMET/GGPEN).
 /// </summary>
-public class EventoSinistro : BaseEntity
+public class EventoSinistro : BaseEntity, IComReferencia
 {
+    /// <summary>Referência legível (A1), atribuída na gravação; única.</summary>
+    public string? Referencia { get; set; }
+
     public Guid ApoliceId { get; set; }
     public DateOnly JanelaInicio { get; set; }
     public DateOnly JanelaFim { get; set; }
@@ -34,6 +37,8 @@ public class EventoSinistro : BaseEntity
     public DateTime? OrdemPagamentoEm { get; set; }
     public DateTime? PagoEm { get; set; }
     public string? ReferenciaPagamento { get; set; }
+    /// <summary>Estado de consenso entre fontes na janela (A8, filtro); null nos eventos anteriores ao preenchimento.</summary>
+    public EstadoConsensoJanela? Consenso { get; set; }
 }
 
 /// <summary>Decisão do Operador sobre um evento (aprovar ou rejeitar), sempre com motivo.</summary>

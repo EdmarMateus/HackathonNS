@@ -7,8 +7,32 @@ namespace CadeLabs.Domain.Entities;
 /// Missão de um Inspector numa parcela. O relatório é só informação: não altera decisões nem eventos de sinistro.
 /// CreatedAt (BaseEntity) é a data de criação.
 /// </summary>
-public class Missao : BaseEntity
+public class Missao : BaseEntity, IComReferencia
 {
+    /// <summary>Referência legível (A1), atribuída na gravação; única.</summary>
+    public string? Referencia { get; set; }
+    /// <summary>Caso que originou a missão (A9 atribuir-missao); null nas missões criadas directamente.</summary>
+    public Guid? CasoId { get; set; }
+    /// <summary>Objectivo da missão (B1), visível ao Inspector.</summary>
+    public string? Objectivo { get; set; }
+    /// <summary>Data e hora propostas para a visita (B1).</summary>
+    public DateTime? DataProposta { get; set; }
+    public EstadoVisita? EstadoVisita { get; set; }
+    public string? MotivoVisita { get; set; }
+    /// <summary>Lista de verificação da preparação (B2): JSON {item: bool}.</summary>
+    public string? PreparacaoJson { get; set; }
+    public DateTime? PreparacaoEm { get; set; }
+    public DateTime? CheckInEm { get; set; }
+    public double? CheckInLatitude { get; set; }
+    public double? CheckInLongitude { get; set; }
+    public double? CheckInPrecisaoM { get; set; }
+    public double? CheckInDistanciaM { get; set; }
+    public bool? CheckInForaDoRaio { get; set; }
+    /// <summary>Estado do relatório v2 (B4); null enquanto não houver rascunho.</summary>
+    public EstadoRelatorioMissao? EstadoRelatorio { get; set; }
+    public DateTime? RelatorioAprovadoEm { get; set; }
+    public string? RelatorioAprovadoPor { get; set; }
+
     public TipoMissao Tipo { get; set; }
     public EstadoMissao Estado { get; set; } = EstadoMissao.Atribuida;
     public Guid ParcelaId { get; set; }

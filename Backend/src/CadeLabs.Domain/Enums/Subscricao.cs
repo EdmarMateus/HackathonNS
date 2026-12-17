@@ -41,3 +41,39 @@ public enum EstadoConsensoJanela
     [Description("Divergente")] Divergente = 2,
     [Description("Preliminar")] Preliminar = 3
 }
+
+/// <summary>A6: métodos de pagamento do prémio (simulados).</summary>
+public enum MetodoPagamento
+{
+    [Description("Multicaixa Express")] MulticaixaExpress = 1,
+    [Description("Referência bancária")] ReferenciaBancaria = 2
+}
+
+/// <summary>A6: estado da cobrança do prémio visto pelo staff (calculado: Expirada = pendente com a proposta expirada; Excepcao = falhado).</summary>
+public enum EstadoCobranca
+{
+    [Description("Pendente")] Pendente = 1,
+    [Description("Paga")] Paga = 2,
+    [Description("Expirada")] Expirada = 3,
+    [Description("Excepção")] Excepcao = 4
+}
+
+/// <summary>A5: estado de cobertura calculado no servidor (Activa só com prémio confirmado e vigência iniciada).</summary>
+public enum EstadoCoberturaApolice
+{
+    [Description("Activa")] Activa = 1,
+    [Description("A aguardar prémio")] AguardaPremio = 2,
+    [Description("A aguardar início")] AguardaInicio = 3,
+    [Description("Expirada")] Expirada = 4
+}
+
+/// <summary>A7: estado do pagamento de uma indemnização (PAY-…).</summary>
+public enum EstadoPagamentoIndemnizacao
+{
+    [Description("A autorizar")] AAutorizar = 1,
+    [Description("Reservada")] Reservada = 2,
+    [Description("Enviada")] Enviada = 3,
+    [Description("Recebida")] Recebida = 4,
+    [Description("Rejeitada")] Rejeitada = 5,
+    [Description("Excepção")] Excepcao = 6
+}

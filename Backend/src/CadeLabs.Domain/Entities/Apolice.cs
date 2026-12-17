@@ -3,8 +3,11 @@ using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Domain.Entities;
 
-public class Apolice : BaseEntity
+public class Apolice : BaseEntity, IComReferencia
 {
+    /// <summary>Referência legível (A1), atribuída na gravação; única.</summary>
+    public string? Referencia { get; set; }
+
     public string Numero { get; set; } = string.Empty;
     public Guid ParcelaId { get; set; }
     /// <summary>Nulo quando a apólice é recusada por não haver produto.</summary>

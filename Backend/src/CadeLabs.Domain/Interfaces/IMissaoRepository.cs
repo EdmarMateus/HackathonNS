@@ -10,4 +10,6 @@ public interface IMissaoRepository
     Task<IReadOnlyList<Missao>> ListAsync(Guid? inspectorId, EstadoMissao? estado, TipoMissao? tipo, Guid? parcelaId, int limite,
         CancellationToken ct);
     Task AddAsync(Missao missao, CancellationToken ct);
+    /// <summary>A9: a missão mais recente de um caso (não cancelada primeiro).</summary>
+    Task<Missao?> GetPorCasoAsync(Guid casoId, CancellationToken ct) => Task.FromResult<Missao?>(null);
 }

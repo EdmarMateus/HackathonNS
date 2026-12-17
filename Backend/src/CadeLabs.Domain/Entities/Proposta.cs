@@ -7,8 +7,11 @@ namespace CadeLabs.Domain.Entities;
 /// Proposta de seguro (P4): cotação fixada (capital, prémio, produto, fonte) até expirar. Aceitar condições não confirma cobrança;
 /// a apólice só é emitida com o prémio Confirmado, e uma proposta dá no máximo uma apólice.
 /// </summary>
-public class Proposta : BaseEntity
+public class Proposta : BaseEntity, IComReferencia
 {
+    /// <summary>Referência legível (A1), atribuída na gravação; única.</summary>
+    public string? Referencia { get; set; }
+
     public Guid ParcelaId { get; set; }
     public Guid? ParcelaCulturaId { get; set; }
     public Cultura Cultura { get; set; }
@@ -59,4 +62,8 @@ public class PagamentoPremio : BaseEntity
     public DateTime PedidoEm { get; set; }
     public DateTime? ConfirmadoEm { get; set; }
     public string? ConfirmadoPor { get; set; }
+    /// <summary>Referência de pagamento de 9 dígitos (A6), única e simulada; null nos pagamentos anteriores ao A6 até ao preenchimento.</summary>
+    public string? ReferenciaPagamento { get; set; }
+    /// <summary>Método com que foi pago (simulação); null enquanto pendente.</summary>
+    public MetodoPagamento? Metodo { get; set; }
 }

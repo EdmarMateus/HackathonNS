@@ -3,7 +3,11 @@ namespace CadeLabs.Domain.Exceptions;
 public class DomainException(string mensagem) : Exception(mensagem);
 public class NotFoundException(string mensagem) : DomainException(mensagem);
 /// <summary>O perfil de quem pediu não pode fazer esta acção (403).</summary>
-public class AccaoNaoPermitidaException(string mensagem) : DomainException(mensagem);
+public class AccaoNaoPermitidaException(string mensagem, string? codigo = null) : DomainException(mensagem)
+{
+    /// <summary>Código estável opcional (ex.: SEPARACAO_DE_FUNCOES); sem código o 403 sai como antes.</summary>
+    public string? Codigo { get; } = codigo;
+}
 /// <summary>
 /// Pedido inválido com código estável (ex.: IMPORTACAO_INVALIDA) e erros por campo.
 /// A API devolve-o como ValidationProblemDetails (400) com a extensão "codigo".
