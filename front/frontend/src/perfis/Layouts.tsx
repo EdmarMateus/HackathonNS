@@ -1,11 +1,18 @@
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Icone, type NomeIcone } from '../componentes/Icone'
 import { Carregando } from '../componentes/Estados'
 import { ROTULO_PAPEL, terminarSessao, useSessao, type Perfil } from '../estado/sessao'
 import { DEMO_ACTIVA } from '../ecras/demo/flag'
 
-type Item = { para: string; rotulo: string; icone: NomeIcone; codigo: string; fim?: boolean; secao: string; so?: 'Gestor' }
+type Item = { para: string; rotulo: string; icone: NomeIcone; codigo: string; fim?: boolean; secao: string; so?: 'Gestor'; curto?: string }
+
+/** Atalhos do menu de baixo (ecrã estreito), por perfil; o resto fica no botão Menu. */
+const ATALHOS: Record<Perfil, string[]> = {
+  agricultor: ['/agricultor', '/agricultor/clima', '/agricultor/simular', '/agricultor/apolices'],
+  nossa: ['/nossa', '/nossa/casos', '/nossa/pagamentos', '/nossa/missoes'],
+  inspector: ['/inspector', '/inspector/sincronizacao'],
+}
 
 const ITENS: Record<Perfil, Item[]> = {
   agricultor: [
@@ -13,7 +20,7 @@ const ITENS: Record<Perfil, Item[]> = {
     { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'mapa', codigo: 'A02', secao: 'Fazenda' },
     { para: '/agricultor/localizacao', rotulo: 'Zona e localização', icone: 'localizacao', codigo: 'A03', secao: 'Fazenda' },
     { para: '/agricultor/clima', rotulo: 'Chuva', icone: 'chuva', codigo: 'A04', secao: 'Clima' },
-    { para: '/agricultor/simular', rotulo: 'Simular seguro', icone: 'mais', codigo: 'A05', secao: 'Seguro' },
+    { para: '/agricultor/simular', rotulo: 'Simular seguro', curto: 'Simular', icone: 'mais', codigo: 'A05', secao: 'Seguro' },
     { para: '/agricultor/propostas', rotulo: 'Propostas e contratação', icone: 'documento', codigo: 'A06', secao: 'Seguro' },
     { para: '/agricultor/pagamento', rotulo: 'Pagamento do prémio', icone: 'carteira', codigo: 'A07', secao: 'Seguro' },
     { para: '/agricultor/apolices', rotulo: 'Apólices', icone: 'escudo', codigo: 'A08', secao: 'Seguro' },
@@ -23,7 +30,7 @@ const ITENS: Record<Perfil, Item[]> = {
     { para: '/agricultor/avisos', rotulo: 'Avisos e conta', icone: 'sino', codigo: 'A12', secao: 'Conta' },
   ],
   nossa: [
-    { para: '/nossa', rotulo: 'Visão geral', icone: 'grafico', codigo: 'N01', fim: true, secao: 'Carteira' },
+    { para: '/nossa', rotulo: 'Visão geral', curto: 'Início', icone: 'grafico', codigo: 'N01', fim: true, secao: 'Carteira' },
     { para: '/nossa/agricultores', rotulo: 'Agricultores', icone: 'pessoa', codigo: 'N02', secao: 'Carteira' },
     { para: '/nossa/provincias', rotulo: 'Distribuição', icone: 'mapa', codigo: 'N03', secao: 'Carteira' },
     { para: '/nossa/produtos', rotulo: 'Produtos', icone: 'planta', codigo: 'N04', secao: 'Produto' },
@@ -33,25 +40,25 @@ const ITENS: Record<Perfil, Item[]> = {
     { para: '/nossa/pagamentos', rotulo: 'Pagamentos', icone: 'moeda', codigo: 'N11', secao: 'Financeiro' },
     { para: '/nossa/clima', rotulo: 'Dados climáticos', icone: 'servidor', codigo: 'N08', secao: 'Clima' },
     { para: '/nossa/eventos', rotulo: 'Eventos', icone: 'chuva', codigo: 'N09', secao: 'Clima' },
-    { para: '/nossa/casos', rotulo: 'Casos e triagem', icone: 'mensagem', codigo: 'N10', secao: 'Operação' },
+    { para: '/nossa/casos', rotulo: 'Casos e triagem', curto: 'Casos', icone: 'mensagem', codigo: 'N10', secao: 'Operação' },
     { para: '/nossa/missoes', rotulo: 'Missões', icone: 'localizacao', codigo: 'N13', secao: 'Operação' },
     { para: '/nossa/relatorios', rotulo: 'Relatórios e equipa', icone: 'lista', codigo: 'N14', secao: 'Operação' },
     ...(DEMO_ACTIVA ? [{ para: '/nossa/demo', rotulo: 'Demonstração', icone: 'consola', codigo: 'D01', secao: 'Demonstração', so: 'Gestor' } as Item] : []),
   ],
   inspector: [
-    { para: '/inspector', rotulo: 'O meu trabalho', icone: 'casa', codigo: 'I01', fim: true, secao: 'Principal' },
+    { para: '/inspector', rotulo: 'O meu trabalho', curto: 'Trabalho', icone: 'casa', codigo: 'I01', fim: true, secao: 'Principal' },
     { para: '/inspector/sincronizacao', rotulo: 'Sincronização', icone: 'servidor', codigo: 'I08', secao: 'Principal' },
   ],
 }
 
 const AREA: Record<Perfil, [string, NomeIcone]> = { agricultor: ['Agricultor', 'escudo'], nossa: ['Funcionário NOSSA', 'edificio'], inspector: ['Inspector', 'lista'] }
 
-function Navegacao({ itens, rotulo }: { itens: Item[]; rotulo: string }) {
+function Navegacao({ itens, rotulo, onEscolher }: { itens: Item[]; rotulo: string; onEscolher?: () => void }) {
   return (
     <nav aria-label={rotulo} className="nav-lateral">
       <ul>{itens.map((i, n) => <Fragment key={i.para}>
         {(n === 0 || itens[n - 1].secao !== i.secao) && <li className="nav-grupo-titulo" aria-hidden="true">{i.secao}</li>}
-        <li><NavLink to={i.para} end={i.fim}><Icone nome={i.icone} /><span>{i.rotulo}</span></NavLink></li>
+        <li><NavLink to={i.para} end={i.fim} onClick={onEscolher}><Icone nome={i.icone} /><span>{i.rotulo}</span></NavLink></li>
       </Fragment>)}</ul>
     </nav>
   )
@@ -72,13 +79,40 @@ function useFocoNoConteudo() {
   return ref
 }
 
+/** Iniciais do nome, ignorando prefixos como "[DEMO]" e sinais. */
 function iniciais(nome: string) {
-  return nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '—'
+  return nome.replace(/\[[^\]]*\]/g, ' ').split(/[^\p{L}]+/u).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '—'
 }
+
+/** Menu completo em ecrã estreito: painel modal (dialog nativo, com Esc e foco preso). */
+function MenuMovel({ perfil, itens, area, nome, papel }: { perfil: Perfil; itens: Item[]; area: string; nome: string; papel: string }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [aberto, setAberto] = useState(false)
+  const { pathname } = useLocation()
+  useEffect(() => { ref.current?.close() }, [pathname])
+  const atalhos = itens.filter((i) => ATALHOS[perfil].includes(i.para))
+  return (
+    <>
+      <nav aria-label="Menu principal" className="nav-baixo"><ul style={{ gridTemplateColumns: `repeat(${atalhos.length + 1}, 1fr)` }}>
+        {atalhos.map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}><Icone nome={i.icone} /><span>{i.curto ?? i.rotulo}</span></NavLink></li>)}
+        <li><button type="button" className="nav-baixo-menu" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => { ref.current?.showModal(); setAberto(true) }}><Icone nome="menu" /><span>Menu</span></button></li>
+      </ul></nav>
+      <dialog ref={ref} className="menu-movel" aria-label={`Menu de ${area}`} onClose={() => setAberto(false)} onClick={(e) => { if (e.target === ref.current) ref.current?.close() }}>
+        <div className="menu-movel-cabeca">
+          <span><small>{area}</small><strong>{nome}</strong>{papel && <small>{papel}</small>}</span>
+          <button type="button" className="botao botao-sec" onClick={() => ref.current?.close()} aria-label="Fechar menu"><Icone nome="cruz" /></button>
+        </div>
+        <Navegacao itens={itens} rotulo={`Menu de ${area}`} onEscolher={() => ref.current?.close()} />
+        <div className="menu-movel-rodape"><BotaoSair /></div>
+      </dialog>
+    </>
+  )
+}
+
 
 export function BotaoSair() {
   const navegar = useNavigate()
-  return <button className="botao-texto botao-sair" onClick={() => { void terminarSessao().then(() => navegar('/', { replace: true })) }}><Icone nome="sair" tamanho={18} /> Terminar sessão</button>
+  return <button className="botao-texto botao-sair" onClick={() => { void terminarSessao().then(() => navegar('/entrar', { replace: true })) }}><Icone nome="sair" tamanho={18} /> Terminar sessão</button>
 }
 
 /** Guarda de rota: sem sessão → entrada; sessão de outra área → a sua área inicial. */
@@ -88,7 +122,7 @@ export function Layout({ perfil }: { perfil: Perfil }) {
   const itens = ITENS[perfil].filter((i) => !i.so || s.papel === i.so)
   const ecra = useEcraActual(itens)
   if (s.estado === 'a-verificar') return <main id="conteudo" className="principal pilha"><Carregando texto="A retomar a sessão…" /></main>
-  if (s.estado !== 'autenticado') return <Navigate to="/" replace />
+  if (s.estado !== 'autenticado') return <Navigate to="/entrar" replace />
   if (s.perfil !== perfil) return <Navigate to={s.perfil ? `/${s.perfil}` : '/'} replace />
   const [area, icone] = AREA[perfil]
   return (
@@ -104,7 +138,7 @@ export function Layout({ perfil }: { perfil: Perfil }) {
         <div className="lateral-rodape"><BotaoSair /></div>
       </aside>
       <main id="conteudo" ref={ref} tabIndex={-1} className="principal"><Outlet /></main>
-      <nav aria-label="Menu principal" className="nav-baixo"><ul>{itens.slice(0, 5).map((i) => <li key={i.para}><NavLink to={i.para} end={i.fim}><Icone nome={i.icone} /><span>{i.rotulo}</span></NavLink></li>)}</ul></nav>
+      <MenuMovel perfil={perfil} itens={itens} area={area} nome={s.nome} papel={s.papel && perfil === 'nossa' ? ROTULO_PAPEL[s.papel] : ''} />
     </div>
   )
 }

@@ -51,13 +51,15 @@ function anonimo() {
 aoTerminarSessao(anonimo)
 
 /** Ao arrancar: com refresh guardado, renova e lê /auth/eu; sem ele, anónimo. */
-export async function retomarSessao() {
-  if (!temRefresh()) { anonimo(); return }
-  try {
-    if (!(await renovar())) { anonimo(); return }
-    aplicarEu(await auth.eu())
-  } catch {
-    anonimo()
+export async function retomarSessao(esperas: number[] = [2000, 5000, 12000]) {
+  for (let i = 0; ; i++) {
+    if (!temRefresh()) { anonimo(); return }
+    try {
+      if (await renovar()) { aplicarEu(await auth.eu()); return }
+    } catch { /* trata-se abaixo como falha passageira */ }
+    // 429/5xx/rede: o refresh continua guardado e válido; espera e tenta de novo antes de desistir.
+    if (!temRefresh() || i >= esperas.length) { anonimo(); return }
+    await new Promise((r) => setTimeout(r, esperas[i]))
   }
 }
 

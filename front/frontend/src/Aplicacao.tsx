@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { createBrowserRouter, Link, Outlet, RouterProvider } from 'react-router'
 import { Faixas, Toasts } from './componentes/Global'
 import { retomarSessao } from './estado/sessao'
-import { Entrada } from './perfis/Entrada'
+import { CriarConta, Entrar } from './perfis/Entrada'
+import { Publica } from './perfis/Publica'
 import { Layout } from './perfis/Layouts'
 import { Fazendas, Inicio, Localizacao } from './ecras/agricultor/Lavra'
 import { ApoliceDetalhe, Apolices, Clima, Indemnizacoes, Pagamento, Propostas, Simular } from './ecras/agricultor/Seguro'
@@ -28,14 +29,16 @@ function Raiz() {
 }
 
 function NaoEncontrado() {
-  return <main id="conteudo" className="principal pilha"><h1>Esta página não existe</h1><p><Link to="/">Voltar à entrada</Link></p></main>
+  return <main id="conteudo" className="principal pilha"><h1>Esta página não existe</h1><p><Link to="/">Voltar à página inicial</Link></p></main>
 }
 
 const router = createBrowserRouter([
   {
     element: <Raiz />,
     children: [
-      { path: '/', element: <Entrada /> },
+      { path: '/', element: <Publica /> },
+      { path: '/entrar', element: <Entrar /> },
+      { path: '/criar-conta', element: <CriarConta /> },
       {
         path: '/agricultor',
         element: <Layout perfil="agricultor" />,

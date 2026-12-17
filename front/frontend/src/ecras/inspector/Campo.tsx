@@ -44,11 +44,11 @@ export function Inicio() {
           { rotulo: 'Visitas agendadas', valor: numero(x.visitasAgendadas ?? 0), nota: x.proximaVisita ? `próxima ${dataHora(x.proximaVisita.dataProposta)}` : undefined },
           { rotulo: 'Relatórios por enviar', valor: numero(x.rascunhosPorEnviar ?? 0) },
         ]} />
-        {(x.proximasTarefas?.length ?? 0) > 0 && <Bloco><Cabecalho kicker="A FAZER" titulo="Próximas tarefas" /><ol className="pilha">{x.proximasTarefas!.map((t) => <li key={`${t.missaoId}-${t.tarefa}`}><Link to={`/inspector/missoes/${t.missaoId}`}><strong>{t.referencia}</strong></Link> · {t.tarefa}{t.prazo && <small className="secundario"> · até {data(t.prazo)}</small>}</li>)}</ol></Bloco>}
+        {(x.proximasTarefas?.length ?? 0) > 0 && <Bloco><Cabecalho kicker="A FAZER" titulo="Próximas tarefas" /><ol className="pilha">{x.proximasTarefas!.map((t) => <li key={`${t.missaoId}-${t.tarefa}`}><Link className="ligacao-alvo" to={`/inspector/missoes/${t.missaoId}`}><strong>{t.referencia}</strong></Link> · {t.tarefa}{t.prazo && <small className="secundario"> · até {data(t.prazo)}</small>}</li>)}</ol></Bloco>}
         <Bloco>
           <Cabecalho kicker="MISSÕES" titulo="As minhas missões" />
           {(x.atribuidas?.length ?? 0) === 0 ? <Vazio titulo="Sem missões atribuídas" /> : <ul className="pilha">{x.atribuidas!.map((m) => <li key={m.id} className="linha">
-            <Link to={`/inspector/missoes/${m.id}`}><strong>{m.referencia}</strong></Link><span>{m.fazendaNome} · {m.parcelaNome} · {m.provincia}</span>{m.prioritaria && <Etiqueta estado="Alta" nome="Prioritária" />}<Etiqueta estado={m.estado} /><small className="secundario">prazo {data(m.dataLimite)}</small>
+            <Link className="ligacao-alvo" to={`/inspector/missoes/${m.id}`}><strong>{m.referencia}</strong></Link><span>{m.fazendaNome} · {m.parcelaNome} · {m.provincia}</span>{m.prioritaria && <Etiqueta estado="Alta" nome="Prioritária" />}<Etiqueta estado={m.estado} /><small className="secundario">prazo {data(m.dataLimite)}</small>
           </li>)}</ul>}
         </Bloco>
       </>}</Conteudo>
@@ -100,7 +100,7 @@ export function Missao() {
         <Bloco>
           <Cabecalho kicker={x.referencia ?? undefined} titulo={`${x.parcela?.nomeFazenda ?? ''} · ${x.parcela?.nomeParcela ?? ''}`} accoes={<Etiqueta estado={x.estado} />}>{x.tipo === 'VistoriaDeParcela' ? 'Vistoria de parcela' : 'Verificação de evento'} · prazo {data(x.dataLimite)}</Cabecalho>
           <Campos itens={[['Objectivo', x.objectivo ?? '—'], ['Instruções', x.instrucoes ?? '—'], ['Local', `${x.parcela?.localizacao?.provinciaNome ?? ''} · ${x.parcela?.localizacao?.municipio ?? ''}`], ['Área', `${numero(x.parcela?.areaHectares ?? 0)} ha`], ['Visita', x.dataProposta ? `${dataHora(x.dataProposta)} · ${x.estadoVisita ?? ''}` : 'Por propor']]} />
-          {(x.passos?.length ?? 0) > 0 && <ol className="linha">{x.passos!.map((p) => <li key={p.passo}><Etiqueta estado={p.estado} nome={p.nome} /></li>)}</ol>}
+          {(x.passos?.length ?? 0) > 0 && <ol className="passos-missao">{x.passos!.map((p) => <li key={p.passo}><Etiqueta estado={p.estado} nome={p.nome} /></li>)}</ol>}
           <div className="linha"><button className="botao botao-sec" onClick={verContacto}><Icone nome="pessoa" /> Ver contacto do agricultor</button>{contacto && <span>{contacto}</span>}</div>
         </Bloco>
         {msg && <p role="status" className="estado">{msg}</p>}

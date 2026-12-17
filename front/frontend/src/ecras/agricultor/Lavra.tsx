@@ -41,7 +41,7 @@ export function Inicio() {
           { rotulo: 'Seguro', valor: d.apolice ? <Etiqueta estado={d.apolice.estadoCobertura} nome={d.apolice.estadoCoberturaNome} /> : 'Sem apólice', nota: d.apolice ? `${d.apolice.referencia ?? d.apolice.numero} · capital ${aoa(d.apolice.capital ?? 0)}` : <Link to="/agricultor/simular">Simular um seguro</Link> },
           { rotulo: 'Chuva acumulada (30 dias)', valor: d.chuva30Dias ? mm(d.chuva30Dias.acumuladoMm ?? 0) : '—', nota: d.chuva30Dias ? `${d.chuva30Dias.diasComDados} de ${plural(d.chuva30Dias.diasJanela ?? 0, 'dia', 'dias')} com dados · ${d.chuva30Dias.fonte ? `fonte ${d.chuva30Dias.fonte.nome}` : 'sem fonte principal'}` : 'Sem apólice' },
           { rotulo: 'Indemnização', valor: d.indemnizacao ? aoa(d.indemnizacao.valor ?? 0) : '—', nota: d.indemnizacao ? `${d.indemnizacao.pagamentoReferencia ?? ''} · ${d.indemnizacao.estadoNome ?? d.indemnizacao.estado} · pagamento simulado` : 'Nenhum evento com pagamento' },
-          { rotulo: 'Avisos por ler', valor: numero(d.notificacoesPorLer ?? 0), nota: <Link to="/agricultor/avisos">Ver avisos</Link> },
+          { rotulo: 'Avisos por ler', valor: numero(d.notificacoesPorLer ?? 0), nota: <Link className="ligacao-alvo" to="/agricultor/avisos">Ver avisos</Link> },
         ]} />
         {d.chuva30Dias?.aviso && <p className="secundario"><Icone nome="info" tamanho={15} /> {avisoLegivel(d.chuva30Dias.aviso)}</p>}
         {(d.serie?.length ?? 0) > 0 && <Bloco><Cabecalho kicker="CHUVA DIÁRIA" titulo="Últimos 30 dias">Valores da fonte principal da sua zona.</Cabecalho><SerieChuva serie={d.serie ?? []} /></Bloco>}
