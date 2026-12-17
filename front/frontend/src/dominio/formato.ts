@@ -49,6 +49,11 @@ export function numero(n: number) {
   return mm(n).replace(`${ESPACO}mm`, '')
 }
 
+/** Contagem legível com a forma singular/plural fornecida pelo ecrã. */
+export function plural(n: number, singular: string, plural: string) {
+  return `${numero(n)} ${n === 1 ? singular : plural}`
+}
+
 /** "2026-12-01" ou ISO completo → "01/12/2026" (sem passar por Date nas datas simples). */
 export function data(iso: string | null | undefined) {
   if (!iso) return '—'
