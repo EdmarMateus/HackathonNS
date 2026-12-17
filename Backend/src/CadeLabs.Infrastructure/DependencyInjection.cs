@@ -65,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<IConsultasVolume, ConsultasVolume>();
         services.AddScoped<IConsultasCobertura, ConsultasCobertura>();
         services.AddScoped<IConsultasPaineis, ConsultasPaineis>();
+        services.AddScoped<IConsultasAreaFront, ConsultasAreaFront>();
         services.AddScoped<IPagamentoIndemnizacaoRepository, PagamentoIndemnizacaoRepository>();
         services.AddScoped<IAnexoRepository, AnexoRepository>();
         services.AddScoped<IRelatorioMissaoRepository, RelatorioMissaoRepository>();
