@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IDadosEstadoService, DadosEstadoService>();
         services.AddScoped<IBacktestCalibracaoService, BacktestCalibracaoService>();
         services.AddScoped<IEventosAutomaticosService, EventosAutomaticosService>();
+        services.AddScoped<IImportacaoFicheiroService, ImportacaoFicheiroService>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, BacktestExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, CalibracaoExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.AvaliarQualidadeExecutor>();

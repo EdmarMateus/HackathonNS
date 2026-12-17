@@ -264,6 +264,7 @@ public class ObservacaoService(
 
         var agora = clock.AgoraUtc;
         var emFalta = 0;
+        var novas = new List<ObservacaoPrecipitacao>(aGravar.Count);
         foreach (var v in aGravar)
         {
             var versao = await Versao(v.F.Id, v.O.VersaoConjunto);
@@ -274,7 +275,7 @@ public class ObservacaoService(
                 versoesPorChave[(v.F.Id, v.O.VersaoConjunto)] = versao;
             }
             if (v.O.Milimetros is null) emFalta++;
-            await observacoes.AddAsync(new ObservacaoPrecipitacao
+            novas.Add(new ObservacaoPrecipitacao
             {
                 FonteDadosId = v.F.Id,
                 VersaoId = versao.Id,
@@ -293,7 +294,7 @@ public class ObservacaoService(
                 CodigoFalta = v.O.Milimetros is null ? v.O.CodigoFalta : null,
                 LinhaOrigem = v.O.LinhaOrigem ?? (v.O.Origem.Length <= 60 ? v.O.Origem : v.O.Origem[..60]),
                 OrigemDados = OrigensObservacao.Normalizar(v.O.OrigemDados)
-            }, ct);
+            });
         }
 
         // Quarentena (fecho dos dados, D3): os dois valores ficam guardados; o gravado continua a contar até o Gestor decidir.
@@ -319,7 +320,10 @@ public class ObservacaoService(
         await auditoria.RegistarAsync(AccoesAuditoria.ImportarObservacoes, EntidadesAuditoria.Observacao, null,
             $"Ingestão {contratosLidos}, ficheiro sha256 {hashOrigem}{(oi.LoteImportacaoId is { } loteId ? $", lote {loteId}" : "")}. Antes: {jaExistentes} destas observações já gravadas. " +
             $"Depois: {aGravar.Count} novas ({emFalta} em falta). Fontes: {string.Join(", ", aGravar.Select(v => v.F.Codigo).Distinct())}.", ct);
+        // Versões e locais novos primeiro (as observações apontam para eles); depois as observações de uma vez (COPY no PostgreSQL),
+        // na mesma transacção.
         await unitOfWork.SaveChangesAsync(ct);
+        await observacoes.AddRangeAsync(novas, ct);
 
         // Pipeline único (fecho dos dados, D2): qualidade → pêntadas → climatologia, em segundo plano e idempotente.
         if (trabalhos is not null && aGravar.Count > 0)

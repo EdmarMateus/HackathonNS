@@ -84,7 +84,7 @@ public class DemoFluxoService(
             _ => (72m, 110m)
         };
         var pedido = new GerarEventoRequest(apolice.Id, hoje.AddDays(-25), hoje.AddDays(-1), chuva, NormalMm,
-            "SIMULADA", ChuvaConfirmacaoMm: confirmacao, FonteVersao: "demo", MedidoEm: hoje.AddDays(-1),
+            CadeLabs.Domain.Catalogos.CatalogoFontes.Simulada, ChuvaConfirmacaoMm: confirmacao, FonteVersao: "demo", MedidoEm: hoje.AddDays(-1),
             MotivoSuspensao: cenario == CenarioFluxo.FalhaDeDados
                 ? "FONTE_CRITICA: demonstração — a fonte decisora não envia dados há 12 dias (acima de DADOS_ATRASO_MAX_DIAS); não se paga sem dados mínimos."
                 : null);

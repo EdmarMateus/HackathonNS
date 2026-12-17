@@ -19,6 +19,8 @@ public class ContratoObservacaoV1 : IContratoObservacao
 
     public string Nome => NomeContrato;
 
+    private static readonly EvaluationOptions OpcoesRapidas = new() { OutputFormat = OutputFormat.Flag };
+
     /// <summary>Texto do esquema, tal como está em docs/contratos.</summary>
     public static string TextoEsquema(string nome)
     {
@@ -41,8 +43,10 @@ public class ContratoObservacaoV1 : IContratoObservacao
         }
         IReadOnlyDictionary<string, string[]> Fim() => erros.ToDictionary(e => e.Key, e => e.Value.ToArray());
 
-        var resultado = Esquema.Value.Evaluate(documento.Documento, new EvaluationOptions { OutputFormat = OutputFormat.List });
-        if (!resultado.IsValid)
+        // F4: primeiro a verificação rápida e conservadora, depois o esquema (sim/não); a lista de erros só para os documentos inválidos.
+        var valido = ValidacaoRapidaObservacaoV1.Valido(documento.Documento) || Esquema.Value.Evaluate(documento.Documento, OpcoesRapidas).IsValid;
+        var resultado = valido ? null : Esquema.Value.Evaluate(documento.Documento, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        if (resultado is not null && !resultado.IsValid)
         {
             foreach (var d in resultado.Details.Where(d => d.Errors is { Count: > 0 }))
             {

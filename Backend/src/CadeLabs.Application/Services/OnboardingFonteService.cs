@@ -36,7 +36,8 @@ public class OnboardingFonteService(
     IClock clock,
     OpcoesObservacoes opcoesObs,
     OpcoesOnboarding opcoes,
-    IUnitOfWork unitOfWork) : IOnboardingFonteService
+    IUnitOfWork unitOfWork,
+    OpcoesImportacao? opcoesImportacao = null) : IOnboardingFonteService
 {
     public const string ContratoBruto = "bruto";
     private static readonly JsonSerializerOptions Json = ConfigMapeamento.Json;
@@ -168,6 +169,23 @@ public class OnboardingFonteService(
     {
         Permissoes.ExigirFuncionario(actor, "aceitar um lote");
         var (lote, fonte) = await LoteAsync(id, ct);
+        // Importação por ficheiro (F2): o ajuste da prévia decide; a prévia expira; aceitar de novo não tem efeito.
+        if (lote.AjusteJson is not null)
+        {
+            if (lote.Estado == EstadoLote.Aceite)
+            {
+                var relatorioJa = new RelatorioValidacaoLote(lote.MapeamentoId ?? Guid.Empty, 0, FormatoMapeamento.Csv, "", 0, 0, 0, 0, 0, null, null,
+                    [], [], 0, 0, true, 0, 0, 0, "Ficheiro já importado para este local: nada mudou.");
+                return new AceitacaoLoteResponse(await RespostaAsync(lote, fonte, false, ct, comRelatorio: false), relatorioJa,
+                    new IngestaoObservacoesResponse(lote.HashSha256, false, 0, 0, 0, 0, "Ficheiro já importado: nada mudou."), []) { JaImportado = true };
+            }
+            var horas = opcoesImportacao?.ExpiracaoPreviaHoras ?? 24;
+            if (lote.Estado == EstadoLote.Validado && lote.PreviaEm is { } previa && clock.AgoraUtc > previa.AddHours(horas))
+                throw new ConflitoException("PREVIA_EXPIRADA",
+                    $"A prévia tem mais de {horas} h e já não pode ser aceite. Envie o ficheiro de novo para uma prévia actualizada.");
+            if (ajuste is null && mapeamentoId is null)
+                ajuste = new AjusteLote(ConfigMapeamento.Ler(lote.AjusteJson, FormatoMapeamento.Csv));
+        }
         if (lote.Estado is not (EstadoLote.Validado or EstadoLote.Aceite))
             throw new ValidacaoException("LOTE_NAO_VALIDADO", "estado",
                 $"O lote está {lote.Estado.GetDescription().ToLowerInvariant()}: valide-o primeiro (POST /api/v1/lotes/{{id}}/validar).");
@@ -374,15 +392,19 @@ public class OnboardingFonteService(
                 r = new ResultadoMapeamento([], [], 0, new Dictionary<string, LocalMapeado>(), oc);
             }
             oc = r.Ocorrencias;
-            documentos.AddRange(r.Observacoes.Select(o => Documento(o, fonte, versaoConjunto, config.Qualidade, lote.HashSha256, config.Unidade)));
+            documentos.AddRange(r.Observacoes.AsParallel().AsOrdered()
+                .Select(o => Documento(o, fonte, versaoConjunto, config.Qualidade, lote.HashSha256, config.Unidade)));
         }
 
         // Esquema do contrato observacao_v1, documento a documento.
         var contrato = contratos.Obter(ContratoObservacaoV1.NomeContrato);
         var convertidas = new List<ObservacaoContrato>();
-        foreach (var d in documentos)
+        // F4: a conversão é pura (documento a documento), em paralelo e pela ordem original; os erros juntam-se depois, em série.
+        var resultados = documentos.Count < 2000
+            ? documentos.Select(contrato.Converter).ToList()
+            : documentos.AsParallel().AsOrdered().Select(contrato.Converter).ToList();
+        foreach (var (obs, errosDoc) in resultados)
         {
-            var (obs, errosDoc) = contrato.Converter(d);
             foreach (var (campo, msgs) in errosDoc)
                 foreach (var m in msgs) oc.Erro(m.Split(':')[0], "Não cumpre o contrato observacao_v1.", $"{campo}: {m}");
             if (obs is not null) convertidas.Add(obs);

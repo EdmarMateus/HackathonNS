@@ -24,7 +24,15 @@ public record RelatorioValidacaoLote(
 public record ValidacaoLoteResponse(LoteResponse Lote, RelatorioValidacaoLote Relatorio);
 
 public record AceitacaoLoteResponse(LoteResponse Lote, RelatorioValidacaoLote Relatorio, IngestaoObservacoesResponse Ingestao,
-    IReadOnlyList<string> AtribuicoesCriadas);
+    IReadOnlyList<string> AtribuicoesCriadas)
+{
+    /// <summary>Importação por ficheiro (F3): trabalho do pipeline (qualidade → pêntadas → climatologia) enfileirado ao aceitar.</summary>
+    public Guid? TrabalhoId { get; init; }
+    /// <summary>Importação por ficheiro (F3): cobertura da província antes e depois de aceitar.</summary>
+    public CoberturaProvinciaResponse? CoberturaProvincia { get; init; }
+    /// <summary>Importação por ficheiro (F2): o mesmo ficheiro já tinha sido aceite para este local; nada mudou.</summary>
+    public bool JaImportado { get; init; }
+}
 
 public record LocalObservacaoResponse(Guid Id, string Codigo, TipoLocalObservacao Tipo, double Latitude, double Longitude, double? Altitude,
     RegiaoClimatica? Regiao, Provincia? Provincia, EstadoLocalObservacao Estado);

@@ -55,9 +55,10 @@ public class QualidadeDadosService(
         var hoje = clock.Hoje;
         var p = await LeitorParametros.ObterAsync(parametros,
             [CodigosParametros.QualidadeMaxDiarioMm, CodigosParametros.QualidadeZerosSeguidosMax, CodigosParametros.QualidadeRepetidosMax], hoje, ct);
-        var lista = await repo.ObservacoesParaQualidadeAsync(fonteId, localId, null, ct);
+        var lista = await repo.ObservacoesParaQualidadeLeituraAsync(fonteId, localId, null, ct);
         var porLocal = (await locais.ListAsync(ct)).ToDictionary(l => l.Id);
         int validas = 0, suspeitas = 0, rejeitadas = 0, alteradas = 0;
+        var mudadas = new List<ObservacaoPrecipitacao>();
         foreach (var par in lista.GroupBy(o => (o.FonteDadosId, o.LocalObservacaoId)))
         {
             var regiao = porLocal.GetValueOrDefault(par.Key.LocalObservacaoId)?.Regiao?.ToString();
@@ -72,6 +73,7 @@ public class QualidadeDadosService(
                 {
                     o.EstadoQualidade = a.Estado;
                     o.MotivoQualidade = a.Motivo;
+                    mudadas.Add(o);
                     alteradas++;
                 }
                 Contar(a.Estado);
@@ -84,6 +86,7 @@ public class QualidadeDadosService(
             else rejeitadas++;
         }
 
+        await repo.GravarQualidadeAsync(mudadas, ct);
         var alertas = await AlertasFontesCriticasAsync(ct);
         if (alteradas > 0 || alertas.Count > 0)
             await auditoria.RegistarAsync(AccoesAuditoria.AvaliarQualidade, EntidadesAuditoria.Observacao, null,

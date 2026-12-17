@@ -61,6 +61,8 @@ public static class AccoesAuditoria
     public const string AceitarLote = "AceitarLote";
     public const string ReverterLote = "ReverterLote";
     public const string RejeitarLote = "RejeitarLote";
+    public const string PreverFicheiroDados = "PreverFicheiroDados";
+    public const string ValidarEstacaoFicheiro = "ValidarEstacaoFicheiro";
     public const string CriarMapeamento = "CriarMapeamento";
     public const string ReceberPacote = "ReceberPacote";
     public const string ValidarPacote = "ValidarPacote";

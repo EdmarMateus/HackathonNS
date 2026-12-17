@@ -20,6 +20,12 @@ public interface ICoberturaService
     Task<ZonaCoberturaResponse> ZonaAsync(string codigo, CancellationToken ct);
     /// <summary>Pode vender-se no ponto da lavra? Não lança: devolve o código (ZONA_SEM_COBERTURA, ZONA_SO_GRELHA, ESTACAO_FORA_DO_RAIO).</summary>
     Task<VerificacaoCobertura> VerificarAsync(Localizacao localizacao, CancellationToken ct);
+    /// <summary>
+    /// Importação por ficheiro (F2): estado da província agora e com uma estação (nova ou com a série acrescentada), supondo-a
+    /// validada. Estimativa para a prévia: a cobertura real é sempre calculada na hora.
+    /// </summary>
+    Task<(EstadoCobertura Actual, EstadoCobertura Estimado, IReadOnlyList<string> Motivos)> EstimarComEstacaoAsync(Provincia provincia,
+        LocalObservacao estacao, SerieEstacao serie, CancellationToken ct);
 }
 
 /// <summary>
@@ -165,8 +171,9 @@ public class CoberturaService(
     {
         var grelha = new RecursoEmFaltaResponse("celulas_grelha", "Células da grelha de satélite (contrato observacao_v1) na província.",
             "POST", "/api/v1/observacoes/importar", EstadoCobertura.SoGrelha);
-        var serie = new RecursoEmFaltaResponse("serie_estacao", "Série diária de uma estação da NOSSA (pacote zip, uma pasta por província).",
-            "POST", "/api/v1/lotes/pacote", EstadoCobertura.EstacaoParcial);
+        // Importação por ficheiro (F1): a série entra pelo formulário, um ficheiro de cada vez (a entrada em massa saiu do contrato).
+        var serie = new RecursoEmFaltaResponse("serie_estacao", "Série diária de uma estação da NOSSA (um ficheiro por estação, com a província e o município).",
+            "POST", "/api/v1/ficheiros-dados", EstadoCobertura.EstacaoParcial);
         var validar = new RecursoEmFaltaResponse("validar_estacao", "Validar a estação importada (coordenadas e qualidade), com motivo.",
             "PUT", "/api/v1/estacoes/{id}/estado", EstadoCobertura.EstacaoParcial);
         // TODO(P11b): ainda não há endpoint de calibração; a margem de erro já se regista.
@@ -194,6 +201,17 @@ public class CoberturaService(
         var estacoes = todos.Where(l => l.Tipo == TipoLocalObservacao.Estacao)
             .Select(l => CoberturaCalculator.AvaliarEstacao(l, series.GetValueOrDefault(l.Id), m)).ToList();
         return new Calculo(m, estacoes, todos, await consultas.RegioesCalibradasAsync(ct));
+    }
+
+    public async Task<(EstadoCobertura Actual, EstadoCobertura Estimado, IReadOnlyList<string> Motivos)> EstimarComEstacaoAsync(Provincia provincia,
+        LocalObservacao estacao, SerieEstacao serie, CancellationToken ct)
+    {
+        var c = await CalcularAsync(ct);
+        var actual = AvaliarProvincia(c, provincia, provincia.GetDescription());
+        var nova = CoberturaCalculator.AvaliarEstacao(estacao, serie, c.Minimos);
+        var outras = c.Estacoes.Where(e => !e.Local.Codigo.Equals(estacao.Codigo, StringComparison.OrdinalIgnoreCase));
+        var estimada = AvaliarProvincia(c with { Estacoes = [.. outras, nova] }, provincia, provincia.GetDescription());
+        return (actual.Estado, estimada.Estado, nova.Motivos);
     }
 
     private static AvaliacaoZona Avaliar(Calculo c, ZonaGeografica z) =>
