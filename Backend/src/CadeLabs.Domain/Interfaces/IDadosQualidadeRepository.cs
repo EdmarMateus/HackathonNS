@@ -18,6 +18,19 @@ public interface IDadosQualidadeRepository
 
     /// <summary>Observações de um par (ou de uma fonte toda) num período, para as regras de qualidade. Ordenadas por local e data.</summary>
     Task<IReadOnlyList<ObservacaoPrecipitacao>> ObservacoesParaQualidadeAsync(Guid? fonteId, Guid? localId, DateOnly? desde, CancellationToken ct);
+
+    /// <summary>
+    /// Grava de uma vez o estado e o motivo de qualidade das observações alteradas (F4). No PostgreSQL: COPY para uma tabela
+    /// temporária e um só UPDATE, e as entidades deixam de estar por gravar. Noutras bases o SaveChanges trata delas.
+    /// </summary>
+    Task GravarQualidadeAsync(IReadOnlyList<ObservacaoPrecipitacao> alteradas, CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>
+    /// As mesmas observações, só para ler ou para gravar com <see cref="GravarQualidadeAsync"/> (F4): sem o EF as acompanhar,
+    /// que com milhares de linhas custava segundos em cada SaveChanges.
+    /// </summary>
+    Task<IReadOnlyList<ObservacaoPrecipitacao>> ObservacoesParaQualidadeLeituraAsync(Guid? fonteId, Guid? localId, DateOnly? desde, CancellationToken ct) =>
+        ObservacoesParaQualidadeAsync(fonteId, localId, desde, ct);
     Task<ObservacaoPrecipitacao?> GetObservacaoAsync(Guid id, CancellationToken ct);
     /// <summary>Contagens por par fonte × local a partir de <paramref name="desde"/> (completude, frescura).</summary>
     Task<IReadOnlyList<ResumoSerieObservacoes>> ResumoSeriesAsync(DateOnly desde, CancellationToken ct);

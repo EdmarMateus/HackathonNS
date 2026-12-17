@@ -30,4 +30,10 @@ public class LocalObservacao : BaseEntity
     /// não conta como estação medida para a cobertura (fecho dos dados, D4).
     /// </summary>
     public bool Virtual { get; set; }
+    /// <summary>Importação por ficheiro (F3): município ou outra região dentro da província, como foi escrito no formulário.</summary>
+    public string? Municipio { get; set; }
+    /// <summary>Município sem acentos, em maiúsculas e sem espaços a mais: com a província, identifica o local do formulário.</summary>
+    public string? MunicipioNormalizado { get; set; }
+    /// <summary>De onde vêm as coordenadas. CentroideProvincia = aproximadas (não decidem distâncias até alguém as confirmar).</summary>
+    public OrigemCoordenadas? OrigemCoordenadas { get; set; }
 }

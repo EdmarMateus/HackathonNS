@@ -20,7 +20,7 @@ public class IndiceVegetacao : BaseEntity
     public int ResolucaoMetros { get; set; }
     public Provincia? Provincia { get; set; }
     public Guid? ParcelaId { get; set; }
-    public string Fonte { get; set; } = "GGPEN";
+    public string Fonte { get; set; } = Catalogos.CatalogoFontes.Ggpen;
     public DateTime RecebidoEm { get; set; }
 }
 
@@ -39,7 +39,7 @@ public class AreaAgricola : BaseEntity
     public double LatitudeMax { get; set; }
     public double LongitudeMin { get; set; }
     public double LongitudeMax { get; set; }
-    public string Fonte { get; set; } = "GGPEN";
+    public string Fonte { get; set; } = Catalogos.CatalogoFontes.Ggpen;
     public DateTime RecebidoEm { get; set; }
 }
 

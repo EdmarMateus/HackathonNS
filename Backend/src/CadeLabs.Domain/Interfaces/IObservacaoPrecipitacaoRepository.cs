@@ -12,6 +12,15 @@ public interface IObservacaoPrecipitacaoRepository
     Task<IReadOnlyList<ObservacaoPrecipitacao>> ListAsync(IReadOnlyCollection<Guid> fonteIds, IReadOnlyCollection<Guid> localIds,
         DateOnly inicio, DateOnly fim, CancellationToken ct);
     Task AddAsync(ObservacaoPrecipitacao observacao, CancellationToken ct);
+
+    /// <summary>
+    /// Muitas observações de uma vez, gravadas logo (importação por ficheiro, F4). No PostgreSQL com COPY binário, na transacção
+    /// em curso; noutras bases com o SaveChanges. As linhas a que apontam (versões, locais) já têm de estar gravadas.
+    /// </summary>
+    async Task AddRangeAsync(IReadOnlyList<ObservacaoPrecipitacao> observacoes, CancellationToken ct)
+    {
+        foreach (var o in observacoes) await AddAsync(o, ct);
+    }
     Task<int> CountByLoteAsync(Guid loteImportacaoId, CancellationToken ct);
     /// <summary>Apaga as observações deste lote (e só essas). Devolve quantas apagou.</summary>
     Task<int> RemoveByLoteAsync(Guid loteImportacaoId, CancellationToken ct);

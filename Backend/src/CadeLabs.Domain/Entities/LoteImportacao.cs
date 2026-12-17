@@ -23,4 +23,14 @@ public class LoteImportacao : BaseEntity
     public string? RelatorioJson { get; set; }
     /// <summary>Onde está o original: "ficheiros_recebidos/{hash}".</summary>
     public string ArmazenamentoRef { get; set; } = string.Empty;
+
+    // Importação por ficheiro (formulário do painel, F2 e F3). Nulos nos lotes recebidos por outros caminhos.
+    public Provincia? Provincia { get; set; }
+    public string? Municipio { get; set; }
+    /// <summary>Configuração ajustada ao ficheiro (estação, coordenadas e província), usada ao aceitar: o mesmo resultado da prévia.</summary>
+    public string? AjusteJson { get; set; }
+    /// <summary>Quando a prévia foi feita; passado Importacao:ExpiracaoPreviaHoras, o lote deixa de poder ser aceite.</summary>
+    public DateTime? PreviaEm { get; set; }
+    /// <summary>Código do local a que o ficheiro pertence (existente ou a criar ao aceitar).</summary>
+    public string? CodigoLocal { get; set; }
 }

@@ -45,3 +45,17 @@ public class ConflitoException(string codigo, string mensagem) : DomainException
 
 /// <summary>Fecho dos dados (D11 b): a base recusou uma linha por chave única (ex.: o mesmo evento gerado em dois pedidos ao mesmo tempo).</summary>
 public class ChaveDuplicadaException(string mensagem) : ConflitoException("CHAVE_DUPLICADA", mensagem);
+
+/// <summary>Importação por ficheiro: o ficheiro passa os limites (413). Erros por campo e código estável.</summary>
+public class PedidoDemasiadoGrandeException(string codigo, string mensagem, IReadOnlyDictionary<string, string[]> erros)
+    : ValidacaoException(codigo, mensagem, erros);
+
+/// <summary>Importação por ficheiro: o conteúdo não se reconhece (422), com as colunas encontradas e os campos esperados.</summary>
+public class ConteudoNaoReconhecidoException(string codigo, string mensagem, IReadOnlyDictionary<string, string[]> erros)
+    : ValidacaoException(codigo, mensagem, erros);
+
+/// <summary>Funcionalidade desligada por configuração (410), com código estável.</summary>
+public class RecursoDesactivadoException(string codigo, string mensagem) : DomainException(mensagem)
+{
+    public string Codigo { get; } = codigo;
+}
