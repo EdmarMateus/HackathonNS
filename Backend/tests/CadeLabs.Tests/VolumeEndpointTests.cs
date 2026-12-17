@@ -20,13 +20,14 @@ public class ApiFactoryLimiteUploads : ApiFactory
     {
         base.ConfigureWebHost(builder);
         builder.UseSetting("Uploads:PedidosPorMinuto", "2");
+        builder.UseSetting("Importacao:EmMassaActiva", "true");
     }
 }
 
 public class VolumeEndpointTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private readonly ApiFactory _factory = new();
+    private readonly ApiFactory _factory = new() { ImportacaoEmMassa = true };
     private HttpClient _http = null!;
 
     public async Task InitializeAsync()

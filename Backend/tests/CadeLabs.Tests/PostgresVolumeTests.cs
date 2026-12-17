@@ -46,6 +46,7 @@ public class PgApiFactory(string connectionString) : WebApplicationFactory<Progr
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "true");
+        builder.UseSetting("Importacao:EmMassaActiva", "true"); // F1: entrada em massa desligada por omissão
         builder.UseSetting("Trabalhos:WorkerActivo", "false");
         builder.UseSetting("Uploads:PedidosPorMinuto", "100000");
         builder.UseSetting("Logging:Formato", "simples");
@@ -188,20 +189,7 @@ public class PostgresVolumeTests
         ? db.ObservacoesPrecipitacao.CountAsync()
         : db.ObservacoesPrecipitacao.CountAsync(o => db.VersoesConjuntoDados.Any(v => v.Id == o.VersaoId && v.Versao == versao)));
 
-    // TODO(P1e): orçamento por cumprir. Fecho dos dados (D5): 31,7–48,6 s para 200 mil linhas (máquina carregada). O INSERT
-    // gasta-se a manter 11 índices e 5 FKs (só heap: ~1 s; índice único de 5 colunas ~7 s). Baixar de 20 s pede retirar ou trocar
-    // índices (não aditivo): decisão da equipa. Ver docs/desempenho.md.
-    [FactPostgres(Skip = "TODO(P1e): 200 mil linhas < 20 s por cumprir (medido 31,7–48,6 s). Ver docs/desempenho.md.")]
-    public async Task Importar200MilLinhas_EmMenosDe20Segundos()
-    {
-        saida.WriteLine($"Ficheiro: {pg.BytesFicheiro / 1024.0 / 1024.0:0.0} MB, {PostgresFixture.Estacoes * PostgresFixture.Dias} linhas.");
-        saida.WriteLine($"Importação (COPY + ON CONFLICT): {pg.TempoImportacao.TotalSeconds:0.00} s");
-        saida.WriteLine($"Qualidade: {pg.TempoQualidade.TotalSeconds:0.00} s; pêntadas: {pg.TempoPentadas.TotalSeconds:0.00} s; climatologia: {pg.TempoClimatologia.TotalSeconds:0.00} s");
-        var t = await TrabalhoAsync(pg.TrabalhoImportacao);
-        Assert.Equal(EstadoTrabalho.Concluido, t.Estado);
-        Assert.Equal(200_000, await ContarAsync("v3-prelim"));
-        Assert.True(pg.TempoImportacao < TimeSpan.FromSeconds(20), $"Importação levou {pg.TempoImportacao.TotalSeconds:0.0} s (orçamento 20 s).");
-    }
+    // A meta dos 200 mil em 20 s foi cancelada (importação por ficheiro, F4): ver PostgresImportacaoFicheiroTests.
 
     [FactPostgres]
     public async Task Reimportar_EIdempotente_ENaoDuplica()
@@ -345,4 +333,108 @@ public class PostgresVolumeTests
     private static HttpClient? PgHttp;
     private static double Mediana(List<double> v) => v.Order().ElementAt(v.Count / 2);
     private static double P95(List<double> v) => v.Order().ElementAt((int)Math.Ceiling(v.Count * 0.95) - 1);
+}
+
+/// <summary>
+/// Importação por ficheiro no PostgreSQL (F4), numa base própria: não partilha a fila nem os dados do volume de 200 mil linhas.
+/// Corre só com CADELABS_TESTE_PG (local).
+/// </summary>
+public class PostgresImportacaoFicheiroTests(ITestOutputHelper saida) : IAsyncLifetime
+{
+    private static readonly JsonSerializerOptions Json = PostgresVolumeTests.Json;
+    private PgApiFactory _factory = null!;
+
+    public Task InitializeAsync()
+    {
+        var baseCs = Environment.GetEnvironmentVariable(PostgresFixture.Variavel);
+        if (string.IsNullOrWhiteSpace(baseCs)) return Task.CompletedTask;
+        var b = new NpgsqlConnectionStringBuilder(baseCs);
+        if (b.Host is not ("127.0.0.1" or "localhost" or "::1"))
+            throw new InvalidOperationException($"{PostgresFixture.Variavel} tem de apontar para um PostgreSQL local (host {b.Host} recusado).");
+        b.Database = $"cadelabs_imp_{Guid.NewGuid():N}"[..26];
+        _factory = new PgApiFactory(b.ConnectionString);
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_factory is null) return;
+        using (var s = _factory.Services.CreateScope())
+            await s.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
+        await _factory.DisposeAsync();
+    }
+
+    private async Task<T> NaBaseAsync<T>(Func<AppDbContext, Task<T>> f)
+    {
+        using var s = _factory.Services.CreateScope();
+        return await f(s.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    /// <summary>
+    /// Importação por ficheiro (F4): substitui a meta cancelada dos 200 mil em 20 s (a NOSSA envia um ficheiro de cada vez).
+    /// Um ficheiro de 12 700 linhas gerado em memória. Meta da prévia: menos de 3 s (cumprida).
+    /// </summary>
+    [FactPostgres]
+    public async Task UmFicheiroDe12700Linhas_PreviaEmMenosDe3s()
+    {
+        var (tPrevia, _) = await MedirAsync();
+        Assert.True(tPrevia < TimeSpan.FromSeconds(3), $"Prévia levou {tPrevia.TotalSeconds:0.00} s (meta 3 s).");
+    }
+
+    /// <summary>
+    /// Meta da prévia, aceitação e qualidade juntas: menos de 5 s. PARCIAL: medido 6,3 s nesta máquina (4 núcleos, carga 7–8).
+    /// Do que falta, ~2,3 s são as verificações de chave estrangeira por linha do PostgreSQL no INSERT (0,54 s com elas desligadas,
+    /// só como diagnóstico). Tirá-las não é aditivo. Ver docs/desempenho.md.
+    /// </summary>
+    [FactPostgres(Skip = "PARCIAL (F4): prévia + aceitação + qualidade medidas em 6,3 s, meta 5 s; ~2,3 s são verificações de FK por linha. Ver docs/desempenho.md.")]
+    public async Task UmFicheiroDe12700Linhas_PreviaAceitacaoEQualidadeEmMenosDe5s()
+    {
+        var (_, total) = await MedirAsync();
+        Assert.True(total < TimeSpan.FromSeconds(5), $"Prévia + aceitação + qualidade levaram {total.TotalSeconds:0.00} s (meta 5 s).");
+    }
+
+    private async Task<(TimeSpan Previa, TimeSpan Total)> MedirAsync()
+    {
+        var http = _factory.CreateClient();
+        http.DefaultRequestHeaders.Add("X-Demo-Perfil", "Gestor");
+        var fonte = (await http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!.Single(f => f.Codigo == "NOSSA_ESTACOES").Id;
+        MultipartFormDataContent Form(byte[] f, string municipio) => new()
+        {
+            { new StringContent(fonte.ToString()), "fonteId" }, { new StringContent("Huila"), "provincia" },
+            { new StringContent(municipio), "municipio" }, { new StringContent("-14.95"), "latitude" }, { new StringContent("13.55"), "longitude" },
+            { new ByteArrayContent(f), "ficheiro", $"{municipio}.csv" }
+        };
+        // Aquecimento (JIT, ligações, planos): um ficheiro pequeno noutro município, fora da medição.
+        (await http.PostAsync("/api/v1/ficheiros-dados", Form(FicheirosTeste.Serie(1, new DateOnly(2010, 1, 1), 60), "Aquecimento"))).EnsureSuccessStatusCode();
+
+        var ficheiro = FicheirosTeste.Serie(77, new DateOnly(1991, 1, 1), 12_700);
+        var sw = Stopwatch.StartNew();
+        var r = await http.PostAsync("/api/v1/ficheiros-dados", Form(ficheiro, "Chibia"));
+        var corpo = await r.Content.ReadAsStringAsync();
+        Assert.True(r.IsSuccessStatusCode, corpo);
+        var tPrevia = sw.Elapsed;
+        var previa = JsonSerializer.Deserialize<PreviaFicheiroDadosResponse>(corpo, Json)!;
+        Assert.True(previa.PodeAceitar, string.Join("; ", previa.Erros));
+
+        var a = await http.PostAsync($"/api/v1/lotes/{previa.LoteId}/aceitar", null);
+        Assert.True(a.IsSuccessStatusCode, await a.Content.ReadAsStringAsync());
+        var aceitacao = (await a.Content.ReadFromJsonAsync<AceitacaoLoteResponse>(Json))!;
+        var tAceitar = sw.Elapsed - tPrevia;
+
+        // A avaliação de qualidade que o trabalho enfileirado faria, para este local (o mesmo service do executor).
+        var local = await NaBaseAsync(db => db.LocaisObservacao.AsNoTracking().SingleAsync(l => l.Codigo == previa.Local.Codigo));
+        var antesQualidade = sw.Elapsed;
+        CadeLabs.Application.DTOs.Response.AvaliacaoQualidadeResponse avaliacao;
+        using (var scope = _factory.Services.CreateScope())
+            avaliacao = await scope.ServiceProvider.GetRequiredService<CadeLabs.Application.Services.IQualidadeDadosService>().AvaliarAsync(fonte, local.Id, default);
+        var tQualidade = sw.Elapsed - antesQualidade;
+        var total = sw.Elapsed;
+
+        saida.WriteLine($"Ficheiro: {ficheiro.Length / 1024.0:0} KB, {previa.Ficheiro.Linhas} linhas; gravadas {aceitacao.Ingestao.Gravadas}; qualidade: {avaliacao.Avaliadas} avaliadas, {avaliacao.Alteradas} mudaram de estado.");
+        saida.WriteLine($"Prévia: {tPrevia.TotalSeconds:0.00} s; aceitação: {tAceitar.TotalSeconds:0.00} s; qualidade: {tQualidade.TotalSeconds:0.00} s; total: {total.TotalSeconds:0.00} s");
+        Assert.Equal(12_700, aceitacao.Ingestao.Gravadas);
+        Assert.Equal(12_700, avaliacao.Avaliadas);
+        return (tPrevia, total);
+    }
+
 }

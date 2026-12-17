@@ -128,6 +128,26 @@ public class ContratosAdaptadoresTests
         Assert.Equal("ADAPTADOR_EM_FALTA", Assert.Throws<ValidacaoException>(() => fabrica.Criar(new FonteDados { Codigo = "X" })).Codigo);
     }
 
+    /// <summary>
+    /// Regra 17 em todo o código (F5): nenhum código de fonte escrito à mão fora de catálogos (Domain/Catalogos, enums), configuração
+    /// (Application/Configuracao), seed e migrações. FonteChuvaMapper é o catálogo dos valores do contrato antigo (fonteTipo).
+    /// </summary>
+    [Fact]
+    public void NenhumCodigoDeFonte_EscritoAMao_ForaDeCatalogosEConfiguracao()
+    {
+        var codigos = new[] { "INAMET", "CHIRPS", "CHIRPS_PENTADAS", "ERA5", "ERA5LAND", "GGPEN", "NASA_POWER", "NOSSA_ESTACOES", "IMERG", "TAMSAT", "SIMULADA" };
+        var permitidos = new[] { "/Seed/", "/Migrations/", "/Catalogos/", "/Enums/", "/Configuracao/", "/obj/", "/bin/", "FonteChuvaMapper.cs" };
+        var achados = Directory.GetFiles(Path.Combine(Raiz(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Select(f => f.Replace('\\', '/'))
+            .Where(f => !permitidos.Any(f.Contains))
+            .SelectMany(f => File.ReadAllLines(f).Select((l, i) => (Ficheiro: Path.GetFileName(f), Linha: i + 1, Texto: l)))
+            .Where(x => !x.Texto.TrimStart().StartsWith("//"))
+            .Where(x => codigos.Any(c => x.Texto.Contains($"\"{c}\"", StringComparison.Ordinal)))
+            .Select(x => $"{x.Ficheiro}:{x.Linha}")
+            .ToList();
+        Assert.Empty(achados);
+    }
+
     /// <summary>Regra 17: nenhum service conhece o nome de uma fonte. Procura os códigos do seed nos services e calculators.</summary>
     [Fact]
     public void NenhumServiceTemIfPorNomeDeFonte()

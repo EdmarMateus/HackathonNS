@@ -23,9 +23,23 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _bd = $"testes-{Guid.NewGuid()}";
 
+    /// <summary>Liga a entrada em massa (Importacao:EmMassaActiva), desligada por omissão desde a importação por ficheiro (F1).</summary>
+    public bool ImportacaoEmMassa { get; init; }
+
+    /// <summary>
+    /// Sem prazo de pedido nos testes: com a suite inteira em paralelo numa máquina carregada, os 100 s por omissão do HttpClient
+    /// davam falhas intermitentes que nada tinham a ver com o que se verifica. Os limites da API em produção não mudam.
+    /// </summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.Timeout = Timeout.InfiniteTimeSpan;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        if (ImportacaoEmMassa) builder.UseSetting("Importacao:EmMassaActiva", "true");
         builder.UseSetting("ConnectionStrings:Default", "Host=nao-usado;Database=nao-usado");
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
         builder.UseSetting("Trabalhos:WorkerActivo", "false");     // os testes do motor conduzem-no à mão

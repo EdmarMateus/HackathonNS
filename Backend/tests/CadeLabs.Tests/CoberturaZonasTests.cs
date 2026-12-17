@@ -166,7 +166,7 @@ public class CoberturaCalculatorTests
 public class CoberturaZonasEndpointTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private readonly ApiFactory _factory = new();
+    private readonly ApiFactory _factory = new() { ImportacaoEmMassa = true };
 
     public Task InitializeAsync() => _factory.SemearAsync();
     public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
@@ -331,7 +331,7 @@ public class CoberturaZonasEndpointTests : IAsyncLifetime
 public class FechoCoberturaTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private readonly ApiFactory _factory = new();
+    private readonly ApiFactory _factory = new() { ImportacaoEmMassa = true };
 
     public Task InitializeAsync() => _factory.SemearAsync();
     public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
@@ -374,7 +374,7 @@ public class FechoCoberturaTests : IAsyncLifetime
         var zona = (await Como("Operador").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/Namibe", Json))!;
         Assert.Equal(EstadoCobertura.SemDados, zona.Estado);
         Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/observacoes/importar");
-        Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/lotes/pacote");
+        Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/ficheiros-dados"); // F1: o formulário substitui o pacote
     }
 
     [Fact]
@@ -383,7 +383,7 @@ public class FechoCoberturaTests : IAsyncLifetime
         var v = await VerificarAsync(Provincia.Huila);
         Assert.Equal((EstadoCobertura.SoGrelha, CoberturaCalculator.ZonaSoGrelha), (v.Estado, v.Codigo));
         var zona = (await Como("Gestor").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/Huila", Json))!;
-        Assert.Equal(["/api/v1/lotes/pacote", "/api/v1/estacoes/{id}/estado"], zona.RecursosEmFalta!.Select(r => r.Endpoint));
+        Assert.Equal(["/api/v1/ficheiros-dados", "/api/v1/estacoes/{id}/estado"], zona.RecursosEmFalta!.Select(r => r.Endpoint));
 
         await DefinirAsync(CodigosParametros.CoberturaAceitaSoGrelha, 1m);
         Assert.True((await VerificarAsync(Provincia.Huila)).Cumpre);

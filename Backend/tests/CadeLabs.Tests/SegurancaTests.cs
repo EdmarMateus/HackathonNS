@@ -188,6 +188,7 @@ public class SegurancaEndpointTests : IAsyncLifetime
         { "POST", $"/api/v1/indemnizacoes/{Guid.Empty}/autorizar" },
         { "PUT", $"/api/v1/fontes/{Guid.Empty}/estado" },
         { "POST", "/api/v1/observacoes/importar" },
+        { "POST", "/api/v1/ficheiros-dados" },
         { "GET", "/api/v1/trabalhos" },
         { "POST", "/api/v1/demo/carteira" }
     };

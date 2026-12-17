@@ -29,7 +29,7 @@ public sealed class FactDatasetsNossaAttribute : FactAttribute
 public class PacotesEndpointTests(ITestOutputHelper saida) : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private readonly ApiFactory _factory = new();
+    private readonly ApiFactory _factory = new() { ImportacaoEmMassa = true };
     private HttpClient _http = null!;
 
     public async Task InitializeAsync()
@@ -57,16 +57,7 @@ public class PacotesEndpointTests(ITestOutputHelper saida) : IAsyncLifetime
         return await _http.PostAsync("/api/v1/lotes/pacote?nome=nossa.zip", conteudo);
     }
 
-    private async Task CorrerFilaAsync()
-    {
-        var motor = _factory.Services.GetRequiredService<MotorTrabalhos>();
-        for (var i = 0; i < 20; i++)
-        {
-            var ids = await motor.ReclamarAsync(10, default);
-            if (ids.Count == 0) break;
-            foreach (var id in ids) await motor.ExecutarAsync(id, default);
-        }
-    }
+    private Task CorrerFilaAsync() => FilaTeste.CorrerTudoAsync(_factory.Services);
 
     private async Task<T> NaBaseAsync<T>(Func<AppDbContext, Task<T>> f)
     {
