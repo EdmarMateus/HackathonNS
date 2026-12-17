@@ -49,10 +49,10 @@ const ITENS_AGRICULTOR: Item[] = [
 ]
 const ITENS_AGRICULTOR_LATERAL: Item[] = [
   { para: '/agricultor', rotulo: 'Início', icone: 'casa', fim: true, secao: 'Principal' },
-  { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'mapa', secao: 'Fazenda' },
+  { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'planta', secao: 'Fazenda' },
   { para: '/agricultor/localizacao', rotulo: 'Zona e localização', icone: 'localizacao', secao: 'Fazenda' },
   { para: '/agricultor/clima', rotulo: 'Clima', icone: 'chuva', secao: 'Clima' },
-  { para: '/agricultor/simular', rotulo: 'Simular seguro', icone: 'mais', secao: 'Seguro' },
+  { para: '/agricultor/simular', rotulo: 'Simular seguro', icone: 'grafico', secao: 'Seguro' },
   { para: '/agricultor/contratar', rotulo: 'Revisão e contratação', icone: 'documento', secao: 'Seguro' },
   { para: '/agricultor/pagamento', rotulo: 'Pagamento do prémio', icone: 'carteira', secao: 'Seguro' },
   { para: '/agricultor/apolices', rotulo: 'Apólices', icone: 'escudo', secao: 'Seguro' },
@@ -96,11 +96,11 @@ function CabecalhoDashboard({ perfil, nome, agricultor }: { perfil: 'agricultor'
   const dashboard = perfil === 'agricultor' ? local.pathname === '/agricultor' : perfil === 'nossa' ? local.pathname === '/nossa' : local.pathname === '/inspector'
   const etapaInspector = new URLSearchParams(local.search).get('etapa') ?? 'detalhe'
   const codigoEtapaInspector: Record<string, string> = { detalhe: 'I02', preparacao: 'I03', visita: 'I04', evidencias: 'I05', relatorio: 'I06', complementos: 'I07', sincronizacao: 'I08' }
-  const codigo = perfil === 'agricultor' ? (local.pathname.startsWith('/agricultor/indemnizacoes') ? 'A09' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'A07' : local.pathname.startsWith('/agricultor/apolices') ? 'A08' : local.pathname === '/agricultor/localizacao' ? 'A03' : local.pathname.startsWith('/agricultor/fazendas') ? 'A02' : local.pathname.startsWith('/agricultor/clima') ? 'A04' : local.pathname.startsWith('/agricultor/simular') ? 'A05' : local.pathname.startsWith('/agricultor/contratar') ? 'A06' : 'A01') : perfil === 'nossa' ? 'N01' : dashboard ? 'I01' : codigoEtapaInspector[etapaInspector] ?? 'I02'
+  const codigo = perfil === 'agricultor' ? (local.pathname.startsWith('/agricultor/indemnizacoes') ? 'A09' : local.pathname === '/agricultor/pagamento' || local.pathname.startsWith('/agricultor/pagar') ? 'A07' : local.pathname.startsWith('/agricultor/apolices') ? 'A08' : local.pathname === '/agricultor/localizacao' ? 'A03' : local.pathname.startsWith('/agricultor/fazendas') ? 'A02' : local.pathname.startsWith('/agricultor/clima') ? 'A04' : local.pathname.startsWith('/agricultor/simular') ? 'A05' : local.pathname.startsWith('/agricultor/contratar') ? 'A06' : 'A01') : perfil === 'nossa' ? local.pathname === '/nossa/clima' ? 'N08' : 'N01' : dashboard ? 'I01' : codigoEtapaInspector[etapaInspector] ?? 'I02'
   const paginasNossa: Record<string, [string, string]> = {
     '/nossa': ['Visão geral', 'Desempenho e prioridades'], '/nossa/agricultores': ['Agricultores', 'Carteira de agricultores'], '/nossa/provincias': ['Distribuição', 'Concentração territorial'],
     '/nossa/produtos': ['Produtos', 'Modelos, regras e versões'], '/nossa/parametros': ['Regras e aprovações', 'Parâmetros de produto e aprovação'], '/nossa/apolices': ['Propostas e apólices', 'Subscrição, estados e emissões'],
-    '/nossa/cobrancas': ['Cobranças', 'Prémios emitidos e recebidos'], '/nossa/pagamentos': ['Pagamentos', 'Indemnizações e transferências'], '/nossa/indemnizacoes': ['Pagamentos', 'Indemnizações e transferências'], '/nossa/clima': ['Dados climáticos', 'Estações e qualidade dos dados'],
+    '/nossa/cobrancas': ['Cobranças', 'Prémios emitidos e recebidos'], '/nossa/pagamentos': ['Pagamentos', 'Indemnizações e transferências'], '/nossa/indemnizacoes': ['Pagamentos', 'Indemnizações e transferências'], '/nossa/clima': ['Dados climáticos', 'Fontes e qualidade'],
     '/nossa/eventos': ['Eventos', 'Eventos e decisões paramétricas'], '/nossa/casos': ['Casos e triagem', 'Pedidos que precisam de acompanhamento'], '/nossa/missoes': ['Missões', 'Agentes e inspecções'],
     '/nossa/relatorios': ['Relatórios e decisões', 'Indicadores e decisões da carteira'], '/nossa/auditoria': ['Equipa e auditoria', 'Permissões e histórico de actividade'],
   }
@@ -139,8 +139,8 @@ export function LayoutAgricultor() {
           <CabecalhoDashboard perfil="agricultor" nome={sessao.nome} agricultor />
           <div className="contexto-movel"><ContextoAgricultor compacto /></div>
           <aside className="lateral">
-            <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
-            <div className="area-perfil"><Icone nome="escudo" tamanho={24} /><span><small>Área de</small><strong>Agricultor</strong></span></div>
+            <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="folha" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
+            <div className="area-perfil"><Icone nome="planta" tamanho={24} /><span><small>Área de</small><strong>Agricultor</strong></span></div>
             <Navegacao itens={ITENS_AGRICULTOR_LATERAL} rotulo="Menu do agricultor" classe="nav-lateral" />
             <div className="lateral-rodape"><BotaoSair /><ConsolaDemo /></div>
           </aside>
@@ -207,7 +207,7 @@ export function LayoutTrabalho({ perfil }: { perfil: 'nossa' | 'inspector' }) {
       <div className={`shell shell-trabalho shell-trabalho-${perfil}`}>
         <CabecalhoDashboard perfil={perfil} nome={s.nome} />
         <aside className="lateral">
-          <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
+          <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="folha" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>
           <div className="area-perfil"><Icone nome={perfil === 'nossa' ? 'edificio' : 'lista'} tamanho={24} /><span><small>Área de</small><strong>{perfil === 'nossa' ? 'Funcionário NOSSA' : 'Inspector'}</strong></span></div>
           {perfil === 'nossa' ? <Navegacao itens={itens} rotulo="Menu NOSSA" classe="nav-lateral" /> : <NavegacaoInspector />}
           <div className="lateral-rodape"><BotaoSair /><ConsolaDemo /></div>

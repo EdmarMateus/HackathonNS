@@ -1,3 +1,34 @@
+import type { CSSProperties } from 'react'
+import iconeFolha from '../assets/design_icons/icone-001-32-1136.svg?url'
+import iconeEscudo from '../assets/design_icons/icone-035-32-2341.svg?url'
+import iconeChuva from '../assets/design_icons/icone-019-32-2096.svg?url'
+import iconeSino from '../assets/design_icons/icone-014-32-2002.svg?url'
+import iconeAjuda from '../assets/design_icons/icone-026-32-2229.svg?url'
+import iconeMais from '../assets/design_icons/icone-132-32-19435.svg?url'
+import iconeAviso from '../assets/design_icons/icone-053-32-4370.svg?url'
+import iconeCerto from '../assets/design_icons/icone-043-32-2862.svg?url'
+import iconeDocumento from '../assets/design_icons/icone-033-32-2327.svg?url'
+import iconeCamera from '../assets/design_icons/icone-073-32-15577.svg?url'
+import iconeMoeda from '../assets/design_icons/icone-020-32-2111.svg?url'
+import iconeMapa from '../assets/design_icons/icone-125-32-18736.svg?url'
+import iconeLocalizacao from '../assets/design_icons/icone-113-32-18371.svg?url'
+import iconeCarteira from '../assets/design_icons/icone-120-32-18441.svg?url'
+import iconePessoa from '../assets/design_icons/icone-075-32-16075.svg?url'
+import iconeSair from '../assets/design_icons/icone-040-32-2397.svg?url'
+import iconeVoltar from '../assets/design_icons/icone-010-32-1429.svg?url'
+import iconeAvancar from '../assets/design_icons/icone-021-32-2136.svg?url'
+import iconeGrafico from '../assets/design_icons/icone-023-32-2207.svg?url'
+import iconeLista from '../assets/design_icons/icone-038-32-2368.svg?url'
+import iconeMensagem from '../assets/design_icons/icone-025-32-2224.svg?url'
+import iconeLupa from '../assets/design_icons/icone-130-32-19418.svg?url'
+import iconeParametros from '../assets/design_icons/icone-115-32-18386.svg?url'
+import iconeCalendario from '../assets/design_icons/icone-051-32-4340.svg?url'
+import iconeCasa from '../assets/design_icons/icone-046-32-2955.svg?url'
+import iconePlanta from '../assets/design_icons/icone-011-32-1435.svg?url'
+import iconeEdificio from '../assets/design_icons/icone-070-32-12744.svg?url'
+import iconePrancheta from '../assets/design_icons/icone-094-32-29057.svg?url'
+import iconeServidor from '../assets/design_icons/icone-081-32-28418.svg?url'
+
 /** Ícones de traço simples. Decorativos por omissão (aria-hidden); o texto ao lado dá o significado. */
 const caminhos = {
   casa: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
@@ -15,6 +46,7 @@ const caminhos = {
   cruz: 'M6 6l12 12M18 6 6 18',
   relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   documento: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  calendario: 'M4 5h16v15H4zM8 3v4M16 3v4M4 10h16',
   camera: 'M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   moeda: 'M3 7h18v10H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 10v4M18 10v4',
   mapa: 'M12 21s6-5.5 6-11a6 6 0 1 0-12 0c0 5.5 6 11 6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
@@ -39,7 +71,49 @@ const caminhos = {
 
 export type NomeIcone = keyof typeof caminhos
 
+const iconesDoDesign: Partial<Record<NomeIcone, string>> = {
+  casa: iconeCasa,
+  folha: iconeFolha,
+  planta: iconePlanta,
+  edificio: iconeEdificio,
+  prancheta: iconePrancheta,
+  escudo: iconeEscudo,
+  chuva: iconeChuva,
+  sino: iconeSino,
+  ajuda: iconeAjuda,
+  mais: iconeMais,
+  aviso: iconeAviso,
+  certo: iconeCerto,
+  documento: iconeDocumento,
+  camera: iconeCamera,
+  moeda: iconeMoeda,
+  mapa: iconeMapa,
+  localizacao: iconeLocalizacao,
+  carteira: iconeCarteira,
+  pessoa: iconePessoa,
+  sair: iconeSair,
+  voltar: iconeVoltar,
+  avancar: iconeAvancar,
+  grafico: iconeGrafico,
+  lista: iconeLista,
+  mensagem: iconeMensagem,
+  lupa: iconeLupa,
+  parametros: iconeParametros,
+  calendario: iconeCalendario,
+  servidor: iconeServidor,
+}
+
 export function Icone({ nome, tamanho = 20, titulo }: { nome: NomeIcone; tamanho?: number; titulo?: string }) {
+  const ficheiro = iconesDoDesign[nome]
+  if (ficheiro) {
+    const estilo = {
+      '--icone-tamanho': `${tamanho}px`,
+      maskImage: `url("${ficheiro}")`,
+      WebkitMaskImage: `url("${ficheiro}")`,
+    } as CSSProperties
+    return <span className="icone icone-design" style={estilo} aria-hidden={titulo ? undefined : true} role={titulo ? 'img' : undefined} aria-label={titulo} />
+  }
+
   return (
     <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden={titulo ? undefined : true} role={titulo ? 'img' : undefined} aria-label={titulo} focusable="false" className="icone">
       <path d={caminhos[nome]} />

@@ -18,6 +18,65 @@ function lerPayload(e: Evento): { mm?: number; data?: string; estacaoId?: string
   try { const p = JSON.parse(e.payloadJson); return { mm: p.milimetros ?? p.Milimetros, data: p.data ?? p.Data, estacaoId: p.estacaoId ?? p.EstacaoId } } catch { return {} }
 }
 
+type QualidadeProvincia = { provincia: string; sigla: string; observados: number; esperados: number; ultimaLeitura: string | null; qualidade: number | null }
+
+const SIGLAS_PROVINCIA: Record<string, string> = {
+  Bengo: 'BGO', Benguela: 'BEN', Bie: 'BIE', Cabinda: 'CAB', Cuando: 'CUA', CuanzaNorte: 'CNO', CuanzaSul: 'CSU',
+  Cubango: 'CUB', Cunene: 'CNN', Huambo: 'HUA', Huila: 'HUI', IcoloEBengo: 'IBE', Luanda: 'LUA', LundaNorte: 'LNO',
+  LundaSul: 'LSU', Malanje: 'MAL', Moxico: 'MOX', MoxicoLeste: 'MLE', Namibe: 'NAM', Uige: 'UIG', Zaire: 'ZAI',
+}
+
+function diaRelativo(dia: string, deslocamento: number) {
+  const dataDia = new Date(`${dia}T00:00:00Z`)
+  dataDia.setUTCDate(dataDia.getUTCDate() + deslocamento)
+  return dataDia.toISOString().slice(0, 10)
+}
+
+function qualidadePorProvincia(explicacoes: Explicacao[], estacoes: Estacao[], dias: number): QualidadeProvincia[] {
+  const todasEstacoes = new Map<string, Estacao>()
+  for (const estacao of estacoes) todasEstacoes.set(estacao.id, estacao)
+  for (const e of explicacoes) if (e.estacao) todasEstacoes.set(e.estacao.id, e.estacao)
+
+  const ultimaLeitura = explicacoes.flatMap((e) => e.fases.flatMap((f) => f.leituras.map((l) => l.data))).sort().at(-1)
+  const fim = ultimaLeitura ?? new Date().toISOString().slice(0, 10)
+  const inicio = diaRelativo(fim, -(dias - 1))
+  const porProvincia = new Map<string, { provincia: string; esperados: Set<string>; observados: Set<string>; ultimaLeitura: string | null }>()
+  for (const estacao of todasEstacoes.values()) {
+    if (!porProvincia.has(estacao.provincia)) porProvincia.set(estacao.provincia, { provincia: estacao.provinciaNome, esperados: new Set(), observados: new Set(), ultimaLeitura: null })
+  }
+
+  for (const e of explicacoes) {
+    if (!e.estacao) continue
+    const serie = porProvincia.get(e.estacao.provincia)!
+    for (const f of e.fases) {
+      const inicioJanela = f.dataInicio > inicio ? f.dataInicio : inicio
+      const fimJanela = f.dataFim < fim ? f.dataFim : fim
+      if (inicioJanela > fimJanela) continue
+      const esperadosFase = new Set<string>()
+      for (let dia = inicioJanela; dia <= fimJanela; dia = diaRelativo(dia, 1)) {
+        const chave = `${e.estacao.id}|${dia}`
+        esperadosFase.add(chave)
+        serie.esperados.add(chave)
+      }
+      for (const leitura of f.leituras) {
+        if (leitura.data < inicioJanela || leitura.data > fimJanela) continue
+        const chave = `${e.estacao.id}|${leitura.data}`
+        if (esperadosFase.has(chave)) serie.observados.add(chave)
+        if (!serie.ultimaLeitura || leitura.data > serie.ultimaLeitura) serie.ultimaLeitura = leitura.data
+      }
+    }
+  }
+
+  return [...porProvincia.entries()].map(([codigo, serie]) => ({
+    provincia: serie.provincia,
+    sigla: SIGLAS_PROVINCIA[codigo] ?? codigo.slice(0, 3).toUpperCase(),
+    esperados: serie.esperados.size,
+    observados: serie.observados.size,
+    ultimaLeitura: serie.ultimaLeitura,
+    qualidade: serie.esperados.size ? serie.observados.size / serie.esperados.size : null,
+  })).sort((a, b) => a.provincia.localeCompare(b.provincia, 'pt-AO'))
+}
+
 /** Feed INAMET/GGPEN em tempo real e cálculo passo a passo por apólice. */
 export function Eventos() {
   const eventos = usePedido<Evento[]>((signal) => api.eventos(50, { signal }), [])
@@ -36,15 +95,30 @@ export function Eventos() {
   const alvo = escolhida || vigor[0]?.id || ''
 
   return (
-    <div className="pilha-g">
+    <div className="pilha-g nossa-eventos">
       <Conteudo pedido={eventos}>{(l) => {
         const recente = l[0]
         const p = recente ? lerPayload(recente) : {}
         const estacao = estacoes.dados?.find((s) => s.id === p.estacaoId)
-        return <section className="nossa-hero-financeiro"><div><p className="pagina-kicker">EVENTO MAIS RECENTE</p><h2>{recente ? recente.tipo === 'AlertaSeca' ? 'Alerta de seca recebido' : 'Chuva diária registada' : 'À espera de eventos climáticos'}</h2><p>{estacao?.nome ?? 'Fonte INAMET'}{p.data ? ` · ${data(p.data)}` : ''} · INAMET mede; GGPEN apenas alerta.</p></div><span className="nossa-hero-valor">{p.mm != null ? mm(p.mm) : '—'}</span></section>
+        const alertas = l.filter((e) => e.tipo === 'AlertaSeca').length
+        const leituras = l.filter((e) => e.tipo !== 'AlertaSeca').length
+        const fontes = new Set(l.map((e) => e.fonte)).size
+        return <>
+          <section className="nossa-eventos-destaque">
+            <div className="nossa-eventos-destaque-topo"><span className="nossa-eventos-sinal"><Icone nome="chuva" tamanho={19} /></span><span className="nossa-eventos-live"><i /> Actualização em tempo real</span></div>
+            <div className="nossa-eventos-destaque-corpo"><div><p className="pagina-kicker">EVENTO MAIS RECENTE{recente ? ` · ${recente.fonte === 'Ggpen' ? 'GGPEN' : recente.fonte === 'Simulada' ? 'SIMULADO' : 'INAMET'}` : ''}</p><h2>{recente ? recente.tipo === 'AlertaSeca' ? 'Alerta de seca recebido' : 'Chuva diária registada' : 'À espera de eventos climáticos'}</h2><p>{estacao?.nome ?? (recente ? recente.descricao.split(':')[0] : 'As novas leituras aparecerão aqui.')}{p.data ? ` · ${data(p.data)}` : ''}</p></div><div className="nossa-eventos-valor"><strong>{p.mm != null ? mm(p.mm) : '—'}</strong><small>precipitação observada</small></div></div>
+            <div className="nossa-eventos-destaque-rodape"><span><Icone nome="info" tamanho={15} /> INAMET fornece as leituras; GGPEN emite alertas.</span>{recente && <span>Recebido {dataHora(recente.recebidoEm)}</span>}</div>
+          </section>
+          <section className="nossa-eventos-indicadores" aria-label="Resumo dos eventos">
+            <article><span className="nossa-eventos-indicador-icone verde"><Icone nome="chuva" tamanho={18} /></span><div><small>Eventos recentes</small><strong>{l.length}</strong><span>no feed carregado</span></div></article>
+            <article><span className="nossa-eventos-indicador-icone azul"><Icone nome="servidor" tamanho={18} /></span><div><small>Leituras de chuva</small><strong>{leituras}</strong><span>registos recebidos</span></div></article>
+            <article><span className="nossa-eventos-indicador-icone ambar"><Icone nome="aviso" tamanho={18} /></span><div><small>Alertas de seca</small><strong>{alertas}</strong><span>avisos GGPEN</span></div></article>
+            <article><span className="nossa-eventos-indicador-icone neutro"><Icone nome="localizacao" tamanho={18} /></span><div><small>Fontes no feed</small><strong>{fontes}</strong><span>{estacoes.dados?.length ?? 0} estações registadas</span></div></article>
+          </section>
+        </>
       }}</Conteudo>
       <section className="bloco" aria-labelledby="t-feed" aria-live="polite">
-        <h2 id="t-feed"><span className="ao-vivo" aria-hidden="true" /> Feed em tempo real</h2>
+        <div className="nossa-eventos-cabecalho"><div><p className="pagina-kicker">MONITORIZAÇÃO CLIMÁTICA</p><h2 id="t-feed"><span className="ao-vivo" aria-hidden="true" /> Feed de eventos</h2><p>Leituras e alertas recebidos das fontes integradas.</p></div><span className="nossa-eventos-atualizacao"><span className="ao-vivo" /> Actualiza automaticamente</span></div>
         <Conteudo pedido={eventos} vazio={(l) => (l.length === 0 ? <p className="secundario">Sem eventos. Use a consola demo: “Avançar 10 dias de chuva”.</p> : null)}>
           {(l) => (
             <div className="tabela-rolar" role="region" aria-label="Eventos recebidos" tabIndex={0}>
@@ -125,41 +199,87 @@ export function CalculoApolice({ id, semLigacoes }: { id: string; semLigacoes?: 
 export function ClimaDados() {
   const c = useCarteira()
   const estacoes = usePedido<Estacao[]>((signal) => api.estacoes({ signal }), [])
-  const [fase, setFase] = useState('')
+  const [periodo, setPeriodo] = useState(30)
   return (
     <div className="pilha-g nossa-pagina">
       <Conteudo pedido={c}>
         {(d) => {
           const q = qualidadePorEstacao(d.explicacoes)
-          const fases = d.explicacoes.flatMap((e) => e.fases.map((f) => ({ chave: `${e.apolice.numero}|${f.faseId}`, rotulo: `${e.estacao?.nome} · ${f.nome} (${e.apolice.numero})`, f })))
-          const sel = fases.find((x) => x.chave === fase) ?? fases[0]
-          const janelas = fases.map((x) => x.f)
-          const diasPossiveis = janelas.reduce((s, f) => s + f.diasJanela, 0)
-          const diasCobertos = janelas.reduce((s, f) => s + f.diasComDados, 0)
-          const suspensas = janelas.filter((f) => f.estado === 'SuspensaDadosInsuficientes').length
+          const serie = qualidadePorProvincia(d.explicacoes, estacoes.dados ?? [], periodo)
+          const diasPossiveis = serie.reduce((s, p) => s + p.esperados, 0)
+          const diasCobertos = serie.reduce((s, p) => s + p.observados, 0)
+          const qualidadeMedia = diasPossiveis ? diasCobertos / diasPossiveis : null
+          const suspensas = q.reduce((s, x) => s + x.janelasBloqueadas, 0)
+          const fontesActivas = q.filter((x) => x.ultimaLeitura !== null).length
+          const totalFontes = estacoes.dados?.length ?? 0
+          const fontesSemLeitura = Math.max(0, totalFontes - fontesActivas)
+          const ultimaLeitura = q.map((x) => x.ultimaLeitura).filter((x): x is string => !!x).sort().at(-1) ?? null
+          const fontePrincipal = estacoes.dados?.[0]?.fonte
+          const nomeFonte = fontePrincipal === 'Inamet' ? 'INAMET' : fontePrincipal === 'Ggpen' ? 'GGPEN' : fontePrincipal === 'Simulada' ? 'Simulada' : 'INAMET'
+          const provinciaMaisRecente = serie.reduce<QualidadeProvincia | null>((a, b) => !b.ultimaLeitura ? a : !a || b.ultimaLeitura > (a.ultimaLeitura ?? '') ? b : a, null)
           return (
-            <>
-              <section className="nossa-clima-metricas"><article><span>Fontes activas</span><strong>{estacoes.dados?.length ?? 0}</strong><small>Estações registadas</small></article><article><span>Janelas suspensas</span><strong>{suspensas}</strong><small>Dados insuficientes</small></article><article><span>Qualidade média</span><strong>{diasPossiveis ? percentagem(diasCobertos / diasPossiveis) : 'n/d'}</strong><small>{diasCobertos} dias com dados</small></article></section>
-              <section className="bloco" aria-labelledby="t-est">
-                <h2 id="t-est">Estações</h2>
-                <div className="tabela-rolar" role="region" aria-label="Estações" tabIndex={0}>
-                  <table className="tabela">
-                    <thead><tr><th scope="col">Estação</th><th scope="col">Província</th><th scope="col">Fonte</th><th scope="col">Última leitura</th><th scope="col" className="num">Dias com dados / dias da janela</th><th scope="col" className="num">Janelas bloqueadas</th></tr></thead>
-                    <tbody>{(estacoes.dados ?? []).map((s) => {
-                      const x = q.find((y) => y.estacaoId === s.id)
-                      return <tr key={s.id}><td>{s.nome}</td><td>{s.provinciaNome}</td><td>{s.fonte === 'Inamet' ? 'INAMET' : s.fonte}</td><td>{x?.ultimaLeitura ? data(x.ultimaLeitura) : <span className="secundario">sem apólices a usar</span>}</td><td className="num">{x ? `${x.diasComDados} / ${x.diasJanela}` : '—'}</td><td className="num">{x?.janelasBloqueadas ? <span className="aviso-texto"><Icone nome="pausa" tamanho={16} /> {x.janelasBloqueadas}</span> : 0}</td></tr>
-                    })}</tbody>
-                  </table>
-                </div>
+            <div className="nossa-clima">
+              <section className="nossa-clima-metricas" aria-label="Indicadores de qualidade climática">
+                <article>
+                  <span className="nossa-clima-icone chuva"><Icone nome="chuva" tamanho={19} /></span>
+                  <span className="nossa-clima-label">Fontes activas</span>
+                  <strong>{estacoes.dados ? `${fontesActivas} / ${totalFontes}` : '—'}</strong>
+                  <small>{fontesSemLeitura ? `${fontesSemLeitura} sem leituras associadas` : 'Todas as fontes têm leituras'}</small>
+                </article>
+                <article>
+                  <span className="nossa-clima-icone alerta"><Icone nome={suspensas ? 'aviso' : 'certo'} tamanho={19} /></span>
+                  <span className="nossa-clima-label">Dados em falta</span>
+                  <strong>{suspensas} {suspensas === 1 ? 'período' : 'períodos'}</strong>
+                  <small className={suspensas ? 'nossa-clima-texto-alerta' : ''}>{suspensas ? 'Requer intervenção' : 'Sem períodos bloqueados'}</small>
+                </article>
+                <article>
+                  <span className="nossa-clima-icone qualidade"><Icone nome="certo" tamanho={19} /></span>
+                  <span className="nossa-clima-label">Qualidade média</span>
+                  <strong>{qualidadeMedia === null ? 'n/d' : percentagem(qualidadeMedia)}</strong>
+                  <small>{diasCobertos} de {diasPossiveis} dias observados</small>
+                </article>
               </section>
-              {sel && (
-                <section className="bloco pilha" aria-labelledby="t-leit">
-                  <div className="linha entre"><h2 id="t-leit">Leituras por janela</h2><label className="linha">Janela <select value={sel.chave} onChange={(e) => setFase(e.target.value)}>{fases.map((x) => <option key={x.chave} value={x.chave}>{x.rotulo}</option>)}</select></label></div>
-                  <p className="linha"><BadgeFase estado={sel.f.estado} /> <span>{sel.f.diasComDados} de {sel.f.diasJanela} dias com dados</span></p>
-                  <GraficoAcumulado fase={sel.f} />
+
+              <div className="nossa-clima-paineis">
+                <section className="bloco nossa-clima-grafico" aria-labelledby="t-qualidade">
+                  <header className="nossa-clima-cabecalho">
+                    <div><p className="pagina-kicker">QUALIDADE POR PROVÍNCIA</p><h2 id="t-qualidade">Cobertura e consistência das fontes</h2></div>
+                    <label className="nossa-clima-selecionar">Período<select value={periodo} onChange={(e) => setPeriodo(Number(e.target.value))}><option value={30}>Últimos 30 dias</option><option value={60}>Últimos 60 dias</option><option value={90}>Últimos 90 dias</option></select></label>
+                  </header>
+                  <div className="nossa-clima-plote" role="img" aria-label={`Qualidade média dos dados por província nos últimos ${periodo} dias`}>
+                    <div className="nossa-clima-grelha"><i /><i /><i /></div>
+                    <div className="nossa-clima-limite" style={{ top: '20%' }}><span>qualidade mínima · 80%</span></div>
+                    <div className="nossa-clima-colunas">
+                      {serie.map((p) => <div className="nossa-clima-coluna" key={p.sigla} title={`${p.provincia}: ${p.qualidade === null ? 'sem leituras no período' : percentagem(p.qualidade)}`}>
+                        <span className={`nossa-clima-barra${p.sigla === provinciaMaisRecente?.sigla ? ' recente' : ''}`} style={{ height: `${Math.max(0, Math.min(100, (p.qualidade ?? 0) * 100))}%` }} />
+                        <small>{p.sigla}</small>
+                      </div>)}
+                      {!serie.length && <p className="nossa-clima-sem-dados">Sem estações disponíveis.</p>}
+                    </div>
+                  </div>
+                  <div className="nossa-clima-legenda"><span><i className="observado" />Dados observados</span><span><i className="minimo" />Qualidade mínima</span></div>
                 </section>
-              )}
-            </>
+
+                <aside className="bloco nossa-clima-integracoes" aria-labelledby="t-integracoes">
+                  <p className="pagina-kicker">FONTE E ACTUALIZAÇÃO</p>
+                  <h2 id="t-integracoes">Estado das integrações</h2>
+                  <div className="nossa-clima-detalhe">
+                    <span className="nossa-clima-detalhe-icone"><Icone nome="servidor" tamanho={17} /></span>
+                    <div><strong>Fonte</strong><small>{nomeFonte} · {totalFontes} {totalFontes === 1 ? 'estação' : 'estações'}</small></div>
+                    <span className={`nossa-clima-estado${fontesActivas ? ' disponivel' : ''}`}>{fontesActivas ? `${fontesActivas}/${totalFontes} com dados` : 'A aguardar'}</span>
+                  </div>
+                  <div className="nossa-clima-detalhe">
+                    <span className="nossa-clima-detalhe-icone"><Icone nome="calendario" tamanho={17} /></span>
+                    <div><strong>Última actualização</strong><small>{ultimaLeitura ? data(ultimaLeitura) : 'Sem leitura disponível'}</small></div>
+                  </div>
+                  <div className="nossa-clima-detalhe atencao">
+                    <span className="nossa-clima-detalhe-icone"><Icone nome="info" tamanho={17} /></span>
+                    <div><strong>Atenção</strong><small>{suspensas ? `${suspensas} ${suspensas === 1 ? 'período suspenso' : 'períodos suspensos'} por dados insuficientes.` : 'Sem períodos suspensos por falta de dados.'}</small></div>
+                  </div>
+                  <p className="nossa-clima-nota">O INAMET fornece as leituras de chuva. O GGPEN emite alertas e não substitui a fonte usada no cálculo.</p>
+                </aside>
+              </div>
+            </div>
           )
         }}
       </Conteudo>
