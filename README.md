@@ -2,7 +2,7 @@
 
 Repositório do projeto do grupo CADE Labs para o hackathon da Nossa Seguros — 3ª. edição. A solução consiste numa plataforma digital para seguro paramétrico de chuva. 
 
-## Frontend em desenvolvimento com Docker
+## Frontend em desenvolvimento com Docker 
 
 ### Pré-requisitos
 
