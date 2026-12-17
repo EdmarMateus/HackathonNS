@@ -162,3 +162,18 @@ As regras estão em `tools/verificar_segredos.json`. Para aceitar uma linha (um 
 - **Origem dos dados:** `origemDados` (`real`, `simulado`, `manual`) em cada observação e evento. Dados simulados nunca levam um evento além de `Preliminar`; uma fonte decisora Crítica suspende o evento.
 - **Ficheiros da NOSSA:** ficam `Restrito`: fora de exportações, da demonstração e do repositório.
 - **Concorrência:** a geração do mesmo evento em pedidos simultâneos dá um só evento (bloqueio por chave e índice único). No Postgres, a violação de chave única é traduzida para 409 `CHAVE_DUPLICADA` sem expor detalhes da base.
+
+## 12. Importação por ficheiro (2026-12-17)
+
+- **`POST /ficheiros-dados`:** `PodeCarregarDados` (Gestor e Operador). Cliente e Inspector: 403. Sem sessão: 401.
+  - Está na matriz (`SegurancaTests.TodosOsEndpoints_TemPoliticaDaMatrizOuSaoPublicos`) e no teste de 401 (`SegurancaEndpointTests.SemToken_401`).
+  - Limite de envios por minuto: política `LimiteUploads`.
+- **Tamanho:** 5 MB e 50 000 linhas (`Importacao:*`). Os limites do Kestrel (`RequestSizeLimit`) e do formulário (`RequestFormLimits`) neste endpoint são 5 MB + 64 KB, nunca mais. Acima disso, 413 `FICHEIRO_DEMASIADO_GRANDE`.
+- **Conteúdo:**
+  - um só ficheiro (`FICHEIRO_UNICO`), só CSV de texto;
+  - zip, Excel e binários são recusados pela assinatura (`VerificacaoUpload`), não pela extensão;
+  - células com fórmulas (`=`, `@`, ou `+`/`-` seguido de letra ou parêntese) são recusadas com `FICHEIRO_COM_FORMULAS`, contra a injecção de fórmulas quando alguém abrir o ficheiro numa folha de cálculo.
+- **Formulário:** no máximo 32 campos, de 1 KB cada.
+- **Licença:** os ficheiros ficam `Restrito` por omissão: fora de exportações, da demonstração e do repositório.
+- **Entrada em massa:** desligada por omissão (`Importacao:EmMassaActiva=false`). As 4 rotas respondem 410 depois da autenticação e da autorização, e saem do Swagger.
+- **ERA5:** desligado em produção (`appsettings.Production.json`). O plano gratuito do Open-Meteo é só para uso não comercial.

@@ -12,7 +12,7 @@ Fontes, datasets, qualidade, calibração e validação dos requisitos da NOSSA.
 | D5 Desempenho | Parcial | Retoma corrigida e reactivada; pêntadas 14,1 s → 5,1 s. **200 mil linhas em < 20 s não cumprido** (31,7–48,6 s): `docs/desempenho.md`. |
 | D2 Estado dos dados | Feito | `GET /dados/estado`; a importação em massa passa pela qualidade antes das pêntadas. |
 | D6 CHIRPS | Feito | `POST /fontes/chirps/importar`, lacunas por estação, `tools/extrair_chuva.py --geotiff-dir` (offline). |
-| D7 ERA5 | Feito | Adaptador Open-Meteo (host fixo, tempo limite, tentativas, cache, limite por ciclo) e worker. Copernicus CDS e NASA POWER: **não feitos** (só a interface `IClienteCopernicusCds`). |
+| D7 ERA5 | Feito | Adaptador Open-Meteo (host fixo, tempo limite, tentativas, cache, limite por ciclo) e worker. Copernicus CDS directo e NASA POWER: **FORA DO ÂMBITO** por decisão (importação por ficheiro, F5); fica só a interface `IClienteCopernicusCds` e a NASA_POWER inactiva. ERA5 desligado em produção (Open-Meteo gratuito só não comercial). |
 | D8 INAMET + GGPEN | Feito | `idExterno` idempotente (409 se mudar), temperatura, atraso; NDVI e áreas agrícolas; aviso de parcela fora de área; modelo combinado. |
 | D9 Backtest e calibração | Feito | `/backtest`, `/calibracao`, `propor-parametros` (só Provisório). A cobertura só conta como Calibrada com os parâmetros do produto Calibrado ou Oficial. |
 | D11 Demonstrações | Feito | As 10 do enunciado em `DemonstracoesObrigatoriasTests`; cotação por nível; geração automática idempotente; cenários SemActivacao, EventoDuplicado e FalhaDeDados; exposição e alertas no painel; `/eventos/{id}/evidencia`; auditoria dos pagamentos. `docs/requisitos-nossa.md`. |
@@ -29,7 +29,7 @@ Fontes, datasets, qualidade, calibração e validação dos requisitos da NOSSA.
 7. O modelo combinado depende dos dados: uma estação decisora com uma grelha de confirmação atribuída exige a confirmação; sem ela, o resultado é Preliminar.
 8. Os dados simulados e os que vêm só do ERA5 dão no máximo um evento Preliminar, nunca Aprovado nem Pago.
 9. As listas (arrays) de configuração ficam como valores por omissão nas classes, porque o binder acrescenta elementos às listas do appsettings em vez de as substituir.
-10. O ERA5 fica ligado por omissão (o Open-Meteo não pede chave); desliga-se com `FontesExternas:Era5Activo=false`.
+10. O ERA5 fica ligado por omissão (o Open-Meteo não pede chave); desliga-se com `FontesExternas:Era5Activo=false`. **Actualização (importação por ficheiro, F5):** desligado em `appsettings.Production.json` (plano gratuito do Open-Meteo só para uso não comercial), ligado em Development e Staging; muda-se com `FontesExternas__Era5Activo`.
 11. O índice novo (FonteDadosId, EstadoQualidade) foi retirado: custava na importação em massa.
 12. A geração concorrente usa um bloqueio por chave dentro do processo e, entre processos, o índice único `ChaveIdempotencia`. Uma violação 23505 no Postgres passa a 409 `CHAVE_DUPLICADA`, nunca 500.
 13. A geração automática reutiliza `GerarAsync`. Uma janela sem pêntadas completas fica para o ciclo seguinte (a falta não conta como zero).

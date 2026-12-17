@@ -41,3 +41,24 @@ Nenhuma resposta foi assumida como verdadeira; cada uma ficou num sítio onde se
 5. **Licença:** os ficheiros continuam `Restrito`: fora de exportações, da demonstração e do repositório.
 
 Qualidade: cada valor importado passa por `AvaliarQualidade` (Valida, Suspeita ou Rejeitada) antes das pêntadas. Ver `docs/dados/FONTES-DADOS.md`.
+
+## Importar um ficheiro de cada vez, por província (2026-12-17)
+
+A NOSSA envia um ficheiro de cada vez. A entrada em massa (zip com uma pasta por província) saiu do contrato público; só volta com `Importacao:EmMassaActiva=true`.
+
+1. Escolher a **fonte** (`GET /api/v1/fontes`, normalmente `NOSSA_ESTACOES`), a **província** (`GET /api/v1/provincias`) e escrever o **município** (ou outra região dentro da província).
+2. `POST /api/v1/ficheiros-dados` (multipart) com um só CSV, no máximo 5 MB e 50 000 linhas. Formatos lidos sem configurar nada:
+   - o ficheiro da NOSSA tal como vem (`Station Name,Lat.,Lon.,Land Id.,Alt.,Date,Precipitation`): o local é a estação do ficheiro, com as coordenadas do ficheiro;
+   - só `Date,Precipitation`: o local é o município do formulário. As coordenadas vêm do formulário; sem elas, usa-se o centro da província e o local fica marcado "coordenadas aproximadas".
+3. A resposta é a **prévia**: período, local (novo ou existente), contagens (válidas, suspeitas, rejeitadas, duplicadas ignoradas, conflitos em quarentena, lacunas), avisos e o estado da cobertura da província antes e depois.
+4. `POST /api/v1/lotes/{loteId}/aceitar` ou `/rejeitar`. A prévia expira em 24 h (`Importacao:ExpiracaoPreviaHoras`).
+
+Regras:
+
+- O mesmo município escrito de outra forma ("Caála", "CAALA", "caala ") é o mesmo local. Um ficheiro novo do mesmo local acrescenta à série.
+- O mesmo ficheiro outra vez dá `jaImportado: true` e aceitar não muda nada. Dias que já existiam com outro valor vão para a quarentena; o valor antigo continua a contar até o Gestor decidir.
+- Coordenadas fora da província escolhida dão o aviso `COORDENADA_FORA_DA_PROVINCIA`, que não bloqueia.
+- Os ficheiros ficam **Restritos** por omissão. `licenca=Livre` só com a autorização da NOSSA.
+- Uma estação aceite pelo Gestor com coordenadas exactas fica validada e pode subir a cobertura da província (por exemplo Sem dados → Estação parcial). Com coordenadas aproximadas fica por validar.
+
+Guia do ecrã para o front: `docs/front/formulario-importacao.md`.

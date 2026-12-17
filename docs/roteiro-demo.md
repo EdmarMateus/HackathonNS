@@ -7,7 +7,7 @@ Cerca de 12 minutos (10 demonstrações + 2 minutos de dados). Os pedidos estão
 1. A API arranca com migrações e semeia os dados de referência. A base da Render é partilhada entre dev e prod: **não** se aplicam migrações à mão.
 2. Entrar como Gestor (`POST /auth/entrar`). As contas de demonstração existem só com `Autenticacao:Demo:Activo`.
 3. `GET /cobertura/zonas/Huila`:
-   - se Huíla estiver `SoGrelha`, há duas saídas. A melhor é importar o pacote da NOSSA e validar a estação (`docs/cobertura.md`, passo a passo);
+   - se Huíla estiver `SoGrelha`, há duas saídas. A melhor é importar o ficheiro da estação da NOSSA (secção "Um ficheiro, uma província" abaixo);
    - a alternativa é `PUT /parametros/COBERTURA_ACEITA_SO_GRELHA` com `{ "valor": 1, "motivo": "…" }`. Diga-o em voz alta: é uma decisão do Gestor, fica auditada e é reversível.
 
 ## Sequência: as 10 demonstrações obrigatórias do enunciado
@@ -38,8 +38,21 @@ Extras, se houver tempo: `POST /demo/fluxo/Divergencia` e a decisão do Operador
 | `POST /backtest` → `GET /backtest/{id}` | Com quantos anos acertaria a apólice: frequência por nível, perda empírica vs assumida, loss ratio. |
 | `POST /calibracao/executar` → `GET /calibracao/{id}` | Viés, RMSE e concordância de cada fonte contra a de referência; `propor-parametros` cria versões Provisórias, nunca promove. |
 
+## Um ficheiro, uma província (1 minuto)
+
+Pedidos 19 a 21 de `tools/demo.http`. O ficheiro é uma série gerada para a demonstração, nunca os dados da NOSSA (que são Restritos).
+
+| Pedido | O que dizer |
+|---|---|
+| `GET /cobertura/mapa` | Antes: a província escolhida (ex. Namibe) está `SemDados` ou `SoGrelha`. |
+| `POST /ficheiros-dados` (Gestor, província, município, coordenadas e o CSV) | A prévia mostra o período, o local (novo ou existente), as contagens (válidas, suspeitas, rejeitadas, duplicadas, conflitos em quarentena) e o estado da cobertura antes e depois. Nada está gravado ainda. |
+| `POST /lotes/{loteId}/aceitar` | Grava a série, arranca a qualidade em segundo plano (`trabalhoId`) e devolve a cobertura nova. |
+| `GET /cobertura/mapa` | Depois: com uma série de vários anos (os mínimos da cobertura), coordenadas exactas e aceite pelo Gestor, a província muda de cor (`corToken` `parcial`) sem tocar em código. O exemplo curto de `demo.http` (5 dias) mostra o fluxo, mas a prévia diz que a cobertura não sobe e porquê. |
+
+Se perguntarem por ficheiros grandes: a NOSSA envia um ficheiro de cada vez (até 5 MB e 50 000 linhas); a entrada em massa saiu do contrato.
+
 ## O que dizer se perguntarem
 
 - **Os números são reais?** Os parâmetros com `PARAMETRO_ILUSTRATIVO` são exemplos, à espera dos valores da NOSSA. O motor e a cadeia de decisão são os reais.
 - **E o imposto?** Ainda não está definido (`IMPOSTO_POR_DEFINIR`): o prémio por níveis não o inclui.
-- **Os dados de chuva?** Estações da NOSSA importadas por pacote; a grelha de satélite só conta como preliminar. Ver `docs/datasets-nossa.md`.
+- **Os dados de chuva?** Estações da NOSSA importadas um ficheiro de cada vez; a grelha de satélite só conta como preliminar. Ver `docs/datasets-nossa.md`.

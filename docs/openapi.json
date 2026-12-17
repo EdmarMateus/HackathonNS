@@ -3451,6 +3451,72 @@
                 }
             }
         },
+        "/api/v1/estadoqualidadeobservacao": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/saudedados": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/estadoconflitoobservacao": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/estacoes": {
             "get": {
                 "tags": [
@@ -4897,6 +4963,35 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/FazendaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ficheiros-dados": {
+            "post": {
+                "tags": [
+                    "FicheirosDados"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreviaFicheiroDadosResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreviaFicheiroDadosResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreviaFicheiroDadosResponse"
                                 }
                             }
                         }
@@ -7327,132 +7422,6 @@
                 }
             }
         },
-        "/api/v1/lotes/pacote": {
-            "post": {
-                "tags": [
-                    "Pacotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "fonteId",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    },
-                    {
-                        "name": "nome",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/pacotes/{id}/resumo": {
-            "get": {
-                "tags": [
-                    "Pacotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/pacotes/{id}/aceitar": {
-            "post": {
-                "tags": [
-                    "Pacotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PacoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/pagamentos-premio/{id}/simular-confirmacao": {
             "post": {
                 "tags": [
@@ -9563,55 +9532,6 @@
                 }
             }
         },
-        "/api/v1/observacoes/importar-massa": {
-            "post": {
-                "tags": [
-                    "Volume"
-                ],
-                "parameters": [
-                    {
-                        "name": "usoPermitido",
-                        "in": "query",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/components/schemas/UsoPermitido"
-                                }
-                            ]
-                        }
-                    },
-                    {
-                        "name": "nome",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ImportacaoRecebidaResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ImportacaoRecebidaResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ImportacaoRecebidaResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/ficheiros/{hash}/uso": {
             "put": {
                 "tags": [
@@ -9932,6 +9852,22 @@
                             "type": "string"
                         },
                         "nullable": true
+                    },
+                    "trabalhoId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "coberturaProvincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CoberturaProvinciaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "jaImportado": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -11402,6 +11338,49 @@
                     "calculadaEm": {
                         "type": "string",
                         "format": "date-time"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CoberturaProvinciaResponse": {
+                "type": "object",
+                "properties": {
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "provinciaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estadoActual": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoCobertura"
+                            }
+                        ]
+                    },
+                    "corTokenActual": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estadoEstimado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoCobertura"
+                            }
+                        ]
+                    },
+                    "corTokenEstimado": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "explicacao": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -14713,6 +14692,35 @@
                 },
                 "additionalProperties": false
             },
+            "FicheiroPreviaResponse": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "hash": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "linhas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "tamanhoBytes": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "licenca": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UsoPermitido"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            },
             "FonteChuvaResponse": {
                 "type": "object",
                 "properties": {
@@ -15956,6 +15964,64 @@
                 },
                 "additionalProperties": false
             },
+            "LocalPreviaResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "municipio": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "criadoAgora": {
+                        "type": "boolean"
+                    },
+                    "coordenadasAproximadas": {
+                        "type": "boolean"
+                    },
+                    "origemCoordenadas": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrigemCoordenadas"
+                            }
+                        ]
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoLocalObservacao"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            },
             "LocalizacaoRequest": {
                 "type": "object",
                 "properties": {
@@ -16952,19 +17018,22 @@
                 "enum": [
                     "Gps",
                     "PontoNoMapa",
-                    "Informada"
+                    "Informada",
+                    "CentroideProvincia"
                 ],
                 "type": "string",
-                "description": "Gps = GPS \u00b7 PontoNoMapa = Ponto no mapa \u00b7 Informada",
+                "description": "Gps = GPS \u00b7 PontoNoMapa = Ponto no mapa \u00b7 Informada \u00b7 CentroideProvincia = Centroide da prov\u00edncia (aproximada)",
                 "x-enum-varnames": [
                     "Gps",
                     "PontoNoMapa",
-                    "Informada"
+                    "Informada",
+                    "CentroideProvincia"
                 ],
                 "x-enum-descriptions": [
                     "GPS",
                     "Ponto no mapa",
-                    "Informada"
+                    "Informada",
+                    "Centroide da prov\u00edncia (aproximada)"
                 ]
             },
             "OrigemDados": {
@@ -17844,6 +17913,24 @@
                     "Inspector"
                 ]
             },
+            "PeriodoPreviaResponse": {
+                "type": "object",
+                "properties": {
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "dias": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
             "PessoaRefResponse": {
                 "type": "object",
                 "properties": {
@@ -18038,6 +18125,99 @@
                         "items": {
                             "type": "string"
                         },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "PreviaFicheiroDadosResponse": {
+                "type": "object",
+                "properties": {
+                    "loteId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "estadoLote": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoLote"
+                            }
+                        ]
+                    },
+                    "jaImportado": {
+                        "type": "boolean"
+                    },
+                    "podeAceitar": {
+                        "type": "boolean"
+                    },
+                    "expiraEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "formato": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fonteCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "ficheiro": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FicheiroPreviaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "periodo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PeriodoPreviaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "local": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LocalPreviaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "resumo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ResumoPreviaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "avisos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "erros": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "coberturaProvincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CoberturaProvinciaResponse"
+                            }
+                        ],
                         "nullable": true
                     }
                 },
@@ -19300,6 +19480,44 @@
                     "variacao": {
                         "type": "number",
                         "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "ResumoPreviaResponse": {
+                "type": "object",
+                "properties": {
+                    "linhas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "validas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "suspeitas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rejeitadas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "emFalta": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "duplicadasIgnoradas": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "conflitosEmQuarentena": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lacunas": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "additionalProperties": false

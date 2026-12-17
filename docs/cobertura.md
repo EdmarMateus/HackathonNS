@@ -40,7 +40,7 @@ O ficheiro tem 18 polígonos, anteriores à Lei 14/24.
 
 ## Passo a passo para alargar a cobertura
 
-1. **Importar a série.** `POST /lotes/pacote` com o zip da NOSSA (uma pasta por província, ex. `Huila/Mapunda.csv`), correr a fila e `POST /pacotes/{id}/aceitar`. As estações novas entram `PorValidar` na província da pasta.
+1. **Importar a série.** Um ficheiro de cada vez: `POST /ficheiros-dados` com a província, o município e o CSV da estação, ver a prévia (que mostra o estado da cobertura antes e depois) e `POST /lotes/{loteId}/aceitar`. Com coordenadas exactas e aceite pelo Gestor, a estação fica logo validada; senão entra `PorValidar`. Guia: `docs/front/formulario-importacao.md`.
 2. **Validar as estações.** `GET /estacoes/nossa?estado=PorValidar`, conferir as coordenadas e a qualidade (`GET /estacoes/{id}/qualidade`) e `PUT /estacoes/{id}/estado` com `Validado` e motivo (Gestor).
 3. **Confirmar.** `GET /cobertura/zonas/{codigo}`: a província passa a EstacaoParcial sem tocar em código, se a série cumprir os mínimos. `oQueFaltaParaSubir` diz o que falta, estação a estação.
 4. **Calibrar (para chegar a Calibrada).** Homologar uma calibração e uma margem de erro de uma fonte na região (TODO(P11b)).

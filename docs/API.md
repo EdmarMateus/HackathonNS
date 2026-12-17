@@ -1907,7 +1907,7 @@ Propostas e apólices já emitidas não mudam (usam a fotografia das regras).
 - `GET /cobertura/zonas/{codigo}`: campo novo `recursosEmFalta[]` e `minimos.aceitaSoGrelha`:
 ```json
 "recursosEmFalta": [
-  { "codigo": "serie_estacao", "descricao": "Série diária de uma estação da NOSSA (pacote zip, uma pasta por província).", "metodo": "POST", "endpoint": "/api/v1/lotes/pacote", "desbloqueia": "EstacaoParcial" },
+  { "codigo": "serie_estacao", "descricao": "Série diária de uma estação da NOSSA (um ficheiro de cada vez, por província).", "metodo": "POST", "endpoint": "/api/v1/ficheiros-dados", "desbloqueia": "EstacaoParcial" },
   { "codigo": "validar_estacao", "descricao": "Validar a estação importada (coordenadas e qualidade), com motivo.", "metodo": "PUT", "endpoint": "/api/v1/estacoes/{id}/estado", "desbloqueia": "EstacaoParcial" } ]
 ```
 
@@ -1969,3 +1969,31 @@ Fontes, papéis e licenças em `docs/dados/FONTES-DADOS.md`; requisitos em `docs
 - `GET /eventos/{id}/evidencia` (PodeVerCarteira): entradas gravadas, `pctNormal`, regra (nível, valor), passos, motivos, decisões, trilho de auditoria e como reproduzir. 404 se o evento não existe.
 - `GET /ecras/painel-gestor`: campos novos `exposicao` `{ apolicesActivas, capitalExpostoAoa, premiosActivosAoa, perdaMaximaAoa, indemnizacoesPendentesAoa, janelasAbertas, janelasFechadasSemEvento }` e `alertas` (fontes críticas, conflitos, eventos suspensos, janelas sem evento).
 - `POST /demo/fluxo/{cenario}`: cenários novos `SemActivacao`, `EventoDuplicado`, `FalhaDeDados`.
+
+---
+
+## Importação por ficheiro (um de cada vez)
+
+Guia completo do ecrã, com exemplos de pedido e resposta: [`front/formulario-importacao.md`](front/formulario-importacao.md).
+
+| Método | Rota | Perfis | Notas |
+|---|---|---|---|
+| POST | `/ficheiros-dados` | Gestor, Operador (`PodeCarregarDados`) | multipart: `fonteId`, `provincia` (21 valores), `municipio`, `mapeamentoId`?, `latitude`?/`longitude`?, `licenca`? (`Restrito` por omissão), `ficheiro` (um só). 200 com a prévia; o lote fica `Validado` |
+| POST | `/lotes/{id}/aceitar` | Gestor, Operador | Campos novos na resposta: `trabalhoId` (avaliação de qualidade em segundo plano), `coberturaProvincia` (antes → agora) e `jaImportado` |
+| POST | `/lotes/{id}/rejeitar` | Gestor, Operador | `{ "motivo" }` |
+
+**Prévia (200):** `loteId`, `estadoLote`, `jaImportado`, `podeAceitar`, `expiraEm`, `formato` (`nossa_estacao_csv` \| `nossa_serie_csv` \| `mapeamento`), `fonteId`, `fonteCodigo`, `ficheiro` `{ nome, hash, linhas, tamanhoBytes, licenca }`, `periodo` `{ inicio, fim, dias }`, `local` `{ id, codigo, nome, provincia, municipio, latitude, longitude, criadoAgora, coordenadasAproximadas, origemCoordenadas, estado }`, `resumo` `{ linhas, validas, suspeitas, rejeitadas, emFalta, duplicadasIgnoradas, conflitosEmQuarentena, lacunas }`, `avisos`, `erros`, `coberturaProvincia` `{ provincia, provinciaNome, estadoActual, corTokenActual, estadoEstimado, corTokenEstimado, explicacao }`.
+
+**Regras:**
+- Um local por (província, município normalizado: sem acentos, maiúsculas, sem espaços a mais). Uma coluna de estação no ficheiro manda; o município do formulário fica como região.
+- Sem coordenadas usa-se o centroide da província, `origemCoordenadas = CentroideProvincia` e `coordenadasAproximadas = true`. Valor novo no enum `origemcoordenadas`: `CentroideProvincia`.
+- Coordenada fora da província: aviso `COORDENADA_FORA_DA_PROVINCIA` (não bloqueia).
+- O mesmo ficheiro (sha256) no mesmo local dá `jaImportado: true` e aceitar não tem efeito. Noutro local dá 409 `FICHEIRO_JA_IMPORTADO_NOUTRO_LOCAL`.
+- Dias sobrepostos com valores diferentes vão para a quarentena (`/qualidade/conflitos`) e contam em `conflitosEmQuarentena`.
+- A prévia expira em `Importacao:ExpiracaoPreviaHoras` (24); depois disso a aceitação dá 409 `PREVIA_EXPIRADA`.
+- Limites: `Importacao:MaxTamanhoMb` (5) e `Importacao:MaxLinhas` (50 000). Acima deles, 413 `FICHEIRO_DEMASIADO_GRANDE`. Os limites do Kestrel e do formulário neste endpoint ficam em 5 MB + 64 KB.
+- Auditoria: `PreverFicheiroDados`, `AceitarLote`, `RejeitarLote` (e `ValidarEstacaoFicheiro` quando o Gestor valida a estação na aceitação).
+
+**Códigos:** `PROVINCIA_INVALIDA`, `MUNICIPIO_OBRIGATORIO`, `FICHEIRO_EM_FALTA`, `FICHEIRO_UNICO`, `FICHEIRO_COM_FORMULAS`, `COORDENADAS_INCOMPLETAS`, `COORDENADAS_INVALIDAS`, `COORDENADAS_FORA_DE_ANGOLA`, `LICENCA_INVALIDA` (400); `FICHEIRO_DEMASIADO_GRANDE` (413); `FORMATO_NAO_RECONHECIDO` (422, com `errors.colunasEncontradas` e `errors.camposEsperados`); `FICHEIRO_JA_IMPORTADO_NOUTRO_LOCAL`, `LOTE_REJEITADO`, `PREVIA_EXPIRADA` (409).
+
+**Entrada em massa retirada do contrato:** `POST /lotes/pacote`, `GET /pacotes/{id}/resumo`, `POST /pacotes/{id}/aceitar` e `POST /observacoes/importar-massa` respondem 410 `IMPORTACAO_EM_MASSA_DESACTIVADA` e não aparecem no Swagger. Voltam só com `Importacao:EmMassaActiva=true`. Autenticação e perfil verificam-se antes (401/403).

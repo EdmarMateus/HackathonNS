@@ -13,7 +13,7 @@ Só o que está no código e nos testes. Os números sem confirmação da NOSSA 
 | CHIRPS (diária, já existente) | — | `CHIRPS` | **Principal, prioridade 2** (diferença D1) | Ficheiro | Diária | — | CC BY 4.0 | Provisória, activa |
 | Copernicus ERA5 (Open-Meteo) | **Contingência** | `ERA5` | Contingência, prioridade 2 (novo) | `Era5OpenMeteoAdapter` (HTTP, host fixo) + worker | Diária, ~0,25° | ~5 dias | Copernicus C3S (ERA5) + Open-Meteo CC BY 4.0; **uso gratuito só não comercial** [A CONFIRMAR com a NOSSA] | Provisória, activa |
 | ERA5-Land (já existente) | — | `ERA5LAND` | Confirmação 1 e Contingência 1 | Ficheiro (`extrair_chuva.py`, CDS) | Horária → diária | ~5 dias | CC BY 4.0 (CDS) | Provisória, activa |
-| NASA POWER | Sombra (opcional) | `NASA_POWER` | Sombra, inactiva, sem atribuições | Só ficheiro (sem adaptador) | Diária, 0,5° | ~2 dias | NASA, dados abertos | **NÃO FEITO** (adaptador) |
+| NASA POWER | Sombra (opcional) | `NASA_POWER` | Sombra, inactiva, sem atribuições | Só ficheiro (sem adaptador) | Diária, 0,5° | ~2 dias | NASA, dados abertos | **FORA DO ÂMBITO** por decisão (fica inactiva) |
 
 **Diferenças com o modelo da NOSSA (decisão D1).** As fontes já configuradas não mudam: `CHIRPS` continua Principal (prioridade 2) e `ERA5LAND` continua Confirmação/Contingência. Mudar papéis é uma decisão do Gestor (`PUT /fontes/{id}` e atribuições), auditada. As fontes novas seguem o modelo da NOSSA.
 
@@ -86,4 +86,17 @@ Todos os novos estão **[A CONFIRMAR com a NOSSA]**. Nenhum número foi apresent
 - Cache por ponto e período: `CacheMinutos` (180).
 - Limite de pedidos por ciclo: `Era5MaxPedidosPorCiclo` (40).
 - O worker corre a cada `Era5IntervaloMinutos` (360 min) e nunca em `Testing`.
-- **Copernicus CDS directo:** só a interface (`IClienteCopernicusCds`) e a opção `FontesExternas:CopernicusCdsChave`, opcional e vazia. Sem chave fica desactivado. **NÃO FEITO** (implementação).
+- **Copernicus CDS directo:** **FORA DO ÂMBITO** por decisão. Fica só a interface (`IClienteCopernicusCds`) e a opção `FontesExternas:CopernicusCdsChave`, opcional e vazia; sem chave está desactivado. O ERA5 chega pelo Open-Meteo.
+
+## ERA5 por ambiente (importação por ficheiro, F5)
+
+| Ambiente | `FontesExternas:Era5Activo` | Onde |
+|---|---|---|
+| Development | `true` | `appsettings.Development.json` |
+| Staging | `true` | `appsettings.Staging.json` |
+| Production | **`false`** | `appsettings.Production.json` |
+
+- Na Render muda-se sem tocar no código com a variável `FontesExternas__Era5Activo` (`true` ou `false`). Não é obrigatória: sem ela vale o ficheiro do ambiente.
+- **Porquê desligado em produção:** o plano gratuito do Open-Meteo é só para uso **não comercial** (termos do Open-Meteo; os dados ERA5 em si são Copernicus C3S, CC BY 4.0). Um seguro agrícola vendido é uso comercial. Ligar em produção pede um plano comercial do Open-Meteo, ou o CDS directo, e a confirmação da NOSSA. **[A CONFIRMAR com a NOSSA]**
+- Desligado, o ERA5 continua no catálogo; só o worker e o adaptador HTTP não correm.
+- **NASA POWER:** fora do âmbito por decisão. A fonte `NASA_POWER` fica semeada, **inactiva** e sem atribuições.
