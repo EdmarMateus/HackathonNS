@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiErro } from '../api'
-import { useModo } from '../estado/modo'
 import { useVersaoDados } from '../estado/dados'
 
 export type Pedido<T> = { dados: T | undefined; erro: string; aCarregar: boolean; recarregar: () => void }
@@ -12,18 +11,16 @@ export function mensagemErro(e: unknown, omissao = 'Não foi possível carregar.
 }
 
 /**
- * Carrega dados com cancelamento: a mudança de dependências (ou de modo
- * servidor/contingência) cancela o pedido anterior. Mantém os dados antigos
+ * Carrega dados com cancelamento: a mudança de dependências cancela o pedido anterior. Mantém os dados antigos
  * à vista enquanto recarrega, para o ecrã não piscar.
  */
 export function usePedido<T>(carregar: ((signal: AbortSignal) => Promise<T>) | null, deps: unknown[]): Pedido<T> {
-  const { contingencia } = useModo()
   const versaoDados = useVersaoDados()
   const [estado, setEstado] = useState<{ chave: string; dados?: T; erro: string }>({ chave: '', erro: '' })
   const [versao, setVersao] = useState(0)
   const fn = useRef(carregar)
   useEffect(() => { fn.current = carregar })
-  const chave = carregar ? JSON.stringify([...deps, contingencia, versao, versaoDados]) : ''
+  const chave = carregar ? JSON.stringify([...deps, versao, versaoDados]) : ''
 
   useEffect(() => {
     if (!chave || !fn.current) return

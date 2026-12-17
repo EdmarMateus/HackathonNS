@@ -1,20 +1,11 @@
-import type { Api } from './contrato'
-import { clientReal } from './client'
-import { clientMock } from './mock'
-import { modoStore } from '../estado/modo'
-
-/**
- * `api` decide em cada chamada entre servidor e mock, para o interruptor
- * "Modo contingência" ter efeito imediato sem recarregar a página.
- */
-export const api: Api = new Proxy({} as Api, {
-  get(_alvo, prop: keyof Api) {
-    const alvo = modoStore.get().contingencia ? clientMock : clientReal
-    const v = alvo[prop]
-    return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(alvo) : v
-  },
-})
-
-export { ApiErro, acordarServidor, BASE_URL } from './http'
-export type { Api, FuncaoOpcional } from './contrato'
-export type * from './tipos'
+/** Ponto de entrada da camada HTTP. Os ecrãs usam os serviços tipados de ./servicos. */
+export { acordarServidor, http, ouVazio } from './http'
+export type { Opcoes, Query } from './http'
+export { BASE_URL, API_CONFIGURADA, EH_BUILD_PRODUCAO } from './config'
+export { ApiErro, mensagemDeErro, MENSAGENS_CODIGO } from './erros'
+export { novaChaveIdempotencia } from './idempotencia'
+export { obterPagina, totalPaginas, TAMANHO_MAXIMO, TAMANHO_OMISSAO } from './paginacao'
+export type { Pagina, PedidoPagina } from './paginacao'
+export { rota, existeNoContrato } from './caminhos'
+export { definirSessao, limparTokens, renovar, aoTerminarSessao, temRefresh, refreshActual } from './tokens'
+export * as servicos from './servicos'

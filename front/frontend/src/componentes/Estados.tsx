@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Icone } from './Icone'
-import { definirContingencia, useModo } from '../estado/modo'
 
 export function Carregando({ texto = 'A carregar…' }: { texto?: string }) {
   return <div className="estado estado-carregar" role="status" aria-live="polite"><span className="roda" aria-hidden="true" />{texto}</div>
@@ -12,26 +11,21 @@ export function Vazio({ titulo, children, accao }: { titulo: string; children?: 
 
 /** Erro em três partes: o que aconteceu, o que ficou guardado, como continuar. */
 export function Erro({ mensagem, guardado = 'Nada foi alterado.', onRepetir }: { mensagem: string; guardado?: string; onRepetir?: () => void }) {
-  const { contingencia } = useModo()
   return (
     <div className="estado estado-erro" role="alert">
       <h3><Icone nome="aviso" /> {mensagem}</h3>
       <p>{guardado}</p>
-      <div className="linha">
-        {onRepetir && <button className="botao" onClick={onRepetir}>Tentar de novo</button>}
-        {!contingencia && <button className="botao botao-sec" onClick={() => definirContingencia(true)}>Usar dados de exemplo</button>}
-      </div>
+      {onRepetir && <div className="linha"><button className="botao" onClick={onRepetir}>Tentar de novo</button></div>}
     </div>
   )
 }
 
-/** Função que o servidor ainda não publicou: explicar, em vez de mostrar uma lista vazia. */
-export function NaoDisponivel({ funcao }: { funcao: string }) {
+/** Parte do ecrã sem endpoint no servidor: estado vazio honesto, sem dados inventados. */
+export function SemEndpoint({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
     <div className="estado estado-vazio">
-      <h3><Icone nome="servidor" /> {funcao} ainda não existe no servidor</h3>
-      <p>Esta parte está pronta no ecrã e funciona com os dados de exemplo. Ligue o modo contingência para a demonstrar.</p>
-      <button className="botao botao-sec" onClick={() => definirContingencia(true)}>Ligar modo contingência</button>
+      <h3><Icone nome="servidor" /> {titulo}</h3>
+      <p>{children ?? 'O servidor ainda não publica esta informação. Quando existir, aparece aqui.'}</p>
     </div>
   )
 }
