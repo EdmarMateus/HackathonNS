@@ -150,4 +150,6 @@ Nesse caso, o endereço continua a ser [http://localhost:5173](http://localhost:
 - Dados entregues pela NOSSA (ficam Restritos, fora do repositório): `docs/datasets-nossa.md`.
 - As 10 demonstrações obrigatórias e onde cada requisito está: `docs/requisitos-nossa.md`; roteiro em `docs/roteiro-demo.md`.
 - Desempenho medido no Postgres: `docs/desempenho.md`. Fecho desta fase: `docs/FECHO-DADOS.md`.
-- O ERA5 (Open-Meteo, sem chave) é consultado por omissão como contingência; desliga-se com `FontesExternas__Era5Activo=false`.
+- O ERA5 (Open-Meteo, sem chave) é a contingência em Development e Staging. Em produção está desligado (o plano gratuito do Open-Meteo é só não comercial); muda-se com `FontesExternas__Era5Activo`.
+- **Importação de dados: um ficheiro de cada vez.** `POST /api/v1/ficheiros-dados` (Gestor ou Operador) com a fonte, a província, o município e um CSV. Devolve a prévia e depois aceita-se ou rejeita-se o lote. Guia do formulário: `docs/front/formulario-importacao.md`. Fecho desta fase: `docs/FECHO-IMPORTACAO.md`.
+- A entrada em massa (zip e `importar-massa`) saiu do contrato público: só com `Importacao__EmMassaActiva=true` (desligada por omissão).

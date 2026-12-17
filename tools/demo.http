@@ -160,3 +160,53 @@ Content-Type: application/json
 ###
 GET {{base}}/calibracao/{{calibracao.response.body.id}}
 Authorization: Bearer {{tokenGestor}}
+
+### ───── Importação por ficheiro (um de cada vez) ─────
+### O id da fonte NOSSA_ESTACOES vem de GET {{base}}/fontes. O CSV é de demonstração (gerado), nunca os dados da NOSSA.
+@fonteNossa = PREENCHER
+
+### 19. Cobertura antes
+GET {{base}}/cobertura/zonas/Namibe
+Authorization: Bearer {{tokenGestor}}
+
+### 20. Prévia de um ficheiro (uma estação, uma província)
+# @name previa
+POST {{base}}/ficheiros-dados
+Authorization: Bearer {{tokenGestor}}
+Content-Type: multipart/form-data; boundary=CadeLabsDemo
+
+--CadeLabsDemo
+Content-Disposition: form-data; name="fonteId"
+
+{{fonteNossa}}
+--CadeLabsDemo
+Content-Disposition: form-data; name="provincia"
+
+Namibe
+--CadeLabsDemo
+Content-Disposition: form-data; name="municipio"
+
+Moçâmedes
+--CadeLabsDemo
+Content-Disposition: form-data; name="latitude"
+
+-15.19
+--CadeLabsDemo
+Content-Disposition: form-data; name="longitude"
+
+12.15
+--CadeLabsDemo
+Content-Disposition: form-data; name="ficheiro"; filename="namibe-mocamedes-demo.csv"
+Content-Type: text/csv
+
+Date,Precipitation
+2024-11-01,0.0
+2024-11-02,3.2
+2024-11-03,12.5
+2024-11-04,
+2024-11-05,0.0
+--CadeLabsDemo--
+
+### 21. Aceitar (ou POST .../rejeitar com { "motivo": "…" })
+POST {{base}}/lotes/{{previa.response.body.loteId}}/aceitar
+Authorization: Bearer {{tokenGestor}}
