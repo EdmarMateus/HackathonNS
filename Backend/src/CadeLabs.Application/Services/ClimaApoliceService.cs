@@ -14,6 +14,8 @@ public interface IClimaApoliceService
 {
     /// <summary>A10: série diária da fonte Principal da zona e da apólice nos últimos <paramref name="dias"/> dias (até ontem).</summary>
     Task<ClimaApoliceResponse> ClimaAsync(Guid apoliceId, int dias, CancellationToken ct);
+    /// <summary>Fonte Principal da província (estação terrestre, nunca grelha nem CHIRPS); null se não houver.</summary>
+    Task<FonteClimaResponse?> FontePrincipalDaProvinciaAsync(Provincia provincia, CancellationToken ct);
 }
 
 /// <summary>
@@ -71,6 +73,11 @@ public class ClimaApoliceService(
         return new ClimaApoliceResponse(apolice.Id, serie, limite, serie.Sum(p => p.Mm ?? 0m), comDados, dias, fonteResp, ultima,
             comDados < dias ? $"{DadosEmFalta}: {dias - comDados} de {dias} dias sem valor válido da fonte principal (em falta não é zero)." : null);
     }
+
+    public async Task<FonteClimaResponse?> FontePrincipalDaProvinciaAsync(Provincia provincia, CancellationToken ct) =>
+        await FontePrincipalAsync(provincia, ct) is { } f
+            ? new FonteClimaResponse(f.Codigo, f.Nome, PapelFonte.Principal.GetDescription(), f.ResolucaoTemporal.GetDescription())
+            : null;
 
     private async Task<Provincia?> ProvinciaAsync(Apolice a, CancellationToken ct)
     {

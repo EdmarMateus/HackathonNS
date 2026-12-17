@@ -21,6 +21,8 @@ public interface ITrabalhoService
     Task<PaginaResponse<TrabalhoResponse>> ListAsync(EstadoTrabalho? estado, string? cursor, int? limite, CancellationToken ct);
     /// <summary>Pendente → Cancelado já; EmCurso → pede o cancelamento (o worker pára no próximo ponto de progresso).</summary>
     Task<TrabalhoResponse> CancelarAsync(Guid id, string? motivo, CancellationToken ct);
+    /// <summary>Resposta de um trabalho já lido (listas sem um pedido por linha).</summary>
+    TrabalhoResponse ToResponse(TrabalhoSegundoPlano t);
 }
 
 public class TrabalhoService(ITrabalhoRepository trabalhos, IAuditoriaService auditoria, IActorContext actor, IClock clock,
