@@ -210,3 +210,126 @@ Date,Precipitation
 ### 21. Aceitar (ou POST .../rejeitar com { "motivo": "…" })
 POST {{base}}/lotes/{{previa.response.body.loteId}}/aceitar
 Authorization: Bearer {{tokenGestor}}
+
+### ===== Painéis, referências e campo (docs/front/paineis.md) =====
+### Preencha a conta de um Inspector (criada em POST /utilizadores pelo Gestor).
+@inspectorEmail = inspector@demo.cadelabs.local
+@inspectorSenha = PREENCHER
+
+### 22. Divergência: abre um caso por triar e, havendo Inspector activo, uma missão
+# @name divergencia
+POST {{base}}/demo/fluxo/Divergencia
+Authorization: Bearer {{tokenGestor}}
+
+### 23. Painel: resumo com filtros, evolução e distribuição (21 províncias)
+GET {{base}}/painel/resumo?provincia=Huila&campanha=2026/2027
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/painel/evolucao?meses=6
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/painel/distribuicao
+Authorization: Bearer {{tokenGestor}}
+
+### 24. Fila de trabalho e contagem
+GET {{base}}/fila-trabalho?tamanho=20
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/fila-trabalho/contagem
+Authorization: Bearer {{tokenGestor}}
+
+### 25. Resolver uma referência legível
+GET {{base}}/referencias/{{divergencia.response.body.evento.referencia}}
+Authorization: Bearer {{tokenGestor}}
+
+### 26. Listas paginadas: agricultores, apólices (com estadoCobertura), cobranças, eventos divergentes
+GET {{base}}/agricultores?q=DEMO&pagina=1&tamanho=20
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/apolices?estado=Activa&pagina=1
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/cobrancas?estado=Pendente
+Authorization: Bearer {{tokenGestor}}
+
+###
+GET {{base}}/eventos/sinistros?consenso=Divergente&pagina=1
+Authorization: Bearer {{tokenGestor}}
+
+### 27. Pagamentos por autorizar (o mesmo Gestor que gerou o evento recebe 403 SEPARACAO_DE_FUNCOES)
+# @name porAutorizar
+GET {{base}}/pagamentos?estado=AAutorizar
+Authorization: Bearer {{tokenGestor}}
+
+###
+POST {{base}}/pagamentos/{{porAutorizar.response.body.itens[0].id}}/autorizar
+Authorization: Bearer {{tokenGestor}}
+
+### 28. Triagem do caso da divergência
+# @name casos
+GET {{base}}/casos?estado=Aberto
+Authorization: Bearer {{tokenGestor}}
+
+###
+POST {{base}}/casos/{{casos.response.body[0].id}}/triagem
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "classificacao": "Fontes divergentes: confirmar no campo", "prioridade": "Alta" }
+
+### 29. Inspector: entrar, início e trabalho de campo (com Idempotency-Key)
+# @name inspector
+POST {{base}}/auth/entrar
+Content-Type: application/json
+
+{ "email": "{{inspectorEmail}}", "palavraPasse": "{{inspectorSenha}}" }
+
+@tokenInspector = {{inspector.response.body.accessToken}}
+
+###
+# @name inicioInspector
+GET {{base}}/ecras/inspector-inicio
+Authorization: Bearer {{tokenInspector}}
+
+@missao = {{inicioInspector.response.body.atribuidas[0].id}}
+
+###
+POST {{base}}/missoes/{{missao}}/proposta-visita
+Authorization: Bearer {{tokenInspector}}
+Content-Type: application/json
+Idempotency-Key: visita-demo-0001
+
+{ "data": "2027-01-05T09:00:00Z", "motivo": "Confirmar a chuva e o estado do milho." }
+
+###
+POST {{base}}/missoes/{{missao}}/check-in
+Authorization: Bearer {{tokenInspector}}
+Content-Type: application/json
+Idempotency-Key: checkin-demo-0001
+
+{ "latitude": -14.95, "longitude": 13.55, "precisaoM": 10 }
+
+###
+PUT {{base}}/missoes/{{missao}}/relatorio
+Authorization: Bearer {{tokenInspector}}
+Content-Type: application/json
+Idempotency-Key: relatorio-demo-0001
+
+{ "faseCultura": "Floração", "extensaoDanosPct": 40, "causaProvavel": "Seca", "observacoes": "Folhas enroladas em 40 % do talhão; espigas pequenas.", "recomendacao": "Indemnizar" }
+
+###
+POST {{base}}/missoes/{{missao}}/relatorio/enviar
+Authorization: Bearer {{tokenInspector}}
+Idempotency-Key: enviar-demo-0001
+
+### 30. Revisão do relatório pelo Gestor
+POST {{base}}/missoes/{{missao}}/relatorio/revisao
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{ "decisao": "Aprovar" }
