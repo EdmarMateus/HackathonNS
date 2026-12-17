@@ -60,6 +60,7 @@ public class VolumeController(ITrabalhoService trabalhos, IImportacaoMassaServic
     /// Guarda o ficheiro com hash, em quarentena, e devolve logo 202 com o trabalho (Location: /api/v1/trabalhos/{id}).
     /// ?usoPermitido=Livre|Restrito (por defeito Restrito: não sai em exportações). Xlsx: passe primeiro pelo extractor Python.
     /// </summary>
+    [CadeLabs.Api.Importacao.ImportacaoEmMassa]
     [HttpPost("observacoes/importar-massa")]
     [Authorize(Policy = Politicas.PodeCarregarDados)]
     [EnableRateLimiting(Politicas.LimiteUploads)]

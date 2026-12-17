@@ -67,8 +67,13 @@ public class LotesController(IOnboardingFonteService service) : ControllerBase
     /// <summary>Escreve as observações (contrato observacao_v1) ligadas ao lote; a fonte fica em Sombra nas províncias dos seus locais.</summary>
     [Authorize(Policy = Politicas.PodeCarregarDados)]
     [HttpPost("lotes/{id:guid}/aceitar")]
-    public async Task<ActionResult<AceitacaoLoteResponse>> Aceitar(Guid id, [FromQuery] Guid? mapeamentoId, CancellationToken ct) =>
-        Ok(await service.AceitarAsync(id, mapeamentoId, ct));
+    public async Task<ActionResult<AceitacaoLoteResponse>> Aceitar(Guid id, [FromQuery] Guid? mapeamentoId,
+        [FromServices] CadeLabs.Application.Services.IImportacaoFicheiroService ficheiros, CancellationToken ct)
+    {
+        // Lotes do formulário (POST /ficheiros-dados): a resposta acrescenta trabalhoId e a cobertura da província (antes e depois).
+        var antes = await ficheiros.CoberturaDoLoteAsync(id, ct);
+        return Ok(await ficheiros.AposAceitarAsync(await service.AceitarAsync(id, mapeamentoId, ct), antes, ct));
+    }
 
     /// <summary>Apaga só as observações deste lote. Ex.: { "motivo": "Unidade errada: eram polegadas." }. Fica na auditoria.</summary>
     [Authorize(Policy = Politicas.PodeCarregarDados)]

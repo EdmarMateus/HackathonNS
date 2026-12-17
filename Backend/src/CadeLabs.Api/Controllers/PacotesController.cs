@@ -24,6 +24,7 @@ public class PacotesController(IPacoteImportacaoService service, OpcoesUploads u
     /// </summary>
     [Authorize(Policy = Politicas.PodeCarregarDados)]
     [EnableRateLimiting(Politicas.LimiteUploads)]
+    [CadeLabs.Api.Importacao.ImportacaoEmMassa]
     [HttpPost("lotes/pacote")]
     [DisableRequestSizeLimit] // o limite é OpcoesUploads.MaxBytes, verificado abaixo
     public async Task<ActionResult<PacoteResponse>> Receber([FromQuery] Guid? fonteId, [FromQuery] string? nome, CancellationToken ct)
@@ -61,11 +62,13 @@ public class PacotesController(IPacoteImportacaoService service, OpcoesUploads u
 
     /// <summary>Resumo do pacote: por estação o período, a completude, os zeros suspeitos e os alertas; possíveis duplicados; progresso do trabalho.</summary>
     [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [CadeLabs.Api.Importacao.ImportacaoEmMassa]
     [HttpGet("pacotes/{id:guid}/resumo")]
     public async Task<ActionResult<PacoteResponse>> Resumo(Guid id, CancellationToken ct) => Ok(await service.ResumoAsync(id, ct));
 
     /// <summary>Aceita só os ficheiros validados (por trabalho); os com erro ficam em quarentena e não bloqueiam os outros.</summary>
     [Authorize(Policy = Politicas.PodeCarregarDados)]
+    [CadeLabs.Api.Importacao.ImportacaoEmMassa]
     [HttpPost("pacotes/{id:guid}/aceitar")]
     public async Task<ActionResult<PacoteResponse>> Aceitar(Guid id, CancellationToken ct) =>
         StatusCode(StatusCodes.Status202Accepted, await service.AceitarAsync(id, ct));

@@ -12,6 +12,9 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         catch (NotFoundException ex) { await WriteAsync(context, 404, ex.Message); }
         catch (AccaoNaoPermitidaException ex) { await WriteAsync(context, 403, ex.Message); }
         catch (RegraNegocioException ex) { await WriteValidacaoAsync(context, ex, 422, "Recusado pelas regras do produto"); }
+        catch (PedidoDemasiadoGrandeException ex) { await WriteValidacaoAsync(context, ex, 413, "Ficheiro demasiado grande"); }
+        catch (ConteudoNaoReconhecidoException ex) { await WriteValidacaoAsync(context, ex, 422, "Formato não reconhecido"); }
+        catch (RecursoDesactivadoException ex) { await WriteAsync(context, 410, ex.Message, ex.Codigo); }
         catch (ValidacaoException ex) { await WriteValidacaoAsync(context, ex); }
         catch (AutenticacaoException ex) { await WriteAsync(context, 401, ex.Message, ex.Codigo); }
         catch (LimiteTentativasException ex)
@@ -21,6 +24,11 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         }
         catch (ConflitoException ex) { await WriteAsync(context, 409, ex.Message, ex.Codigo); }
         catch (DomainException ex) { await WriteAsync(context, 400, ex.Message); }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == 413 && !context.Response.HasStarted)
+        {
+            // Corpo acima do limite do servidor (Kestrel): 413 com código, nunca 500.
+            await WriteAsync(context, 413, "O pedido passa o tamanho máximo. Envie um ficheiro de cada vez.", "FICHEIRO_DEMASIADO_GRANDE");
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Unhandled error at {Path}", context.Request.Path);
