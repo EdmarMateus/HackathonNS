@@ -9,7 +9,7 @@ Repositório do projeto do grupo CADE Labs para o hackathon da Nossa Seguros —
 - Docker instalado e em execução;
 - Docker Compose disponível através do comando `docker compose`.
 
-### Iniciar
+### Iniciar 
 
 Execute os comandos a partir deste diretório (`HackathonNS`):
 
