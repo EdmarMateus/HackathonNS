@@ -56,6 +56,17 @@ public static class DependencyInjection
         services.AddScoped<IEventoProcessor, EventoProcessor>();
         services.AddScoped<IExplicacaoService, ExplicacaoService>();
         services.AddScoped<IPainelService, PainelService>();
+        services.AddScoped<IAgenteSistema, AgenteSistema>();
+        services.AddScoped<IPagamentoIndemnizacaoRegisto, PagamentoIndemnizacaoRegisto>();
+        services.AddScoped<IPagamentoIndemnizacaoService, PagamentoIndemnizacaoService>();
+        services.AddScoped<ICarteiraService, CarteiraService>();
+        services.AddScoped<IFilaTrabalhoService, FilaTrabalhoService>();
+        services.AddScoped<IIdempotenciaService, IdempotenciaService>();
+        services.AddScoped<ICasoFluxoService, CasoFluxoService>();
+        services.AddScoped<IClimaApoliceService, ClimaApoliceService>();
+        services.AddScoped<IEcrasCampoService, EcrasCampoService>();
+        services.AddScoped<IMissaoCampoService, MissaoCampoService>();
+        services.AddScoped<IAnexoService, AnexoService>();
         services.AddScoped<IDemoService, DemoService>();
         services.AddSingleton<OpcoesObservacoes>();   // a API substitui pelos valores da secção "Observacoes"
         services.AddSingleton<OpcoesFonteSimulada>(); // idem, secção "FonteSimulada"

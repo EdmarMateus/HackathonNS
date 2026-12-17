@@ -23,7 +23,9 @@ public class MissaoService(
     IActorContext actor,
     IClock clock,
     IUnitOfWork unitOfWork,
-    IAccoesDisponiveis accoes) : IMissaoService
+    IAccoesDisponiveis accoes,
+    IAnexoRepository? anexos = null,
+    Configuracao.OpcoesCampo? campo = null) : IMissaoService
 {
     public const string EstadoInvalido = "MISSAO_ESTADO_INVALIDO";
     public const int RelatorioMinimo = 20;
@@ -166,11 +168,17 @@ public class MissaoService(
     private async Task<MissaoResponse> ToResponseAsync(Missao m, CancellationToken ct)
     {
         var inspector = await utilizadores.GetByIdAsync(m.InspectorId, ct);
+        var evidencias = anexos is null ? 0 : await anexos.ContarAsync(DonoAnexo.Missao, m.Id, ct);
         ParcelaMissaoResponse? parcela = null;
         if (await parcelas.GetByIdAsync(m.ParcelaId, ct) is { } p && await fazendas.GetByIdAsync(p.FazendaId, ct) is { } f)
             parcela = new ParcelaMissaoResponse(p.Id, p.Nome, f.Nome, FazendaService.ToLocalizacaoResponse(f.Localizacao), p.Cultura, p.AreaHectares);
         return new MissaoResponse(m.Id, m.Tipo, m.Estado, m.ParcelaId, m.EventoSinistroId, m.InspectorId, inspector?.NomeCompleto,
             m.CriadaPorId, m.DataLimite, m.Instrucoes, m.Relatorio, m.RelatorioLatitude, m.RelatorioLongitude, m.MotivoCancelamento,
-            m.CreatedAt, m.IniciadaEm, m.ConcluidaEm, parcela, accoes.DaMissao(m));
+            m.CreatedAt, m.IniciadaEm, m.ConcluidaEm, parcela, accoes.DaMissao(m))
+        {
+            Referencia = m.Referencia, CasoId = m.CasoId, Objectivo = m.Objectivo, DataProposta = m.DataProposta, EstadoVisita = m.EstadoVisita,
+            MotivoVisita = m.MotivoVisita, PreparadaEm = m.PreparacaoEm, CheckIn = RegrasMissaoCampo.CheckIn(m, (campo ?? new()).RaioCheckInMetros),
+            EstadoRelatorio = m.EstadoRelatorio, Evidencias = evidencias, Passos = RegrasMissaoCampo.Passos(m, evidencias)
+        };
     }
 }

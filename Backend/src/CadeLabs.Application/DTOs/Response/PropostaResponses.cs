@@ -29,6 +29,8 @@ public record PropostaResponse(
     string? MotivoRecusa,
     string Condicoes)
 {
+    /// <summary>Referência legível (A1): PROP-AAAA-NNNN, AGP-AAAA-NNNNN, EVT-NNN, PR-NNNN, PAY-NNN, MS-NNN.</summary>
+    public string? Referencia { get; init; }
     /// <summary>Avisos PARAMETRO_ILUSTRATIVO dos parâmetros fotografados na cotação.</summary>
     public IReadOnlyList<string> Avisos { get; init; } = [];
     /// <summary>Fecho T7: o que o utilizador actual pode fazer agora (por estado, perfil e propriedade).</summary>

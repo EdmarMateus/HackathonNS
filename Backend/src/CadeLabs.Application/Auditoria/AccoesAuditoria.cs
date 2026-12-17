@@ -77,6 +77,28 @@ public static class AccoesAuditoria
     public const string ExportarObservacoes = "ExportarObservacoes";
     public const string ImportarObservacoesMassa = "ImportarObservacoesMassa";
     public const string CancelarTrabalho = "CancelarTrabalho";
+    // Painéis, referências e campo (A6–B6).
+    public const string CriarPagamentoIndemnizacao = "CriarPagamentoIndemnizacao";
+    public const string AutorizarPagamentoIndemnizacao = "AutorizarPagamentoIndemnizacao";
+    public const string RejeitarPagamentoIndemnizacao = "RejeitarPagamentoIndemnizacao";
+    public const string EnviarPagamentoIndemnizacao = "EnviarPagamentoIndemnizacao";
+    public const string ReceberPagamentoIndemnizacao = "ReceberPagamentoIndemnizacao";
+    public const string SeparacaoFuncoesRecusada = "SeparacaoFuncoesRecusada";
+    public const string EditarCaso = "EditarCaso";
+    public const string SubmeterCaso = "SubmeterCaso";
+    public const string TriarCaso = "TriarCaso";
+    public const string AtribuirMissaoCaso = "AtribuirMissaoCaso";
+    public const string ProporVisita = "ProporVisita";
+    public const string ResponderVisita = "ResponderVisita";
+    public const string PrepararVisita = "PrepararVisita";
+    public const string CheckInVisita = "CheckInVisita";
+    public const string CarregarAnexo = "CarregarAnexo";
+    public const string RemoverAnexo = "RemoverAnexo";
+    public const string GuardarRelatorio = "GuardarRelatorio";
+    public const string EnviarRelatorioV2 = "EnviarRelatorioV2";
+    public const string ReverRelatorio = "ReverRelatorio";
+    public const string RevelarContacto = "RevelarContacto";
+    public const string SincronizarLote = "SincronizarLote";
 }
 
 public static class EntidadesAuditoria
@@ -104,4 +126,7 @@ public static class EntidadesAuditoria
     public const string CamadaGeografica = "CamadaGeografica";
     public const string FicheiroRecebido = "FicheiroRecebido";
     public const string Trabalho = "TrabalhoSegundoPlano";
+    public const string PagamentoIndemnizacao = "PagamentoIndemnizacao";
+    public const string Anexo = "Anexo";
+    public const string Agricultor = "Agricultor";
 }

@@ -17,4 +17,11 @@ public interface IActorContext
 
     /// <summary>Claim "sid": sessão de uma conta registada; null nos tokens do emissor local e no X-Demo-Perfil.</summary>
     Guid? SessaoId => null;
+
+    /// <summary>
+    /// A7: a pessoa autenticada quando o pedido corre em nome do Sistema (POST /eventos/…: a auditoria fica "Sistema", como antes).
+    /// Só a separação de funções a usa, para saber quem gerou ou decidiu um evento.
+    /// </summary>
+    string? NomeAutenticado => null;
+    string? SubAutenticado => null;
 }

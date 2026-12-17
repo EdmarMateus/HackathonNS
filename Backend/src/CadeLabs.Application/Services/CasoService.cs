@@ -32,7 +32,8 @@ public class CasoService(
     IClock clock,
     IUnitOfWork unitOfWork,
     IAcessoDadosService acesso,
-    IAccoesDisponiveis? accoes = null) : ICasoService
+    IAccoesDisponiveis? accoes = null,
+    IMissaoRepository? missoes = null) : ICasoService
 {
     public async Task<CasoDetalheResponse> CriarAsync(CreateCasoRequest request, CancellationToken ct)
     {
@@ -61,6 +62,10 @@ public class CasoService(
 
         var caso = await casoRegisto.AbrirAsync(agricultor.Id, request.ApoliceId, tipo, PrioridadeCaso.Normal, origem,
             assunto, descricao, actor.Nome, actor.Perfil, ct);
+        // A9: assunto do catálogo, submissão e prazo de resposta.
+        if (request.AssuntoCodigo is { } codigo && Enum.IsDefined(codigo)) caso.AssuntoCodigo = codigo.ToString();
+        caso.SubmetidoEm = clock.AgoraUtc;
+        caso.PrazoResposta = CasoFluxoService.Prazo(clock.AgoraUtc, caso.Prioridade);
         await casoRegisto.AdicionarEventoAsync(caso, actor.Nome, actor.Perfil, TipoEventoCaso.Mensagem, descricao, true, ct);
         await notificacaoService.NotificarAgricultorAsync(agricultor.Id, request.ApoliceId, TipoNotificacao.Caso,
             $"Pedido recebido: {caso.Numero}",
@@ -71,10 +76,11 @@ public class CasoService(
 
     public async Task<IReadOnlyList<CasoResumoResponse>> ListAsync(EstadoCaso? estado, TipoCaso? tipo, PrioridadeCaso? prioridade, Guid? agricultorId, CancellationToken ct) =>
         (await repository.ListAsync(estado, tipo, prioridade, agricultorId, ct))
+            .Where(r => r.Caso.Estado != EstadoCaso.Rascunho || (actor.Perfil == PerfilActor.Agricultor && actor.AgricultorId == r.Caso.AgricultorId))
             .Select(r => new CasoResumoResponse(r.Caso.Id, r.Caso.Numero, r.Caso.Tipo, r.Caso.Tipo.GetDescription(), r.Caso.Estado,
                 r.Caso.Estado.GetDescription(), r.Caso.Prioridade, r.Caso.Origem, r.Caso.Assunto,
                 new PessoaRefResponse(r.Caso.AgricultorId, r.AgricultorNome), r.Caso.ApoliceId, r.NumeroApolice, r.Caso.CreatedAt,
-                r.Caso.MotivoPrioridade))
+                r.Caso.MotivoPrioridade) { Referencia = r.Caso.Referencia ?? r.Caso.Numero })
             .ToList();
 
     public async Task<CasoDetalheResponse> GetAsync(Guid id, CancellationToken ct)
@@ -82,6 +88,8 @@ public class CasoService(
         await acesso.ExigirAsync(RecursoProtegido.Caso, id, ct);
         var resumo = await repository.GetResumoAsync(id, ct) ?? throw new NotFoundException("Processo não encontrado.");
         var caso = resumo.Caso;
+        if (caso.Estado == EstadoCaso.Rascunho && actor.Perfil != PerfilActor.Agricultor)
+            throw new NotFoundException("Processo não encontrado."); // A9: rascunho invisível ao staff
 
         ApoliceResponse? apolice = null;
         IReadOnlyList<AvaliacaoFaseResponse> avaliacoes = [];
@@ -118,18 +126,29 @@ public class CasoService(
                 .Select(d => new DecisaoPossivelResponse(d, d.GetDescription(), RegrasCaso.ExigemMotivo.Contains(d)))
                 .ToList();
 
+        var missao = missoes is null ? null : await missoes.GetPorCasoAsync(caso.Id, ct);
         return new CasoDetalheResponse(caso.Id, caso.Numero, caso.Tipo, caso.Tipo.GetDescription(), caso.Estado, caso.Estado.GetDescription(),
             caso.Prioridade, caso.Origem, caso.Assunto, caso.Descricao, new PessoaRefResponse(caso.AgricultorId, resumo.AgricultorNome),
             caso.ApoliceId, resumo.NumeroApolice, caso.CreatedAt,
             new ContextoCasoResponse(apolice, avaliacoes, indemnizacao, eventos), linha, decisoes,
             caso.MotivoPrioridade, eventos.Where(e => e.Fonte == OrigemDados.Ggpen).ToList())
-        { ProximasAccoes = accoes?.DoCaso(caso.Id, caso.Estado) ?? [] };
+        {
+            ProximasAccoes = caso.Estado == EstadoCaso.Rascunho ? [] : accoes?.DoCaso(caso.Id, caso.Estado) ?? [],
+            Referencia = caso.Referencia ?? caso.Numero,
+            PrazoResposta = caso.PrazoResposta, AssuntoCodigo = caso.AssuntoCodigo, Classificacao = caso.Classificacao,
+            TriadoEm = caso.TriadoEm, MissaoId = missao?.Id,
+            Etapas = CasoFluxoService.Etapas(caso, missao)
+        };
     }
 
     public async Task<CasoDetalheResponse> AdicionarMensagemAsync(Guid id, MensagemCasoRequest request, CancellationToken ct)
     {
         await acesso.ExigirAsync(RecursoProtegido.Caso, id, ct);
         var caso = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Processo não encontrado.");
+        if (caso.Estado == EstadoCaso.Rascunho) // A9: um rascunho só se edita e submete; ao staff não existe
+            throw actor.Perfil == PerfilActor.Agricultor
+                ? new ConflitoException(CasoFluxoService.EstadoInvalido, "O processo está em rascunho: submeta-o primeiro.")
+                : new NotFoundException("Processo não encontrado.");
         var texto = request.Texto?.Trim() ?? string.Empty;
         if (texto.Length is < 1 or > 4000)
             throw new DomainException("Escreva a mensagem (até 4000 caracteres).");
@@ -159,6 +178,10 @@ public class CasoService(
     {
         Permissoes.ExigirFuncionario(actor, "decidir processos");
         var caso = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Processo não encontrado.");
+        if (caso.Estado == EstadoCaso.Rascunho) // A9: um rascunho só se edita e submete; ao staff não existe
+            throw actor.Perfil == PerfilActor.Agricultor
+                ? new ConflitoException(CasoFluxoService.EstadoInvalido, "O processo está em rascunho: submeta-o primeiro.")
+                : new NotFoundException("Processo não encontrado.");
         if (!Enum.IsDefined(request.Tipo))
             throw new DomainException("Decisão desconhecida.");
         var motivo = request.Motivo?.Trim() ?? string.Empty;

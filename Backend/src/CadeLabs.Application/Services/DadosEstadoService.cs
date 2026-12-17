@@ -21,8 +21,12 @@ public class DadosEstadoService(
     IQualidadeDadosService qualidade,
     IDadosQualidadeRepository repo,
     IParametroActuarialRepository parametros,
-    IClock clock) : IDadosEstadoService
+    IClock clock,
+    IConsultasPaineis? consultas = null,
+    Configuracao.OpcoesPaineis? opcoes = null) : IDadosEstadoService
 {
+    public const int JanelaQualidadeDias = 30;
+
     public static readonly IReadOnlyList<string> Pipeline =
     [
         "1. receber (lote, pacote, ficheiro, importação em massa, adaptador)",
@@ -51,7 +55,30 @@ public class DadosEstadoService(
             return new EstadoFonteDadosResponse(f.Id, f.Codigo, f.Nome, f.Papel, f.Papel.GetDescription(), f.Estado, f.Activa, s?.UltimaIngestao,
                 s?.DiasSemDados, frescura, estadoSaude, estadoSaude.GetDescription(), s?.CompletudePct ?? 0m, s?.Locais ?? 0, calibracao, s?.Motivos ?? []);
         }).ToList();
-        return new DadosEstadoResponse(clock.AgoraUtc, Pipeline, totais.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
+        var resposta = new DadosEstadoResponse(clock.AgoraUtc, Pipeline, totais.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
             await repo.ContarConflitosAsync(EstadoConflitoObservacao.Pendente, ct), ultimaCalibracao, lista);
+        var agora = clock.AgoraUtc;
+        var atrasadas = lista.Where(f => f.Activa && f.Frescura is "Atrasada" or "SemDados")
+            .Select(f => new FonteAtrasadaResponse(f.Codigo, f.Nome, f.UltimaIngestao is { } u
+                ? Math.Round((agora - u).TotalHours, 1) : (f.DiasSemDados ?? JanelaQualidadeDias) * 24d)).ToList();
+        resposta = resposta with { FontesActivas = new FontesActivasResponse(lista.Count(f => f.Activa), lista.Count, atrasadas) };
+        if (consultas is null) return resposta;
+        var limiar = opcoes?.LimiarQualidadeProvinciaPct ?? 80m;
+        var locais = await consultas.QualidadeLocaisAsync(clock.Hoje.AddDays(-JanelaQualidadeDias), clock.Hoje.AddDays(-1), ct);
+        decimal? Pct(IEnumerable<QualidadeLocal> ls)
+        {
+            var l = ls.ToList();
+            return l.Count == 0 ? null : Math.Round(l.Sum(x => x.DiasValidos) * 100m / (l.Count * JanelaQualidadeDias), 1, MidpointRounding.AwayFromZero);
+        }
+        var porProvincia = Enum.GetValues<Provincia>().Select(p =>
+        {
+            var pct = Pct(locais.Where(l => l.Provincia == p));
+            return new QualidadeProvinciaResponse(p.ToString(), p.GetDescription(), pct, limiar, pct is { } v && v < limiar);
+        }).ToList();
+        return resposta with
+        {
+            PeriodosEmFalta = locais.Sum(l => l.EmFalta), QualidadeMediaPct = Pct(locais), QualidadePorProvincia = porProvincia,
+            LimiarQualidadeMinimoPct = limiar, JanelaQualidadeDias = JanelaQualidadeDias
+        };
     }
 }

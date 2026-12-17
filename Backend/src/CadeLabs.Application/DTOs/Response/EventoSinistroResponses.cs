@@ -29,6 +29,8 @@ public record EventoSinistroResponse(
     string? ReferenciaPagamento,
     bool Duplicado = false)
 {
+    /// <summary>Referência legível (A1): PROP-AAAA-NNNN, AGP-AAAA-NNNNN, EVT-NNN, PR-NNNN, PAY-NNN, MS-NNN.</summary>
+    public string? Referencia { get; init; }
     public IReadOnlyList<string> Avisos { get; init; } = [];
     /// <summary>Ordem de pagamento emitida (simulação); só é "recebido" quando PagoEm estiver preenchido.</summary>
     public DateTime? OrdemPagamentoEm { get; init; }

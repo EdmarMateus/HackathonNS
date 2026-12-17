@@ -39,7 +39,8 @@ public class PropostaService(
     IParametroActuarialService? parametrosActuariais = null,
     IAcessoDadosService? acesso = null,
     ICoberturaService? cobertura = null,
-    IAccoesDisponiveis? accoes = null) : IPropostaService
+    IAccoesDisponiveis? accoes = null,
+    IGeradorReferencias? gerador = null) : IPropostaService
 {
     public const string NaoElegivel = "PROPOSTA_NAO_ELEGIVEL";
     public const string ProdutoNaoPublicado = "PRODUTO_NAO_PUBLICADO";
@@ -169,6 +170,10 @@ public class PropostaService(
             PropostaId = proposta.Id, Valor = proposta.PremioTotal, Estado = EstadoPagamentoPremio.Pendente,
             Referencia = $"SIM-{Guid.NewGuid():N}"[..16].ToUpperInvariant(), Simulado = true, PedidoEm = clock.AgoraUtc
         };
+        // A6: referência de pagamento de 9 dígitos (simulada), única pelo contador sem condições de corrida.
+        if (gerador is not null)
+            pagamento.ReferenciaPagamento = Domain.Regras.FormatoReferencia.ReferenciaPagamentoPremio(
+                await gerador.ProximoAsync(Domain.Regras.FormatoReferencia.PagamentoPremio.Tipo, 0, 0, ct));
         await repository.AddPagamentoAsync(pagamento, ct);
         await auditoria.RegistarAsync(AccoesAuditoria.PedirPagamentoPremio, EntidadesAuditoria.PagamentoPremio, pagamento.Id,
             $"Estado: — → {pagamento.Estado}. Prémio {pagamento.Valor.ToValor()} AOA, referência {pagamento.Referencia} (simulação).", ct);
@@ -309,6 +314,7 @@ public class PropostaService(
             pagamento is null ? null : ToResponse(pagamento), p.ApoliceId, p.MotivoRecusa, Condicoes(p))
         {
             Avisos = SnapshotRegras.Ler(p.SnapshotRegrasJson).Avisos(),
+            Referencia = p.Referencia,
             ProximasAccoes = accoes?.DaProposta(p, pagamento?.Estado == EstadoPagamentoPremio.Confirmado) ?? []
         };
     }

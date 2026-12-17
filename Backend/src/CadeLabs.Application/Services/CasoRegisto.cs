@@ -23,6 +23,7 @@ public class CasoRegisto(
         {
             Sequencia = sequencia,
             Numero = $"PR-{sequencia:0000}",
+            Referencia = $"PR-{sequencia:0000}",
             Tipo = tipo,
             Estado = EstadoCaso.Aberto,
             Prioridade = prioridade,

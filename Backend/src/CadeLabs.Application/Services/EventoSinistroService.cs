@@ -32,7 +32,8 @@ public class EventoSinistroService(
     IUnitOfWork unitOfWork,
     IParametroActuarialService? parametrosActuariais = null,
     IChuvaJanelaService? chuvaJanela = null,
-    IAccoesDisponiveis? accoes = null) : IEventoSinistroService
+    IAccoesDisponiveis? accoes = null,
+    IPagamentoIndemnizacaoRegisto? pagamentos = null) : IEventoSinistroService
 {
     public const string EstadoInvalido = "EVENTO_ESTADO_INVALIDO";
     public const string MotivoObrigatorio = "DECISAO_SEM_MOTIVO";
@@ -87,17 +88,22 @@ public class EventoSinistroService(
             normal, niveis, p[CodigosParametros.MargemErroFonteMm].Valor, p[CodigosParametros.FontesToleranciaMm].Valor,
             p[CodigosParametros.AprovacaoAutomaticaLimiarAoa].Valor, consenso, r.JanelaFim < hoje, r.MotivoSuspensao ?? lida?.MotivoSuspensao, regraExcesso);
         var res = SinistroCalculator.Avaliar(entradas);
+        // A8: o consenso guardado (filtros e painéis) reflecte a divergência que o cálculo detecta pela fonte de confirmação.
+        var consensoGuardado = consenso == EstadoConsensoJanela.Concordante && confirmacao is { } cf
+                               && Math.Abs(cf - chuva) > p[CodigosParametros.FontesToleranciaMm].Valor
+            ? EstadoConsensoJanela.Divergente : consenso;
 
         var evento = new EventoSinistro
         {
             ApoliceId = apolice.Id, JanelaInicio = r.JanelaInicio, JanelaFim = r.JanelaFim, VersaoRegra = versaoRegra, ChaveIdempotencia = chave,
             Estado = res.Estado, Fonte = fonte, FonteVersao = lida is null ? r.FonteVersao : lida.LocalCodigo,
             MedidoEm = lida is null ? r.MedidoEm : r.JanelaFim, OrigemDados = origem, ChuvaMm = chuva, NormalMm = normal,
-            Nivel = res.Nivel, ValorCalculado = res.Valor, Limitrofe = res.Limitrofe,
+            Nivel = res.Nivel, ValorCalculado = res.Valor, Limitrofe = res.Limitrofe, Consenso = consensoGuardado,
             EntradasJson = JsonSerializer.Serialize(entradas, Json), PassosJson = JsonSerializer.Serialize(evidencia.Concat(res.Passos), Json),
             MotivosJson = JsonSerializer.Serialize(res.Motivos, Json)
         };
         await repository.AddAsync(evento, ct);
+        if (pagamentos is not null) await pagamentos.AoAvaliarAsync(evento, false, ct); // A7: PAY-… nasce com o evento aprovado
         IReadOnlyList<string> avisos = [];
         if (parametrosActuariais is not null)
             avisos = await parametrosActuariais.RegistarUsoAsync(TipoEntidadeParametro.Evento, evento.Id,
@@ -167,6 +173,7 @@ public class EventoSinistroService(
         }, ct);
         await auditoria.RegistarAsync(AccoesAuditoria.DecidirEventoSinistro, EntidadesAuditoria.EventoSinistro, e.Id,
             $"Estado: {antes} → {e.Estado}. Motivo: {motivo}", ct);
+        if (pagamentos is not null) await pagamentos.AoAvaliarAsync(e, true, ct);
         if (e.Estado == EstadoEventoSinistro.Aprovado && await apoliceRepository.GetByIdAsync(e.ApoliceId, ct) is { } apolice)
             await NotificarConfirmadoAsync(apolice,
                 apolice.ProdutoId is { } prod ? (await produtoRepository.GetByIdAsync(prod, ct))?.Risco : null, ct);
@@ -182,6 +189,7 @@ public class EventoSinistroService(
             throw new ConflitoException(EstadoInvalido, $"Só se paga um evento Aprovado (este está {e.Estado.GetDescription()}).");
         e.OrdemPagamentoEm = clock.AgoraUtc;
         e.ReferenciaPagamento = $"SIM-IND-{Guid.NewGuid():N}"[..20].ToUpperInvariant();
+        if (pagamentos is not null) await pagamentos.AoEnviarAsync(e, ct); // separação de funções se ainda não estava autorizado
         await auditoria.RegistarAsync(AccoesAuditoria.PagarEventoSinistro, EntidadesAuditoria.EventoSinistro, e.Id,
             $"Estado: {EstadoEventoSinistro.Aprovado} → {EstadoEventoSinistro.Aprovado} (ordem de pagamento {e.ReferenciaPagamento} emitida, simulação; ainda não recebido).", ct);
         await unitOfWork.SaveChangesAsync(ct);
@@ -196,6 +204,7 @@ public class EventoSinistroService(
             throw new ConflitoException(EstadoInvalido, "Emita primeiro a ordem de pagamento de um evento Aprovado.");
         e.Estado = EstadoEventoSinistro.Pago;
         e.PagoEm = clock.AgoraUtc;
+        if (pagamentos is not null) await pagamentos.AoReceberAsync(e, ct);
         await auditoria.RegistarAsync(AccoesAuditoria.PagarEventoSinistro, EntidadesAuditoria.EventoSinistro, e.Id,
             $"Estado: {EstadoEventoSinistro.Aprovado} → {EstadoEventoSinistro.Pago}. Pagamento recebido (simulação), referência {e.ReferenciaPagamento}.", ct);
         if (await apoliceRepository.GetByIdAsync(e.ApoliceId, ct) is { } apolice)
@@ -274,7 +283,7 @@ public class EventoSinistroService(
             JsonSerializer.Deserialize<List<string>>(e.PassosJson, Json) ?? [], JsonSerializer.Deserialize<List<string>>(e.MotivosJson, Json) ?? [],
             decisoes, e.PagoEm, e.ReferenciaPagamento)
         {
-            OrdemPagamentoEm = e.OrdemPagamentoEm, OrigemDados = e.OrigemDados,
+            OrdemPagamentoEm = e.OrdemPagamentoEm, OrigemDados = e.OrigemDados, Referencia = e.Referencia,
             ProximasAccoes = accoes?.DoEventoSinistro(e.Id, e.Estado, e.OrdemPagamentoEm is not null) ?? []
         };
     }

@@ -25,4 +25,19 @@ public record MissaoResponse(
     DateTime? IniciadaEm,
     DateTime? ConcluidaEm,
     ParcelaMissaoResponse? Parcela,
-    IReadOnlyList<AccaoDisponivelResponse> ProximasAccoes);
+    IReadOnlyList<AccaoDisponivelResponse> ProximasAccoes)
+{
+    /// <summary>Referência legível (A1): PROP-AAAA-NNNN, AGP-AAAA-NNNNN, EVT-NNN, PR-NNNN, PAY-NNN, MS-NNN.</summary>
+    public string? Referencia { get; init; }
+    // B1: missão v2 (campos novos, todos opcionais para o front antigo).
+    public Guid? CasoId { get; init; }
+    public string? Objectivo { get; init; }
+    public DateTime? DataProposta { get; init; }
+    public EstadoVisita? EstadoVisita { get; init; }
+    public string? MotivoVisita { get; init; }
+    public DateTime? PreparadaEm { get; init; }
+    public CheckInResponse? CheckIn { get; init; }
+    public EstadoRelatorioMissao? EstadoRelatorio { get; init; }
+    public int Evidencias { get; init; }
+    public IReadOnlyList<PassoMissaoResponse> Passos { get; init; } = [];
+}

@@ -3,6 +3,7 @@ using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Models;
+using CadeLabs.Application.Services;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
@@ -48,12 +49,18 @@ public class DemoFluxoService(
     IEventoSinistroService eventos,
     IAuditoriaService auditoria,
     IUnitOfWork unitOfWork,
-    IClock clock) : IDemoFluxoService
+    IClock clock,
+    IAgenteSistema? agente = null,
+    ICasoRegisto? casoRegisto = null,
+    IUtilizadorRepository? utilizadores = null,
+    IMissaoRepository? missoes = null) : IDemoFluxoService
 {
     private const decimal NormalMm = 180m;
 
     public async Task<DemoFluxoResponse> CorrerAsync(CenarioFluxo cenario, CancellationToken ct)
     {
+        // A7: o que a demonstração cria fica em nome do agente Sistema (isento da separação de funções).
+        using var _ = agente?.Activar();
         await seeder.SeedAsync(ct);
         var email = $"demo.fluxo-{cenario.ToString().ToLowerInvariant()}@cadelabs.ao";
         await demoRepository.RemoverAgricultoresDemoAsync([email], ct);
@@ -97,10 +104,38 @@ public class DemoFluxoService(
             evento = await eventos.ConfirmarPagamentoSimuladoAsync(evento.Id, ct);
         }
 
+        if (cenario == CenarioFluxo.Divergencia)
+            await CasoEMissaoAsync(agricultor.Id, apolice, evento, ct);
+
         var mensagem = $"Cenário {cenario}: apólice {apolice.Numero} emitida; evento {evento.EstadoNome}" +
                        $"{(evento.Nivel is null ? "" : $" (nível {evento.Nivel})")}{(evento.Duplicado ? "; pedido repetido: devolvido o evento existente (Duplicado)" : "")}.";
         await auditoria.RegistarAsync(AccoesAuditoria.CenarioDemo, EntidadesAuditoria.Demo, null, mensagem, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return new DemoFluxoResponse(cenario.ToString(), await propostas.GetAsync(proposta.Id, ct), apolice, evento, mensagem);
+    }
+
+    /// <summary>
+    /// Painéis: a divergência abre um caso por triar (prioridade Alta, prazo pela regra) e, se houver um Inspector activo, uma missão de
+    /// verificação ligada ao caso e ao evento (Atribuida, com os passos por fazer). Sem Inspector, só o caso.
+    /// </summary>
+    private async Task CasoEMissaoAsync(Guid agricultorId, ApoliceResponse apolice, EventoSinistroResponse evento, CancellationToken ct)
+    {
+        if (casoRegisto is null) return;
+        var caso = await casoRegisto.AbrirAsync(agricultorId, apolice.Id, TipoCaso.Outro, PrioridadeCaso.Alta, OrigemCaso.Sistema,
+            $"Fontes divergentes no evento {evento.Referencia}",
+            "A fonte decisora e a de confirmação não concordam sobre a chuva da janela: é preciso confirmar no campo antes de decidir.",
+            "Sistema", PerfilActor.Sistema, ct);
+        caso.AssuntoCodigo = AssuntoCaso.Seca.ToString();
+        caso.SubmetidoEm = clock.AgoraUtc;
+        caso.PrazoResposta = CasoFluxoService.Prazo(clock.AgoraUtc, caso.Prioridade);
+        if (utilizadores is null || missoes is null) return;
+        var inspector = (await utilizadores.ListAsync(PerfilUtilizador.Inspector, EstadoUtilizador.Activo, null, 0, 1, ct)).Itens.FirstOrDefault();
+        if (inspector is null) return;
+        await missoes.AddAsync(new Domain.Entities.Missao
+        {
+            Tipo = TipoMissao.VerificacaoDeEvento, ParcelaId = apolice.ParcelaId, EventoSinistroId = evento.Id, InspectorId = inspector.Id,
+            CasoId = caso.Id, DataLimite = clock.Hoje.AddDays(7), Objectivo = "Confirmar no campo o estado da cultura e a chuva da janela.",
+            Instrucoes = $"Processo {caso.Numero}: fontes divergentes no evento {evento.Referencia}.", CreatedAt = clock.AgoraUtc
+        }, ct);
     }
 }

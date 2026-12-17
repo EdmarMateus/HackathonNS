@@ -27,6 +27,8 @@ public record ApoliceResponse(
     bool LocalizacaoAproximada = false,
     string? RegiaoCodigo = null)
 {
+    /// <summary>Referência legível (A1): PROP-AAAA-NNNN, AGP-AAAA-NNNNN, EVT-NNN, PR-NNNN, PAY-NNN, MS-NNN.</summary>
+    public string? Referencia { get; init; }
     /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
     public IReadOnlyList<string> Avisos { get; init; } = [];
     /// <summary>Fecho T7: o que o utilizador actual pode fazer agora (por estado, perfil e propriedade).</summary>
