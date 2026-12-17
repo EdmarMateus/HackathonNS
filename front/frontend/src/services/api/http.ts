@@ -6,7 +6,7 @@
  * com uma mensagem que já se pode mostrar ao agricultor.
  */
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:5003').replace(/\/+$/, '')
+const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
 export class ApiError extends Error {
   readonly status: number

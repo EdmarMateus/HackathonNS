@@ -54,3 +54,17 @@ describe('formatação igual à do back', () => {
     expect(somarDias('2026-12-31', 1)).toBe('2027-01-01')
   })
 })
+
+describe('formato: fuso Africa/Luanda e AOA', () => {
+  it('instantes UTC mostram a hora de Luanda (UTC+1)', async () => {
+    const { dataHora, data, hoje } = await import('./formato')
+    expect(dataHora('2026-12-17T23:30:00Z')).toBe('18/12/2026 00:30')
+    expect(data('2026-12-17T23:30:00Z')).toBe('18/12/2026')
+    expect(hoje(new Date('2026-12-31T23:10:00Z'))).toBe('2027-01-01')
+  })
+  it('AOA com Intl pt-AO, código e 2 casas', async () => {
+    const { aoa } = await import('./formato')
+    expect(aoa(0)).toBe('0,00\u00a0AOA')
+    expect(aoa(1_500_000, { casas: false })).toBe('1\u00a0500\u00a0000\u00a0AOA')
+  })
+})

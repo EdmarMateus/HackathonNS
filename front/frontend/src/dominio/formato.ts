@@ -1,7 +1,20 @@
 /**
- * Formatação determinística, igual à do backend (FormatacaoExtensions):
- * "27 686,40 AOA", "4,2%", "44 mm", "01/12/2026". Não depende do locale do browser.
+ * Formatação igual à do backend (FormatacaoExtensions): "27 686,40 AOA", "4,2%", "44 mm", "01/12/2026".
+ * Dinheiro com Intl.NumberFormat('pt-AO', AOA); datas e horas sempre no fuso Africa/Luanda,
+ * qualquer que seja o fuso do dispositivo.
  */
+
+export const FUSO = 'Africa/Luanda'
+
+const DINHEIRO = new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', currencyDisplay: 'code', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const DINHEIRO_SEM_CASAS = new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', currencyDisplay: 'code', minimumFractionDigits: 0, maximumFractionDigits: 0 })
+const PARTES_LUANDA = new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** Componentes de um instante no fuso de Luanda. */
+function emLuanda(dt: Date) {
+  const p = Object.fromEntries(PARTES_LUANDA.formatToParts(dt).map((x) => [x.type, x.value]))
+  return { ano: p.year, mes: p.month, dia: p.day, hora: p.hour, minuto: p.minute }
+}
 
 const ESPACO = ' ' // espaço inseparável entre milhares, para "27 686" não partir a linha
 
@@ -27,9 +40,8 @@ export function valor(n: number) {
 
 /** Valor monetário sempre com 2 casas: "27 686,40 AOA". */
 export function aoa(n: number, { casas = true }: { casas?: boolean } = {}) {
-  const r = arredondar(n)
-  const [i, d] = Math.abs(r).toFixed(2).split('.')
-  return `${r < 0 ? '-' : ''}${agrupar(i)}${casas ? `,${d}` : ''}${ESPACO}AOA`
+  // Arredonda antes (meio para cima, como o back) e normaliza o espaço para o inseparável.
+  return (casas ? DINHEIRO : DINHEIRO_SEM_CASAS).format(arredondar(n, casas ? 2 : 0)).replace(/[\u202f ]/g, ESPACO)
 }
 
 /** Fracção → percentagem: 0.042 → "4,2%". */
@@ -63,7 +75,8 @@ export function data(iso: string | null | undefined) {
   }
   const dt = new Date(iso)
   if (Number.isNaN(dt.getTime())) return iso
-  return `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`
+  const l = emLuanda(dt)
+  return `${l.dia}/${l.mes}/${l.ano}`
 }
 
 /** "01/12/2026 09:30" para instantes (DateTime). */
@@ -71,16 +84,14 @@ export function dataHora(iso: string | null | undefined) {
   if (!iso) return '—'
   const dt = new Date(iso)
   if (Number.isNaN(dt.getTime())) return iso
-  return `${data(iso)} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+  const l = emLuanda(dt)
+  return `${l.dia}/${l.mes}/${l.ano} ${l.hora}:${l.minuto}`
 }
 
-/** Hoje no fuso local como `YYYY-MM-DD`. */
-export function hoje() {
-  return somarDias(isoLocal(new Date()), 0)
-}
-
-function isoLocal(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** Hoje em Luanda como `YYYY-MM-DD`. */
+export function hoje(agora = new Date()) {
+  const l = emLuanda(agora)
+  return `${l.ano}-${l.mes}-${l.dia}`
 }
 
 /** Soma dias a uma data `YYYY-MM-DD`, em UTC para não sofrer com mudanças de hora. */
