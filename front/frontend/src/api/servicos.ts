@@ -130,6 +130,8 @@ export const dados = {
   executarBacktest: (b: T.BacktestRequest) => http.post<T.TrabalhoResponse>(rota('/api/v1/backtest'), b, { semRepeticao: true }),
   executarCalibracao: (b: T.CalibracaoRequest) => http.post<T.TrabalhoResponse>(rota('/api/v1/calibracao/executar'), b, { semRepeticao: true }),
   fontes: (o: O = {}) => http.get<T.FonteResponse[]>(rota('/api/v1/fontes'), o),
+  compararFontes: (id: string, filtros: { contra: string; regiao: T.RegiaoClimatica; inicio: string; fim: string }, o: O = {}) =>
+    http.get<T.ComparacaoFontesResponse>(rota('/api/v1/fontes/{id}/comparacao', { id }), { ...o, query: filtros }),
   estacoes: (o: O = {}) => http.get<T.EstacaoResponse[]>(rota('/api/v1/estacoes'), o),
   /** Um ficheiro de cada vez (campo "ficheiro" + fonteId, provincia, municipio). Devolve a prévia; nada é gravado até aceitar o lote. */
   enviarFicheiro: (f: FormData) => http.post<T.PreviaFicheiroDadosResponse>(rota('/api/v1/ficheiros-dados'), f, { semRepeticao: true }),

@@ -1,7 +1,7 @@
 /** N08 dados climáticos: 6 separadores (estado, cobertura, qualidade, ficheiros, backtest, calibração). */
 import { useState } from 'react'
 import { dados } from '../../api/servicos'
-import type { PreviaFicheiroDadosResponse, Provincia, TrabalhoResponse } from '../../api/openapi-tipos'
+import type { ComparacaoFontesResponse, PreviaFicheiroDadosResponse, Provincia, RegiaoClimatica, TrabalhoResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
@@ -11,6 +11,20 @@ import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, ListaPaginada, mens
 
 type Aba = 'estado' | 'cobertura' | 'qualidade' | 'ficheiros' | 'backtest' | 'calibracao'
 const ABAS: [Aba, string][] = [['estado', 'Fontes'], ['cobertura', 'Cobertura'], ['qualidade', 'Qualidade'], ['ficheiros', 'Ficheiros'], ['backtest', 'Backtest'], ['calibracao', 'Calibração']]
+const PROVINCIAS = ([
+  { codigo: 'Bengo', nome: 'Bengo' }, { codigo: 'Benguela', nome: 'Benguela' }, { codigo: 'Bie', nome: 'Bié' },
+  { codigo: 'Cabinda', nome: 'Cabinda' }, { codigo: 'Cuando', nome: 'Cuando' }, { codigo: 'CuanzaNorte', nome: 'Cuanza Norte' },
+  { codigo: 'CuanzaSul', nome: 'Cuanza Sul' }, { codigo: 'Cubango', nome: 'Cubango' }, { codigo: 'Cunene', nome: 'Cunene' },
+  { codigo: 'Huambo', nome: 'Huambo' }, { codigo: 'Huila', nome: 'Huíla' }, { codigo: 'IcoloEBengo', nome: 'Icolo e Bengo' },
+  { codigo: 'Luanda', nome: 'Luanda' }, { codigo: 'LundaNorte', nome: 'Lunda Norte' }, { codigo: 'LundaSul', nome: 'Lunda Sul' },
+  { codigo: 'Malanje', nome: 'Malanje' }, { codigo: 'Moxico', nome: 'Moxico' }, { codigo: 'MoxicoLeste', nome: 'Moxico Leste' },
+  { codigo: 'Namibe', nome: 'Namibe' }, { codigo: 'Uige', nome: 'Uíge' }, { codigo: 'Zaire', nome: 'Zaire' },
+] as { codigo: Provincia; nome: string }[]).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-AO'))
+const REGIOES: { codigo: RegiaoClimatica; nome: string }[] = [
+  { codigo: 'Noroeste', nome: 'Noroeste' }, { codigo: 'Nordeste', nome: 'Nordeste' }, { codigo: 'CentroOeste', nome: 'Centro-Oeste' },
+  { codigo: 'CentroLeste', nome: 'Centro-Leste' }, { codigo: 'Sudoeste', nome: 'Sudoeste' }, { codigo: 'CentroSul', nome: 'Centro-Sul' },
+  { codigo: 'Sudeste', nome: 'Sudeste' },
+]
 
 export function HubDados() {
   const [aba, setAba] = useState<Aba>('estado')
@@ -111,10 +125,10 @@ function Ficheiros() {
   }
   return <div className="pilha-g">
     <Bloco>
-      <Cabecalho kicker="CARREGAR" titulo="Carregar um ficheiro de chuva">Um ficheiro de cada vez (uma estação, uma província), até 5 MB. Primeiro vê a prévia; só grava ao aceitar.</Cabecalho>
+      <Cabecalho kicker="CARREGAR" titulo="Carregar um ficheiro de chuva"></Cabecalho>
       <div className="pilha">
-        <label className="campo"><span>Fonte</span><select value={form.fonteId} onChange={(e) => setForm({ ...form, fonteId: e.target.value })}><option value="">Escolha…</option>{(fontes.dados ?? []).filter((f) => f.activa).map((f) => <option key={f.id} value={f.id}>{f.nome} ({f.papel})</option>)}</select></label>
-        <label className="campo"><span>Província (código)</span><input value={form.provincia} onChange={(e) => setForm({ ...form, provincia: e.target.value as Provincia })} placeholder="Huambo, Huila, CuanzaSul…" /></label>
+        <label className="campo"><span>Fonte</span><select value={form.fonteId} onChange={(e) => setForm({ ...form, fonteId: e.target.value })}><option value="">Escolha…</option>{(fontes.dados ?? []).filter((f) => f.activa || f.codigo === 'INAMET').filter((f) => f.tipoAdapter !== 'Era5OpenMeteo').map((f) => <option key={f.id} value={f.id}>{f.nome}{['INAMET', 'GGPEN'].includes(f.codigo ?? '') ? ' · Crítica' : ''}{!f.activa ? ' · inactiva' : ''}</option>)}</select></label>
+        <label className="campo"><span>Província</span><select value={form.provincia} onChange={(e) => setForm({ ...form, provincia: e.target.value as Provincia | '' })}><option value="">Escolha a província…</option>{PROVINCIAS.map((p) => <option key={p.codigo} value={p.codigo}>{p.nome}</option>)}</select></label>
         <label className="campo"><span>Município</span><input value={form.municipio} onChange={(e) => setForm({ ...form, municipio: e.target.value })} /></label>
         <label className="campo"><span>Ficheiro CSV</span><input type="file" accept=".csv,text/csv" onChange={(e) => setFicheiro(e.target.files?.[0] ?? null)} /></label>
         <button className="botao" disabled={ocupado || !ficheiro || !form.fonteId || !form.provincia || !form.municipio} onClick={enviar}>Ver prévia</button>
@@ -143,9 +157,20 @@ function Trabalhos({ tipo }: { tipo: 'backtest' | 'calibracao' }) {
   const s = useSessao()
   const [versao, setVersao] = useState(0)
   const [msg, setMsg] = useState('')
+  const [comparacao, setComparacao] = useState<ComparacaoFontesResponse | null>(null)
+  const [erroComparacao, setErroComparacao] = useState('')
   const estacoes = usePedido(tipo === 'backtest' ? (sig) => dados.estacoes({ signal: sig }) : null, [tipo])
   const fontes = usePedido((sig) => dados.fontes({ signal: sig }), [])
   const [bt, setBt] = useState({ localObservacaoId: '', fonteDadosId: '', anoInicio: '2000', anoFim: '2024' })
+  const [comp, setComp] = useState({ principalId: '', confirmacaoId: '', regiao: 'CentroSul' as RegiaoClimatica, inicio: '2025-01-01', fim: '2025-12-31' })
+  const candidatas = fontes.dados ?? []
+  const principais = candidatas.filter((f) => f.papel === 'Principal' && f.activa)
+  const confirmacoes = candidatas.filter((f) => (f.papel === 'Confirmacao' || f.papel === 'Sombra') && f.activa)
+  async function comparar() {
+    setErroComparacao(''); setComparacao(null)
+    try { setComparacao(await dados.compararFontes(comp.principalId, { contra: comp.confirmacaoId, regiao: comp.regiao, inicio: comp.inicio, fim: comp.fim })) }
+    catch (x) { setErroComparacao(mensagemDeErro(x)) }
+  }
   async function lancar() {
     setMsg('')
     try {
@@ -160,11 +185,37 @@ function Trabalhos({ tipo }: { tipo: 'backtest' | 'calibracao' }) {
       <Cabecalho titulo={tipo === 'backtest' ? 'Lançar backtest' : 'Lançar calibração'}>{tipo === 'backtest' ? 'Recalcula as apólices passadas com a série histórica de uma estação (Nov., 120 dias).' : 'Compara as fontes com a de referência no período.'}</Cabecalho>
       <div className="pilha">
         {tipo === 'backtest' && <label className="campo"><span>Estação</span><select value={bt.localObservacaoId} onChange={(e) => setBt({ ...bt, localObservacaoId: e.target.value })}><option value="">Escolha…</option>{(estacoes.dados ?? []).map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.provinciaNome}</option>)}</select></label>}
-        <label className="campo"><span>{tipo === 'backtest' ? 'Fonte' : 'Fonte de referência'}</span><select value={bt.fonteDadosId} onChange={(e) => setBt({ ...bt, fonteDadosId: e.target.value })}><option value="">Escolha…</option>{(fontes.dados ?? []).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
+        <label className="campo"><span>{tipo === 'backtest' ? 'Fonte' : 'Fonte de referência'}</span><select value={bt.fonteDadosId} onChange={(e) => setBt({ ...bt, fonteDadosId: e.target.value })}><option value="">Escolha…</option>{candidatas.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
         <div className="duas-colunas"><label className="campo"><span>Desde (ano)</span><input inputMode="numeric" value={bt.anoInicio} onChange={(e) => setBt({ ...bt, anoInicio: e.target.value })} /></label><label className="campo"><span>Até (ano)</span><input inputMode="numeric" value={bt.anoFim} onChange={(e) => setBt({ ...bt, anoFim: e.target.value })} /></label></div>
         <button className="botao" disabled={!bt.fonteDadosId || (tipo === 'backtest' && !bt.localObservacaoId)} onClick={lancar}>Lançar</button>
         {msg && <p role="status">{msg}</p>}
       </div>
+    </Bloco>}
+    {tipo === 'calibracao' && <Bloco>
+      <Cabecalho kicker="VALIDAÇÃO CRUZADA" titulo="Comparar fonte principal e confirmação">Compara chuva agregada por pêntada nos locais da região. É necessário que ambas as fontes já tenham dados no período.</Cabecalho>
+      <div className="duas-colunas">
+        <label className="campo"><span>Fonte principal</span><select value={comp.principalId} onChange={(e) => setComp({ ...comp, principalId: e.target.value })}><option value="">Escolha…</option>{principais.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
+        <label className="campo"><span>Fonte de confirmação</span><select value={comp.confirmacaoId} onChange={(e) => setComp({ ...comp, confirmacaoId: e.target.value })}><option value="">Escolha…</option>{confirmacoes.filter((f) => f.id !== comp.principalId).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
+        <label className="campo"><span>Região</span><select value={comp.regiao} onChange={(e) => setComp({ ...comp, regiao: e.target.value as RegiaoClimatica })}>{REGIOES.map((r) => <option key={r.codigo} value={r.codigo}>{r.nome}</option>)}</select></label>
+        <label className="campo"><span>Início</span><input type="date" value={comp.inicio} onChange={(e) => setComp({ ...comp, inicio: e.target.value })} /></label>
+        <label className="campo"><span>Fim</span><input type="date" value={comp.fim} onChange={(e) => setComp({ ...comp, fim: e.target.value })} /></label>
+      </div>
+      <button className="botao" disabled={!comp.principalId || !comp.confirmacaoId || comp.inicio > comp.fim} onClick={() => void comparar()}>Comparar fontes</button>
+      {erroComparacao && <p className="estado estado-erro" role="alert">{erroComparacao}</p>}
+      {comparacao && <div className="pilha">
+        <p role="status">{comparacao.explicacao}</p>
+        <Metricas itens={[
+          { rotulo: 'Pêntadas comparadas', valor: numero(comparacao.resumo?.pentadasComparadas ?? 0), nota: `${numero(comparacao.resumo?.pentadasEmFalta ?? 0)} com pelo menos um valor em falta` },
+          { rotulo: 'Completude', valor: percentagem((comparacao.resumo?.completudePct ?? 0) / 100) },
+          { rotulo: 'Viés médio', valor: comparacao.resumo?.viesMedio == null ? '—' : `${mm(comparacao.resumo.viesMedio)} · principal − confirmação` },
+          { rotulo: 'EAM / RMSE', valor: comparacao.resumo?.eamMm == null ? '—' : `${mm(comparacao.resumo.eamMm)} / ${mm(comparacao.resumo.rmseMm ?? 0)}` },
+          { rotulo: 'Correlação', valor: comparacao.resumo?.correlacao == null ? '—' : comparacao.resumo.correlacao.toFixed(3) },
+        ]} />
+        <p className="secundario pequeno">{comparacao.metodo}</p>
+        {(comparacao.linhas?.length ?? 0) > 0 ? <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Local</th><th>Período</th><th className="num">{comparacao.fonteA}</th><th className="num">{comparacao.fonteB}</th><th className="num">Diferença</th></tr></thead><tbody>
+          {comparacao.linhas!.map((l, i) => <tr key={`${l.localCodigo}-${l.inicio}-${i}`}><td>{l.localCodigo}</td><td>{l.inicio} a {l.fim}</td><td className="num">{l.milimetrosA == null ? '—' : mm(l.milimetrosA)}</td><td className="num">{l.milimetrosB == null ? '—' : mm(l.milimetrosB)}</td><td className="num">{l.diferenca == null ? '—' : mm(l.diferenca)}</td></tr>)}
+        </tbody></table></div> : <Vazio titulo="Sem períodos com dados nas duas fontes" />}
+      </div>}
     </Bloco>}
     <Bloco>
       <Cabecalho titulo={tipo === 'backtest' ? 'Backtests' : 'Calibrações'} />

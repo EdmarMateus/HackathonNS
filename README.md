@@ -1,154 +1,128 @@
-# HackathonNS
+# CADE Labs — Seguro paramétrico agrícola
 
-Repositório do projeto do grupo CADE Labs para o hackathon da Nossa Seguros — 3ª. edição. A solução consiste numa plataforma digital para seguro paramétrico de chuva. 
+Plataforma de seguro paramétrico de chuva para a NOSSA Seguros. O repositório contém uma API ASP.NET Core, frontend React/Vite, ferramentas de importação de dados meteorológicos e documentação operacional.
 
-## Frontend em desenvolvimento com Docker
+> Esta aplicação é um protótipo de apoio operacional. As decisões de cobertura dependem da qualidade e homologação das fontes configuradas; não usar dados de demonstração como decisão real.
 
-### Pré-requisitos
+## Estrutura
 
-- Docker instalado e em execução;
-- Docker Compose disponível através do comando `docker compose`.
+- `Backend/` — solução .NET 8, API, camadas de aplicação/domínio/infraestrutura e testes.
+- `front/frontend/` — aplicação React + TypeScript + Vite.
+- `front/docker-compose.yml` — execução isolada do frontend em desenvolvimento; não inicia API nem PostgreSQL.
+- `tools/` — extracção de séries de chuva, incluindo CHIRPS v3 e ERA5-Land.
+- `docs/` — arquitectura, fontes de dados, contratos e fluxos de operação.
 
-### Iniciar 
+## Pré-requisitos
 
-Execute os comandos a partir deste diretório (`HackathonNS`):
+- Git.
+- .NET SDK 8.
+- Node.js e npm compatíveis com a versão de Vite fixada em `front/frontend/package-lock.json` (Node 22+ recomendado).
+- PostgreSQL 14+ acessível para executar a API.
+- Docker Desktop/Engine e Docker Compose, apenas se preferir o frontend em contentor.
 
-```bash
-cd front
-docker compose up --build
-```
+## Executar o frontend
 
-Quando o container estiver pronto, abra [http://localhost:5173](http://localhost:5173).
-
-O Compose monta `front/frontend` dentro do container e expõe a porta `5173`. Assim, as alterações aos arquivos do frontend são refletidas automaticamente pelo Vite.
-
-Para iniciar em segundo plano:
-
-```bash
-cd front
-docker compose up --build -d
-```
-
-Para acompanhar os logs:
-
-```bash
-cd front
-docker compose logs -f frontend
-```
-
-Para parar o frontend:
-
-```bash
-cd front
-docker compose down
-```
-
-### Configuração da API
-
-Por padrão, o frontend usa a API de desenvolvimento hospedada em:
-
-```text
-https://cadelabs-api-dev.onrender.com
-```
-
-Portanto, para abrir o frontend, não é obrigatório iniciar o backend local.
-Na primeira requisição, a API gratuita do Render pode levar até cerca de um minuto para acordar.
-
-Para usar o backend local, crie `front/frontend/.env.local` com:
-
-```env
-VITE_API_URL=http://localhost:5003
-```
-
-Depois, reinicie o container para carregar a variável:
-
-```bash
-cd front
-docker compose up --build
-```
-
-O frontend também pode ser executado sem backend, usando os dados simulados:
-
-```text
-http://localhost:5173/?mock=1
-```
-
-Esse modo é o recomendado para testar a interface sem configurar banco de
-dados. Também pode ser ativado criando `front/frontend/.env.local` com:
-
-```env
-VITE_USE_MOCK=1
-```
-
-### Executar o backend localmente (opcional)
-
-Use o backend local apenas quando precisar testar a API e a persistência em
-PostgreSQL. O backend exige .NET 8 SDK e uma instância PostgreSQL acessível.
-
-
-A API ficará disponível em [http://localhost:5003](http://localhost:5003) e o
-endpoint de verificação será
-[http://localhost:5003/health](http://localhost:5003/health).
-
-Em outro terminal, configure o frontend para usar essa API:
-
-```bash
-cd front/frontend
-cp .env.example .env.local
-```
-
-Edite `front/frontend/.env.local` e deixe estas opções:
-
-```env
-VITE_API_URL=http://localhost:5003
-VITE_USE_MOCK=0
-```
-
-Depois reinicie o frontend para o Vite carregar as variáveis:
-
-```bash
-cd front
-docker compose up --build
-```
-
-Se a base ainda não existir, crie-a no PostgreSQL antes de iniciar a API:
-
-```sql
-CREATE DATABASE cadelabs;
-```
-
-### Executar sem Docker
-
-Se necessário, também é possível executar apenas o frontend com Node.js:
+### Com Node.js
 
 ```bash
 cd front/frontend
 npm ci
+cp .env.example .env.local
+```
+
+Edite `.env.local`: para usar a API local, defina `VITE_API_URL=http://localhost:5003`; para usar a API de desenvolvimento, indique a URL disponibilizada pela equipa. Não coloque credenciais neste ficheiro nem o versione. Depois:
+
+```bash
 npm run dev
 ```
 
-Nesse caso, o endereço continua a ser [http://localhost:5173](http://localhost:5173).
+Abra <http://localhost:5173/>. `npm run build` executa a verificação de tipos e gera `dist/`; `npm run lint` executa o linter.
 
-### Se a página aparecer em branco
+### Com Docker Compose
 
-1. Abra `http://localhost:5173/?mock=1`. Se funcionar, o frontend está a
-   carregar e o problema está na API remota ou na configuração do backend.
-2. Verifique a consola do navegador e os logs do frontend:
+```bash
+cd front
+docker compose up --build
+```
+
+Abra <http://localhost:5173/>. Este Compose só arranca o Vite; a API e a base de dados têm de estar acessíveis separadamente. Para parar: `docker compose down`.
+
+## Executar a API localmente
+
+1. Crie uma base PostgreSQL vazia (por exemplo, `cadelabs`) e confirme host, porta, utilizador e palavra-passe.
+2. Configure a ligação fora do repositório. A API aceita `DATABASE_URL` ou `ConnectionStrings:Default`. Exemplo para bash, apenas na sessão local:
 
    ```bash
-   cd front
-   docker compose logs -f frontend
+   export DATABASE_URL='Host=localhost;Port=5432;Database=cadelabs;Username=SEU_UTILIZADOR;Password=SUA_SENHA;SSL Mode=Prefer'
+   export Database__ApplyMigrationsOnStartup=true
    ```
 
-3. Se estiver a usar o backend local, confirme
-   `http://localhost:5003/health` e verifique se `VITE_API_URL` está correto.
+   Substitua os marcadores pelos seus valores locais. Nunca grave a ligação completa, tokens ou passwords no Git, em screenshots ou logs.
 
-## Dados climáticos e requisitos da NOSSA
+3. Inicie a API:
 
-- Fontes, papéis (decisora, confirmação, contingência, sombra), licenças e custos: `docs/dados/FONTES-DADOS.md`.
-- Dados entregues pela NOSSA (ficam Restritos, fora do repositório): `docs/datasets-nossa.md`.
-- As 10 demonstrações obrigatórias e onde cada requisito está: `docs/requisitos-nossa.md`; roteiro em `docs/roteiro-demo.md`.
-- Desempenho medido no Postgres: `docs/desempenho.md`. Fecho desta fase: `docs/FECHO-DADOS.md`.
-- O ERA5 (Open-Meteo, sem chave) é a contingência em Development e Staging. Em produção está desligado (o plano gratuito do Open-Meteo é só não comercial); muda-se com `FontesExternas__Era5Activo`.
-- **Importação de dados: um ficheiro de cada vez.** `POST /api/v1/ficheiros-dados` (Gestor ou Operador) com a fonte, a província, o município e um CSV. Devolve a prévia e depois aceita-se ou rejeita-se o lote. Guia do formulário: `docs/front/formulario-importacao.md`. Fecho desta fase: `docs/FECHO-IMPORTACAO.md`.
-- A entrada em massa (zip e `importar-massa`) saiu do contrato público: só com `Importacao__EmMassaActiva=true` (desligada por omissão).
+   ```bash
+   dotnet run --project Backend/src/CadeLabs.Api/CadeLabs.Api.csproj
+   ```
+
+   A API escuta em <http://localhost:5003>. O arranque aplica migrações e dados de referência se `Database__ApplyMigrationsOnStartup=true`. Para desligar esta opção, use `false` depois de preparar a base por outro processo.
+
+4. Configure `front/frontend/.env.local` com `VITE_API_URL=http://localhost:5003` e inicie o frontend. Verifique `/health` e `/swagger` na API; o Swagger pode estar desactivado conforme o ambiente/configuração.
+
+Em PowerShell, use `$env:DATABASE_URL` e `$env:Database__ApplyMigrationsOnStartup` em vez de `export`. Em Render, use o campo de ambiente do serviço e uma URL interna da base; não use a URL interna fora da rede Render.
+
+## Fluxo dos dados de chuva
+
+### Carregar um CSV
+
+No menu do Gestor, em **Dados climáticos → Ficheiros**:
+
+1. Seleccione uma fonte elegível, província (código do catálogo), município e CSV.
+2. **Ver prévia** envia o ficheiro para `POST /api/v1/ficheiros-dados`. O backend valida formato, mapeamento, datas, unidades, duplicados e qualidade, e cria um lote pendente; ainda não publica observações.
+3. Reveja erros/avisos e escolha **Aceitar e gravar** ou **Rejeitar**. Só a aceitação publica as linhas válidas no pipeline comum de observações. Conflitos podem ficar em quarentena para revisão.
+4. O ficheiro original fica registado com hash e permissões de uso; a página lista os ficheiros recebidos, não os descarrega nem os interpreta como fonte em tempo real.
+
+Um CSV por envio, até aos limites mostrados pela API. Os formatos e a interpretação de coordenadas estão em [`docs/front/formulario-importacao.md`](docs/front/formulario-importacao.md). Ficheiros com coordenadas explícitas preservam o ponto da estação; sem elas, a aplicação pode usar uma célula/centroide aproximado, que não equivale a uma estação medida.
+
+### Fontes e actualização automática
+
+- **INAMET:** fonte de observações de estação; no estado actual recebe séries por importação. A seed deixa-a inactiva até existirem dados e validação. A plataforma pública agroclimática do INAMET cobre Huíla, Cunene e Namibe e divulga produtos/indicadores; não foi identificado um contrato público de API de precipitação para integração directa.
+- **GGPEN:** fonte de confirmação configurada no catálogo; a API local recebe dados pelo fluxo de ingestão, mas não consulta automaticamente um serviço GGPEN externo. Os serviços públicos encontrados descrevem produtos geoespaciais/vegetação e prestação de serviços, sem contrato público de API de precipitação.
+- **CHIRPS v3:** a ferramenta `tools/extrair_chuva.py` pode obter os rasters públicos oficiais e extrair séries nos locais configurados; o resultado segue para `POST /api/v1/fontes/chirps/importar`. É uma ingestão de grelha, não observação de estação nem endpoint de eventos.
+- **ERA5/Open-Meteo:** é a integração externa automática actualmente implementada. Quando `FontesExternas__Era5Activo=true`, o worker consulta a API Archive para os locais ligados a apólices activas, converte `precipitation_sum` diária em observações e as encaminha pelo pipeline da API. A disponibilidade e o uso permitido dependem do plano Open-Meteo configurado.
+
+Depois da ingestão, o worker de eventos avalia janelas de apólices com os dados gravados, respeitando papel, atribuição, completude e estado de qualidade. A ingestão de uma fonte não significa por si só que houve sinistro ou que uma apólice deve pagar. Estado, qualidade e fundamento da decisão são consultáveis em **Dados**, **Eventos** e na auditoria.
+
+O código já permite comparar duas fontes por região e período. A comparação usa pêntadas, locais com dados, viés, EAM, RMSE, correlação e completude; dados ausentes não são convertidos em zero. INAMET/GGPEN só podem fornecer confirmação real quando as suas observações tiverem sido recebidas e aceites.
+
+## Eventos, casos e triagem
+
+- **Eventos** representam janelas de apólices avaliadas pelo motor e podem exigir homologação conforme as fontes/qualidade.
+- **Casos** são pedidos ou ocorrências de atendimento. A triagem (classificação e prioridade) cabe ao Gestor/Operador autorizado. A primeira triagem de um caso aberto muda-o para **Em análise**; outras transições são decisões do fluxo (por exemplo, pedir informação ou encerrar), com motivo e registo na linha do tempo.
+- O **Inspector** executa uma missão de campo atribuída: visita, evidências e relatório. Não é quem altera directamente o estado do caso.
+
+## Configuração e segurança
+
+- Segredos ficam em variáveis locais/secret manager do fornecedor, nunca em `.env` versionado, código-fonte, documentação ou commits.
+- Frontend: `VITE_API_URL` (URL pública da API).
+- Backend: `DATABASE_URL` ou `ConnectionStrings:Default`; opções externas usam secções como `FontesExternas__Era5Activo`.
+- `X-Demo-Perfil` e modos de demonstração destinam-se apenas a Development/Testing; não os active em produção.
+- Consulte [`docs/seguranca.md`](docs/seguranca.md), [`docs/dados/FONTES-DADOS.md`](docs/dados/FONTES-DADOS.md) e [`docs/datasets-nossa.md`](docs/datasets-nossa.md) antes de carregar dados institucionais.
+
+## Documentação relacionada
+
+- [`docs/front/formulario-importacao.md`](docs/front/formulario-importacao.md) — formato e prévia de CSV.
+- [`docs/dados/FONTES-DADOS.md`](docs/dados/FONTES-DADOS.md) — papéis, qualidade e fontes.
+- [`docs/FECHO-DADOS.md`](docs/FECHO-DADOS.md) e [`docs/FECHO-IMPORTACAO.md`](docs/FECHO-IMPORTACAO.md) — decisões de implementação.
+- [`tools/README.md`](tools/README.md) — planeamento e execução da extracção de séries.
+- [`Backend/README.md`](Backend/README.md) e [`front/frontend/README.md`](front/frontend/README.md) — instruções específicas dos componentes.
+
+## Verificações disponíveis
+
+```bash
+dotnet build Backend/CadeLabs.sln
+dotnet test Backend/CadeLabs.sln
+cd front/frontend && npm run build && npm run lint
+```
+
+Testes com serviços externos/rede podem exigir configuração adicional. Os comandos acima são sugestões; os resultados só devem ser reportados depois de os executar no ambiente correspondente.

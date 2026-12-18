@@ -121,7 +121,7 @@ export function Entrar() {
     } finally { setOcupado(false) }
   }
   return (
-    <EcraAuth kicker="BEM-VINDO DE VOLTA" titulo="Entre na sua conta" intro="Agricultores, funcionários da NOSSA e inspectores entram com o email e a palavra-passe da sua conta.">
+    <EcraAuth kicker="BEM-VINDO DE VOLTA" titulo="Entre na sua conta" intro="">
       <form ref={ref} className="login-form" onSubmit={submeter} noValidate>
         <CampoForm id="email" rotulo="Email" erro={erros.email}>
           <input id="email" name="email" type="email" inputMode="email" autoComplete="username" value={f.email}
@@ -134,7 +134,6 @@ export function Entrar() {
         <button className="botao botao-grande" type="submit" aria-busy={ocupado}>{ocupado ? <><span className="roda" aria-hidden="true" /> A entrar…</> : <>Entrar <Icone nome="avancar" /></>}</button>
       </form>
       <p className="auth-alternativa">É agricultor e ainda não tem conta? <Link to="/criar-conta">Criar conta</Link></p>
-      <p className="secundario pequeno">Contas de funcionário e de inspector são criadas pelo Gestor da NOSSA. A recuperação da palavra-passe ainda não está disponível: fale com o Gestor.</p>
     </EcraAuth>
   )
 }

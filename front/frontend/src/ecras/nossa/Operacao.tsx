@@ -232,8 +232,8 @@ export function CasoDetalhe() {
             <button className="botao" disabled={a.ocupado || texto.trim().length < 2} onClick={() => a.correr(() => casos.mensagem(id, { texto, visivelAgricultor: !interna }), () => { setTexto(''); recarregar() })}>Enviar</button>
           </div>
         </Bloco>
-        {(c.estado === 'Aberto' || c.estado === 'EmAnalise') && <Bloco>
-          <Cabecalho titulo="Triagem" />
+        {(c.estado === 'Aberto' || c.estado === 'EmAnalise' || c.estado === 'AguardaInformacao') && <Bloco>
+          <Cabecalho titulo="Triagem">A triagem classifica e define prioridade. Ao gravar um caso aberto, este passa a Em análise; pedir informação, decidir ou encerrar são acções separadas no fluxo abaixo.</Cabecalho>
           <div className="linha"><label className="campo"><span>Prioridade</span><select value={prioridade} onChange={(e) => setPrioridade(e.target.value as PrioridadeCaso)}><option>Baixa</option><option>Normal</option><option>Alta</option></select></label>
             <button className="botao botao-sec" disabled={a.ocupado} onClick={() => a.correr(() => casos.triagem(id, { prioridade, classificacao: c.assuntoCodigo ?? undefined }), recarregar)}>Gravar triagem</button></div>
         </Bloco>}
