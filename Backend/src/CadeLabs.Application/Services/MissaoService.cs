@@ -39,7 +39,12 @@ public class MissaoService(
             erros["eventoSinistroId"] = ["Indique o evento de sinistro a verificar."];
         if (request.DataLimite < clock.Hoje) erros["dataLimite"] = ["A data limite não pode ser no passado."];
         var instrucoes = request.Instrucoes?.Trim() ?? string.Empty;
+        if (instrucoes.Length == 0) erros["instrucoes"] = ["As instruções são obrigatórias."];
         if (instrucoes.Length > 2000) erros["instrucoes"] = ["No máximo 2000 caracteres."];
+        var objectivo = request.Objectivo?.Trim();
+        if (request.Tipo == TipoMissao.Outro && string.IsNullOrWhiteSpace(objectivo))
+            erros["objectivo"] = ["Indique o tipo ou objectivo da intervenção."];
+        if (objectivo?.Length > 1000) erros["objectivo"] = ["No máximo 1000 caracteres."];
         if (erros.Count > 0) throw new ValidacaoException("MISSAO_INVALIDA", "Dados da missão inválidos.", erros);
 
         var inspector = await utilizadores.GetByIdAsync(request.InspectorId, ct);
@@ -58,6 +63,7 @@ public class MissaoService(
             CriadaPorId = Guid.TryParse(actor.Sub, out var sub) ? sub : null,
             DataLimite = request.DataLimite,
             Instrucoes = instrucoes,
+            Objectivo = request.Tipo == TipoMissao.Outro ? objectivo : null,
             CreatedAt = clock.AgoraUtc
         };
         await missoes.AddAsync(missao, ct);

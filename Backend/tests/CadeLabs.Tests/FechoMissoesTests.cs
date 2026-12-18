@@ -151,6 +151,48 @@ public class FechoMissoesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Outro_ExigeObjectivoEInstrucoes_EAtribuicaoApareceNoPainelDoInspector()
+    {
+        var gestor = Como("Gestor");
+        var semObjectivo = await gestor.PostAsJsonAsync("/api/v1/missoes", new
+        {
+            tipo = "Outro", parcelaId = _parcela, inspectorId = _inspA, dataLimite = "2027-01-31", instrucoes = "Visitar a parcela."
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, semObjectivo.StatusCode);
+
+        var semInstrucoes = await gestor.PostAsJsonAsync("/api/v1/missoes", new
+        {
+            tipo = "Outro", parcelaId = _parcela, inspectorId = _inspA, dataLimite = "2027-01-31", objectivo = "Verificar o estado da cultura."
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, semInstrucoes.StatusCode);
+
+        var criada = await gestor.PostAsJsonAsync("/api/v1/missoes", new
+        {
+            tipo = "Outro", parcelaId = _parcela, inspectorId = _inspA, dataLimite = "2027-01-31",
+            objectivo = "Verificar o estado da cultura.", instrucoes = "Registar a situação e recolher evidências."
+        });
+        Assert.Equal(HttpStatusCode.Created, criada.StatusCode);
+        var missao = (await criada.Content.ReadFromJsonAsync<MissaoResponse>(Json))!;
+        Assert.Equal(TipoMissao.Outro, missao.Tipo);
+        Assert.Equal("Verificar o estado da cultura.", missao.Objectivo);
+
+        var inspector = Como("Inspector", _inspA);
+        var painel = (await inspector.GetFromJsonAsync<InspectorInicioResponse>("/api/v1/ecras/inspector-inicio", Json))!;
+        Assert.Contains(painel.Atribuidas, m => m.Id == missao.Id && m.Tipo == TipoMissao.Outro && m.Objectivo == missao.Objectivo);
+        var detalhes = (await inspector.GetFromJsonAsync<MissaoResponse>($"/api/v1/missoes/{missao.Id}", Json))!;
+        Assert.Equal("Registar a situação e recolher evidências.", detalhes.Instrucoes);
+    }
+
+    [Fact]
+    public async Task OpcoesDeInspector_RestritasAQuemPodeGerirMissoes()
+    {
+        var opcoes = await Como("Operador").GetFromJsonAsync<List<InspectorOpcaoResponse>>("/api/v1/missoes/inspectores", Json);
+        Assert.Contains(opcoes!, x => x.Id == _inspA);
+        Assert.DoesNotContain(opcoes!, x => x.NomeCompleto.Contains('@'));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Como("Inspector", _inspA).GetAsync("/api/v1/missoes/inspectores")).StatusCode);
+    }
+
+    [Fact]
     public async Task Validacoes_InspectorErradoEParcelaInexistente()
     {
         var operador = (await Como("Gestor").GetFromJsonAsync<PaginaNumeradaResponse<UtilizadorResponse>>("/api/v1/utilizadores?perfil=Operador", Json))!.Itens[0].Id;
@@ -158,10 +200,10 @@ public class FechoMissoesTests : IAsyncLifetime
             new { tipo = "VistoriaDeParcela", parcelaId = _parcela, inspectorId = operador, dataLimite = "2027-01-31" });
         Assert.Equal(HttpStatusCode.BadRequest, naoInspector.StatusCode);
         var semParcela = await Como("Gestor").PostAsJsonAsync("/api/v1/missoes",
-            new { tipo = "VistoriaDeParcela", parcelaId = Guid.NewGuid(), inspectorId = _inspA, dataLimite = "2027-01-31" });
+            new { tipo = "VistoriaDeParcela", parcelaId = Guid.NewGuid(), inspectorId = _inspA, dataLimite = "2027-01-31", instrucoes = "Verificar a parcela." });
         Assert.Equal(HttpStatusCode.NotFound, semParcela.StatusCode);
         var semEvento = await Como("Gestor").PostAsJsonAsync("/api/v1/missoes",
-            new { tipo = "VerificacaoDeEvento", parcelaId = _parcela, inspectorId = _inspA, dataLimite = "2027-01-31" });
+            new { tipo = "VerificacaoDeEvento", parcelaId = _parcela, inspectorId = _inspA, dataLimite = "2027-01-31", instrucoes = "Verificar o evento." });
         Assert.Equal(HttpStatusCode.BadRequest, semEvento.StatusCode);
     }
 

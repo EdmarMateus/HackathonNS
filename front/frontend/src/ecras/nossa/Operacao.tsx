@@ -250,18 +250,24 @@ export function CasoDetalhe() {
 
 // ---------- N13 ----------
 export function Missoes() {
-  const s = useSessao()
   const lista = usePedido((sig) => staff.missoes({}, { signal: sig }), [])
-  const inspectores = usePedido(temPermissao(s, 'PodeGerirUtilizadores') ? (sig) => staff.utilizadores(1, 100, { perfil: 'Inspector' }, { signal: sig }) : null, [])
+  const agricultores = usePedido((sig) => staff.agricultores(1, 100, {}, { signal: sig }), [])
+  const inspectores = usePedido((sig) => staff.inspectores({ signal: sig }), [])
   const a = useAccao()
-  const [nova, setNova] = useState({ tipo: 'VistoriaDeParcela' as TipoMissao, parcelaId: '', inspectorId: '', dataLimite: '', instrucoes: '' })
+  const [nova, setNova] = useState({ tipo: 'VistoriaDeParcela' as TipoMissao, agricultorId: '', fazendaId: '', parcelaId: '', eventoSinistroId: '', objectivo: '', inspectorId: '', dataLimite: '', instrucoes: '' })
+  const fazendas = usePedido(nova.agricultorId ? (sig) => staff.fazendas(nova.agricultorId, { signal: sig }) : null, [nova.agricultorId])
+  const parcelas = usePedido(nova.fazendaId ? (sig) => staff.parcelas(nova.fazendaId, { signal: sig }) : null, [nova.fazendaId])
+  const eventos = usePedido(nova.tipo === 'VerificacaoDeEvento' ? (sig) => staff.eventos(1, 100, {}, { signal: sig }) : null, [nova.tipo])
+  const podeCriar = !!nova.agricultorId && !!nova.fazendaId && !!nova.parcelaId && !!nova.inspectorId && !!nova.dataLimite
+    && !!nova.instrucoes.trim() && (nova.tipo !== 'Outro' || !!nova.objectivo.trim())
+    && (nova.tipo !== 'VerificacaoDeEvento' || !!nova.eventoSinistroId)
   return (
     <div className="pilha-g">
       <Bloco>
         <Cabecalho kicker="OPERAÇÃO" titulo="Missões de campo" />
         <Conteudo pedido={lista} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem missões" /> : null}>
           {(l) => <div className="tabela-rolar"><p className="secundario">{plural(l.length, 'missão', 'missões')}</p><table className="tabela"><thead><tr><th>Missão</th><th>Parcela</th><th>Inspector</th><th>Prazo</th><th>Visita</th><th>Estado</th><th /></tr></thead><tbody>
-            {l.map((m) => <tr key={m.id}><td><strong>{m.referencia}</strong><br /><small className="secundario">{m.tipo === 'VistoriaDeParcela' ? 'Vistoria de parcela' : 'Verificação de evento'}</small></td><td>{m.parcela?.nomeFazenda} · {m.parcela?.nomeParcela}</td><td>{m.inspectorNome}</td><td>{data(m.dataLimite)}</td><td>{m.estadoVisita ?? '—'}{m.dataProposta && <><br /><small className="secundario">{dataHora(m.dataProposta)}</small></>}</td><td><Etiqueta estado={m.estado} /></td>
+            {l.map((m) => <tr key={m.id}><td><strong>{m.referencia}</strong><br /><small className="secundario">{m.tipo === 'VistoriaDeParcela' ? 'Vistoria de parcela' : m.tipo === 'Outro' ? m.objectivo ?? 'Outra intervenção' : 'Verificação de evento'}</small></td><td>{m.parcela?.nomeFazenda} · {m.parcela?.nomeParcela}</td><td>{m.inspectorNome}</td><td>{data(m.dataLimite)}</td><td>{m.estadoVisita ?? '—'}{m.dataProposta && <><br /><small className="secundario">{dataHora(m.dataProposta)}</small></>}</td><td><Etiqueta estado={m.estado} /></td>
               <td>{(m.estado === 'Atribuida' || m.estado === 'EmCurso') && <button className="botao-texto" disabled={a.ocupado} onClick={() => { const motivo = window.prompt('Motivo do cancelamento'); if (motivo) void a.correr(() => staff.cancelarMissao(m.id!, motivo), lista.recarregar) }}>Cancelar</button>}</td></tr>)}
           </tbody></table></div>}
         </Conteudo>
@@ -269,15 +275,57 @@ export function Missoes() {
       </Bloco>
       <Bloco>
         <Cabecalho titulo="Nova missão" />
-        <div className="pilha">
-          <label className="campo"><span>Tipo</span><select value={nova.tipo} onChange={(e) => setNova({ ...nova, tipo: e.target.value as TipoMissao })}><option value="VistoriaDeParcela">Vistoria de parcela</option><option value="VerificacaoDeEvento">Verificação de evento</option></select></label>
-          <label className="campo"><span>Parcela (identificador)</span><input value={nova.parcelaId} onChange={(e) => setNova({ ...nova, parcelaId: e.target.value.trim() })} /></label>
-          {inspectores.dados ? <label className="campo"><span>Inspector</span><select value={nova.inspectorId} onChange={(e) => setNova({ ...nova, inspectorId: e.target.value })}><option value="">Escolha…</option>{inspectores.dados.itens.map((u) => <option key={u.id} value={u.id}>{u.nomeCompleto}</option>)}</select></label>
-            : <label className="campo"><span>Inspector (identificador)</span><input value={nova.inspectorId} onChange={(e) => setNova({ ...nova, inspectorId: e.target.value.trim() })} /></label>}
-          <label className="campo"><span>Prazo</span><input type="date" value={nova.dataLimite} onChange={(e) => setNova({ ...nova, dataLimite: e.target.value })} /></label>
-          <label className="campo"><span>Instruções para o inspector</span><textarea rows={3} value={nova.instrucoes} onChange={(e) => setNova({ ...nova, instrucoes: e.target.value })} /></label>
-          <button className="botao" disabled={a.ocupado || !nova.parcelaId || !nova.inspectorId || !nova.dataLimite} onClick={() => a.correr(() => staff.criarMissao(nova) /* dataLimite é uma data (yyyy-mm-dd), sem hora */, lista.recarregar)}>Criar missão</button>
-        </div>
+        <form className="pilha" onSubmit={(e) => {
+          e.preventDefault()
+          void a.correr(() => staff.criarMissao({
+            tipo: nova.tipo,
+            parcelaId: nova.parcelaId,
+            eventoSinistroId: nova.tipo === 'VerificacaoDeEvento' ? nova.eventoSinistroId : null,
+            inspectorId: nova.inspectorId,
+            dataLimite: nova.dataLimite,
+            instrucoes: nova.instrucoes.trim(),
+            objectivo: nova.tipo === 'Outro' ? nova.objectivo.trim() : null,
+          }), () => {
+            lista.recarregar()
+            setNova({ tipo: 'VistoriaDeParcela', agricultorId: '', fazendaId: '', parcelaId: '', eventoSinistroId: '', objectivo: '', inspectorId: '', dataLimite: '', instrucoes: '' })
+          })
+        }}>
+          <label className="campo"><span>Tipo de intervenção</span><select required value={nova.tipo} onChange={(e) => {
+            const tipo = e.target.value as TipoMissao
+            setNova({ ...nova, tipo, eventoSinistroId: tipo === 'VerificacaoDeEvento' ? nova.eventoSinistroId : '', objectivo: tipo === 'Outro' ? nova.objectivo : '' })
+          }}><option value="VistoriaDeParcela">Vistoria de parcela</option><option value="VerificacaoDeEvento">Verificação de evento</option><option value="Outro">Outro</option></select></label>
+          {nova.tipo === 'Outro' && <label className="campo"><span>Tipo ou objectivo da intervenção</span><input required maxLength={1000} placeholder="Informe o tipo ou objectivo da intervenção" value={nova.objectivo} onChange={(e) => setNova({ ...nova, objectivo: e.target.value })} /></label>}
+          <label className="campo"><span>Agricultor</span><select required value={nova.agricultorId} onChange={(e) => setNova({ ...nova, agricultorId: e.target.value, fazendaId: '', parcelaId: '' })}>
+            <option value="">{agricultores.aCarregar ? 'A carregar agricultores…' : 'Escolha um agricultor…'}</option>
+            {(agricultores.dados?.itens ?? []).map((agricultor) => <option key={agricultor.id} value={agricultor.id}>{agricultor.nome}</option>)}
+          </select></label>
+          {agricultores.erro && <Erro texto={`Não foi possível carregar os agricultores: ${agricultores.erro}`} />}
+          <label className="campo"><span>Fazenda</span><select required disabled={!nova.agricultorId || fazendas.aCarregar} value={nova.fazendaId} onChange={(e) => setNova({ ...nova, fazendaId: e.target.value, parcelaId: '' })}>
+            <option value="">{!nova.agricultorId ? 'Seleccione primeiro um agricultor…' : fazendas.aCarregar ? 'A carregar fazendas…' : 'Escolha uma fazenda…'}</option>
+            {(fazendas.dados ?? []).map((fazenda) => <option key={fazenda.id} value={fazenda.id}>{fazenda.nome}</option>)}
+          </select></label>
+          {fazendas.erro && <Erro texto={`Não foi possível carregar as fazendas: ${fazendas.erro}`} />}
+          <label className="campo"><span>Parcela</span><select required disabled={!nova.fazendaId || parcelas.aCarregar} value={nova.parcelaId} onChange={(e) => setNova({ ...nova, parcelaId: e.target.value })}>
+            <option value="">{!nova.fazendaId ? 'Seleccione primeiro uma fazenda…' : parcelas.aCarregar ? 'A carregar parcelas…' : 'Escolha uma parcela…'}</option>
+            {(parcelas.dados ?? []).map((parcela) => <option key={parcela.id} value={parcela.id}>{parcela.nome}</option>)}
+          </select></label>
+          {parcelas.erro && <Erro texto={`Não foi possível carregar as parcelas: ${parcelas.erro}`} />}
+          {nova.tipo === 'VerificacaoDeEvento' && <>
+            <label className="campo"><span>Evento a verificar</span><select required value={nova.eventoSinistroId} onChange={(e) => setNova({ ...nova, eventoSinistroId: e.target.value })}>
+              <option value="">{eventos.aCarregar ? 'A carregar eventos…' : 'Escolha um evento…'}</option>
+              {(eventos.dados?.itens ?? []).map((evento) => <option key={evento.id} value={evento.id}>{evento.referencia ?? evento.apoliceReferencia ?? evento.apoliceNumero} · {evento.agricultor?.nome}</option>)}
+            </select></label>
+            {eventos.erro && <Erro texto={`Não foi possível carregar os eventos: ${eventos.erro}`} />}
+          </>}
+          <label className="campo"><span>Inspector</span><select required disabled={inspectores.aCarregar || !!inspectores.erro} value={nova.inspectorId} onChange={(e) => setNova({ ...nova, inspectorId: e.target.value })}>
+            <option value="">{inspectores.aCarregar ? 'A carregar inspectors…' : 'Escolha um inspector…'}</option>
+            {(inspectores.dados ?? []).map((u) => <option key={u.id} value={u.id}>{u.nomeCompleto}</option>)}
+          </select></label>
+          {inspectores.erro && <Erro texto={`Não foi possível carregar os inspectors: ${inspectores.erro}`} />}
+          <label className="campo"><span>Prazo</span><input required type="date" value={nova.dataLimite} onChange={(e) => setNova({ ...nova, dataLimite: e.target.value })} /></label>
+          <label className="campo"><span>Instruções para o inspector</span><textarea required maxLength={2000} rows={3} value={nova.instrucoes} onChange={(e) => setNova({ ...nova, instrucoes: e.target.value })} /></label>
+          <button className="botao" type="submit" disabled={a.ocupado || !podeCriar || inspectores.aCarregar}>Criar missão</button>
+        </form>
       </Bloco>
     </div>
   )

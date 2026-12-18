@@ -56,7 +56,7 @@ export function Inicio() {
           </div>
           {prioritarias ? <section className="dashboard-hero dashboard-hero-inspector inspector-missao-prioritaria">
             <div><Etiqueta estado={prioritarias.prioritaria ? 'Alta' : prioritarias.estado} nome={prioritarias.prioritaria ? 'Prioridade alta' : 'Missão atribuída'} /><small className="inspector-ref-missao">{prioritarias.referencia}</small>
-              <h2>{prioritarias.tipo === 'VerificacaoDeEvento' ? 'Verificar evento reportado' : 'Verificar estado da cultura'}</h2>
+              <h2>{prioritarias.tipo === 'VerificacaoDeEvento' ? 'Verificar evento reportado' : prioritarias.tipo === 'Outro' ? prioritarias.objectivo ?? 'Outra intervenção' : 'Verificar estado da cultura'}</h2>
               <p><Icone nome="pessoa" tamanho={16} /> {prioritarias.fazendaNome ?? 'Fazenda não indicada'} · {prioritarias.parcelaNome ?? 'Parcela não indicada'}</p>
               <p><Icone nome="localizacao" tamanho={16} /> {prioritarias.provincia ?? 'Província não indicada'}</p>
               <footer><span><Icone nome="documento" tamanho={16} /> {dataHero ? dataHora(dataHero) : `Prazo ${data(prioritarias.dataLimite)}`}</span><Link className="botao botao-claro" to={`/inspector/missoes/${prioritarias.id}`}>Ver missão <Icone nome="avancar" /></Link></footer>
@@ -114,7 +114,7 @@ export function Missao() {
       <Link to="/inspector" className="botao-texto"><Icone nome="voltar" /> O meu trabalho</Link>
       <Conteudo pedido={m}>{(x) => <>
         <Bloco>
-          <Cabecalho kicker={x.referencia ?? undefined} titulo={`${x.parcela?.nomeFazenda ?? ''} · ${x.parcela?.nomeParcela ?? ''}`} accoes={<Etiqueta estado={x.estado} />}>{x.tipo === 'VistoriaDeParcela' ? 'Vistoria de parcela' : 'Verificação de evento'} · prazo {data(x.dataLimite)}</Cabecalho>
+          <Cabecalho kicker={x.referencia ?? undefined} titulo={`${x.parcela?.nomeFazenda ?? ''} · ${x.parcela?.nomeParcela ?? ''}`} accoes={<Etiqueta estado={x.estado} />}>{x.tipo === 'VistoriaDeParcela' ? 'Vistoria de parcela' : x.tipo === 'Outro' ? x.objectivo ?? 'Outra intervenção' : 'Verificação de evento'} · prazo {data(x.dataLimite)}</Cabecalho>
           <Campos itens={[['Objectivo', x.objectivo ?? '—'], ['Instruções', x.instrucoes ?? '—'], ['Local', `${x.parcela?.localizacao?.provinciaNome ?? ''} · ${x.parcela?.localizacao?.municipio ?? ''}`], ['Área', `${numero(x.parcela?.areaHectares ?? 0)} ha`], ['Visita', x.dataProposta ? `${dataHora(x.dataProposta)} · ${x.estadoVisita ?? ''}` : 'Por propor']]} />
           {(x.passos?.length ?? 0) > 0 && <ol className="passos-missao">{x.passos!.map((p) => <li key={p.passo}><Etiqueta estado={p.estado} nome={p.nome} /></li>)}</ol>}
           <div className="linha"><button className="botao botao-sec" onClick={verContacto}><Icone nome="pessoa" /> Ver contacto do agricultor</button>{contacto && <span>{contacto}</span>}</div>

@@ -2,6 +2,8 @@ using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.DTOs.Response;
 
+public record InspectorOpcaoResponse(Guid Id, string NomeCompleto);
+
 /// <summary>O que o Inspector precisa da parcela: fazenda, localização, cultura e área. Nunca telefone nem NIF do agricultor.</summary>
 public record ParcelaMissaoResponse(Guid ParcelaId, string NomeParcela, string NomeFazenda, LocalizacaoResponse Localizacao,
     Cultura Cultura, decimal AreaHectares);

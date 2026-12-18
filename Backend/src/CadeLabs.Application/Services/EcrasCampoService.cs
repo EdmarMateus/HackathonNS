@@ -90,7 +90,7 @@ public class EcrasCampoService(
         var linhas = await consultas.MissoesAsync(id, null, 500, ct);
         MissaoInspectorResumoResponse Resumo(LinhaMissao l) => new(l.Missao.Id, l.Missao.Referencia, l.Missao.Tipo, l.Missao.Estado,
             l.Contexto.ParcelaNome, l.Contexto.FazendaNome, l.Contexto.Provincia.GetDescription(), l.Missao.DataLimite, l.Missao.DataProposta,
-            l.Missao.EstadoVisita, l.Missao.DataLimite <= hoje.AddDays(Domain.Regras.RegrasPaineis.DiasPrazoRelatorio));
+            l.Missao.EstadoVisita, l.Missao.DataLimite <= hoje.AddDays(Domain.Regras.RegrasPaineis.DiasPrazoRelatorio), l.Missao.Objectivo);
         var activas = linhas.Where(l => l.Missao.Estado is EstadoMissao.Atribuida or EstadoMissao.EmCurso).ToList();
         var agendadas = activas.Where(l => l.Missao.EstadoVisita == EstadoVisita.Confirmada && l.Missao.DataProposta >= clock.AgoraUtc)
             .OrderBy(l => l.Missao.DataProposta).ToList();

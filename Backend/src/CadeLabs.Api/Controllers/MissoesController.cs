@@ -15,7 +15,7 @@ namespace CadeLabs.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/v1/missoes")]
-public class MissoesController(IMissaoService service) : ControllerBase
+public class MissoesController(IMissaoService service, IContaService contas) : ControllerBase
 {
     [Authorize(Policy = Politicas.PodeGerirMissoes)]
     [HttpPost]
@@ -23,6 +23,15 @@ public class MissoesController(IMissaoService service) : ControllerBase
     {
         var criada = await service.CriarAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = criada.Id }, criada);
+    }
+
+    /// <summary>Opções mínimas dos inspectors activos para atribuição de missões.</summary>
+    [Authorize(Policy = Politicas.PodeGerirMissoes)]
+    [HttpGet("inspectores")]
+    public async Task<ActionResult<IReadOnlyList<InspectorOpcaoResponse>>> Inspectores(CancellationToken ct)
+    {
+        var pagina = await contas.ListarUtilizadoresAsync(PerfilUtilizador.Inspector, EstadoUtilizador.Activo, null, 1, 100, ct);
+        return Ok(pagina.Itens.Select(x => new InspectorOpcaoResponse(x.Id, x.NomeCompleto)).ToList());
     }
 
     /// <summary>Filtros: inspectorId (ignorado para o Inspector), estado, tipo, parcelaId.</summary>

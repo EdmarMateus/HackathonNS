@@ -133,7 +133,7 @@ public record InicioAgricultorResponse(string Saudacao, RefResponse? Fazenda, st
     IReadOnlyList<SerieDiariaPontoResponse> Serie, int NotificacoesPorLer, DateTime GeradoEm);
 
 public record MissaoInspectorResumoResponse(Guid Id, string? Referencia, TipoMissao Tipo, EstadoMissao Estado, string? ParcelaNome, string? FazendaNome,
-    string? Provincia, DateOnly DataLimite, DateTime? DataProposta, EstadoVisita? EstadoVisita, bool Prioritaria);
+    string? Provincia, DateOnly DataLimite, DateTime? DataProposta, EstadoVisita? EstadoVisita, bool Prioritaria, string? Objectivo = null);
 
 public record TarefaInspectorResponse(Guid MissaoId, string? Referencia, string Tarefa, DateOnly? Prazo);
 

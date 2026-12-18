@@ -5,7 +5,8 @@ namespace CadeLabs.Domain.Enums;
 public enum TipoMissao
 {
     [Description("Vistoria de parcela")] VistoriaDeParcela = 1,
-    [Description("Verificação de evento")] VerificacaoDeEvento = 2
+    [Description("Verificação de evento")] VerificacaoDeEvento = 2,
+    [Description("Outro")] Outro = 3
 }
 
 /// <summary>Atribuida → EmCurso → Concluida; Atribuida ou EmCurso → Cancelada. Outras transições: 409.</summary>
