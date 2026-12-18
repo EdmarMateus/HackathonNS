@@ -119,6 +119,89 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--chuva); 
 .paginacao { justify-content: space-between; margin-top: var(--esp-3); }
 .serie-chuva { margin: 0; display: grid; gap: 6px; color: var(--chuva-forte); }
 .serie-chuva svg { background: linear-gradient(var(--linhas), var(--linhas)) bottom / 100% 1px no-repeat; }
+
+/* Página inicial do agricultor: composição baseada nos ecrãs de referência. */
+.agricultor-inicio { gap: 16px; }
+.agricultor-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 184px; overflow: hidden; padding: 28px 30px; border-radius: 18px; color: #f5fbf6; background: linear-gradient(105deg, rgb(5 62 43 / .97), rgb(22 105 71 / .91)), url('../assets/agro-landscape.jpg') center 56% / cover; }
+.agricultor-hero::after { content: ''; position: absolute; width: 250px; height: 250px; right: -40px; top: -135px; border: 1px solid rgb(255 255 255 / .16); border-radius: 50%; box-shadow: 0 0 0 28px rgb(255 255 255 / .04), 0 0 0 58px rgb(255 255 255 / .035); pointer-events: none; }
+.agricultor-hero > div:first-child { position: relative; z-index: 1; max-width: 680px; }
+.agricultor-hero-kicker, .agricultor-mini-kicker { margin: 0 0 10px; color: #a9dfc0; font-size: .69rem; font-weight: 800; letter-spacing: .14em; }
+.agricultor-hero h2 { max-width: 650px; margin: 0; color: inherit; font-family: var(--fonte-titulo); font-size: clamp(1.5rem, 2.5vw, 2rem); line-height: 1.15; }
+.agricultor-hero p:not(.agricultor-hero-kicker) { margin: 9px 0 16px; color: rgb(241 249 243 / .82); }
+.agricultor-hero .agricultor-hero-cta { display: inline-flex; min-height: 42px; align-items: center; gap: 10px; border-color: #fff; background: #fff; color: #104b36; }
+.agricultor-hero-selo { position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; gap: 7px; width: 126px; height: 126px; flex: none; border: 1px solid rgb(255 255 255 / .28); border-radius: 50%; background: rgb(255 255 255 / .1); text-align: center; }
+.agricultor-hero-selo strong { max-width: 105px; font-size: .86rem; }
+.agricultor-hero-selo small { max-width: 105px; color: rgb(241 249 243 / .78); font-size: .7rem; overflow-wrap: anywhere; }
+.agricultor-inicio-grelha { display: grid; grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr); gap: 14px; }
+.agricultor-inicio-grelha > .bloco { min-width: 0; }
+.agricultor-proxima { display: flex; align-items: center; gap: 14px; min-height: 112px; border-color: #f0d398; background: #fff8e9; }
+.agricultor-proxima > div:nth-child(2) { flex: 1; }
+.agricultor-cartao-icone { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 12px; background: #e0f1e5; color: #178050; }
+.agricultor-cartao-icone.chuva { background: #e0f1f4; color: #25829b; }
+.agricultor-cartao-icone.milho { background: #ffedc9; color: #a36d16; }
+.agricultor-proxima h3 { margin: 0; font-size: 1rem; }
+.agricultor-proxima p:not(.agricultor-mini-kicker) { margin: 5px 0 0; color: var(--tinta-2); font-size: .85rem; }
+.agricultor-mini-kicker { margin-bottom: 5px; color: #26784e; }
+.agricultor-proxima .botao { flex: none; }
+.agricultor-resumo { display: grid; align-content: start; justify-items: start; gap: 8px; min-height: 150px; }
+.agricultor-resumo > small { color: var(--tinta-2); }
+.agricultor-resumo > strong { font-family: var(--fonte-titulo); font-size: 1.2rem; }
+.agricultor-resumo-nota { color: var(--tinta-2); font-size: .78rem; }
+.agricultor-inicio-inferior { display: grid; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); gap: 14px; }
+.agricultor-chuva-bloco, .agricultor-acesso-rapido { min-width: 0; }
+.agricultor-chuva-bloco .serie-chuva svg { height: 145px !important; }
+.agricultor-sem-serie { display: grid; min-height: 145px; place-items: center; color: var(--tinta-2); text-align: center; }
+.agricultor-acesso-rapido nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.agricultor-acesso-rapido nav a { display: grid; align-content: start; gap: 12px; min-height: 78px; padding: 12px; border: 1px solid var(--linhas); border-radius: 12px; color: var(--chuva-forte); text-decoration: none; background: #fbfcfa; }
+.agricultor-acesso-rapido nav a:hover { border-color: #9fbea9; background: #f2f8f3; }
+.agricultor-acesso-rapido nav strong { font-size: .78rem; }
+@media (max-width: 760px) {
+  .agricultor-inicio-grelha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agricultor-proxima { grid-column: 1 / -1; }
+  .agricultor-inicio-inferior { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .agricultor-hero { align-items: flex-start; min-height: 0; padding: 22px 18px; }
+  .agricultor-hero-selo { width: 76px; height: 76px; font-size: .7rem; }
+  .agricultor-hero-selo small { display: none; }
+  .agricultor-proxima { align-items: flex-start; flex-wrap: wrap; }
+  .agricultor-proxima > div:nth-child(2) { min-width: calc(100% - 60px); }
+  .agricultor-proxima .botao { margin-left: 56px; }
+  .agricultor-inicio-grelha { grid-template-columns: 1fr; }
+  .agricultor-proxima { grid-column: auto; }
+}
+
+/* Linguagem visual partilhada por toda a área do agricultor. */
+.shell-agricultor .principal { background: #f6f7f2; }
+.shell-agricultor .principal > .pilha-g > .bloco,
+.shell-agricultor .principal > .pilha-g > .duas-colunas > .bloco { border-color: #dce5dc; border-radius: 15px; box-shadow: 0 5px 18px rgb(18 49 40 / .035); }
+.shell-agricultor .principal .bloco > .bloco { border-radius: 12px; box-shadow: none; }
+.shell-agricultor .principal .campo > input,
+.shell-agricultor .principal .campo > select,
+.shell-agricultor .principal .campo > textarea,
+.shell-agricultor .principal .campo-caixa { border-radius: 10px; }
+.shell-agricultor .principal .botao:not(.botao-sec):not(.botao-perigo) { box-shadow: 0 3px 9px rgb(10 72 48 / .11); }
+.shell-agricultor .principal .estado-vazio { border: 1px dashed #cbd9cd; border-radius: 14px; background: #fbfcf9; }
+.shell-agricultor .principal .tabela-rolar { border: 1px solid #e0e8e0; border-radius: 11px; background: white; }
+.shell-agricultor .principal .tabela thead th { background: #f5f8f4; color: #5f7467; }
+.shell-agricultor .principal .tabela tbody tr:hover { background: #f4f8f3; }
+.shell-agricultor .principal details { border-color: #dce5dc; border-radius: 11px; }
+.shell-agricultor .principal .faixa { border-radius: 12px; }
+.shell-agricultor .mapa-fazendas { padding: 18px; }
+.shell-agricultor .mapa-carteira { min-height: 320px; }
+.shell-agricultor .mapa-carteira-pin { left: 54%; top: 48%; }
+.shell-agricultor .mapa-fazendas > .pequeno { margin: 10px 2px 0; }
+.shell-agricultor .fazenda-seleccionada { padding: 22px; }
+.shell-agricultor .fazenda-seleccionada h2 { margin: 0; font-size: 1.15rem; }
+.shell-agricultor .fazenda-seleccionada > .secundario { margin: 0; }
+.shell-agricultor .localizacao-mensagem { margin: 12px 0 0; padding: 11px 12px; border-radius: 10px; background: #f1f7f1; color: #315a43; font-size: .84rem; }
+.shell-agricultor .localizacao-falta { margin-top: 12px; padding: 12px; border: 1px solid #f0d398; border-radius: 10px; background: #fff8e9; font-size: .83rem; }
+.shell-agricultor .localizacao-falta ul { display: grid; gap: 5px; margin: 7px 0 0; padding-left: 20px; }
+.shell-agricultor .localizacao-adicionar { justify-content: center; }
+@media (max-width: 760px) {
+  .shell-agricultor .localizacao-grelha { grid-template-columns: 1fr; }
+  .shell-agricultor .mapa-carteira { min-height: 250px; }
+}
 .nossa-tabela-cabeca { flex-wrap: wrap; align-items: flex-start; }
 .nossa-tabela-cabeca > div:first-child { flex: 1 1 auto; min-width: min(100%, 240px); }
 .nossa-tabela-cabeca h2 { font-size: 1.2rem; }
