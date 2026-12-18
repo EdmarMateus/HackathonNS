@@ -182,12 +182,6 @@ input[type='range'] { accent-color: var(--slider); }
 .dialogo-corpo .resumo > div { grid-template-columns: 8rem 1fr; }
 .dialogo-accoes { display: flex; flex-wrap: wrap; gap: var(--esp-3); margin-top: var(--esp-5); }
 .dialogo[open] { animation: aparecer 200ms var(--curva); }
-.dialogo-fazenda { width: min(560px, calc(100vw - 32px)); max-height: min(90vh, 820px); overflow: auto; }
-.dialogo-fazenda form > header { display: grid; gap: var(--esp-2); }
-.fazenda-area-campo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--esp-2); }
-.fazenda-area-campo input, .fazenda-area-campo select { min-width: 0; }
-.campo-erro { display: block; margin-top: 5px; color: var(--perigo, #a12b24); }
-.dialogo-fazenda .dialogo-accoes { justify-content: flex-end; }
 @keyframes aparecer { from { opacity: 0; transform: scale(0.95); } }
 
 /* ---------- Toasts: transições (não keyframes), máximo 2, sem tapar botões ---------- */

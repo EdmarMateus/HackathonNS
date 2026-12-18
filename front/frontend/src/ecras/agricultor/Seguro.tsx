@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { agricultor } from '../../api/servicos'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
 import { ApiErro } from '../../api/erros'
-import type { ApoliceListaItemResponse, CotacaoResponse, MetodoPagamento, PropostaResponse } from '../../api/openapi-tipos'
+import type { ApoliceListaItemResponse, CotacaoResponse, Cultura, MetodoPagamento, ParcelaCulturaResponse, ParcelaResponse, ProdutoResponse, PropostaListaItemResponse, PropostaResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
@@ -28,31 +28,49 @@ function EscolherApolice({ apolices, valor, onMudar }: { apolices: ApoliceListaI
 export function Clima() {
   const aps = useApolices()
   const [id, setId] = useState('')
+  const [dias, setDias] = useState(30)
   const escolhida = id || aps.dados?.itens[0]?.id || ''
-  const clima = usePedido(escolhida ? (s) => agricultor.clima(escolhida, 30, { signal: s }) : null, [escolhida])
+  const clima = usePedido(escolhida ? (s) => agricultor.clima(escolhida, dias, { signal: s }) : null, [escolhida, dias])
   return (
     <div className="pilha-g clima-pagina">
-      <header className="clima-cabecalho"><div><p className="agricultor-mini-kicker">ACOMPANHAMENTO DA LAVRA</p><h1>Clima</h1><p className="secundario">Chuva observada na zona da sua apólice.</p></div><Icone nome="chuva" tamanho={25} /></header>
       <Conteudo pedido={aps} vazio={(p) => p.total === 0 ? <Vazio titulo="Ainda não tem apólice" accao={<Link className="botao" to="/agricultor/simular">Simular um seguro</Link>}>A chuva mostrada é a da zona da sua apólice.</Vazio> : null}>
-        {(p) => <div className="clima-selector"><EscolherApolice apolices={p.itens} valor={escolhida} onMudar={setId} />{p.itens.length === 1 && <p className="clima-apolice-contexto"><Icone nome="escudo" tamanho={16} /> {p.itens[0].referencia ?? p.itens[0].numero} · {p.itens[0].parcela?.nome ?? 'A sua parcela'}</p>}</div>}
+        {(p) => p.itens.length > 1 ? <div className="clima-apolice-escolha"><Icone nome="escudo" tamanho={17} /><EscolherApolice apolices={p.itens} valor={escolhida} onMudar={setId} /></div> : null}
       </Conteudo>
       {escolhida && <Conteudo pedido={clima}>{(c) => {
         const serie = c.serie ?? []
-        const max = Math.max(1, c.limite?.valor ?? 0, ...serie.map((x) => x.mm ?? 0))
+        let acumulado = 0
+        const pontos = serie.map((x) => {
+          if (x.mm != null) acumulado += x.mm
+          return { ...x, acumulado: x.mm == null ? null : acumulado }
+        })
+        const max = Math.max(1, c.limite?.valor ?? 0, ...pontos.map((x) => x.acumulado ?? 0))
         const emFalta = serie.filter((x) => x.mm == null).length
+        const primeiraData = serie[0]?.data
+        const ultimaData = serie[serie.length - 1]?.data
+        const apolice = aps.dados?.itens.find((a) => a.id === escolhida)
         return <>
-          <section className="clima-resumo-card"><div><span>CHUVA ACUMULADA</span><strong>{mm(c.acumulado ?? 0)}</strong><small>nos últimos {plural(c.diasJanela ?? 0, 'dia', 'dias')}</small></div><div className="clima-resumo-detalhe"><span><Icone nome="chuva" tamanho={17} /> {c.fonte ? c.fonte.nome : 'Fonte por confirmar'}</span><small>{c.fonte?.resolucao ?? 'Fonte principal da zona'}</small></div></section>
-          <section className="bloco clima-grafico-card"><div className="clima-titulo-card"><div><h2>Chuva diária</h2><p className="secundario pequeno">Observações na janela da apólice</p></div><span className="clima-janela">{serie.length} dias</span></div>
-            {serie.length ? <div className="clima-grafico" role="img" aria-label={`Chuva diária em ${serie.length} dias; ${emFalta} dias sem valor.`}>{serie.map((p, i) => <div className={`clima-barra-coluna${p.mm == null ? ' em-falta' : ''}`} key={`${p.data}-${i}`} title={`${data(p.data)}: ${p.mm == null ? 'sem valor' : mm(p.mm)}`}><div className="clima-barra-area">{p.mm == null ? <i /> : <i style={{ height: `${Math.max(4, p.mm / max * 100)}%` }} />}</div>{(i === 0 || i === serie.length - 1 || i % Math.max(1, Math.ceil(serie.length / 6)) === 0) && <small>{data(p.data).slice(0, 5)}</small>}</div>)}</div> : <p className="clima-sem-dados">Ainda não há observações para apresentar.</p>}
-            <div className="clima-legenda"><span><i /> Observado</span><span><i className="falta" /> Em falta</span>{c.limite && <span className="clima-limite">Limite: {mm(c.limite.valor ?? 0)}</span>}</div>
+          <section className="clima-indicadores" aria-label="Resumo da chuva">
+            <article className="clima-indicador"><span className="clima-indicador-icone chuva"><Icone nome="chuva" tamanho={19} /></span><div><small>Chuva acumulada</small><strong>{mm(c.acumulado ?? 0)}</strong></div><span className="clima-selo azul">Observado</span></article>
+            <article className="clima-indicador"><span className="clima-indicador-icone limite"><Icone nome="info" tamanho={19} /></span><div><small>Limite da apólice</small><strong>{c.limite ? mm(c.limite.valor ?? 0) : '—'}</strong></div><span className="clima-selo neutro">Janela: {plural(c.limite?.janelaDias ?? c.diasJanela ?? 0, 'dia', 'dias')}</span></article>
+            <article className="clima-indicador"><span className="clima-indicador-icone dados"><Icone nome="escudo" tamanho={19} /></span><div><small>Dias com dados</small><strong>{c.diasComDados ?? 0} / {c.diasJanela ?? 0}</strong></div><span className={`clima-selo ${emFalta ? 'neutro' : 'verde'}`}>{emFalta ? `${emFalta} em falta` : 'Actualizado'}</span></article>
           </section>
-          <section className="bloco clima-dados-card"><div className="clima-titulo-card"><h2>Situação dos dados</h2><span className={`clima-estado-ponto${emFalta ? ' pendente' : ''}`} /></div>
-            <div className="clima-dados-linha"><span>Dias com observações</span><strong>{c.diasComDados ?? 0} de {c.diasJanela ?? 0}</strong></div>
-            <div className="clima-dados-linha"><span>Última actualização</span><strong>{dataHora(c.ultimaActualizacao)}</strong></div>
-            <div className="clima-dados-linha"><span>Limite da apólice</span><strong>{c.limite ? `${mm(c.limite.valor ?? 0)} · ${c.limite.direccao === 'acima' ? 'acima' : 'abaixo'} · ${plural(c.limite.janelaDias ?? 0, 'dia', 'dias')}` : 'Não definido'}</strong></div>
-            {c.aviso && <p className="clima-aviso"><Icone nome="info" tamanho={16} /> {avisoLegivel(c.aviso)}</p>}
+          <section className="clima-grelha">
+            <article className="bloco clima-grafico-card">
+              <div className="clima-card-cabecalho"><div><span className="clima-eyebrow">PRECIPITAÇÃO</span><h2>Chuva acumulada · {primeiraData ? data(primeiraData) : '—'} — {ultimaData ? data(ultimaData) : '—'}</h2></div><label className="clima-periodo"><span className="sr-only">Período do gráfico</span><select value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option><option value={180}>Últimos 180 dias</option><option value={366}>Últimos 366 dias</option></select></label></div>
+              {serie.length ? <div className="clima-grafico-area" role="img" aria-label={`Precipitação acumulada nos últimos ${serie.length} dias; limite da apólice ${c.limite ? mm(c.limite.valor ?? 0) : 'não definido'}.`}>
+                <div className="clima-eixo"><span>{mm(max)}</span><span>{mm(max * .66)}</span><span>{mm(max * .33)}</span><span>0 mm</span></div><div className="clima-trama"><i /><i /><i /><i />{c.limite && <div className="clima-linha-limite" style={{ bottom: `${Math.min(100, (c.limite.valor ?? 0) / max * 100)}%` }}><span>Limite {mm(c.limite.valor ?? 0)}</span></div>}<div className="clima-barras">{pontos.map((p, i) => <div className={`clima-barra${p.mm == null ? ' sem-valor' : ''}${i === pontos.length - 1 ? ' ultima' : ''}`} key={`${p.data}-${i}`} title={`${data(p.data)}: ${p.mm == null ? 'sem dados' : mm(p.acumulado ?? 0)}`}><i style={{ height: p.acumulado == null ? '0%' : `${Math.max(1, p.acumulado / max * 100)}%` }} /></div>)}</div></div>
+                <div className="clima-eixo-datas"><span>{primeiraData ? data(primeiraData) : ''}</span><span>{ultimaData ? data(ultimaData) : ''}</span></div>
+              </div> : <p className="clima-sem-dados">Ainda não há observações para este período.</p>}
+              <div className="clima-legenda"><span><i /> Dados observados</span>{c.limite && <span><i className="limite" /> Limite da apólice</span>}{emFalta > 0 && <span>{emFalta} dias sem dados</span>}</div>
+            </article>
+            <aside className="bloco clima-fonte-card"><span className="clima-eyebrow">FONTE E ACTUALIZAÇÃO</span><h2>O que estes dados significam</h2>
+              <div className="clima-fonte-linha"><span>Fonte</span><strong>{c.fonte?.nome ?? 'Não indicada'}</strong><small>{c.fonte?.resolucao ?? 'Fonte de precipitação da apólice'}</small></div>
+              <div className="clima-fonte-linha"><span>Última actualização</span><strong>{dataHora(c.ultimaActualizacao)}</strong></div>
+              <div className="clima-fonte-linha"><span>Apólice</span><strong>{apolice?.referencia ?? apolice?.numero ?? '—'}</strong><small>{apolice?.parcela?.nome ?? 'Parcela segurada'}</small></div>
+              {(c.aviso || emFalta > 0) && <p className="clima-aviso"><Icone nome="info" tamanho={16} /> {c.aviso ? avisoLegivel(c.aviso) : `${emFalta} ${plural(emFalta, 'dia sem observação', 'dias sem observação')} nesta janela.`}</p>}
+            </aside>
           </section>
-          <section className="clima-decisao-card"><span className="clima-decisao-icone"><Icone nome="info" tamanho={18} /></span><div><strong>Em falta não significa zero.</strong><p>Os dias sem valor válido são assinalados no gráfico. A chuva apresentada é informativa; o CHIRPS por satélite não decide indemnizações.</p><span><Icone nome="escudo" tamanho={12} /> Dados da apólice seleccionada</span></div></section>
+          <aside className="clima-nota"><span><Icone nome="info" tamanho={17} /></span><div><strong>Observado não é previsão</strong><p>Os valores representam chuva observada na zona da apólice. Dias sem dados não são contabilizados como zero e esta informação, por si só, não determina indemnizações.</p></div></aside>
         </>
       }}</Conteudo>}
     </div>
@@ -62,16 +80,36 @@ export function Clima() {
 // ---------- A05 ----------
 export function Simular() {
   const parcelas = usePedido((s) => agricultor.parcelas(undefined, { signal: s }), [])
-  const [pedido, setPedido] = useState({ parcelaId: '', dataSementeira: '', capital: '' })
+  const fazendas = usePedido((s) => agricultor.fazendas({ signal: s }), [])
+  const produtos = usePedido((s) => agricultor.produtos({ signal: s }), [])
+  const [etapa, setEtapa] = useState(1)
+  const [pedido, setPedido] = useState({ parcelaId: '', parcelaCulturaId: '', cultura: undefined as Cultura | undefined, dataSementeira: '', capital: '', produtoId: '' })
   const [cotacao, setCotacao] = useState<CotacaoResponse | null>(null)
   const [proposta, setProposta] = useState<PropostaResponse | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const corpo = { parcelaId: pedido.parcelaId, dataSementeira: pedido.dataSementeira, capital: pedido.capital ? Number(pedido.capital.replace(/\s/g, '').replace(',', '.')) : null }
+  const parcela = parcelas.dados?.find((p) => p.id === pedido.parcelaId)
+  const culturas: ParcelaCulturaResponse[] = parcela?.culturas?.length ? parcela.culturas : parcela?.cultura ? [{ cultura: parcela.cultura, culturaNome: parcela.culturaNome }] : []
+  const cultura = culturas.find((c) => c.id === pedido.parcelaCulturaId) ?? culturas.find((c) => c.cultura === pedido.cultura) ?? culturas[0]
+  const produtosDisponiveis = (produtos.dados ?? []).filter((p) => p.activo !== false && (!cultura?.cultura || p.cultura === cultura.cultura))
+  const produto = produtosDisponiveis.find((p) => p.id === pedido.produtoId)
+  const capitalNumero = pedido.capital ? Number(pedido.capital.replace(/\s/g, '').replace(',', '.')) : null
+  const corpo = { parcelaId: pedido.parcelaId, dataSementeira: pedido.dataSementeira, capital: capitalNumero, parcelaCulturaId: cultura?.id ?? null, cultura: cultura?.cultura ?? pedido.cultura ?? null, produtoId: pedido.produtoId || null }
+
+  function actualizarParcela(p: ParcelaResponse) {
+    const culturasParcela = p.culturas?.length ? p.culturas : p.cultura ? [{ cultura: p.cultura, culturaNome: p.culturaNome }] : []
+    setPedido({ ...pedido, parcelaId: p.id ?? '', parcelaCulturaId: culturasParcela[0]?.id ?? '', cultura: culturasParcela[0]?.cultura, produtoId: '', capital: '' })
+    setCotacao(null); setProposta(null); setErro('')
+  }
+
+  function actualizarCultura(c: ParcelaCulturaResponse) {
+    setPedido({ ...pedido, parcelaCulturaId: c.id ?? '', cultura: c.cultura, produtoId: '' })
+    setCotacao(null); setProposta(null); setErro('')
+  }
 
   async function cotar() {
     setErro(''); setOcupado(true); setProposta(null)
-    try { setCotacao(await agricultor.cotar(corpo)) } catch (x) { setCotacao(null); setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
+    try { setCotacao(await agricultor.cotar(corpo)); setEtapa(5) } catch (x) { setCotacao(null); setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
   }
   async function propor() {
     setErro(''); setOcupado(true)
@@ -79,22 +117,22 @@ export function Simular() {
   }
 
   return (
-    <div className="pilha-g">
-      <Bloco>
-        <Cabecalho kicker="SIMULAÇÃO" titulo="Simular o seguro de chuva">A simulação não compromete: a proposta só é criada quando a pedir.</Cabecalho>
-        <Conteudo pedido={parcelas} vazio={(l) => l.length === 0 ? <Vazio titulo="Precisa de uma parcela" accao={<Link className="botao" to="/agricultor/fazendas">Registar parcela</Link>} /> : null}>
-          {(l) => <div className="pilha">
-            <label className="campo"><span>Parcela</span><select value={pedido.parcelaId} onChange={(e) => setPedido({ ...pedido, parcelaId: e.target.value })}><option value="">Escolha…</option>{l.map((p) => <option key={p.id} value={p.id}>{p.nome} · {p.culturaNome ?? p.cultura} · {numero(p.areaHa ?? 0)} ha</option>)}</select></label>
-            <label className="campo"><span>Data da sementeira</span><input type="date" value={pedido.dataSementeira} onChange={(e) => setPedido({ ...pedido, dataSementeira: e.target.value })} /></label>
-            <label className="campo"><span>Capital a segurar (AOA, opcional)</span><input inputMode="decimal" value={pedido.capital} onChange={(e) => setPedido({ ...pedido, capital: e.target.value })} placeholder="Omissão: capital por hectare do produto" /></label>
-            <button className="botao" disabled={ocupado || !pedido.parcelaId || !pedido.dataSementeira} onClick={cotar}>{ocupado ? 'A calcular…' : 'Calcular prémio'}</button>
-          </div>}
-        </Conteudo>
-        {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
-      </Bloco>
-      {cotacao && <CotacaoVista c={cotacao} />}
-      {cotacao?.elegivel && !proposta && <button className="botao" disabled={ocupado} onClick={propor}>Pedir proposta com estes valores</button>}
-      {proposta && <Bloco><Cabecalho kicker="PROPOSTA CRIADA" titulo={proposta.referencia ?? 'Proposta'}>Válida até {dataHora(proposta.expiraEm)}. Aceite as condições para seguir para o pagamento do prémio.</Cabecalho><Link className="botao" to="/agricultor/propostas">Ver e aceitar a proposta <Icone nome="avancar" /></Link></Bloco>}
+    <div className="pilha-g simulacao-pagina">
+      <Conteudo pedido={parcelas} vazio={(l) => l.length === 0 ? <Vazio titulo="Precisa de uma parcela" accao={<Link className="botao" to="/agricultor/fazendas">Registar parcela</Link>} /> : null}>
+        {(lista) => <section className="simulador">
+          <nav className="simulador-etapas" aria-label="Etapas da simulação">{['Fazenda', 'Cultura', 'Produto', 'Cobertura', 'Resumo'].map((nome, i) => <div className={`simulador-etapa${etapa === i + 1 ? ' actual' : ''}${etapa > i + 1 ? ' concluida' : ''}`} key={nome}><span>{etapa > i + 1 ? <Icone nome="certo" tamanho={13} /> : i + 1}</span><small>{nome}</small></div>)}</nav>
+          <div className="simulador-corpo"><span className="simulador-passo">PASSO {etapa} DE 5</span>
+            {etapa === 1 && <><h2>Escolha a fazenda e parcela</h2><p className="simulador-intro">Seleccione a parcela onde pretende activar a proteção.</p><div className="simulador-opcoes">{lista.map((p) => { const fazenda = (fazendas.dados ?? []).find((f) => f.id === p.fazendaId); const activa = pedido.parcelaId === p.id; return <button type="button" className={`simulacao-opcao${activa ? ' seleccionada' : ''}`} key={p.id} onClick={() => actualizarParcela(p)}><Icone nome="planta" tamanho={22} /><strong>{fazenda?.nome ?? 'Fazenda'} · {p.nome ?? 'Parcela'}</strong><small>{p.culturaNome ?? p.cultura ?? 'Cultura por seleccionar'} · {numero(p.areaHa ?? p.areaHectares ?? 0)} ha</small>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>})}</div></>}
+            {etapa === 2 && <><h2>Seleccione cultura e campanha</h2><p className="simulador-intro">A cultura e a campanha correspondem ao registo desta parcela.</p><div className="simulador-campos">{culturas.length > 1 ? <label className="campo"><span>Cultura</span><select value={cultura?.id ?? ''} onChange={(e) => actualizarCultura(culturas.find((c) => c.id === e.target.value) ?? culturas[0])}>{culturas.map((c, i) => <option key={c.id ?? i} value={c.id ?? ''}>{c.culturaNome ?? c.cultura}</option>)}</select></label> : <div className="simulador-campo"><span>Cultura</span><strong>{cultura?.culturaNome ?? cultura?.cultura ?? 'Sem cultura registada'}</strong></div>}<div className="simulador-campo"><span>Campanha</span><strong>{cultura?.campanha ?? parcela?.campanha ?? 'Não indicada no registo'}</strong></div><label className="campo"><span>Data da sementeira</span><input type="date" value={pedido.dataSementeira} onChange={(e) => { setPedido({ ...pedido, dataSementeira: e.target.value }); setCotacao(null) }} /></label></div></>}
+            {etapa === 3 && <><h2>Escolha o produto</h2><p className="simulador-intro">Produtos activos disponíveis para a cultura seleccionada.</p><Conteudo pedido={produtos} vazio={(l) => l.length === 0 ? <p className="simulador-sem-opcoes">Não há produtos activos disponíveis.</p> : null}>{() => produtosDisponiveis.length ? <div className="simulador-opcoes">{produtosDisponiveis.map((p) => { const activa = pedido.produtoId === p.id; return <button type="button" className={`simulacao-opcao${activa ? ' seleccionada' : ''}`} key={p.id} onClick={() => { setPedido({ ...pedido, produtoId: p.id ?? '' }); setCotacao(null); setProposta(null) }}><Icone nome="chuva" tamanho={22} /><strong>{p.nome ?? 'Produto de seguro'}</strong><small>{p.culturaNome ?? p.cultura} · {p.fases?.length ?? 0} janelas de cobertura</small>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>})}</div> : <p className="simulador-sem-opcoes">Não há produtos activos para esta cultura.</p>}</Conteudo></>}
+            {etapa === 4 && <><h2>Conheça a sua cobertura</h2><p className="simulador-intro">Reveja os parâmetros do produto antes de calcular a simulação.</p>{produto ? <><div className="simulador-cobertura"><div className="simulador-medidor"><strong>{produto.fases?.[0]?.gatilhoMm ?? '—'}</strong><small>mm</small></div><div><strong>{produto.nome}</strong><p>{produto.fases?.length ? `${produto.fases.length} ${plural(produto.fases.length, 'janela de cobertura', 'janelas de cobertura')} com gatilhos definidos pelo produto.` : 'As condições serão apresentadas na simulação.'}</p>{produto.fases?.map((f, i) => <small className="simulador-fase" key={f.id ?? i}>{f.nome ?? `Janela ${i + 1}`} · dias {f.diaInicio ?? '—'}–{f.diaFim ?? '—'} · gatilho {f.gatilhoMm ?? '—'} mm</small>)}{produto.avisos?.map((a) => <small className="simulador-fase" key={a}>{avisoLegivel(a)}</small>)}</div></div><label className="campo simulador-capital"><span>Capital a segurar (AOA, opcional)</span><input inputMode="decimal" value={pedido.capital} onChange={(e) => { setPedido({ ...pedido, capital: e.target.value }); setCotacao(null) }} placeholder={`Por omissão: ${aoa(produto.capitalPorHectare ?? 0)} por hectare`} /></label></> : <p className="simulador-sem-opcoes">Seleccione um produto para ver a cobertura.</p>}</>}
+            {etapa === 5 && cotacao && <><h2>A sua simulação</h2><p className="simulador-intro">Valores calculados para a parcela, produto e data seleccionados.</p>{cotacao.elegivel ? <><div className="simulador-resumo"><article><span>Prémio estimado</span><strong>{aoa(cotacao.premio?.total ?? 0)}</strong></article><article><span>Capital seguro</span><strong>{aoa(cotacao.capital ?? 0)}</strong></article><article className="maximo"><span>Possível indemnização máxima</span><strong>{aoa(Math.max(0, ...(cotacao.niveisIndemnizacao ?? []).map((n) => n.valorAoa ?? 0)))}</strong></article></div><details className="simulador-detalhes"><summary>Ver condições e detalhes da simulação</summary><CotacaoVista c={cotacao} /></details></> : <CotacaoVista c={cotacao} />}</>}
+            {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
+            {proposta && <div className="simulador-proposta"><strong>Proposta criada: {proposta.referencia ?? 'com sucesso'}</strong><span>Válida até {dataHora(proposta.expiraEm)}.</span><Link to="/agricultor/propostas">Ver e aceitar proposta <Icone nome="avancar" /></Link></div>}
+            <footer className="simulador-accoes">{etapa > 1 && <button className="botao-sec simulador-voltar" type="button" onClick={() => { setEtapa(etapa - 1); setErro('') }}><Icone nome="voltar" tamanho={16} /> Voltar</button>}{etapa < 4 && <button className="botao simulador-continuar" type="button" disabled={(etapa === 1 && !pedido.parcelaId) || (etapa === 2 && (!cultura?.cultura || !pedido.dataSementeira)) || (etapa === 3 && !produto)} onClick={() => setEtapa(etapa + 1)}>Continuar <Icone nome="avancar" tamanho={16} /></button>}{etapa === 4 && <button className="botao simulador-continuar" type="button" disabled={ocupado || !produto || !pedido.dataSementeira || (pedido.capital !== '' && (!Number.isFinite(capitalNumero) || (capitalNumero ?? 0) <= 0))} onClick={cotar}>{ocupado ? 'A calcular…' : 'Calcular simulação'} <Icone nome="avancar" tamanho={16} /></button>}{etapa === 5 && cotacao?.elegivel && !proposta && <button className="botao simulador-continuar" type="button" disabled={ocupado} onClick={propor}>{ocupado ? 'A criar proposta…' : 'Pedir proposta'} <Icone nome="avancar" tamanho={16} /></button>}{etapa === 5 && <button className="botao-sec simulador-continuar" type="button" onClick={() => { setEtapa(4); setCotacao(null); setProposta(null) }}>Rever condições</button>}</footer>
+          </div>
+        </section>}
+      </Conteudo>
     </div>
   )
 }
@@ -121,20 +159,21 @@ function CotacaoVista({ c }: { c: CotacaoResponse }) {
 // ---------- A06 ----------
 export function Propostas() {
   return (
-    <Bloco>
-      <Cabecalho kicker="SUBSCRIÇÃO" titulo="As suas propostas" />
+    <div className="pilha-g propostas-pagina">
       <ListaPaginada carregar={(p, t, s) => agricultor.propostas(p, t, { signal: s })} singular="proposta" pluralNome="propostas"
         vazio={{ titulo: 'Ainda não pediu nenhuma proposta', texto: <Link to="/agricultor/simular">Simule um seguro para pedir a primeira.</Link> }}>
-        {(itens, recarregar) => <div className="pilha">{itens.map((p) => <PropostaLinha key={p.id} id={p.id!} onMudou={recarregar} />)}</div>}
+        {(itens, recarregar) => <div className="propostas-lista">{itens.map((p) => <PropostaLinha key={p.id} resumo={p} id={p.id!} onMudou={recarregar} />)}</div>}
       </ListaPaginada>
-    </Bloco>
+    </div>
   )
 }
 
-function PropostaLinha({ id, onMudou }: { id: string; onMudou: () => void }) {
+function PropostaLinha({ id, resumo, onMudou }: { id: string; resumo: PropostaListaItemResponse; onMudou: () => void }) {
   const p = usePedido((s) => agricultor.proposta(id, { signal: s }), [id])
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [compreendeRisco, setCompreendeRisco] = useState(false)
+  const [aceitaCondicoes, setAceitaCondicoes] = useState(false)
   async function fazer(f: () => Promise<unknown>) {
     setErro(''); setOcupado(true)
     try { await f(); p.recarregar(); onMudou(); dadosMudaram() } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
@@ -142,18 +181,39 @@ function PropostaLinha({ id, onMudou }: { id: string; onMudou: () => void }) {
   return (
     <Conteudo pedido={p}>{(d) => {
       const accoes = new Set((d.proximasAccoes ?? []).map((a) => a.accao))
-      return <article className="bloco">
-        <Cabecalho kicker={d.referencia ?? undefined} titulo={`Prémio ${aoa(d.premioTotal ?? 0)}`} accoes={<Etiqueta estado={d.estado} nome={d.estadoNome} />}>Capital {aoa(d.capital ?? 0)} · campanha {d.campanha} · expira {dataHora(d.expiraEm)}</Cabecalho>
-        {d.condicoes && <details><summary>Condições</summary><p className="secundario">{d.condicoes}</p></details>}
-        {(d.avisos ?? []).map((a) => <p key={a} className="secundario pequeno">{avisoLegivel(a)}</p>)}
-        <div className="linha">
-          {accoes.has('aceitar') && <button className="botao" disabled={ocupado} onClick={() => fazer(() => agricultor.aceitarProposta(id))}>Aceitar as condições</button>}
-          {accoes.has('pagamento') && <Link className="botao" to={`/agricultor/pagamento?proposta=${id}`}>Pagar o prémio</Link>}
-          {accoes.has('emitir') && <button className="botao" disabled={ocupado} onClick={() => fazer(() => agricultor.emitirProposta(id))}>Emitir a apólice</button>}
-          {d.apoliceId && <Link className="botao botao-sec" to={`/agricultor/apolices/${d.apoliceId}`}>Ver apólice</Link>}
-        </div>
-        {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
-      </article>
+      const podeAceitar = accoes.has('aceitar')
+      return <div className="revisao-proposta-grelha">
+        <article className="bloco revisao-proposta">
+          <div className="revisao-titulo"><div><span className="agricultor-mini-kicker">PROPOSTA {d.referencia ?? resumo.referencia ?? ''}</span><h2>Reveja antes de aceitar</h2></div><Etiqueta estado={d.estado} nome={d.estadoNome} /></div>
+          <dl className="revisao-campos">
+            <div><dt>Fazenda e parcela</dt><dd>{resumo.fazenda?.nome ?? '—'} · {resumo.parcela?.nome ?? '—'}</dd></div>
+            <div><dt>Cultura e campanha</dt><dd>{d.cultura ?? '—'} · {d.campanha ?? '—'}</dd></div>
+            <div><dt>Produto</dt><dd>{resumo.produto?.nome ?? `Produto ${d.produtoVersao ? `v${d.produtoVersao}` : ''}`}</dd></div>
+            <div><dt>Capital seguro</dt><dd>{aoa(d.capital ?? resumo.capital ?? 0)}</dd></div>
+            <div><dt>Prémio</dt><dd>{aoa(d.premioTotal ?? resumo.premio ?? 0)}</dd></div>
+            <div><dt>Vigência</dt><dd>{resumo.vigencia?.inicio && resumo.vigencia.fim ? `${data(resumo.vigencia.inicio)} — ${data(resumo.vigencia.fim)}` : 'Não indicada na proposta'}</dd></div>
+          </dl>
+          <details className="revisao-condicoes"><summary><Icone nome="documento" tamanho={16} /> Condições completas</summary>
+            {d.condicoes ? <p>{d.condicoes}</p> : <p>As condições detalhadas não foram devolvidas para esta proposta.</p>}
+            {(d.avisos ?? []).map((a) => <p className="secundario pequeno" key={a}>{avisoLegivel(a)}</p>)}
+          </details>
+          {podeAceitar && <div className="revisao-consentimentos">
+            <label><input type="checkbox" checked={compreendeRisco} onChange={(e) => setCompreendeRisco(e.target.checked)} /><span>Compreendo que pode haver perda sem activação do índice.</span></label>
+            <label><input type="checkbox" checked={aceitaCondicoes} onChange={(e) => setAceitaCondicoes(e.target.checked)} /><span>Li e aceito as condições desta proposta.</span></label>
+          </div>}
+          {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
+          <div className="revisao-accoes">
+            {podeAceitar && <button className="botao revisao-aceitar" disabled={ocupado || !compreendeRisco || !aceitaCondicoes} onClick={() => fazer(() => agricultor.aceitarProposta(id))}>{ocupado ? 'A registar aceitação…' : 'Aceitar e escolher pagamento'} <Icone nome="avancar" tamanho={16} /></button>}
+            {accoes.has('pagamento') && <Link className="botao revisao-aceitar" to={`/agricultor/pagamento?proposta=${id}`}>Pagar o prémio <Icone nome="avancar" tamanho={16} /></Link>}
+            {accoes.has('emitir') && <button className="botao revisao-aceitar" disabled={ocupado} onClick={() => fazer(() => agricultor.emitirProposta(id))}>Emitir a apólice <Icone nome="avancar" tamanho={16} /></button>}
+            {d.apoliceId && <Link className="botao botao-sec" to={`/agricultor/apolices/${d.apoliceId}`}>Ver apólice</Link>}
+          </div>
+        </article>
+        <aside className="bloco revisao-informacao"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h3>{podeAceitar ? 'Aceitação informada' : 'Estado da contratação'}</h3><p>{podeAceitar ? 'Aceitar as condições não confirma o pagamento. A cobertura depende da cobrança do prémio e da data de início.' : d.estadoNome ?? 'Acompanhe aqui os próximos passos da proposta.'}</p>
+          {d.expiraEm && <div className="revisao-expira"><span>Válida até</span><strong>{dataHora(d.expiraEm)}</strong></div>}
+          {d.apoliceId && <Link to={`/agricultor/apolices/${d.apoliceId}`}>Consultar apólice <Icone nome="avancar" tamanho={15} /></Link>}
+        </aside>
+      </div>
     }}</Conteudo>
   )
 }
@@ -163,12 +223,15 @@ export function Pagamento() {
   const q = new URLSearchParams(window.location.search).get('proposta')
   const lista = usePedido((s) => agricultor.propostas(1, 100, { signal: s }), [])
   const pendentes = (lista.dados?.itens ?? []).filter((p) => p.estado === 'Aceite' || p.estado === 'PremioPendente' || p.estado === 'ProntaAEmitir')
-  const id = q ?? pendentes[0]?.id ?? ''
+  const [selecao, setSeleccao] = useState(q ?? '')
+  const id = q ?? (selecao || pendentes[0]?.id || '')
   return (
-    <div className="pilha-g">
-      <FaixaSimulado texto="o pagamento do prémio é simulado; nenhum dinheiro real é movimentado" />
+    <div className="pilha-g pagamento-pagina">
       <Conteudo pedido={lista} vazio={() => !id ? <Vazio titulo="Nenhum prémio por pagar">Quando aceitar uma proposta, o pagamento do prémio aparece aqui.</Vazio> : null}>
-        {() => <PagarProposta id={id} />}
+        {() => <>
+          {!q && pendentes.length > 1 && <label className="campo pagamento-seleccao"><span>Proposta</span><select value={id} onChange={(e) => setSeleccao(e.target.value)}>{pendentes.map((item) => <option key={item.id} value={item.id}>{item.referencia ?? 'Proposta'} · {aoa(item.premio ?? 0)}</option>)}</select></label>}
+          <PagarProposta id={id} />
+        </>}
       </Conteudo>
     </div>
   )
@@ -176,35 +239,47 @@ export function Pagamento() {
 
 function PagarProposta({ id }: { id: string }) {
   const p = usePedido((s) => agricultor.pagamentoProposta(id, { signal: s }), [id])
-  const [metodo, setMetodo] = useState<MetodoPagamento>('MulticaixaExpress')
+  const [metodo, setMetodo] = useState<MetodoPagamento | ''>('')
   // Uma chave por acção de pagamento; reutilizada se o utilizador repetir depois de uma falha de rede.
   const chave = useMemo(() => novaChaveIdempotencia('premio'), [])
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [copiado, setCopiado] = useState(false)
   async function iniciar() {
     setErro(''); setOcupado(true)
     try { await agricultor.iniciarPagamento(id); p.recarregar() } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
   }
-  async function simular() {
+  async function simular(metodoSeleccionado: MetodoPagamento) {
     setErro(''); setOcupado(true)
-    try { await agricultor.simularPagamento(id, { metodo }, chave); p.recarregar(); dadosMudaram() } catch (x) {
+    try { await agricultor.simularPagamento(id, { metodo: metodoSeleccionado }, chave); p.recarregar(); dadosMudaram() } catch (x) {
       setErro(x instanceof ApiErro && x.naoDisponivel ? 'A simulação do pagamento não está disponível neste ambiente (produção). Use a referência para pagar pelos canais da NOSSA.' : mensagemDeErro(x))
     } finally { setOcupado(false) }
+  }
+  async function copiarReferencia(referencia: string) {
+    try { await navigator.clipboard.writeText(referencia); setCopiado(true); window.setTimeout(() => setCopiado(false), 1800) }
+    catch { setErro('Não foi possível copiar a referência. Seleccione e copie o número apresentado.') }
   }
   return (
     <Conteudo pedido={p}>{(d) => {
       const confirmado = d.estado === 'Confirmado'
-      return <Bloco>
-        <Cabecalho kicker={d.propostaReferencia ?? 'PROPOSTA'} titulo={`Prémio a pagar: ${aoa(d.valor ?? 0)}`} accoes={<Etiqueta estado={d.estado ?? 'Pendente'} nome={confirmado ? 'Prémio confirmado (simulado)' : d.estado ?? 'Por iniciar'} />} />
-        <Campos itens={[['Referência de pagamento', d.referenciaPagamento ?? 'Ainda não gerada'], ['Método', d.metodo ? METODOS[d.metodo] : '—'], ['Confirmado em', dataHora(d.pagoEm)]]} />
-        {!d.pagamentoId && <button className="botao" disabled={ocupado} onClick={iniciar}>Gerar a referência de pagamento</button>}
-        {d.pagamentoId && !confirmado && <div className="pilha">
-          <label className="campo"><span>Método</span><select value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPagamento)}>{(d.metodosDisponiveis ?? ['MulticaixaExpress', 'ReferenciaBancaria']).map((m) => <option key={m} value={m}>{METODOS[m]}</option>)}</select></label>
-          <button className="botao" disabled={ocupado} onClick={simular}>Simular o pagamento</button>
-        </div>}
-        {confirmado && <p><Icone nome="certo" /> Prémio confirmado (simulado). A proposta segue para emissão da apólice. <Link to="/agricultor/propostas">Ver proposta</Link></p>}
-        {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
-      </Bloco>
+      const metodos = d.metodosDisponiveis ?? ['MulticaixaExpress', 'ReferenciaBancaria']
+      const metodoActual = metodos.includes(metodo as MetodoPagamento) ? metodo as MetodoPagamento : metodos[0]
+      return <section className="pagamento-grelha">
+        <article className="bloco pagamento-cartao">
+          <span className="pagamento-kicker">PAGAMENTO SIMULADO</span>
+          <div className="pagamento-valor"><strong>{d.valor != null ? aoa(d.valor) : '—'}</strong><span>Prémio · Proposta {d.propostaReferencia ?? '—'}</span></div>
+          {d.referenciaPagamento ? <div className="pagamento-referencia"><div><span>Referência</span><strong>{d.referenciaPagamento}</strong></div><button type="button" onClick={() => copiarReferencia(d.referenciaPagamento!)}>{copiado ? 'Copiado' : 'Copiar'}</button></div> : <div className="pagamento-referencia pendente"><div><span>Referência</span><strong>Ainda não gerada</strong></div></div>}
+          {!d.pagamentoId && !confirmado && <button className="botao pagamento-principal" disabled={ocupado} onClick={iniciar}>{ocupado ? 'A gerar referência…' : 'Gerar referência de pagamento'} <Icone nome="avancar" tamanho={16} /></button>}
+          {d.pagamentoId && !confirmado && <><h2 className="pagamento-titulo-metodo">Escolha o método</h2><div className="pagamento-metodos" role="radiogroup" aria-label="Método de pagamento">{metodos.map((m) => <label className={`pagamento-metodo${metodoActual === m ? ' seleccionado' : ''}`} key={m}><input type="radio" name={`metodo-${id}`} value={m} checked={metodoActual === m} onChange={() => setMetodo(m)} /><span className="pagamento-metodo-icone"><Icone nome={m === 'MulticaixaExpress' ? 'carteira' : 'edificio'} tamanho={19} /></span><strong>{METODOS[m]}</strong>{metodoActual === m && <Icone nome="certo" tamanho={18} />}</label>)}</div><button className="botao pagamento-principal" disabled={ocupado || !metodoActual} onClick={() => metodoActual && simular(metodoActual)}>{ocupado ? 'A confirmar…' : 'Confirmar pagamento simulado'} <Icone nome="avancar" tamanho={16} /></button></>}
+          {confirmado && <div className="pagamento-confirmado"><Icone nome="certo" tamanho={19} /><div><strong>Prémio confirmado</strong><span>{dataHora(d.pagoEm)} · {d.metodo ? METODOS[d.metodo] : 'Pagamento registado'}</span></div></div>}
+          {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
+        </article>
+        <aside className="bloco pagamento-seguranca"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h2>{confirmado ? 'Pagamento registado' : 'Pagamento protegido'}</h2><p>Este protótipo não executa operações financeiras reais.</p>
+          <div className="pagamento-seguranca-linha"><Icone nome="certo" tamanho={17} /><div><strong>Valor e referência visíveis</strong><span>Confirme os dados antes de continuar.</span></div></div>
+          <div className="pagamento-seguranca-linha"><Icone nome="certo" tamanho={17} /><div><strong>Estado da operação</strong><span>A confirmação aparece quando o serviço regista o pagamento.</span></div></div>
+          {confirmado && <Link to="/agricultor/propostas">Voltar às propostas <Icone nome="avancar" tamanho={15} /></Link>}
+        </aside>
+      </section>
     }}</Conteudo>
   )
 }
@@ -212,34 +287,43 @@ function PagarProposta({ id }: { id: string }) {
 // ---------- A08 ----------
 export function Apolices() {
   return (
-    <Bloco>
-      <Cabecalho kicker="SEGURO" titulo="As suas apólices" />
+    <div className="pilha-g apolices-pagina">
       <ListaPaginada carregar={(p, t, s) => agricultor.apolices(p, t, { signal: s })} singular="apólice" pluralNome="apólices"
         vazio={{ titulo: 'Ainda não tem apólices', texto: <Link to="/agricultor/simular">Simule um seguro.</Link> }}>
-        {(itens) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Apólice</th><th>Parcela</th><th>Produto</th><th className="num">Capital</th><th>Vigência</th><th>Cobertura</th></tr></thead><tbody>
-          {itens.map((a) => <tr key={a.id}><td><Link to={`/agricultor/apolices/${a.id}`}><strong>{a.referencia ?? a.numero}</strong></Link></td><td>{a.parcela?.nome}</td><td>{a.produto?.nome}</td><td className="num">{aoa(a.capital ?? 0)}</td><td>{a.vigencia ? `${data(a.vigencia.inicio)} a ${data(a.vigencia.fim)}` : '—'}</td><td><Etiqueta estado={a.estadoCobertura} nome={a.estadoCoberturaNome} /></td></tr>)}
-        </tbody></table></div>}
+        {(itens) => <div className="apolices-lista">{itens.map((a) => <article className="bloco apolice-cartao" key={a.id}>
+          <header className="apolice-cartao-topo"><div><span className="agricultor-mini-kicker">APÓLICE {a.referencia ?? a.numero}</span><h2>{a.produto?.nome ?? 'Seguro agrícola'}</h2><p>{a.fazenda?.nome ?? 'Fazenda'} · {a.parcela?.nome ?? 'Parcela'}{a.provincia ? ` · ${a.provincia}` : ''}</p></div><Etiqueta estado={a.estadoCobertura} nome={a.estadoCoberturaNome} /></header>
+          <div className="apolice-metricas"><div><span>Capital seguro</span><strong>{aoa(a.capital ?? 0)}</strong></div><div><span>Prémio</span><strong>{aoa(a.premio ?? 0)}</strong></div><div><span>Vigência</span><strong>{a.vigencia?.inicio && a.vigencia.fim ? `${data(a.vigencia.inicio)} — ${data(a.vigencia.fim)}` : '—'}</strong></div><div><span>Cobertura</span><strong>{a.estadoCoberturaNome ?? 'Por confirmar'}</strong></div></div>
+          {(a.etapas?.length ?? 0) > 0 && <ol className="apolice-etapas">{a.etapas!.map((etapa, i) => <li className={`apolice-etapa ${etapa.estado?.toLowerCase() ?? 'pendente'}`} key={etapa.codigo ?? i}><span>{etapa.estado === 'Concluida' ? <Icone nome="certo" tamanho={14} /> : i + 1}</span><strong>{etapa.nome ?? etapa.codigo}</strong><small>{etapa.em ? data(etapa.em) : etapa.estado === 'Actual' ? 'Em curso' : etapa.estado === 'Falhada' ? 'Não concluída' : etapa.estado === 'Pendente' ? 'Pendente' : ''}</small></li>)}</ol>}
+          <footer className="apolice-cartao-accoes"><Link className="botao" to={`/agricultor/apolices/${a.id}`}>Ver apólice <Icone nome="avancar" tamanho={16} /></Link><Link className="botao botao-sec" to={`/agricultor/indemnizacoes?apolice=${a.id}`}>Eventos e pagamentos</Link></footer>
+        </article>)}</div>}
       </ListaPaginada>
-    </Bloco>
+    </div>
   )
 }
 
 export function ApoliceDetalhe() {
   const { id = '' } = useParams()
   const e = usePedido((s) => agricultor.ecraApolice(id, { signal: s }), [id])
+  const lista = useApolices()
   return (
-    <div className="pilha-g">
+    <div className="pilha-g apolice-detalhe-pagina">
       <Link to="/agricultor/apolices" className="botao-texto"><Icone nome="voltar" /> Apólices</Link>
-      <Conteudo pedido={e}>{(d) => <>
-        <Bloco>
-          <Cabecalho kicker={d.apolice?.referencia ?? d.apolice?.numero ?? undefined} titulo={`${d.fazenda?.nome ?? ''} · ${d.parcela?.nome ?? ''}`} accoes={<Etiqueta estado={d.apolice?.estado} nome={d.apolice?.estadoNome} />} />
-          <Campos itens={[['Capital', aoa(d.apolice?.capital ?? 0)], ['Prémio', aoa(d.apolice?.premioTotal ?? 0)], ['Cultura', d.apolice?.culturaNome], ['Sementeira', data(d.apolice?.dataSementeira)], ['Activada em', data(d.apolice?.dataActivacao)],
-            ['Pagamento do prémio', d.pagamentos?.premio ? (d.pagamentos.premio.estado === 'Confirmado' ? 'Prémio confirmado (simulado)' : d.pagamentos.premio.estadoNome ?? d.pagamentos.premio.estado) : 'Sem pagamento registado']]} />
-          {d.resumoExplicacao && <p><strong>{d.resumoExplicacao.titulo}</strong> {d.resumoExplicacao.mensagem}</p>}
-          {(d.avisos ?? []).map((a) => <p key={a} className="secundario pequeno">{avisoLegivel(a)}</p>)}
-          <div className="linha"><Link className="botao botao-sec" to={`/agricultor/clima`}>Ver a chuva</Link><Link className="botao botao-sec" to={`/agricultor/indemnizacoes?apolice=${id}`}>Eventos e pagamentos</Link></div>
-        </Bloco>
-      </>}</Conteudo>
+      <Conteudo pedido={e}>{(d) => {
+        const a = d.apolice
+        const resumo = lista.dados?.itens?.find((x) => x.id === id)
+        const pagamento = d.pagamentos?.premio
+        const etapas = resumo?.etapas ?? []
+        return <article className="bloco apolice-detalhe-cartao">
+          <header className="apolice-cartao-topo"><div><span className="agricultor-mini-kicker">APÓLICE {a?.referencia ?? a?.numero}</span><h2>{resumo?.produto?.nome ?? d.parcela?.nome ?? 'Seguro agrícola'}</h2><p>{d.fazenda?.nome ?? 'Fazenda'} · {d.parcela?.nome ?? 'Parcela'}{a?.culturaNome ? ` · ${a.culturaNome}` : ''}{d.parcela?.areaHa != null ? ` · ${numero(d.parcela.areaHa)} ha` : ''}</p></div><Etiqueta estado={resumo?.estadoCobertura ?? a?.estado} nome={resumo?.estadoCoberturaNome ?? a?.estadoNome} /></header>
+          <div className="apolice-metricas"><div><span>Capital seguro</span><strong>{a?.capital != null ? aoa(a.capital) : '—'}</strong></div><div><span>Prémio</span><strong>{a?.premioTotal != null ? aoa(a.premioTotal) : '—'}</strong></div><div><span>Vigência</span><strong>{resumo?.vigencia?.inicio && resumo.vigencia.fim ? `${data(resumo.vigencia.inicio)} — ${data(resumo.vigencia.fim)}` : '—'}</strong></div><div><span>Fonte da chuva</span><strong>{a?.fonteTipo ?? 'Não indicada'}</strong></div></div>
+          {etapas.length > 0 && <ol className="apolice-etapas detalhe">{etapas.map((etapa, i) => <li className={`apolice-etapa ${etapa.estado?.toLowerCase() ?? 'pendente'}`} key={etapa.codigo ?? i}><span>{etapa.estado === 'Concluida' ? <Icone nome="certo" tamanho={14} /> : i + 1}</span><strong>{etapa.nome ?? etapa.codigo}</strong><small>{etapa.em ? data(etapa.em) : etapa.estado === 'Actual' ? 'Em curso' : etapa.estado === 'Falhada' ? 'Não concluída' : etapa.estado === 'Pendente' ? 'Pendente' : ''}</small></li>)}</ol>}
+          <div className="apolice-detalhe-info"><div><span>Pagamento do prémio</span><strong>{pagamento ? pagamento.estado === 'Confirmado' ? 'Prémio confirmado (simulado)' : pagamento.estadoNome ?? pagamento.estado : 'Sem pagamento registado'}</strong>{pagamento?.confirmadoEm && <small>{dataHora(pagamento.confirmadoEm)}</small>}</div><div><span>Data da sementeira</span><strong>{data(a?.dataSementeira)}</strong></div><div><span>Activada em</span><strong>{data(a?.dataActivacao)}</strong></div></div>
+          {d.proposta?.condicoes && <details className="apolice-condicoes"><summary><Icone nome="documento" tamanho={16} /> Condições da proposta</summary><p>{d.proposta.condicoes}</p></details>}
+          {d.resumoExplicacao && <p className="apolice-explicacao"><strong>{d.resumoExplicacao.titulo}</strong> {d.resumoExplicacao.mensagem}</p>}
+          {(d.avisos ?? []).map((aviso) => <p key={aviso} className="secundario pequeno">{avisoLegivel(aviso)}</p>)}
+          <footer className="apolice-cartao-accoes"><Link className="botao botao-sec" to="/agricultor/clima">Ver a chuva</Link><Link className="botao" to={`/agricultor/indemnizacoes?apolice=${id}`}>Eventos e pagamentos <Icone nome="avancar" tamanho={16} /></Link></footer>
+        </article>
+      }}</Conteudo>
     </div>
   )
 }
@@ -249,31 +333,44 @@ export function Indemnizacoes() {
   const aps = useApolices()
   const [id, setId] = useState(new URLSearchParams(window.location.search).get('apolice') ?? '')
   const escolhida = id || aps.dados?.itens[0]?.id || ''
+  const apoliceEscolhida = aps.dados?.itens?.find((a) => a.id === escolhida)
+  const contextoApolice = [apoliceEscolhida?.fazenda?.nome, apoliceEscolhida?.parcela?.nome].filter(Boolean).join(' · ')
   return (
-    <div className="pilha-g">
-      <FaixaSimulado texto="as indemnizações são pagas em simulação; só dizemos 'recebido' quando o estado o confirma" />
+    <div className="pilha-g indemnizacoes-pagina">
       <Conteudo pedido={aps} vazio={(p) => p.total === 0 ? <Vazio titulo="Ainda não tem apólice">Os eventos de chuva e os pagamentos aparecem aqui quando tiver seguro.</Vazio> : null}>
-        {(p) => <EscolherApolice apolices={p.itens} valor={escolhida} onMudar={setId} />}
+        {(p) => p.itens.length > 1 ? <div className="indemnizacoes-seleccao"><EscolherApolice apolices={p.itens} valor={escolhida} onMudar={setId} /></div> : null}
       </Conteudo>
-      {escolhida && <Bloco>
-        <Cabecalho kicker="EVENTOS" titulo="Eventos de chuva da apólice">Cada evento compara a chuva medida pela fonte principal com o limite da apólice.</Cabecalho>
+      {escolhida && <section className="indemnizacoes-eventos">
         <ListaPaginada key={escolhida} carregar={(pg, t, s) => agricultor.eventosApolice(escolhida, pg, t, { signal: s })} deps={[escolhida]} singular="evento" pluralNome="eventos"
           vazio={{ titulo: 'Nenhum evento nesta apólice', texto: 'Enquanto a chuva ficar dentro do limite, não há evento.' }}>
-          {(itens) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Evento</th><th>Janela</th><th className="num">Chuva medida</th><th className="num">Limite</th><th className="num">Valor calculado</th><th>Estado</th><th>Pagamento</th></tr></thead><tbody>
-            {itens.map((e) => <tr key={e.id}><td><strong>{e.referencia}</strong></td><td>{data(e.janelaInicio)} a {data(e.janelaFim)}</td><td className="num">{mm(e.chuvaMm ?? 0)}</td><td className="num">{e.limiteMm != null ? `${mm(e.limiteMm)} (${e.direccao})` : '—'}</td><td className="num">{aoa(e.valorCalculado ?? 0)}</td><td><Etiqueta estado={e.estado} nome={e.estadoNome} /></td>
-              <td>{e.pagamento ? <><strong>{e.pagamento.referencia}</strong><br /><Etiqueta estado={e.pagamento.estado} nome={estadoPagamentoTexto(e.pagamento.estado, e.pagamento.estadoNome)} /></> : 'Sem pagamento'}</td></tr>)}
-          </tbody></table></div>}
+          {(itens) => <div className="indemnizacoes-lista">{itens.map((e) => {
+            const pagamento = e.pagamento
+            const estadoPagamento = pagamento?.estado
+            const etapaActual = estadoPagamento === 'Recebida' ? 5 : estadoPagamento === 'Enviada' ? 4 : estadoPagamento === 'Reservada' ? 3 : estadoPagamento === 'AAutorizar' ? 2 : estadoPagamento === 'Rejeitada' || estadoPagamento === 'Excepcao' ? 2 : 0
+            const falhou = estadoPagamento === 'Rejeitada' || estadoPagamento === 'Excepcao'
+            const titulo = e.direccao?.toLowerCase() === 'acima' ? 'Excesso de precipitação' : e.direccao?.toLowerCase() === 'abaixo' ? 'Défice de precipitação' : 'Evento de precipitação'
+            return <article className="indemnizacao-evento" key={e.id}>
+              <header className="indemnizacao-evento-topo"><div><span className="indemnizacao-kicker">EVENTO CLIMÁTICO {e.referencia}</span><h2>{titulo}</h2><p>{contextoApolice ? `${contextoApolice} · ` : ''}Janela avaliada: {data(e.janelaInicio)} — {data(e.janelaFim)}</p></div><Etiqueta estado={e.estado} nome={e.estadoNome} /></header>
+              <div className="indemnizacao-conteudo">
+                <section className="bloco indemnizacao-calculo"><header><h3>Cálculo transparente</h3><span className="indemnizacao-dados"><Icone nome="certo" tamanho={14} /> {e.fonte ? `Fonte: ${e.fonte}` : 'Dados da apólice'}</span></header>
+                  <div className="indemnizacao-valores"><div><span>Valor observado</span><strong>{e.chuvaMm != null ? mm(e.chuvaMm) : '—'}</strong></div><Icone nome="avancar" tamanho={17} /><div><span>Limite aplicável</span><strong>{e.limiteMm != null ? `${mm(e.limiteMm)}${e.direccao ? ` · ${e.direccao}` : ''}` : '—'}</strong></div><Icone nome="avancar" tamanho={17} /><div className="calculado"><span>Valor calculado</span><strong>{e.valorCalculado != null ? aoa(e.valorCalculado) : '—'}</strong></div></div>
+                  {pagamento?.regraAplicada && <div className="indemnizacao-regra"><Icone nome="documento" tamanho={16} /><div><strong>Regra aplicada</strong><span>{pagamento.regraAplicada}</span></div></div>}
+                  <div className="indemnizacao-medicao">{e.fonte && <span>Fonte: {e.fonte}</span>}{e.medidoEm && <span>Medição actualizada: {dataHora(e.medidoEm)}</span>}</div>
+                </section>
+                <aside className="bloco indemnizacao-estado"><span className="indemnizacao-kicker">ESTADO DO PAGAMENTO</span><h3>Indemnização</h3>{pagamento ? <><ol className="indemnizacao-etapas">{['Calculada', 'Reservada', 'Enviada', 'Recebida'].map((nome, i) => { const passo = i + 1; const concluida = (passo === 1 && !!e.estado) || (passo > 1 && passo < etapaActual) || (passo === 4 && estadoPagamento === 'Recebida'); const actual = passo === etapaActual && !falhou; const etapaFalhou = falhou && passo === 2; const dataEtapa = nome === 'Reservada' ? pagamento.criadoEm : nome === 'Enviada' ? pagamento.enviadoEm : nome === 'Recebida' ? pagamento.recebidoEm : null; return <li className={`${concluida ? 'concluida' : ''}${actual ? ' actual' : ''}${etapaFalhou ? ' falhada' : ''}`} key={nome}><span>{concluida ? <Icone nome="certo" tamanho={13} /> : passo}</span><div><strong>{nome}</strong><small>{dataEtapa ? dataHora(dataEtapa) : etapaFalhou ? estadoPagamentoTexto(estadoPagamento, pagamento.estadoNome) : actual ? estadoPagamentoTexto(estadoPagamento, pagamento.estadoNome) : 'A aguardar'}</small></div></li>})}</ol><div className="indemnizacao-referencia"><span>Referência de pagamento</span><strong>{pagamento.referencia ?? '—'}</strong></div></> : <div className="indemnizacao-sem-pagamento"><Icone nome="info" tamanho={18} /><p>Ainda não existe um pagamento associado a este evento.</p><Etiqueta estado={e.estado} nome={e.estadoNome} /></div>}</aside>
+              </div>
+              <aside className="indemnizacao-nota"><Icone nome="info" tamanho={17} /><div><strong>Não precisa de comunicar uma ocorrência</strong><p>O evento paramétrico é avaliado com os dados observados e as regras da sua apólice.</p></div></aside>
+            </article>
+          })}</div>}
         </ListaPaginada>
-      </Bloco>}
-      {escolhida && <Bloco>
-        <Cabecalho kicker="PAGAMENTOS" titulo="Pagamentos de indemnização" />
+      </section>}
+      {escolhida && <section className="bloco indemnizacoes-historico">
+        <Cabecalho kicker="HISTÓRICO" titulo="Pagamentos de indemnização" />
         <ListaPaginada key={`p-${escolhida}`} carregar={(pg, t, s) => agricultor.pagamentosApolice(escolhida, pg, t, { signal: s })} deps={[escolhida]} singular="pagamento" pluralNome="pagamentos"
           vazio={{ titulo: 'Nenhum pagamento nesta apólice' }}>
-          {(itens) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Pagamento</th><th>Evento</th><th className="num">Valor</th><th>Regra</th><th>Estado</th><th>Recebido em</th></tr></thead><tbody>
-            {itens.map((p) => <tr key={p.id}><td><strong>{p.referencia}</strong></td><td>{p.eventoReferencia}</td><td className="num">{aoa(p.valor ?? 0)}</td><td>{p.regraAplicada}</td><td><Etiqueta estado={p.estado} nome={estadoPagamentoTexto(p.estado, p.estadoNome)} /></td><td>{p.estado === 'Recebida' ? dataHora(p.recebidoEm) : '—'}</td></tr>)}
-          </tbody></table></div>}
+          {(itens) => <div className="indemnizacoes-pagamentos">{itens.map((p) => <article className="indemnizacao-pagamento" key={p.id}><div><span>Pagamento {p.referencia}</span><strong>{p.eventoReferencia ?? 'Evento'}</strong></div><strong>{p.valor != null ? aoa(p.valor) : '—'}</strong><Etiqueta estado={p.estado} nome={estadoPagamentoTexto(p.estado, p.estadoNome)} /><small>{p.estado === 'Recebida' ? `Recebido ${dataHora(p.recebidoEm)}` : p.enviadoEm ? `Enviado ${dataHora(p.enviadoEm)}` : `Criado ${dataHora(p.criadoEm)}`}</small></article>)}</div>}
         </ListaPaginada>
-      </Bloco>}
+      </section>}
     </div>
   )
 }

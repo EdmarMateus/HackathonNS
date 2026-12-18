@@ -128,7 +128,7 @@ export function Layout({ perfil }: { perfil: Perfil }) {
   return (
     <div className={`shell ${perfil === 'agricultor' ? 'shell-agricultor' : `shell-trabalho shell-trabalho-${perfil}`}`}>
       <header className="topo">
-        <div className="dashboard-top-title">{ecra.codigo && <span className="dashboard-top-code">{ecra.codigo}</span>}<div><h1>{ecra.rotulo || area}</h1><p>{area}{s.papel && perfil === 'nossa' ? ` · ${ROTULO_PAPEL[s.papel]}` : ''}</p></div></div>
+        <div className="dashboard-top-title">{ecra.codigo && <span className="dashboard-top-code">{ecra.codigo}</span>}<div><h1>{ecra.rotulo || area}</h1><p>{perfil === 'agricultor' && ecra.codigo === 'A04' ? 'Chuva observada e dados da apólice' : perfil === 'agricultor' && ecra.codigo === 'A05' ? 'Calcule a sua protecção' : perfil === 'agricultor' && ecra.codigo === 'A06' ? 'Reveja antes de aceitar' : perfil === 'agricultor' && ecra.codigo === 'A07' ? 'Pagamento simulado' : perfil === 'agricultor' && ecra.codigo === 'A08' ? 'Contratos e documentos' : perfil === 'agricultor' && ecra.codigo === 'A09' ? 'Cálculos e pagamentos' : perfil === 'agricultor' && ecra.codigo === 'A10' ? 'Peça apoio à NOSSA' : perfil === 'agricultor' && ecra.codigo === 'A11' ? 'Acompanhe pedidos e visitas' : perfil === 'agricultor' && ecra.codigo === 'A12' ? 'Dados, ajuda e preferências' : `${area}${s.papel && perfil === 'nossa' ? ` · ${ROTULO_PAPEL[s.papel]}` : ''}`}</p></div></div>
         <div className="topo-accoes"><span className="header-avatar" title={s.nome} aria-label={`Sessão de ${s.nome}`}>{iniciais(s.nome)}</span></div>
       </header>
       <aside className="lateral">
