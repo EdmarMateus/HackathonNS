@@ -1,11 +1,14 @@
 /**
  * Configuração da ligação à API, lida só de variáveis de ambiente (Vite: VITE_*).
- * Nenhum URL fixo no código: cada front da Vercel define VITE_API_URL
- * (dev → cadelabs-api-dev, main → cadelabs-api-prod). Ver .env.example.
+ * A Vercel define VITE_API_URL por ambiente (dev → API dev, main → API prod).
+ * Em desenvolvimento local sem URL explícito, usa caminhos relativos encaminhados pelo proxy do Vite.
  *
  * Sem VITE_API_URL o build não parte: a app usa a mesma origem ('' → caminhos relativos,
- * útil com o proxy do `npm run dev`) e mostra que a API não está configurada.
+ * útil com o proxy do `npm run dev`).
  */
+// Em desenvolvimento local, a origem fica vazia para passar pelo proxy do Vite
+// (evita CORS). O destino padrão do proxy é a API dev publicada; pode ser trocado
+// por uma API local via API_PROXY_ALVO. Em produção, VITE_API_URL é explícita.
 const bruto = (import.meta.env.VITE_API_URL ?? '').trim()
 
 /** Base da API sem barra final ('' = mesma origem). */

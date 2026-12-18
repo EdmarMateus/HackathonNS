@@ -6,10 +6,10 @@ React 19 + Vite + TypeScript + react-router 7. São três perfis, escolhidos na 
 
 ```bash
 npm ci
-npm run dev        # http://localhost:5173, sem configuração: usa https://cadelabs-api-dev.onrender.com
+npm run dev        # http://localhost:5173; usa a API dev do Render, não precisa de BD local
 ```
 
-O servidor gratuito do Render pode estar a dormir. A app mostra "A acordar o servidor, pode demorar até 1 minuto" e repete sozinha. Na consola demo (Ctrl+Shift+D) há o botão **Acordar servidor**.
+O servidor gratuito do Render pode estar a dormir. A app mostra "A acordar o servidor, pode demorar até 1 minuto" e repete sozinha. Na consola demo (Ctrl+Shift+D) há o botão **Acordar servidor**. Se a API/BD remota estiver indisponível, os ecrãs apresentam o erro de carregamento e continuam navegáveis; dados e acções que dependem do servidor ficam indisponíveis até a ligação voltar.
 
 ## Back local
 
@@ -19,7 +19,7 @@ ConnectionStrings__Default='Host=localhost;Database=cadelabs;Username=postgres;P
 Database__ApplyMigrationsOnStartup=true dotnet run   # http://localhost:5003
 ```
 
-Depois, no front, crie `.env.local` com `VITE_API_URL=http://localhost:5003` (veja `.env.example`).
+Depois, no front, crie `.env.local` com `API_PROXY_ALVO=http://localhost:5003` (veja `.env.example`). Sem essa variável, o proxy do Vite usa a API dev publicada; assim não precisas de iniciar backend nem BD locais.
 
 ## Modo contingência (sem servidor)
 

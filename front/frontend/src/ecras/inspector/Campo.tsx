@@ -7,7 +7,7 @@ import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { dadosMudaram } from '../../estado/dados'
 import { filaCampo, ROTULO_OPERACAO, validarEvidencia, type ItemFila, type OperacaoCampo } from '../../campo/fila'
-import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, mensagemDeErro, Metricas, numero, plural } from '../kit'
+import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, mensagemDeErro, numero, plural } from '../kit'
 
 function useFila() {
   const [itens, setItens] = useState<ItemFila[]>([])
@@ -38,20 +38,36 @@ export function Inicio() {
   return (
     <div className="pilha-g">
       {fila.length > 0 && <p className="estado"><Icone nome="servidor" tamanho={16} /> {plural(fila.length, 'operação por enviar', 'operações por enviar')}. <Link to="/inspector/sincronizacao">Ver</Link></p>}
-      <Conteudo pedido={d}>{(x) => <>
-        <Metricas itens={[
-          { rotulo: 'Missões atribuídas', valor: numero(x.missoesAtribuidas ?? 0) },
-          { rotulo: 'Visitas agendadas', valor: numero(x.visitasAgendadas ?? 0), nota: x.proximaVisita ? `próxima ${dataHora(x.proximaVisita.dataProposta)}` : undefined },
-          { rotulo: 'Relatórios por enviar', valor: numero(x.rascunhosPorEnviar ?? 0) },
-        ]} />
-        {(x.proximasTarefas?.length ?? 0) > 0 && <Bloco><Cabecalho kicker="A FAZER" titulo="Próximas tarefas" /><ol className="pilha">{x.proximasTarefas!.map((t) => <li key={`${t.missaoId}-${t.tarefa}`}><Link className="ligacao-alvo" to={`/inspector/missoes/${t.missaoId}`}><strong>{t.referencia}</strong></Link> · {t.tarefa}{t.prazo && <small className="secundario"> · até {data(t.prazo)}</small>}</li>)}</ol></Bloco>}
-        <Bloco>
-          <Cabecalho kicker="MISSÕES" titulo="As minhas missões" />
-          {(x.atribuidas?.length ?? 0) === 0 ? <Vazio titulo="Sem missões atribuídas" /> : <ul className="pilha">{x.atribuidas!.map((m) => <li key={m.id} className="linha">
-            <Link className="ligacao-alvo" to={`/inspector/missoes/${m.id}`}><strong>{m.referencia}</strong></Link><span>{m.fazendaNome} · {m.parcelaNome} · {m.provincia}</span>{m.prioritaria && <Etiqueta estado="Alta" nome="Prioritária" />}<Etiqueta estado={m.estado} /><small className="secundario">prazo {data(m.dataLimite)}</small>
-          </li>)}</ul>}
-        </Bloco>
-      </>}</Conteudo>
+      <Conteudo pedido={d}>{(x) => {
+        const prioritarias = x.prioritarias?.[0] ?? x.atribuidas?.find((m) => m.prioritaria) ?? x.atribuidas?.[0]
+        const dataHero = prioritarias?.dataProposta ?? prioritarias?.dataLimite
+        const tarefas = x.proximasTarefas ?? []
+        return <div className="inspector-inicio">
+          <div className="dashboard-overview inspector-resumo-topo">
+            <section className="dashboard-hero dashboard-hero-inspector inspector-boas-vindas">
+              <div><p className="pagina-kicker">O MEU TRABALHO</p><h2>{prioritarias ? `Próxima missão: ${prioritarias.provincia ?? 'por confirmar'}` : 'As suas missões e tarefas'}</h2><p><Icone nome="localizacao" tamanho={16} />{prioritarias ? [prioritarias.fazendaNome, prioritarias.parcelaNome, prioritarias.provincia].filter(Boolean).join(' · ') : 'Não há missão prioritária atribuída neste momento.'}</p></div>
+              {dataHero && <div className="dashboard-date"><strong>{new Intl.DateTimeFormat('pt-PT', { day: '2-digit', timeZone: 'Africa/Luanda' }).format(new Date(dataHero))}</strong><span>{new Intl.DateTimeFormat('pt-PT', { month: 'short', timeZone: 'Africa/Luanda' }).format(new Date(dataHero)).replace('.', '').toUpperCase()}</span></div>}
+            </section>
+            <Bloco className="dashboard-stat inspector-stat-missoes"><span>Missões atribuídas</span><strong>{numero(x.missoesAtribuidas ?? 0)}</strong><small>{plural(x.prioritarias?.length ?? 0, 'prioritária', 'prioritárias')}</small></Bloco>
+          </div>
+          <div className="dashboard-metrics dashboard-inspector-metrics inspector-metricas">
+            <Bloco className="dashboard-stat"><span>Visitas agendadas</span><strong>{numero(x.visitasAgendadas ?? 0)}</strong><small>{x.proximaVisita?.dataProposta ? `Próxima: ${dataHora(x.proximaVisita.dataProposta)}` : 'Sem visita próxima registada'}</small></Bloco>
+            <Bloco className="dashboard-stat"><span>Rascunhos por enviar</span><strong>{numero(x.rascunhosPorEnviar ?? 0)}</strong><small className="dashboard-badge-warning">{fila.length ? plural(fila.length, 'operação local pendente', 'operações locais pendentes') : 'Sem operações locais pendentes'}</small></Bloco>
+          </div>
+          {prioritarias ? <section className="dashboard-hero dashboard-hero-inspector inspector-missao-prioritaria">
+            <div><Etiqueta estado={prioritarias.prioritaria ? 'Alta' : prioritarias.estado} nome={prioritarias.prioritaria ? 'Prioridade alta' : 'Missão atribuída'} /><small className="inspector-ref-missao">{prioritarias.referencia}</small>
+              <h2>{prioritarias.tipo === 'VerificacaoDeEvento' ? 'Verificar evento reportado' : 'Verificar estado da cultura'}</h2>
+              <p><Icone nome="pessoa" tamanho={16} /> {prioritarias.fazendaNome ?? 'Fazenda não indicada'} · {prioritarias.parcelaNome ?? 'Parcela não indicada'}</p>
+              <p><Icone nome="localizacao" tamanho={16} /> {prioritarias.provincia ?? 'Província não indicada'}</p>
+              <footer><span><Icone nome="documento" tamanho={16} /> {dataHero ? dataHora(dataHero) : `Prazo ${data(prioritarias.dataLimite)}`}</span><Link className="botao botao-claro" to={`/inspector/missoes/${prioritarias.id}`}>Ver missão <Icone nome="avancar" /></Link></footer>
+            </div>
+          </section> : <Bloco><Vazio titulo="Sem missões atribuídas">Quando receber uma missão, os detalhes e próximos passos aparecerão aqui.</Vazio></Bloco>}
+          <Bloco className="dashboard-task-list"><Cabecalho kicker="AGENDA" titulo="Próximas tarefas" accoes={<Link to="/inspector" className="botao-texto">Ver missões <Icone nome="avancar" /></Link>} />
+            {tarefas.length ? <ol className="inspector-proximas-tarefas">{tarefas.slice(0, 4).map((t) => <li key={`${t.missaoId}-${t.tarefa}`}><Link className="inspector-tarefa-data" to={`/inspector/missoes/${t.missaoId}`}>{t.prazo ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', timeZone: 'Africa/Luanda' }).format(new Date(t.prazo)) : '—'}</Link><span><Link className="ligacao-alvo" to={`/inspector/missoes/${t.missaoId}`}><strong>{t.tarefa}</strong></Link><small>{t.referencia}{t.prazo ? ` · ${dataHora(t.prazo)}` : ''}</small></span><Etiqueta estado="Pendente" nome="Por tratar" /></li>)}</ol> : <Vazio titulo="Sem tarefas próximas">As tarefas ligadas às suas missões aparecerão nesta lista.</Vazio>}
+          </Bloco>
+          {(x.atribuidas?.length ?? 0) > 1 && <Bloco><Cabecalho kicker="MISSÕES" titulo="Todas as missões atribuídas" />{x.atribuidas!.map((m) => <p className="linha" key={m.id}><Link className="ligacao-alvo" to={`/inspector/missoes/${m.id}`}><strong>{m.referencia}</strong></Link><span>{m.fazendaNome} · {m.provincia}</span><Etiqueta estado={m.estado} /></p>)}</Bloco>}
+        </div>
+      }}</Conteudo>
     </div>
   )
 }

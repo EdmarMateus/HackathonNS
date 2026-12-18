@@ -597,6 +597,74 @@
 .dashboard-task-list .item-lista { border: 0; border-top: 1px solid var(--linhas); border-radius: 0; box-shadow: none; padding: 15px 0; }
 .dashboard-task-list .item-lista:hover { border-color: var(--linhas); background: transparent; }
 
+/* Painéis alinhados às referências da AgroProtecção; valores sempre vêm da API. */
+.shell-trabalho-nossa .principal { background: #f5f7f3; }
+.dashboard-nossa { gap: 16px; }
+.dashboard-nossa .dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.dashboard-nossa .destaque { min-height: 128px; gap: 9px; padding: 16px; color: var(--tinta); text-decoration: none; }
+.dashboard-nossa .destaque:hover { color: var(--tinta); }
+.dashboard-nossa .nossa-destaque-topo { grid-template-columns: 40px minmax(0, 1fr) 14px; }
+.dashboard-nossa .destaque-valor { padding-left: 50px; font-size: 1.35rem; }
+.nossa-destaque-nota { padding-left: 50px; color: var(--folha); font-size: .68rem; font-weight: 700; }
+.nossa-destaque-icone.folha { background: #e1f1e6; color: #188152; }
+.nossa-destaque-icone.terra { background: #e7efe4; color: #66815f; }
+.nossa-destaque-icone.azul { background: #e2f1f5; color: #31839a; }
+.nossa-destaque-icone.violeta { background: #f0eafa; color: #7d60ad; }
+.nossa-destaque-icone.ambar { background: #fff1d9; color: #a56b15; }
+.nossa-destaque-icone.coral { background: #fae9e7; color: #b94f47; }
+.dashboard-nossa .dashboard-panels.nossa-grafico-paineis { grid-template-columns: minmax(0, 2.2fr) minmax(240px, .8fr); align-items: stretch; }
+.nossa-grafico-paineis > .bloco { min-height: 320px; padding: 21px; }
+.nossa-grafico { height: 188px; }
+.nossa-grafico-legenda { border: 0; }
+.nossa-grafico-dados { color: var(--tinta-2); font-size: .72rem; }
+.nossa-grafico-dados summary { width: fit-content; cursor: pointer; }
+.nossa-grafico-dados .tabela-rolar { margin-top: 10px; }
+.nossa-select-periodo select { min-width: 138px; }
+.nossa-distribuicao-resumo .nossa-tabela-cabeca { align-items: flex-start; }
+.nossa-distribuicao-resumo .nossa-provincia-mini { display: grid; gap: 17px; margin: 20px 0 0; padding: 0; list-style: none; }
+.nossa-provincia-mini li { display: grid; gap: 7px; }
+.nossa-provincia-mini li > div { display: flex; justify-content: space-between; gap: 8px; font-size: .68rem; }
+.nossa-provincia-mini li > div span { color: var(--tinta-2); white-space: nowrap; }
+.nossa-provincia-mini li > i, .nossa-provincia-barras li > i { display: block; height: 7px; overflow: hidden; border-radius: 8px; background: #edf2ed; }
+.nossa-provincia-mini li > i b, .nossa-provincia-barras li > i b { display: block; height: 100%; border-radius: inherit; background: #438764; }
+.dashboard-distribution { gap: 16px; }
+.dashboard-distribution .dashboard-filters { min-height: 68px; }
+.nossa-provincia-chart, .nossa-culturas-painel { min-height: 300px; padding: 22px; }
+.nossa-provincia-barras { display: grid; gap: 16px; margin: 22px 0 0; padding: 0; list-style: none; }
+.nossa-provincia-barras li { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(100px, 2fr) 48px; align-items: center; gap: 12px; font-size: .75rem; }
+.nossa-provincia-barras li strong { text-align: right; }
+.nossa-culturas-centro { display: grid; place-content: center; min-height: 150px; text-align: center; }
+.nossa-culturas-centro strong { font-family: var(--fonte-titulo); font-size: 1.8rem; }
+.nossa-culturas-centro span { color: var(--tinta-2); font-size: .72rem; }
+.nossa-culturas-legenda { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.nossa-culturas-legenda li { display: grid; grid-template-columns: 9px 1fr auto; align-items: center; gap: 8px; font-size: .72rem; }
+.cultura-cor { width: 9px; height: 9px; border-radius: 3px; background: #14583f; }
+.cultura-cor-1 { background: #438764; } .cultura-cor-2 { background: #8caf91; } .cultura-cor-3 { background: #d5a448; } .cultura-cor-4 { background: #91b8bf; }
+.nossa-nota-permissoes { display: flex; align-items: center; gap: 9px; padding: 14px 16px; border: 1px solid #f1dfb8; border-radius: 12px; background: #fffaf0; color: #805d1e; font-size: .76rem; }
+.nossa-nota-permissoes .icone { flex: none; }
+.inspector-inicio { display: grid; gap: 16px; }
+.inspector-resumo-topo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 16px; }
+.inspector-boas-vindas { min-height: 172px; }
+.inspector-boas-vindas h2 { max-width: 560px; }
+.inspector-stat-missoes { align-content: center; padding: 24px; }
+.inspector-metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.inspector-metricas > .bloco { padding: 20px; }
+.inspector-missao-prioritaria { display: block; min-height: 250px; padding: 24px; background: linear-gradient(110deg, #173e33, #305c4b); }
+.inspector-missao-prioritaria h2 { margin: 16px 0; font-size: 1.15rem; }
+.inspector-missao-prioritaria > div > p { display: flex; align-items: center; gap: 8px; color: #d0e2d7; font-size: .78rem; }
+.inspector-missao-prioritaria footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; padding-top: 15px; border-top: 1px solid rgb(255 255 255 / .15); color: #e7f1ea; font-size: .75rem; }
+.inspector-missao-prioritaria footer > span { display: inline-flex; align-items: center; gap: 7px; }
+.inspector-missao-prioritaria .botao-claro { background: white; color: #174b37; }
+.inspector-ref-missao { float: right; color: #b7d0c1; font-size: .72rem; }
+.inspector-proximas-tarefas { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.inspector-proximas-tarefas li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--linhas); }
+.inspector-tarefa-data { display: grid; place-content: center; min-height: 48px; border-radius: 10px; background: #fff1d9; color: #8a6419; font-size: .72rem; font-weight: 700; text-decoration: none; }
+.inspector-proximas-tarefas li > span { display: grid; gap: 5px; }
+.inspector-proximas-tarefas li small { color: var(--tinta-2); font-size: .68rem; }
+@media (max-width: 1050px) { .dashboard-nossa .dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .dashboard-nossa .dashboard-metrics, .dashboard-nossa .dashboard-panels.nossa-grafico-paineis, .inspector-resumo-topo, .inspector-metricas { grid-template-columns: 1fr 1fr; } .nossa-distribuicao-resumo { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .dashboard-nossa .dashboard-metrics, .dashboard-nossa .dashboard-panels.nossa-grafico-paineis, .inspector-resumo-topo, .inspector-metricas { grid-template-columns: 1fr; } .nossa-distribuicao-resumo { grid-column: auto; } .inspector-proximas-tarefas li { grid-template-columns: 55px minmax(0, 1fr); } .inspector-proximas-tarefas li > .badge { grid-column: 2; justify-self: start; } .inspector-missao-prioritaria footer { align-items: flex-start; flex-direction: column; } }
+
 @media (max-width: 1100px) {
   .dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
