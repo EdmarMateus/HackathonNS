@@ -1,7 +1,8 @@
 /** N08 dados climáticos: 6 separadores (estado, cobertura, qualidade, ficheiros, backtest, calibração). */
 import { useState } from 'react'
-import { dados } from '../../api/servicos'
+import { catalogos, dados } from '../../api/servicos'
 import type { ComparacaoFontesResponse, PreviaFicheiroDadosResponse, Provincia, RegiaoClimatica, TrabalhoResponse } from '../../api/openapi-tipos'
+import { ehProvinciaMvp, municipiosDaProvincia, PROVINCIAS_MVP_OPCOES, type ProvinciaCatalogoItem } from '../../dominio/mvp'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
@@ -11,15 +12,6 @@ import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, ListaPaginada, mens
 
 type Aba = 'estado' | 'cobertura' | 'qualidade' | 'ficheiros' | 'backtest' | 'calibracao'
 const ABAS: [Aba, string][] = [['estado', 'Fontes'], ['cobertura', 'Cobertura'], ['qualidade', 'Qualidade'], ['ficheiros', 'Ficheiros'], ['backtest', 'Backtest'], ['calibracao', 'Calibração']]
-const PROVINCIAS = ([
-  { codigo: 'Bengo', nome: 'Bengo' }, { codigo: 'Benguela', nome: 'Benguela' }, { codigo: 'Bie', nome: 'Bié' },
-  { codigo: 'Cabinda', nome: 'Cabinda' }, { codigo: 'Cuando', nome: 'Cuando' }, { codigo: 'CuanzaNorte', nome: 'Cuanza Norte' },
-  { codigo: 'CuanzaSul', nome: 'Cuanza Sul' }, { codigo: 'Cubango', nome: 'Cubango' }, { codigo: 'Cunene', nome: 'Cunene' },
-  { codigo: 'Huambo', nome: 'Huambo' }, { codigo: 'Huila', nome: 'Huíla' }, { codigo: 'IcoloEBengo', nome: 'Icolo e Bengo' },
-  { codigo: 'Luanda', nome: 'Luanda' }, { codigo: 'LundaNorte', nome: 'Lunda Norte' }, { codigo: 'LundaSul', nome: 'Lunda Sul' },
-  { codigo: 'Malanje', nome: 'Malanje' }, { codigo: 'Moxico', nome: 'Moxico' }, { codigo: 'MoxicoLeste', nome: 'Moxico Leste' },
-  { codigo: 'Namibe', nome: 'Namibe' }, { codigo: 'Uige', nome: 'Uíge' }, { codigo: 'Zaire', nome: 'Zaire' },
-] as { codigo: Provincia; nome: string }[]).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-AO'))
 const REGIOES: { codigo: RegiaoClimatica; nome: string }[] = [
   { codigo: 'Noroeste', nome: 'Noroeste' }, { codigo: 'Nordeste', nome: 'Nordeste' }, { codigo: 'CentroOeste', nome: 'Centro-Oeste' },
   { codigo: 'CentroLeste', nome: 'Centro-Leste' }, { codigo: 'Sudoeste', nome: 'Sudoeste' }, { codigo: 'CentroSul', nome: 'Centro-Sul' },
@@ -65,7 +57,7 @@ function Cobertura() {
   return <Conteudo pedido={c}>{(d) => <Bloco>
     <Cabecalho kicker="COBERTURA" titulo="Onde se pode vender">Mínimo para vender: {d.minimoParaVender}. Calculado em {dataHora(d.calculadoEm)}.</Cabecalho>
     <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Província</th><th>Estado</th><th>Vendável</th><th>Alertas</th></tr></thead><tbody>
-      {(d.provincias ?? []).map((p) => <tr key={p.codigo}><td><strong>{p.nome}</strong></td><td><Etiqueta estado={p.estado} nome={p.estadoDescricao} /></td><td>{p.vendavel ? 'Sim' : 'Não'}</td><td className="secundario pequeno">{(p.alertas ?? []).join(' · ') || '—'}</td></tr>)}
+      {(d.provincias ?? []).filter((p) => ehProvinciaMvp(p.codigo)).map((p) => <tr key={p.codigo}><td><strong>{p.nome}</strong></td><td><Etiqueta estado={p.estado} nome={p.estadoDescricao} /></td><td>{p.vendavel ? 'Sim' : 'Não'}</td><td className="secundario pequeno">{(p.alertas ?? []).join(' · ') || '—'}</td></tr>)}
     </tbody></table></div>
   </Bloco>}</Conteudo>
 }
@@ -101,7 +93,11 @@ function Qualidade() {
 
 function Ficheiros() {
   const fontes = usePedido((s) => dados.fontes({ signal: s }), [])
+  const provincias = usePedido((s) => catalogos.provinciasDetalhadas({ signal: s }), [])
+  const filtradas = (provincias.dados?.provincias ?? []).filter((p): p is ProvinciaCatalogoItem => ehProvinciaMvp(p.codigo) && Boolean(p.nome))
+  const listaProvincias = filtradas.length > 0 ? filtradas : PROVINCIAS_MVP_OPCOES
   const [form, setForm] = useState({ fonteId: '', provincia: '' as Provincia | '', municipio: '' })
+  const municipiosDisponiveis = municipiosDaProvincia(form.provincia, listaProvincias)
   const [ficheiro, setFicheiro] = useState<File | null>(null)
   const [previa, setPrevia] = useState<PreviaFicheiroDadosResponse | null>(null)
   const [msg, setMsg] = useState('')
@@ -128,8 +124,8 @@ function Ficheiros() {
       <Cabecalho kicker="CARREGAR" titulo="Carregar um ficheiro de chuva"></Cabecalho>
       <div className="pilha">
         <label className="campo"><span>Fonte</span><select value={form.fonteId} onChange={(e) => setForm({ ...form, fonteId: e.target.value })}><option value="">Escolha…</option>{(fontes.dados ?? []).filter((f) => f.activa || f.codigo === 'INAMET').filter((f) => f.tipoAdapter !== 'Era5OpenMeteo').map((f) => <option key={f.id} value={f.id}>{f.nome}{['INAMET', 'GGPEN'].includes(f.codigo ?? '') ? ' · Crítica' : ''}{!f.activa ? ' · inactiva' : ''}</option>)}</select></label>
-        <label className="campo"><span>Província</span><select value={form.provincia} onChange={(e) => setForm({ ...form, provincia: e.target.value as Provincia | '' })}><option value="">Escolha a província…</option>{PROVINCIAS.map((p) => <option key={p.codigo} value={p.codigo}>{p.nome}</option>)}</select></label>
-        <label className="campo"><span>Município</span><input value={form.municipio} onChange={(e) => setForm({ ...form, municipio: e.target.value })} /></label>
+        <label className="campo"><span>Província</span><select value={form.provincia} onChange={(e) => setForm({ ...form, provincia: e.target.value as Provincia | '', municipio: '' })}><option value="">Escolha a província…</option>{listaProvincias.map((p) => <option key={p.codigo} value={p.codigo}>{p.nome}</option>)}</select></label>
+        <label className="campo"><span>Município</span><select disabled={!form.provincia} value={form.municipio} onChange={(e) => setForm({ ...form, municipio: e.target.value })}><option value="">{form.provincia ? 'Escolha o município…' : 'Escolha a província primeiro'}</option>{municipiosDisponiveis.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
         <label className="campo"><span>Ficheiro CSV</span><input type="file" accept=".csv,text/csv" onChange={(e) => setFicheiro(e.target.files?.[0] ?? null)} /></label>
         <button className="botao" disabled={ocupado || !ficheiro || !form.fonteId || !form.provincia || !form.municipio} onClick={enviar}>Ver prévia</button>
       </div>
@@ -184,7 +180,7 @@ function Trabalhos({ tipo }: { tipo: 'backtest' | 'calibracao' }) {
     {temPermissao(s, 'PodeCarregarDados') && <Bloco>
       <Cabecalho titulo={tipo === 'backtest' ? 'Lançar backtest' : 'Lançar calibração'}>{tipo === 'backtest' ? 'Recalcula as apólices passadas com a série histórica de uma estação (Nov., 120 dias).' : 'Compara as fontes com a de referência no período.'}</Cabecalho>
       <div className="pilha">
-        {tipo === 'backtest' && <label className="campo"><span>Estação</span><select value={bt.localObservacaoId} onChange={(e) => setBt({ ...bt, localObservacaoId: e.target.value })}><option value="">Escolha…</option>{(estacoes.dados ?? []).map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.provinciaNome}</option>)}</select></label>}
+        {tipo === 'backtest' && <label className="campo"><span>Estação</span><select value={bt.localObservacaoId} onChange={(e) => setBt({ ...bt, localObservacaoId: e.target.value })}><option value="">Escolha…</option>{(estacoes.dados ?? []).filter((x) => ehProvinciaMvp(x.provincia)).map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.provinciaNome}</option>)}</select></label>}
         <label className="campo"><span>{tipo === 'backtest' ? 'Fonte' : 'Fonte de referência'}</span><select value={bt.fonteDadosId} onChange={(e) => setBt({ ...bt, fonteDadosId: e.target.value })}><option value="">Escolha…</option>{candidatas.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
         <div className="duas-colunas"><label className="campo"><span>Desde (ano)</span><input inputMode="numeric" value={bt.anoInicio} onChange={(e) => setBt({ ...bt, anoInicio: e.target.value })} /></label><label className="campo"><span>Até (ano)</span><input inputMode="numeric" value={bt.anoFim} onChange={(e) => setBt({ ...bt, anoFim: e.target.value })} /></label></div>
         <button className="botao" disabled={!bt.fonteDadosId || (tipo === 'backtest' && !bt.localObservacaoId)} onClick={lancar}>Lançar</button>
