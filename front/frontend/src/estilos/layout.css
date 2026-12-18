@@ -821,6 +821,51 @@
 .clima-equivalencia { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linhas); font-size: .8rem; }
 .clima-pagina > .mensagem-simples { border: 1px solid #f0d48f; border-radius: 10px; background: #fff9e9; }
 
+/* Clima do agricultor: adapta o ecrã de monitorização aos dados reais da apólice. */
+.clima-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.clima-cabecalho h1 { margin: 4px 0; }
+.clima-cabecalho > .icone { color: var(--chuva); }
+.clima-selector { display: flex; justify-content: flex-end; }
+.clima-apolice-contexto { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid var(--linhas); border-radius: 10px; color: var(--tinta-2); font-size: .85rem; }
+.clima-apolice-contexto .icone { color: var(--folha); }
+.clima-resumo-card { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 22px 24px; border-radius: 16px; color: #fff; background: linear-gradient(120deg, #087c59, #145f4b); }
+.clima-resumo-card > div:first-child { display: grid; gap: 4px; }
+.clima-resumo-card > div:first-child > span { font-size: .72rem; font-weight: 700; letter-spacing: .08em; opacity: .78; }
+.clima-resumo-card > div:first-child > strong { font-family: var(--fonte-titulo); font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.1; }
+.clima-resumo-card > div:first-child > small { opacity: .8; }
+.clima-resumo-detalhe { display: grid; gap: 6px; justify-items: end; text-align: right; }
+.clima-resumo-detalhe > span { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.clima-resumo-detalhe > small { opacity: .75; }
+.clima-grafico-card, .clima-dados-card { display: grid; gap: 16px; padding: 20px; }
+.clima-titulo-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.clima-titulo-card h2 { font-size: 1.05rem; }
+.clima-titulo-card p { margin-top: 4px; }
+.clima-janela { padding: 6px 10px; border: 1px solid var(--linhas); border-radius: 8px; color: var(--tinta-2); font-size: .78rem; }
+.clima-grafico { display: flex; align-items: stretch; gap: 5px; height: 205px; padding: 12px 5px 0; overflow: hidden; border-bottom: 1px solid var(--linhas); background: repeating-linear-gradient(to bottom, transparent 0 49px, #eaf0eb 50px); }
+.clima-barra-coluna { display: grid; grid-template-rows: 1fr 20px; flex: 1 1 0; min-width: 0; }
+.clima-barra-area { display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.clima-barra-area i { display: block; width: min(100%, 16px); min-height: 3px; border-radius: 4px 4px 0 0; background: #198cce; }
+.clima-barra-coluna.em-falta .clima-barra-area i { height: 8px; border: 1px dashed #d39b1f; background: #fff8e5; }
+.clima-barra-coluna small { align-self: end; color: var(--tinta-2); font-size: .62rem; text-align: center; white-space: nowrap; }
+.clima-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; color: var(--tinta-2); font-size: .76rem; }
+.clima-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.clima-legenda i { width: 9px; height: 9px; border-radius: 2px; background: #198cce; }
+.clima-legenda i.falta { border: 1px dashed #d39b1f; background: #fff8e5; }
+.clima-limite { margin-left: auto; }
+.clima-sem-dados { padding: 34px 12px; color: var(--tinta-2); text-align: center; }
+.clima-dados-card { gap: 0; }
+.clima-dados-linha { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--linhas); color: var(--tinta-2); }
+.clima-dados-linha strong { color: var(--tinta); text-align: right; }
+.clima-estado-ponto { width: 9px; height: 9px; border-radius: 50%; background: #14865c; }
+.clima-estado-ponto.pendente { background: #d69a25; }
+.clima-aviso { display: flex; align-items: flex-start; gap: 8px; padding: 12px; margin-top: 14px; border-radius: 10px; color: #795d20; background: #fff7e4; font-size: .85rem; }
+.clima-aviso .icone { flex: 0 0 auto; }
+.clima-decisao-card { display: flex; gap: 14px; padding: 18px; border-radius: 15px; color: #fff; background: #10261e; }
+.clima-decisao-icone { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 11px; background: #1b624d; color: #bdf2da; }
+.clima-decisao-card strong { font-size: 1rem; }
+.clima-decisao-card p { margin-top: 5px; color: #c2d0c8; font-size: .86rem; line-height: 1.5; }
+.clima-decisao-card > div > span { display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; padding: 5px 9px; border-radius: 8px; color: #c9f4df; background: #1a493a; font-size: .74rem; }
+
 @media (min-width: 560px) {
   .clima-indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -834,6 +879,14 @@
   .clima-fase-select { width: 100%; }
   .clima-card-titulo { flex-direction: column; }
   .clima-grafico-area { height: 175px; }
+  .clima-resumo-card { align-items: flex-start; flex-direction: column; padding: 18px; }
+  .clima-resumo-detalhe { justify-items: start; text-align: left; }
+  .clima-grafico-card, .clima-dados-card { padding: 15px; }
+  .clima-grafico { gap: 2px; height: 170px; }
+  .clima-barra-coluna small { font-size: .55rem; }
+  .clima-limite { margin-left: 0; }
+  .clima-dados-linha { flex-direction: column; gap: 4px; }
+  .clima-dados-linha strong { text-align: left; }
 }
 
 /* Zona e localização: Google Maps centrado nas coordenadas da fazenda escolhida. */
