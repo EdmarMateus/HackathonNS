@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using CadeLabs.Api.Seguranca;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
@@ -71,7 +72,7 @@ public class EnumsController : ControllerBase
     public ActionResult<IReadOnlyList<OpcaoResponse>> PrioridadeCaso() => Ok(EnumExtensions.ToOpcoes<PrioridadeCaso>());
 
     [HttpGet("provincia")]
-    public ActionResult<IReadOnlyList<OpcaoResponse>> Provincia() => Ok(EnumExtensions.ToOpcoes<Provincia>());
+    public ActionResult<IReadOnlyList<OpcaoResponse>> Provincia() => Ok(CatalogoProvincias.Suportadas.ToOpcoes());
 
     [HttpGet("qualidadeobservacao")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> QualidadeObservacao() => Ok(EnumExtensions.ToOpcoes<QualidadeObservacao>());

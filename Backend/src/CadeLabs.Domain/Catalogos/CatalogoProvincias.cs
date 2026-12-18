@@ -20,6 +20,10 @@ public static class CatalogoProvincias
     public const string Versao = "AO-2024-21";
     public const string VersaoAntiga = "AO-18";
 
+    /// <summary>Províncias actualmente expostas nos seletores operacionais.</summary>
+    public static readonly IReadOnlyList<Provincia> Suportadas =
+        [Provincia.IcoloEBengo, Provincia.Huila, Provincia.CuanzaSul];
+
     public static readonly IReadOnlyList<ProvinciaInfo> Todas =
     [
         new(Provincia.Bengo, "Bengo", "Caxito", -8.578, 13.664, "Bengo", "R1"),

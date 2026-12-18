@@ -16,8 +16,10 @@ public static class EnumExtensions
     public static IReadOnlyList<OpcaoResponse> ToOpcoes<TEnum>() where TEnum : struct, Enum =>
         typeof(TEnum)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Select(field => (Enum)field.GetValue(null)!)
+            .Select(field => (TEnum)field.GetValue(null)!)
             .Where(value => Convert.ToInt32(value) != 0)
-            .Select(value => new OpcaoResponse(value.ToString(), value.GetDescription()))
-            .ToList();
+            .ToOpcoes();
+
+    public static IReadOnlyList<OpcaoResponse> ToOpcoes<TEnum>(this IEnumerable<TEnum> valores) where TEnum : struct, Enum =>
+        valores.Select(value => new OpcaoResponse(value.ToString(), value.GetDescription())).ToList();
 }

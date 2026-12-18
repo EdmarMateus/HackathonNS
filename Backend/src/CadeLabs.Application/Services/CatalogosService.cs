@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Calculators;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.Services;
@@ -67,7 +68,10 @@ public static class CatalogosService
         var catalogos = new SortedDictionary<string, IReadOnlyList<ItemCatalogoResponse>>(StringComparer.Ordinal);
         foreach (var e in enums)
         {
-            var itens = e.GetFields(BindingFlags.Public | BindingFlags.Static)
+            var campos = e == typeof(Provincia)
+                ? CatalogoProvincias.Suportadas.Select(p => e.GetField(p.ToString(), BindingFlags.Public | BindingFlags.Static)!).ToList()
+                : e.GetFields(BindingFlags.Public | BindingFlags.Static).ToList();
+            var itens = campos
                 .Select(f => (Valor: (Enum)f.GetValue(null)!, Campo: f))
                 .Where(x => Convert.ToInt64(x.Valor) != 0)
                 .Select((x, i) =>

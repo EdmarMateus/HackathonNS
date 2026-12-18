@@ -20,13 +20,13 @@ public class ReferenciasController(IProdutoService produtoService) : ControllerB
 {
     [HttpGet("provincias")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> Provincias() =>
-        Ok(EnumExtensions.ToOpcoes<Provincia>());
+        Ok(CatalogoProvincias.Suportadas.ToOpcoes());
 
     [HttpGet("culturas")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> Culturas() =>
         Ok(EnumExtensions.ToOpcoes<Cultura>());
 
-    /// <summary>Catálogo versionado das 21 províncias, com capital, ponto de referência, província antiga (18) e região de chuva.</summary>
+    /// <summary>Catálogo oficial das 21 províncias, com indicação das actualmente suportadas nos seletores operacionais.</summary>
     [HttpGet("catalogos/provincias")]
     public IActionResult CatalogoDeProvincias() => Ok(new
     {
@@ -40,6 +40,7 @@ public class ReferenciasController(IProdutoService produtoService) : ControllerB
             capital = p.Capital,
             latitude = p.Latitude,
             longitude = p.Longitude,
+            suportada = CatalogoProvincias.Suportadas.Contains(p.Provincia),
             provinciaAntiga = p.ProvinciaAntiga,
             regiaoCodigo = p.RegiaoCodigo,
             regiaoNome = CatalogoRegioes.Obter(p.RegiaoCodigo)!.Nome
