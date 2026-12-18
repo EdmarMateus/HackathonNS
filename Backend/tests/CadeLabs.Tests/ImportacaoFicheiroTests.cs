@@ -107,7 +107,7 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
         return f;
     }
 
-    private async Task<HttpResponseMessage> Enviar(string perfil, byte[]? ficheiro, string? provincia = "Huila", string? municipio = "Lubango",
+    private async Task<HttpResponseMessage> Enviar(string perfil, byte[]? ficheiro, string? provincia = "Huila", string? municipio = "Mapunda",
         double? lat = null, double? lon = null, byte[]? segundo = null) =>
         await Como(perfil).PostAsync("/api/v1/ficheiros-dados", Formulario(_fonte, ficheiro, provincia, municipio, lat, lon, segundo));
 
@@ -159,7 +159,7 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
     public async Task Perfis_401_403_EOperadorPode()
     {
         var f = FicheirosTeste.Serie(1, new DateOnly(2000, 1, 1), 60);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Como(null).PostAsync("/api/v1/ficheiros-dados", Formulario(_fonte, f, "Huila", "Lubango"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Como(null).PostAsync("/api/v1/ficheiros-dados", Formulario(_fonte, f, "Huila", "Mapunda"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Enviar("Cliente", f)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Enviar("Inspector", f)).StatusCode);
         var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Operador", f));
@@ -197,7 +197,7 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
         var http = pequeno.CreateClient();
         http.DefaultRequestHeaders.Add("X-Demo-Perfil", "Gestor");
         var r = await http.PostAsync("/api/v1/ficheiros-dados",
-            Formulario(_fonte, FicheirosTeste.Serie(3, new DateOnly(2000, 1, 1), 101), "Huila", "Lubango"));
+            Formulario(_fonte, FicheirosTeste.Serie(3, new DateOnly(2000, 1, 1), 101), "Huila", "Mapunda"));
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, r.StatusCode);
         Assert.Equal("FICHEIRO_DEMASIADO_GRANDE", await Codigo(r));
         Assert.Contains("um ficheiro de cada vez", await r.Content.ReadAsStringAsync());
@@ -209,7 +209,7 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
     public async Task LocalNovo_CoordenadasAproximadas_PorValidar_ESeriesAcrescentadas()
     {
         var a = FicheirosTeste.Serie(10, new DateOnly(1991, 1, 1), 400);
-        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "Huila", "Lubângo  Sede"));
+        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "Huila", "càcônda"));
         Assert.True(p.Local.CriadoAgora);
         Assert.True(p.Local.CoordenadasAproximadas);
         Assert.Equal(OrigemCoordenadas.CentroideProvincia, p.Local.OrigemCoordenadas);
@@ -229,7 +229,7 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
 
         // Mesmo município escrito de outra maneira (acentos, maiúsculas, espaços): o mesmo local; a série acrescenta-se.
         var b = FicheirosTeste.Serie(11, new DateOnly(1992, 2, 5), 200);
-        var p2 = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Operador", b, "Huila", "LUBANGO sede"));
+        var p2 = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Operador", b, "Huila", "  CACONDA "));
         Assert.False(p2.Local.CriadoAgora);
         Assert.Equal(p.Local.Codigo, p2.Local.Codigo);
         Assert.NotNull(p2.Local.Id);
@@ -252,9 +252,9 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
     public async Task MesmoFicheiroDuasVezes_JaImportado_SemEfeito()
     {
         var a = FicheirosTeste.Serie(20, new DateOnly(1995, 1, 1), 120);
-        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "Bie", "Cuito"));
+        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "CuanzaSul", "Calulo"));
         await Aceitar(p.LoteId);
-        var p2 = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "Bie", "Cuito"));
+        var p2 = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "CuanzaSul", "Calulo"));
         Assert.True(p2.JaImportado);
         Assert.False(p2.PodeAceitar);
         Assert.Equal(p.LoteId, p2.LoteId);
@@ -262,7 +262,7 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
         Assert.True(ac.JaImportado);
         Assert.Equal(0, ac.Ingestao.Gravadas);
         // O mesmo ficheiro para outro local: recusado.
-        var r = await Enviar("Gestor", a, "Bie", "Andulo");
+        var r = await Enviar("Gestor", a, "CuanzaSul", "Gabela");
         Assert.Equal((HttpStatusCode.Conflict, "FICHEIRO_JA_IMPORTADO_NOUTRO_LOCAL"), (r.StatusCode, await Codigo(r)));
     }
 
@@ -270,9 +270,9 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
     public async Task Sobreposicao_ComValoresDiferentes_VaiParaAQuarentena()
     {
         var a = FicheirosTeste.Serie(30, new DateOnly(1993, 1, 1), 200);
-        await Aceitar((await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "Huambo", "Caala"))).LoteId);
+        await Aceitar((await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", a, "CuanzaSul", "Cela"))).LoteId);
         var b = FicheirosTeste.Serie(31, new DateOnly(1993, 3, 1), 200); // sobrepõe Março–Julho com outros valores
-        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", b, "Huambo", "Caála"));
+        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", b, "CuanzaSul", "Céla"));
         Assert.True(p.Resumo.ConflitosEmQuarentena > 0, $"conflitos: {p.Resumo.ConflitosEmQuarentena}");
         Assert.True(p.Resumo.DuplicadasIgnoradas > 0); // os zeros da época seca coincidem
         var ac = await Aceitar(p.LoteId);
@@ -284,9 +284,9 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
     [Fact]
     public async Task FicheiroComEstacao_DeOutraProvincia_AvisoNaoBloqueia()
     {
-        // Coordenadas do Lubango (Huíla) num formulário que diz Luanda: a coluna da estação manda; só aviso.
+        // Coordenadas da Huíla num formulário que diz Icolo e Bengo: a coluna da estação manda; só aviso.
         var f = FicheirosTeste.SerieNossa(40, "MAPUNDA", -14.92, 13.52, new DateOnly(1998, 1, 1), 90);
-        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", f, "Luanda", "Viana"));
+        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", f, "IcoloEBengo", "Zango"));
         Assert.Equal("nossa_estacao_csv", p.Formato);
         Assert.Equal("MAPUNDA", p.Local.Nome);
         Assert.False(p.Local.CoordenadasAproximadas);
@@ -297,9 +297,9 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
     [Fact]
     public async Task GestorComCoordenadas_SerieLonga_ProvinciaSobeParaEstacaoParcial()
     {
-        // 12 700 dias (cerca de 35 anos) no Namibe, que começa sem estação (Sem dados ou Só grelha).
+        // 12 700 dias (cerca de 35 anos) em Icolo e Bengo, que começa sem estação (Sem dados ou Só grelha).
         var f = FicheirosTeste.Serie(50, new DateOnly(1991, 1, 1), 12_700);
-        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", f, "Namibe", "Moçâmedes", -15.19, 12.15));
+        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", f, "IcoloEBengo", "Quiminha", -8.98, 13.78));
         Assert.True(p.CoberturaProvincia.EstadoActual < EstadoCobertura.EstacaoParcial, p.CoberturaProvincia.EstadoActual.ToString());
         Assert.Equal(EstadoCobertura.EstacaoParcial, p.CoberturaProvincia.EstadoEstimado);
         Assert.False(string.IsNullOrEmpty(p.CoberturaProvincia.CorTokenEstimado));
@@ -308,19 +308,19 @@ public class ImportacaoFicheiroTests : IAsyncLifetime
         var ac = await Aceitar(p.LoteId);
         Assert.Equal(p.CoberturaProvincia.EstadoActual, ac.CoberturaProvincia!.EstadoActual);
         Assert.Equal(EstadoCobertura.EstacaoParcial, ac.CoberturaProvincia.EstadoEstimado);
-        var zona = (await Como("Operador").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/Namibe", Json))!;
+        var zona = (await Como("Operador").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/IcoloEBengo", Json))!;
         Assert.Equal(EstadoCobertura.EstacaoParcial, zona.Estado);
     }
 
     [Fact]
     public async Task PreviaExpirada_409_ERejeitar()
     {
-        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", FicheirosTeste.Serie(60, new DateOnly(2001, 1, 1), 50), "Malanje", "Cacuso"));
+        var p = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", FicheirosTeste.Serie(60, new DateOnly(2001, 1, 1), 50), "CuanzaSul", "Mussende"));
         _factory.Relogio.AgoraUtc = _factory.Relogio.AgoraUtc.AddHours(25);
         var r = await Como("Gestor").PostAsync($"/api/v1/lotes/{p.LoteId}/aceitar", null);
         Assert.Equal((HttpStatusCode.Conflict, "PREVIA_EXPIRADA"), (r.StatusCode, await Codigo(r)));
 
-        var outra = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", FicheirosTeste.Serie(61, new DateOnly(2001, 1, 1), 50), "Malanje", "Cacuso"));
+        var outra = await Ler<PreviaFicheiroDadosResponse>(await Enviar("Gestor", FicheirosTeste.Serie(61, new DateOnly(2001, 1, 1), 50), "CuanzaSul", "Mussende"));
         var rej = await Como("Operador").PostAsJsonAsync($"/api/v1/lotes/{outra.LoteId}/rejeitar", new { motivo = "Estação errada." });
         Assert.Equal(HttpStatusCode.OK, rej.StatusCode);
         var aud = await Ler<List<RegistoAuditoriaResponse>>(await Como("Gestor").GetAsync("/api/v1/auditoria?entidade=LoteImportacao&limit=200"));

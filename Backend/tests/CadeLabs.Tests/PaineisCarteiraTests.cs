@@ -147,7 +147,7 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
         Assert.Equal(HttpStatusCode.BadRequest, (await op.GetAsync("/api/v1/painel/evolucao?meses=25")).StatusCode);
 
         var dist = await PaineisCenario.JsonAsync(await op.GetAsync("/api/v1/painel/distribuicao"));
-        Assert.Equal(21, dist.GetProperty("porProvincia").GetArrayLength()); // as 21 províncias, com zeros
+        Assert.Equal(3, dist.GetProperty("porProvincia").GetArrayLength()); // as 3 províncias do MVP, com zeros
         Assert.Contains(dist.GetProperty("porProvincia").EnumerateArray(), p => p.GetProperty("apolicesActivas").GetInt32() == 0);
     }
 
@@ -418,7 +418,7 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
     {
         var estado = await PaineisCenario.JsonAsync(await c.Como("Operador").GetAsync("/api/v1/dados/estado"));
         Assert.True(estado.GetProperty("fontesActivas").GetProperty("total").GetInt32() > 0);
-        Assert.Equal(21, estado.GetProperty("qualidadePorProvincia").GetArrayLength());
+        Assert.Equal(3, estado.GetProperty("qualidadePorProvincia").GetArrayLength());
         Assert.Equal(80m, estado.GetProperty("limiarQualidadeMinimoPct").GetDecimal());
     }
 }

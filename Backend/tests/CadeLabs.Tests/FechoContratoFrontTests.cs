@@ -125,7 +125,7 @@ public class FechoContratoFrontTests : IAsyncLifetime
         var corpo = await r.Content.ReadAsStringAsync();
         Assert.True(r.StatusCode == HttpStatusCode.OK, corpo);
         var painel = JsonSerializer.Deserialize<EcraPainelGestorResponse>(corpo, Json)!;
-        Assert.Equal(21, painel.Cobertura.Provincias.Count);
+        Assert.Equal(3, painel.Cobertura.Provincias.Count);
         Assert.True(painel.ParametrosPendentes.Total > 0);
         Assert.NotEmpty(painel.AvisosParametrosIlustrativos);
         Assert.Equal(HttpStatusCode.OK, (await Como("Operador").GetAsync("/api/v1/ecras/painel-gestor")).StatusCode);

@@ -27,7 +27,7 @@ public class ParcelaCulturasTests
     [Fact]
     public async Task Consorcio_60_40_EmKm2()
     {
-        var r = await Criar(new(Cultura.Milho, 60m), new(Cultura.Feijao, 40m));
+        var r = await Criar(new(Cultura.Milho, 60m), new(Cultura.BatataDoce, 40m));
         Assert.Equal(250m, r.AreaHa);
         Assert.Equal("2,5 km² = 250 ha", r.AreaOriginal.Texto);
         Assert.Equal("2026/2027", r.Campanha);
@@ -39,7 +39,7 @@ public class ParcelaCulturasTests
     [Fact]
     public async Task SomaPassaDe100_Recusa() =>
         Assert.Contains("não pode passar 100%",
-            (await Assert.ThrowsAsync<DomainException>(() => Criar(new(Cultura.Milho, 70m), new(Cultura.Feijao, 40m)))).Message);
+            (await Assert.ThrowsAsync<DomainException>(() => Criar(new(Cultura.Milho, 70m), new(Cultura.BatataDoce, 40m)))).Message);
 
     [Fact]
     public async Task MesmaCulturaRepetida_Recusa() =>
@@ -49,7 +49,7 @@ public class ParcelaCulturasTests
     public async Task MaisDeTresCulturas_Recusa_MensagemClara()
     {
         var e = await Assert.ThrowsAsync<DomainException>(() =>
-            Criar(new(Cultura.Milho, 25m), new(Cultura.Feijao, 25m), new(Cultura.Amendoim, 25m), new(Cultura.Mandioca, 25m)));
+            Criar(new(Cultura.Milho, 25m), new(Cultura.BatataDoce, 25m), new(Cultura.Amendoim, 25m), new(Cultura.Mandioca, 25m)));
         Assert.Contains("Esta parcela já tem 3 culturas nesta campanha", e.Message);
     }
 
@@ -57,24 +57,24 @@ public class ParcelaCulturasTests
     public async Task LimiteConfiguravel()
     {
         _opcoes.MaxCulturasPorParcela = 4;
-        var r = await Criar(new(Cultura.Milho, 25m), new(Cultura.Feijao, 25m), new(Cultura.Amendoim, 25m), new(Cultura.Mandioca, 25m));
+        var r = await Criar(new(Cultura.Milho, 25m), new(Cultura.BatataDoce, 25m), new(Cultura.Amendoim, 25m), new(Cultura.Mandioca, 25m));
         Assert.Equal(4, r.Culturas.Count);
     }
 
     [Fact]
     public async Task CulturaComApolice_NaoPodeSairNemMudarPercentagem()
     {
-        var r = await Criar(new(Cultura.Milho, 60m), new(Cultura.Feijao, 40m));
-        var feijao = r.Culturas.First(c => c.Cultura == Cultura.Feijao);
-        _culturas.ComApolice.Add(feijao.Id);
+        var r = await Criar(new(Cultura.Milho, 60m), new(Cultura.BatataDoce, 40m));
+        var batata = r.Culturas.First(c => c.Cultura == Cultura.BatataDoce);
+        _culturas.ComApolice.Add(batata.Id);
 
         await Assert.ThrowsAsync<DomainException>(() => Servico().DefinirCulturasAsync(r.Id,
             new DefinirCulturasRequest(null, [new(Cultura.Milho, 100m)]), CancellationToken.None));
         await Assert.ThrowsAsync<DomainException>(() => Servico().DefinirCulturasAsync(r.Id,
-            new DefinirCulturasRequest(null, [new(Cultura.Milho, 50m), new(Cultura.Feijao, 50m)]), CancellationToken.None));
+            new DefinirCulturasRequest(null, [new(Cultura.Milho, 50m), new(Cultura.BatataDoce, 50m)]), CancellationToken.None));
 
         var ok = await Servico().DefinirCulturasAsync(r.Id,
-            new DefinirCulturasRequest(null, [new(Cultura.Milho, 30m), new(Cultura.Feijao, 40m), new(Cultura.Amendoim, 30m)]), CancellationToken.None);
+            new DefinirCulturasRequest(null, [new(Cultura.Milho, 30m), new(Cultura.BatataDoce, 40m), new(Cultura.Amendoim, 30m)]), CancellationToken.None);
         Assert.Equal(3, ok.Culturas.Count);
     }
 
