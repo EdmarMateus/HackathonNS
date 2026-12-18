@@ -79,6 +79,32 @@ export function Fazendas() {
   const [parcela, setParcela] = useState({ fazendaId: '', nome: '', cultura: 'Milho' as Cultura, area: '' })
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [localizacaoOcupada, setLocalizacaoOcupada] = useState(false)
+  const [erroLocalizacao, setErroLocalizacao] = useState('')
+
+  function usarLocalizacaoAtual() {
+    setErroLocalizacao('')
+    if (!navigator.geolocation) {
+      setErroLocalizacao('Este navegador não permite obter a localização. Pode continuar sem coordenadas.')
+      return
+    }
+    setLocalizacaoOcupada(true)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setNova((actual) => ({ ...actual, latitude: String(coords.latitude), longitude: String(coords.longitude) }))
+        setLocalizacaoOcupada(false)
+      },
+      (falha) => {
+        setErroLocalizacao(falha.code === falha.PERMISSION_DENIED
+          ? 'A permissão de localização foi negada. Autorize-a nas definições do navegador e tente novamente.'
+          : falha.code === falha.TIMEOUT
+            ? 'Não foi possível obter a localização a tempo. Tente novamente.'
+            : 'Não foi possível obter a localização deste dispositivo. Pode continuar sem coordenadas.')
+        setLocalizacaoOcupada(false)
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    )
+  }
 
   async function criarFazenda(e: FormEvent) {
     e.preventDefault(); setErro(''); setOcupado(true)
@@ -125,7 +151,13 @@ export function Fazendas() {
             <label className="campo"><span>Nome</span><input required value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
             <label className="campo"><span>Província</span><select required value={nova.provincia} onChange={(e) => setNova({ ...nova, provincia: e.target.value as Provincia })}><option value="">Escolha…</option>{(provincias.dados ?? []).map((o) => <option key={o.codigo} value={o.codigo ?? ''}>{o.nome}</option>)}</select></label>
             <label className="campo"><span>Município</span><input required value={nova.municipio} onChange={(e) => setNova({ ...nova, municipio: e.target.value })} /></label>
-            <div className="duas-colunas"><label className="campo"><span>Latitude (opcional)</span><input inputMode="decimal" value={nova.latitude} onChange={(e) => setNova({ ...nova, latitude: e.target.value })} /></label><label className="campo"><span>Longitude (opcional)</span><input inputMode="decimal" value={nova.longitude} onChange={(e) => setNova({ ...nova, longitude: e.target.value })} /></label></div>
+            <div className="pilha">
+              <button className="botao botao-sec" type="button" disabled={localizacaoOcupada} onClick={usarLocalizacaoAtual}>{localizacaoOcupada ? 'A obter localização…' : 'Usar localização atual'}</button>
+              {erroLocalizacao && <p className="estado estado-erro" role="alert">{erroLocalizacao}</p>}
+              {nova.latitude && nova.longitude
+                ? <p className="secundario pequeno" role="status">Localização obtida: {Number(nova.latitude).toFixed(6)}, {Number(nova.longitude).toFixed(6)}</p>
+                : <p className="secundario pequeno">Opcional. O navegador pedirá autorização para aceder à localização do dispositivo.</p>}
+            </div>
             <label className="campo"><span>Área total (ha)</span><input inputMode="decimal" value={nova.area} onChange={(e) => setNova({ ...nova, area: e.target.value })} /></label>
             <button className="botao" disabled={ocupado || !nova.nome || !nova.provincia || !nova.municipio}>Registar fazenda</button>
           </form>
