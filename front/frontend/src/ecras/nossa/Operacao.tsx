@@ -5,6 +5,7 @@ import { casos, regras, staff } from '../../api/servicos'
 import { ApiErro } from '../../api/erros'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
 import type { PerfilUtilizador, PrioridadeCaso, TipoMissao } from '../../api/openapi-tipos'
+import { ehCulturaMvp, nomeCulturaMvp } from '../../dominio/mvp'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, SemEndpoint, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
@@ -45,9 +46,9 @@ export function Produtos() {
   return (
     <Bloco>
       <Cabecalho kicker="PRODUTO" titulo="Produtos de seguro" accoes={<Link className="botao botao-sec" to="/nossa/parametros">Regras e aprovações</Link>} />
-      <Conteudo pedido={p} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem produtos" /> : null}>
+      <Conteudo pedido={p} vazio={(l) => !l.some((x) => ehCulturaMvp(x.cultura)) ? <Vazio titulo="Sem produtos" /> : null}>
         {(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Produto</th><th>Cultura</th><th>Região</th><th className="num">Versão</th><th className="num">Taxa</th><th className="num">Capital/ha</th><th className="num">Em vigor</th><th>Estado</th></tr></thead><tbody>
-          {l.map((x) => <tr key={x.id}><td><strong>{x.nome}</strong>{x.demo && <> <EtiquetaIlustrativa estado="Ilustrativo" /></>}</td><td>{x.culturaNome}</td><td>{x.regiaoNome ?? '—'}</td><td className="num">v{x.versao}</td><td className="num">{percentagem(x.taxaPremio ?? 0)}</td><td className="num">{aoa(x.capitalPorHectare ?? 0, { casas: false })}</td><td className="num">{numero(x.apolicesEmVigor ?? 0)}</td><td><Etiqueta estado={x.activo ? 'Activo' : 'Inactivo'} /></td></tr>)}
+          {l.filter((x) => ehCulturaMvp(x.cultura)).map((x) => <tr key={x.id}><td><strong>{x.nome}</strong>{x.demo && <> <EtiquetaIlustrativa estado="Ilustrativo" /></>}</td><td>{nomeCulturaMvp(x.cultura, x.culturaNome)}</td><td>{x.regiaoNome ?? '—'}</td><td className="num">v{x.versao}</td><td className="num">{percentagem(x.taxaPremio ?? 0)}</td><td className="num">{aoa(x.capitalPorHectare ?? 0, { casas: false })}</td><td className="num">{numero(x.apolicesEmVigor ?? 0)}</td><td><Etiqueta estado={x.activo ? 'Activo' : 'Inactivo'} /></td></tr>)}
         </tbody></table></div>}
       </Conteudo>
     </Bloco>

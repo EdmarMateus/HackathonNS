@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { staff } from '../../api/servicos'
 import type { DistribuicaoProvinciaResponse } from '../../api/openapi-tipos'
+import { ehCulturaMvp, ehProvinciaMvp, nomeCulturaMvp } from '../../dominio/mvp'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
@@ -83,8 +84,8 @@ export function LigacaoRecurso({ recurso, id }: { recurso?: string | null; id?: 
 function DistribuicaoCompacta() {
   const d = usePedido((s) => staff.distribuicao({}, { signal: s }), [])
   return <Bloco className="nossa-distribuicao-resumo"><Cabecalho kicker="DISTRIBUIÇÃO" titulo="Carteira por província" accoes={<Link to="/nossa/provincias" className="botao-texto">Explorar <Icone nome="avancar" /></Link>} />
-    <Conteudo pedido={d} vazio={(x) => !x.porProvincia?.length ? <Vazio titulo="Sem distribuição disponível" /> : null}>{(x) => {
-      const top = [...(x.porProvincia ?? [])].sort((a, b) => (b.apolicesActivas ?? 0) - (a.apolicesActivas ?? 0)).slice(0, 5)
+    <Conteudo pedido={d} vazio={(x) => !(x.porProvincia ?? []).some((p) => ehProvinciaMvp(p.codigo)) ? <Vazio titulo="Sem distribuição disponível" /> : null}>{(x) => {
+      const top = (x.porProvincia ?? []).filter((p) => ehProvinciaMvp(p.codigo)).sort((a, b) => (b.apolicesActivas ?? 0) - (a.apolicesActivas ?? 0)).slice(0, 5)
       const max = Math.max(1, ...top.map((p) => p.apolicesActivas ?? 0))
       return <ol className="nossa-provincia-mini">{top.map((p) => <li key={p.codigo}><div><strong>{p.nome}</strong><span>{numero(p.apolicesActivas ?? 0)} apólices</span></div><i><b style={{ width: `${(p.apolicesActivas ?? 0) / max * 100}%` }} /></i></li>)}</ol>
     }}</Conteudo>
@@ -96,9 +97,14 @@ export function Distribuicao() {
   const d = usePedido((s) => staff.distribuicao({}, { signal: s }), [])
   const [ordem, setOrdem] = useState<keyof DistribuicaoProvinciaResponse>('apolicesActivas')
   return <div className="pilha-g dashboard-nossa dashboard-distribution"><Conteudo pedido={d}>{(x) => {
-    const linhas = [...(x.porProvincia ?? [])].sort((a, b) => Number(b[ordem] ?? 0) - Number(a[ordem] ?? 0))
-    const culturas = x.porCultura ?? []
-    const totalFazendas = culturas.reduce((a, c) => a + (c.fazendas ?? 0), 0)
+    const linhas = (x.porProvincia ?? []).filter((p) => ehProvinciaMvp(p.codigo)).sort((a, b) => Number(b[ordem] ?? 0) - Number(a[ordem] ?? 0))
+    const culturasBrutas = (x.porCultura ?? []).filter((c) => ehCulturaMvp(c.cultura))
+    const totalFazendas = culturasBrutas.reduce((a, c) => a + (c.fazendas ?? 0), 0)
+    const culturas = culturasBrutas.map((c) => ({
+      ...c,
+      nome: nomeCulturaMvp(c.cultura, c.nome),
+      pct: totalFazendas > 0 ? ((c.fazendas ?? 0) * 100) / totalFazendas : 0,
+    }))
     return <>
       <div className="dashboard-filters"><span><Icone nome="localizacao" /> Províncias <strong>{linhas.length}</strong></span><span><Icone nome="planta" /> Culturas <strong>{culturas.length}</strong></span><span className="dashboard-updated">{x.geradoEm ? `Actualizado ${dataHora(x.geradoEm)}` : 'Distribuição da carteira'}</span></div>
       <div className="dashboard-panels nossa-distribuicao-top">

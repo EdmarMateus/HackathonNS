@@ -11,6 +11,7 @@ import { Icone } from '../../componentes/Icone'
 import { dadosMudaram } from '../../estado/dados'
 import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, FaixaSimulado, ListaPaginada, mensagemDeErro, mm, numero, percentagem, plural } from '../kit'
 import { avisoLegivel } from './Lavra'
+import { ehCulturaMvp } from '../../dominio/mvp'
 
 const METODOS: Record<MetodoPagamento, string> = { MulticaixaExpress: 'Multicaixa Express', ReferenciaBancaria: 'Referência bancária' }
 
@@ -91,7 +92,7 @@ export function Simular() {
   const parcela = parcelas.dados?.find((p) => p.id === pedido.parcelaId)
   const culturas: ParcelaCulturaResponse[] = parcela?.culturas?.length ? parcela.culturas : parcela?.cultura ? [{ cultura: parcela.cultura, culturaNome: parcela.culturaNome }] : []
   const cultura = culturas.find((c) => c.id === pedido.parcelaCulturaId) ?? culturas.find((c) => c.cultura === pedido.cultura) ?? culturas[0]
-  const produtosDisponiveis = (produtos.dados ?? []).filter((p) => p.activo !== false && (!cultura?.cultura || p.cultura === cultura.cultura))
+  const produtosDisponiveis = (produtos.dados ?? []).filter((p) => p.activo !== false && ehCulturaMvp(p.cultura) && (!cultura?.cultura || p.cultura === cultura.cultura))
   const produto = produtosDisponiveis.find((p) => p.id === pedido.produtoId)
   const capitalNumero = pedido.capital ? Number(pedido.capital.replace(/\s/g, '').replace(',', '.')) : null
   const corpo = { parcelaId: pedido.parcelaId, dataSementeira: pedido.dataSementeira, capital: capitalNumero, parcelaCulturaId: cultura?.id ?? null, cultura: cultura?.cultura ?? pedido.cultura ?? null, produtoId: pedido.produtoId || null }

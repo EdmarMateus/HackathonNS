@@ -6,3 +6,4 @@ TestResults/
 
 # Capturas da revisão visual (Playwright)
 front/qa/
+**/node_modules/
