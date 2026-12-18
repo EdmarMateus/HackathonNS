@@ -150,15 +150,21 @@ public static class SegurancaExtensions
 {
     public const string EsquemaAuto = "Auto";
 
-    public static IServiceCollection AddSegurancaApi(this IServiceCollection services, IConfiguration configuracao, IHostEnvironment ambiente)
+    public static IServiceCollection AddSegurancaApi(this IServiceCollection services, IConfiguration configuracao, IHostEnvironment ambiente,
+        bool arranqueEmSegundoPlano = false)
     {
         var opcoes = configuracao.GetSection("Autenticacao").Get<OpcoesAutenticacao>() ?? new();
         services.AddSingleton(opcoes);
         services.AddSingleton(configuracao.GetSection("Autenticacao").Get<OpcoesContas>() ?? new());
         services.AddSingleton<ChaveAssinaturaJwt>();
-        services.AddHostedService<InicializadorChaveAssinatura>();
+        services.AddSingleton<InicializadorChaveAssinatura>();
+        services.AddSingleton<SemeadorContas>();
+        // Em segundo plano, a chave e as contas vêm depois das migrações (ArranqueEmSegundoPlano), já com a porta aberta.
+        if (!arranqueEmSegundoPlano)
+            services.AddHostedService(sp => sp.GetRequiredService<InicializadorChaveAssinatura>());
         services.AddHostedService<RecargaChavesAssinatura>();
-        services.AddHostedService<SemeadorContas>();   // depois da chave
+        if (!arranqueEmSegundoPlano)
+            services.AddHostedService(sp => sp.GetRequiredService<SemeadorContas>());   // depois da chave
         services.AddSingleton<IEmissorTokens, EmissorTokensJwt>();
         services.AddSingleton<IMatrizPermissoes, MatrizPermissoes>();
         services.AddScoped<IAutenticacaoProvider, AutenticacaoLocalProvider>();

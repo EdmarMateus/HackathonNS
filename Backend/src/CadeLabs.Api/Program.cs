@@ -86,18 +86,23 @@ if (opcoesFontesExternas.Era5Activo && !builder.Environment.IsEnvironment("Testi
     builder.Services.AddHostedService<CadeLabs.Api.Infra.WorkerFontesExternas>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddVolumeApi(builder.Configuration); // P1e: trabalhos, uploads, cache, compressão, limitação de pedidos
-builder.Services.AddSegurancaApi(builder.Configuration, builder.Environment); // P13: JWT, X-Demo-Perfil só em dev/testes, políticas por perfil
+// Migrações, seed, chave e contas: em segundo plano depois de a porta abrir (fora de Testing), para o /health nunca esperar.
+var arranqueEmSegundoPlano = ArranqueExtensions.EmSegundoPlano(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton<EstadoArranque>();
+if (arranqueEmSegundoPlano) builder.Services.AddHostedService<ArranqueEmSegundoPlano>();
+builder.Services.AddSegurancaApi(builder.Configuration, builder.Environment, arranqueEmSegundoPlano); // P13: JWT, X-Demo-Perfil só em dev/testes, políticas por perfil
 builder.Services.AddProteccaoAbuso(builder.Configuration); // P13b: IP real (X-Forwarded-For), limites por conta e bloqueio crescente
 builder.Services.AddScoped<EscopoClienteFilter>();
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<EscopoClienteFilter>());
 
 var app = builder.Build();
 
-if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
+if (!arranqueEmSegundoPlano)
 {
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
-    await scope.ServiceProvider.GetRequiredService<DadosReferenciaSeeder>().SeedAsync(); // depois das migrações
+    // Testing (ou Database:ArranqueEmSegundoPlano=false): como antes, a base fica pronta antes do primeiro pedido.
+    await ArranqueEmSegundoPlano.ExecutarUmaVezAsync(app.Services.GetRequiredService<IServiceScopeFactory>(), app.Configuration,
+        app.Services.GetRequiredService<EstadoArranque>(), CancellationToken.None);
+    app.Services.GetRequiredService<EstadoArranque>().MarcarConcluido();
 }
 
 app.UseProxyReverso(); // antes de tudo: HTTPS, limitação de pedidos e sessões vêem o IP e o esquema reais
@@ -112,6 +117,7 @@ if (!ModoDemo.Permitido(app.Environment))
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<CabecalhosSegurancaMiddleware>(); // nosniff, Referrer-Policy, frame-ancestors e no-store (também nos erros)
+app.UseSaudeEArranque(); // /health: 200 já aqui (sem BD, autenticação nem limitação); 503 imediato enquanto a base arranca
 app.UseResponseCompression();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors();
@@ -128,7 +134,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();            // não toca na BD
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();            // respondido antes, em UseSaudeEArranque
 app.MapGet("/ready", async (AppDbContext db, CancellationToken ct) =>      // confirma a BD
     await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503)).AllowAnonymous();
 app.MapGet("/health/ready", SaudeEndpoints.ProntoAsync).AllowAnonymous();  // BD + worker de trabalhos

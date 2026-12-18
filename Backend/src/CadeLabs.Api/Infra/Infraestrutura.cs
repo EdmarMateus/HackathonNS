@@ -77,11 +77,14 @@ public class CacheCurtaFiltro(string recurso, IMemoryCache cache, IVersoesRecurs
 }
 
 /// <summary>Worker da fila de trabalhos. Um trabalho nunca corre dentro de um pedido HTTP.</summary>
-public class WorkerTrabalhos(MotorTrabalhos motor, ILogger<WorkerTrabalhos> logger) : BackgroundService
+public class WorkerTrabalhos(MotorTrabalhos motor, EstadoArranque arranque, ILogger<WorkerTrabalhos> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
+        // Só depois das migrações e do seed: não disputa a pouca CPU do arranque nem consulta tabelas por criar.
+        try { await arranque.AguardarAsync(stoppingToken); }
+        catch (OperationCanceledException) { return; }
         logger.LogInformation("Worker de trabalhos {Worker} a arrancar", motor.WorkerId);
         await motor.CorrerAsync(stoppingToken);
         logger.LogInformation("Worker de trabalhos {Worker} parado", motor.WorkerId);

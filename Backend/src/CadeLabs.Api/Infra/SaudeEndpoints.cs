@@ -13,8 +13,12 @@ public static class SaudeEndpoints
     /// 200 se a base responde e o worker (quando ligado) fez um ciclo recente; 503 caso contrário. Diz também quantos
     /// trabalhos estão pendentes e em curso. Não expõe a connection string nem erros internos.
     /// </summary>
-    public static async Task<IResult> ProntoAsync(AppDbContext db, IEstadoWorker worker, OpcoesTrabalhos opcoes, IClock clock, CancellationToken ct)
+    public static async Task<IResult> ProntoAsync(AppDbContext db, IEstadoWorker worker, OpcoesTrabalhos opcoes, IClock clock,
+        EstadoArranque arranque, CancellationToken ct)
     {
+        if (!arranque.Concluido)
+            return Results.Json(new { status = "not-ready", arranque = arranque.Etapa }, statusCode: 503);
+
         bool baseOk;
         int? pendentes = null, emCurso = null;
         try
@@ -38,6 +42,7 @@ public static class SaudeEndpoints
         var corpo = new
         {
             status = baseOk && workerOk ? "ready" : "not-ready",
+            arranque = arranque.Etapa,
             baseDados = baseOk ? "ok" : "indisponivel",
             worker = new { estado = estadoWorker, ultimoCiclo = worker.UltimoCicloUtc, emCursoNesteProcesso = worker.EmCurso, opcoes.Concorrencia },
             trabalhos = new { pendentes, emCurso }
