@@ -85,7 +85,7 @@ export function Fazendas() {
   const dialogoParcela = useRef<HTMLDialogElement>(null)
   const abrirRegisto = useRef<HTMLButtonElement>(null)
   const abrirParcela = useRef<HTMLButtonElement>(null)
-  const [parcela, setParcela] = useState({ fazendaId: '', nome: '', cultura: 'Milho' as Cultura, area: '' })
+  const [parcela, setParcela] = useState({ fazendaId: '', nome: '', cultura: '' as Cultura | '', area: '' })
   const [unidadeParcela, setUnidadeParcela] = useState<UnidadeArea>('ha')
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -152,8 +152,8 @@ export function Fazendas() {
   async function criarParcela(e: FormEvent) {
     e.preventDefault(); setErro(''); setOcupado(true)
     try {
-      await agricultor.criarParcela({ fazendaId: parcela.fazendaId, nome: parcela.nome.trim(), cultura: parcela.cultura, area: { valor: Number(parcela.area.replace(',', '.')), unidade: unidadeApi(unidadeParcela) } })
-      setParcela((p) => ({ ...p, nome: '', area: '' })); setUnidadeParcela('ha'); setParcelaAberta(false); setVersao((v) => v + 1)
+      await agricultor.criarParcela({ fazendaId: parcela.fazendaId, nome: parcela.nome.trim(), cultura: parcela.cultura as Cultura, area: { valor: Number(parcela.area.replace(',', '.')), unidade: unidadeApi(unidadeParcela) } })
+      setParcela((p) => ({ ...p, nome: '', cultura: '', area: '' })); setUnidadeParcela('ha'); setParcelaAberta(false); setVersao((v) => v + 1)
     } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
   }
 
@@ -178,32 +178,31 @@ export function Fazendas() {
       {erro && !registoAberto && !parcelaAberta && <p className="estado estado-erro" role="alert">{erro}</p>}
       <div className="duas-colunas">
         <dialog ref={dialogoRegisto} className="dialogo dialogo-fazenda" aria-labelledby="titulo-registo-fazenda" onCancel={(e) => { e.preventDefault(); if (!ocupado) setRegistoAberto(false) }}>
-          <form className="pilha" onSubmit={criarFazenda}>
+          <form className="pilha dialogo-fazenda-form" onSubmit={criarFazenda}>
             <header><p className="agricultor-mini-kicker">A SUA LAVRA</p><h2 id="titulo-registo-fazenda">Registar fazenda</h2><p className="secundario pequeno">Indique os dados da propriedade. A localização GPS é opcional.</p></header>
             {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
             <label className="campo"><span>Nome da fazenda</span><input required maxLength={150} value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
-            <label className="campo"><span>Província</span><select required value={nova.provincia} onChange={(e) => setNova({ ...nova, provincia: e.target.value as Provincia })}><option value="">Escolha…</option>{(provincias.dados ?? []).map((o) => <option key={o.codigo} value={o.codigo ?? ''}>{o.nome}</option>)}</select></label>
-            <label className="campo"><span>Município</span><input required maxLength={100} value={nova.municipio} onChange={(e) => setNova({ ...nova, municipio: e.target.value })} /></label>
-            <div className="pilha">
+            <div className="fazenda-form-grelha">
+              <label className="campo"><span>Província</span><select required value={nova.provincia} onChange={(e) => setNova({ ...nova, provincia: e.target.value as Provincia })}><option value="">Selecionar…</option>{(provincias.dados ?? []).map((o) => <option key={o.codigo} value={o.codigo ?? ''}>{o.nome}</option>)}</select></label>
+              <label className="campo"><span>Município</span><input required maxLength={100} value={nova.municipio} onChange={(e) => setNova({ ...nova, municipio: e.target.value })} /></label>
+            </div>
+            <div className="fazenda-localizacao-accao">
               <button className="botao botao-sec" type="button" disabled={localizacaoOcupada} onClick={usarLocalizacaoAtual}>{localizacaoOcupada ? 'A obter localização…' : 'Usar localização atual'}</button>
               {erroLocalizacao && <p className="estado estado-erro" role="alert">{erroLocalizacao}</p>}
-              {nova.latitude && nova.longitude
-                ? <p className="secundario pequeno" role="status">Localização obtida: {Number(nova.latitude).toFixed(6)}, {Number(nova.longitude).toFixed(6)}</p>
-                : <p className="secundario pequeno">Opcional. O navegador pedirá autorização para aceder à localização do dispositivo.</p>}
+              {nova.latitude && nova.longitude && <p className="secundario pequeno" role="status">Localização obtida: {Number(nova.latitude).toFixed(6)}, {Number(nova.longitude).toFixed(6)}</p>}
             </div>
-            <div className="campo"><span>Área total</span><div className="fazenda-area-campo"><input required aria-label="Área total" inputMode="decimal" placeholder="Ex.: 2,5" value={nova.area} onChange={(e) => setNova({ ...nova, area: e.target.value })} aria-invalid={Boolean(erroDaArea)} aria-describedby={erroDaArea ? 'erro-area-fazenda' : undefined} /><select aria-label="Unidade da área" value={unidadeArea} onChange={(e) => setUnidadeArea(e.target.value as UnidadeArea)}>{UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{unidadeApi(u.valor)}</option>)}</select></div>{erroDaArea && <small id="erro-area-fazenda" className="campo-erro">{erroDaArea}</small>}</div>
-            <div className="dialogo-accoes"><button className="botao" disabled={ocupado || nova.nome.trim().length < 2 || !nova.provincia || !nova.municipio.trim() || !nova.area.trim() || Boolean(erroDaArea) || Boolean(nova.latitude) !== Boolean(nova.longitude)}>{ocupado ? 'A registar…' : 'Registar fazenda'}</button><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => setRegistoAberto(false)}>Cancelar</button></div>
+            <label className="campo"><span>Área total</span><div className="fazenda-area-campo"><input required aria-label="Área total" inputMode="decimal" placeholder="Ex.: 2,5" value={nova.area} onChange={(e) => setNova({ ...nova, area: e.target.value })} aria-invalid={Boolean(erroDaArea)} aria-describedby={erroDaArea ? 'erro-area-fazenda' : undefined} /><select aria-label="Unidade da área" value={unidadeArea} onChange={(e) => setUnidadeArea(e.target.value as UnidadeArea)}>{UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{unidadeApi(u.valor).toUpperCase()}</option>)}</select></div>{erroDaArea && <small id="erro-area-fazenda" className="campo-erro">{erroDaArea}</small>}</label>
+            <div className="dialogo-accoes fazenda-modal-accoes"><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => setRegistoAberto(false)}>Cancelar</button><button className="botao fazenda-submit" disabled={ocupado || nova.nome.trim().length < 2 || !nova.provincia || !nova.municipio.trim() || !nova.area.trim() || Boolean(erroDaArea) || Boolean(nova.latitude) !== Boolean(nova.longitude)}>{ocupado ? 'A registar…' : 'Registar fazenda'}</button></div>
           </form>
         </dialog>
         <dialog ref={dialogoParcela} className="dialogo dialogo-fazenda" aria-labelledby="titulo-acrescentar-parcela" onCancel={(e) => { e.preventDefault(); if (!ocupado) setParcelaAberta(false) }}>
-          <form className="pilha" onSubmit={criarParcela}>
+          <form className="pilha dialogo-fazenda-form" onSubmit={criarParcela}>
             <header><p className="agricultor-mini-kicker">A SUA LAVRA</p><h2 id="titulo-acrescentar-parcela">Acrescentar parcela</h2><p className="secundario pequeno">Associe um talhão e a sua cultura a uma fazenda.</p></header>
             {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
-            <label className="campo"><span>Fazenda</span><select required value={parcela.fazendaId} onChange={(e) => setParcela({ ...parcela, fazendaId: e.target.value })}><option value="">Escolha…</option>{(fazendas.dados ?? []).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
-            <label className="campo"><span>Nome da parcela</span><input required maxLength={150} value={parcela.nome} onChange={(e) => setParcela({ ...parcela, nome: e.target.value })} /></label>
-            <label className="campo"><span>Cultura</span><select value={parcela.cultura} onChange={(e) => setParcela({ ...parcela, cultura: e.target.value as Cultura })}>{CULTURAS.map((c) => <option key={c} value={c}>{c === 'Feijao' ? 'Feijão' : c === 'BatataDoce' ? 'Batata-doce' : c}</option>)}</select></label>
-            <div className="campo"><label htmlFor="area-nova-parcela">Área da parcela</label><div className="fazenda-area-campo"><input id="area-nova-parcela" required inputMode="decimal" placeholder="Ex.: 2,5" value={parcela.area} onChange={(e) => setParcela({ ...parcela, area: e.target.value })} aria-invalid={Boolean(erroDaAreaParcela)} aria-describedby={erroDaAreaParcela ? 'erro-area-parcela' : undefined} /><select aria-label="Unidade da área da parcela" value={unidadeParcela} onChange={(e) => setUnidadeParcela(e.target.value as UnidadeArea)}>{UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{unidadeApi(u.valor)}</option>)}</select></div>{erroDaAreaParcela && <small id="erro-area-parcela" className="campo-erro">{erroDaAreaParcela}</small>}</div>
-            <div className="dialogo-accoes"><button className="botao" disabled={ocupado || !parcela.fazendaId || parcela.nome.trim().length < 2 || !parcela.area.trim() || Boolean(erroDaAreaParcela)}>{ocupado ? 'A acrescentar…' : 'Acrescentar parcela'}</button><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => setParcelaAberta(false)}>Cancelar</button></div>
+            <label className="campo"><span>Nome da fazenda</span><select required value={parcela.fazendaId} onChange={(e) => setParcela({ ...parcela, fazendaId: e.target.value })}><option value="">Selecionar…</option>{(fazendas.dados ?? []).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
+            <div className="fazenda-form-grelha"><label className="campo"><span>Nome da parcela</span><input required maxLength={150} value={parcela.nome} onChange={(e) => setParcela({ ...parcela, nome: e.target.value })} /></label><label className="campo"><span>Cultura</span><select required value={parcela.cultura} onChange={(e) => setParcela({ ...parcela, cultura: e.target.value as Cultura | '' })}><option value="">Selecionar…</option>{CULTURAS.map((c) => <option key={c} value={c}>{c === 'Feijao' ? 'Feijão' : c === 'BatataDoce' ? 'Batata-doce' : c}</option>)}</select></label></div>
+            <label className="campo"><span>Área da parcela</span><div className="fazenda-area-campo"><input id="area-nova-parcela" required inputMode="decimal" placeholder="Ex.: 2,5" value={parcela.area} onChange={(e) => setParcela({ ...parcela, area: e.target.value })} aria-invalid={Boolean(erroDaAreaParcela)} aria-describedby={erroDaAreaParcela ? 'erro-area-parcela' : undefined} /><select aria-label="Unidade da área da parcela" value={unidadeParcela} onChange={(e) => setUnidadeParcela(e.target.value as UnidadeArea)}>{UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{unidadeApi(u.valor).toUpperCase()}</option>)}</select></div>{erroDaAreaParcela && <small id="erro-area-parcela" className="campo-erro">{erroDaAreaParcela}</small>}</label>
+            <div className="dialogo-accoes fazenda-modal-accoes"><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => setParcelaAberta(false)}>Cancelar</button><button className="botao fazenda-submit" disabled={ocupado || !parcela.fazendaId || !parcela.cultura || parcela.nome.trim().length < 2 || !parcela.area.trim() || Boolean(erroDaAreaParcela)}>{ocupado ? 'A registar…' : 'Registar parcela'}</button></div>
           </form>
         </dialog>
       </div>
