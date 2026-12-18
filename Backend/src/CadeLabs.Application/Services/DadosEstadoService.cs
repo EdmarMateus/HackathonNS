@@ -2,6 +2,7 @@ using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Parametros;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Interfaces;
 
@@ -70,7 +71,7 @@ public class DadosEstadoService(
             var l = ls.ToList();
             return l.Count == 0 ? null : Math.Round(l.Sum(x => x.DiasValidos) * 100m / (l.Count * JanelaQualidadeDias), 1, MidpointRounding.AwayFromZero);
         }
-        var porProvincia = Enum.GetValues<Provincia>().Select(p =>
+        var porProvincia = CatalogoProvincias.Suportadas.Select(p =>
         {
             var pct = Pct(locais.Where(l => l.Provincia == p));
             return new QualidadeProvinciaResponse(p.ToString(), p.GetDescription(), pct, limiar, pct is { } v && v < limiar);

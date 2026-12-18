@@ -190,7 +190,8 @@ public class CoberturaService(
     }
 
     private async Task<IReadOnlyList<ZonaGeografica>> ZonasAsync(CancellationToken ct) =>
-        (await consultas.ZonasAsync(ct)).Where(z => z.Nivel == NivelZona.Provincia)
+        (await consultas.ZonasAsync(ct))
+            .Where(z => z.Nivel == NivelZona.Provincia && z.Provincia is { } p && CatalogoProvincias.Suportada(p))
             .OrderBy(z => z.Nome, StringComparer.InvariantCulture).ToList();
 
     private async Task<Calculo> CalcularAsync(CancellationToken ct)

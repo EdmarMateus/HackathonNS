@@ -45,21 +45,15 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
         Fases = [.. fases]
     };
 
-    /// <summary>Um produto [DEMO] por cultura de exemplo. O feijão usa o índice CDD na floração (dias secos seguidos).</summary>
+    /// <summary>Produtos [DEMO] para as culturas suportadas no MVP (além do milho, criado abaixo).</summary>
     public static IReadOnlyList<ProdutoSeguro> ProdutosExemplo =>
     [
         Exemplo("[DEMO] Seguro Mandioca", Cultura.Mandioca, 200_000m,
             F("Fase 1 · Enraizamento", 0, 59, 0.50m, 100m, 40m), F("Fase 2 · Crescimento", 60, 119, 0.50m, 150m, 60m)),
-        Exemplo("[DEMO] Seguro Feijão", Cultura.Feijao, 180_000m,
-            F("Fase 1 · Estabelecimento", 0, 24, 0.40m, 50m, 15m), F("Fase 2 · Floração (dias secos)", 25, 54, 0.60m, 10m, 20m, TipoIndice.Cdd)),
-        Exemplo("[DEMO] Seguro Massambala", Cultura.Massambala, 150_000m,
-            F("Fase 1 · Estabelecimento", 0, 29, 0.40m, 50m, 15m), F("Fase 2 · Floração", 30, 64, 0.60m, 70m, 25m)),
         Exemplo("[DEMO] Seguro Batata-doce", Cultura.BatataDoce, 220_000m,
             F("Fase 1 · Estabelecimento", 0, 29, 0.50m, 60m, 20m), F("Fase 2 · Tuberização", 30, 74, 0.50m, 90m, 30m)),
-        Exemplo("[DEMO] Seguro Amendoim", Cultura.Amendoim, 200_000m,
-            F("Fase 1 · Estabelecimento", 0, 29, 0.40m, 55m, 20m), F("Fase 2 · Floração", 30, 69, 0.60m, 85m, 30m)),
-        Exemplo("[DEMO] Seguro Arroz de sequeiro", Cultura.Arroz, 300_000m,
-            F("Fase 1 · Estabelecimento", 0, 29, 0.40m, 120m, 50m), F("Fase 2 · Floração", 30, 74, 0.60m, 180m, 70m))
+        Exemplo("[DEMO] Seguro Ginguba", Cultura.Amendoim, 200_000m,
+            F("Fase 1 · Estabelecimento", 0, 29, 0.40m, 55m, 20m), F("Fase 2 · Floração", 30, 69, 0.60m, 85m, 30m))
     ];
 
     public async Task SeedAsync(CancellationToken ct = default)

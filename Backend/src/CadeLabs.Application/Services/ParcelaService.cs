@@ -5,6 +5,7 @@ using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Mappers;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
@@ -190,8 +191,8 @@ public class ParcelaService(
     {
         foreach (var c in culturas)
         {
-            if (!Enum.IsDefined(c.Cultura))
-                throw new DomainException("A cultura é inválida.");
+            if (!Enum.IsDefined(c.Cultura) || !CatalogoCulturas.Suportada(c.Cultura))
+                throw new DomainException("A cultura é inválida ou não suportada (use Mandioca, Milho, Batata-doce ou Ginguba).");
             if (c.PercentagemArea is <= 0 or > 100)
                 throw new DomainException($"{c.Cultura.GetDescription()}: a percentagem da área tem de estar entre 0 e 100.");
         }

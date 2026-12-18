@@ -85,13 +85,14 @@ public class ImportacaoFicheiroService(
         // 1) Formulário.
         if (r.FonteId is not { } fonteId)
             throw new ValidacaoException("CAMPO_OBRIGATORIO", "fonteId", "Escolha a fonte de dados (lista em GET /api/v1/fontes).");
-        var provincia = CatalogoProvincias.Ler(r.Provincia)
-                        ?? throw new ValidacaoException(ProvinciaInvalida, "provincia", "Escolha uma das 21 províncias (lista em GET /api/v1/provincias).");
-        var municipio = string.Join(' ', (r.Municipio ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        if (municipio.Length == 0 || NormalizarMunicipio(municipio).Length == 0)
-            throw new ValidacaoException(MunicipioObrigatorio, "municipio", "Indique o município (ou outra região dentro da província).");
-        if (municipio.Length > MaxMunicipio)
-            throw new ValidacaoException(MunicipioObrigatorio, "municipio", $"O município tem no máximo {MaxMunicipio} caracteres.");
+        var provinciaLida = CatalogoProvincias.Ler(r.Provincia);
+        if (provinciaLida is null || !CatalogoProvincias.Suportada(provinciaLida.Value))
+            throw new ValidacaoException(ProvinciaInvalida, "provincia", "Escolha uma das províncias suportadas (Cuanza Sul, Huíla, Icolo e Bengo).");
+        var provincia = provinciaLida.Value;
+        var municipio = CatalogoMunicipios.NormalizarOuNull(provincia, r.Municipio);
+        if (municipio is null)
+            throw new ValidacaoException(MunicipioObrigatorio, "municipio",
+                $"Escolha um município válido para {CatalogoProvincias.Obter(provincia).Nome}: {string.Join(", ", CatalogoMunicipios.De(provincia))}.");
         if (r.Latitude.HasValue != r.Longitude.HasValue)
             throw new ValidacaoException("COORDENADAS_INCOMPLETAS", "latitude", "Indique a latitude e a longitude, ou nenhuma das duas.");
         if (r.Latitude is { } la0 && r.Longitude is { } lo0 && !CatalogoProvincias.DentroDeAngola(la0, lo0))

@@ -70,7 +70,9 @@ public static class CatalogosService
         {
             var campos = e == typeof(Provincia)
                 ? CatalogoProvincias.Suportadas.Select(p => e.GetField(p.ToString(), BindingFlags.Public | BindingFlags.Static)!).ToList()
-                : e.GetFields(BindingFlags.Public | BindingFlags.Static).ToList();
+                : e == typeof(Cultura)
+                    ? CatalogoCulturas.Suportadas.Select(c => e.GetField(c.ToString(), BindingFlags.Public | BindingFlags.Static)!).ToList()
+                    : e.GetFields(BindingFlags.Public | BindingFlags.Static).ToList();
             var itens = campos
                 .Select(f => (Valor: (Enum)f.GetValue(null)!, Campo: f))
                 .Where(x => Convert.ToInt64(x.Valor) != 0)

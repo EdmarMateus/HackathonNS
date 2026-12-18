@@ -1,5 +1,6 @@
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Interfaces;
 
@@ -67,7 +68,9 @@ public static class IndicadoresCalculator
         var casos = new CasosIndicadoresResponse(d.CasosAbertosPorTipo.Values.Sum(),
             Enum.GetValues<TipoCaso>().ToDictionary(t => t.ToString(), t => d.CasosAbertosPorTipo.GetValueOrDefault(t)));
 
-        var porProvincia = naoRecusadas.GroupBy(a => a.Provincia)
+        var porProvincia = naoRecusadas
+            .Where(a => CatalogoProvincias.Suportada(a.Provincia))
+            .GroupBy(a => a.Provincia)
             .Select(g => new ProvinciaIndicadoresResponse(g.Key.ToString(), g.Key.GetDescription(),
                 g.Select(a => a.AgricultorId).Distinct().Count(),
                 g.Count(),

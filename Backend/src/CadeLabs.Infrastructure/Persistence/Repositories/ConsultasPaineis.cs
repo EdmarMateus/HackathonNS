@@ -1,4 +1,5 @@
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Regras;
@@ -133,7 +134,7 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
                          where pg.Estado == EstadoPagamentoIndemnizacao.Recebida
                          group pg by a.Provincia into g
                          select new { g.Key, Total = g.Sum(x => x.Valor) }).ToListAsync(ct);
-        return Enum.GetValues<Provincia>().Select(p =>
+        return CatalogoProvincias.Suportadas.Select(p =>
         {
             var a = fz.FirstOrDefault(x => x.Key == p);
             var b = ap.FirstOrDefault(x => x.Key == p);
@@ -145,8 +146,10 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
     public async Task<IReadOnlyList<AgregadoCultura>> PorCulturaAsync(FiltroPainel f, CancellationToken ct)
     {
         var fazendas = Fazendas(f);
+        var suportadas = CatalogoCulturas.Suportadas;
         var q = from p in db.Parcelas
                 join fz in fazendas on p.FazendaId equals fz.Id
+                where suportadas.Contains(p.Cultura)
                 select new { p.Cultura, p.FazendaId };
         if (f.Cultura is { } c) q = q.Where(x => x.Cultura == c);
         return await q.GroupBy(x => x.Cultura).Select(g => new AgregadoCultura(g.Key, g.Select(x => x.FazendaId).Distinct().Count()))

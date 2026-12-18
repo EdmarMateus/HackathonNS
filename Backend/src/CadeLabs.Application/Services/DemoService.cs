@@ -234,7 +234,7 @@ public partial class DemoService(
     {
         var agricultor = await agricultorService.CreateAsync(new CreateAgricultorRequest(p.Nome, p.Email, p.Nif, p.Telefone), ct);
         var fazenda = await fazendaService.CreateAsync(new CreateFazendaRequest(agricultor.Id, p.Fazenda, 5m,
-            new LocalizacaoRequest(Provincia.Huila, "Lubango", null, "Lavra de demonstração", -14.95, 13.55, 15, OrigemCoordenadas.Gps)), ct);
+            new LocalizacaoRequest(Provincia.Huila, "Mapunda", null, "Lavra de demonstração", -14.95, 13.55, 15, OrigemCoordenadas.Gps)), ct);
         var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, p.Parcela, p.Cultura, p.AreaParcela), ct);
         return (agricultor.Id, fazenda.Id, parcela);
     }

@@ -24,29 +24,61 @@ public class ReferenciasController(IProdutoService produtoService) : ControllerB
 
     [HttpGet("culturas")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> Culturas() =>
-        Ok(EnumExtensions.ToOpcoes<Cultura>());
+        Ok(CatalogoCulturas.Suportadas.ToOpcoes());
 
-    /// <summary>Catálogo oficial das 21 províncias, com indicação das actualmente suportadas nos seletores operacionais.</summary>
+    /// <summary>Catálogo das províncias suportadas no MVP, com capital, ponto de referência, região de chuva e municípios/regiões.</summary>
     [HttpGet("catalogos/provincias")]
     public IActionResult CatalogoDeProvincias() => Ok(new
     {
         versao = CatalogoProvincias.Versao,
         versaoAntiga = CatalogoProvincias.VersaoAntiga,
         nota = "Pontos de referência aproximados das capitais (não são estações). Região de chuva por província: a confirmar com o INAMET.",
-        provincias = CatalogoProvincias.Todas.Select(p => new
-        {
-            codigo = p.Provincia,
-            nome = p.Nome,
-            capital = p.Capital,
-            latitude = p.Latitude,
-            longitude = p.Longitude,
-            suportada = CatalogoProvincias.Suportadas.Contains(p.Provincia),
-            provinciaAntiga = p.ProvinciaAntiga,
-            regiaoCodigo = p.RegiaoCodigo,
-            regiaoNome = CatalogoRegioes.Obter(p.RegiaoCodigo)!.Nome
-        }),
+        provincias = CatalogoProvincias.Todas
+            .Where(p => CatalogoProvincias.Suportada(p.Provincia))
+            .Select(p => new
+            {
+                codigo = p.Provincia,
+                nome = p.Nome,
+                capital = p.Capital,
+                latitude = p.Latitude,
+                longitude = p.Longitude,
+                suportada = true,
+                provinciaAntiga = p.ProvinciaAntiga,
+                regiaoCodigo = p.RegiaoCodigo,
+                regiaoNome = CatalogoRegioes.Obter(p.RegiaoCodigo)!.Nome,
+                municipios = CatalogoMunicipios.De(p.Provincia)
+            }),
         antigas = CatalogoProvincias.Antigas.Select(a => new { nome = a, novas = CatalogoProvincias.DaAntiga(a) })
     });
+
+    /// <summary>Municípios/regiões suportados por província no MVP (use ?provincia=Huila para filtrar).</summary>
+    [HttpGet("catalogos/municipios")]
+    public IActionResult Municipios([FromQuery] string? provincia = null)
+    {
+        if (!string.IsNullOrWhiteSpace(provincia))
+        {
+            var p = CatalogoProvincias.Ler(provincia);
+            if (p is null || !CatalogoProvincias.Suportada(p.Value))
+                return BadRequest(new { codigo = "PROVINCIA_NAO_SUPORTADA", mensagem = "Província inválida ou fora do âmbito actual (Cuanza Sul, Huíla, Icolo e Bengo)." });
+            var info = CatalogoProvincias.Obter(p.Value);
+            return Ok(new
+            {
+                provincia = p.Value.ToString(),
+                provinciaNome = info.Nome,
+                municipios = CatalogoMunicipios.De(p.Value)
+            });
+        }
+        return Ok(CatalogoProvincias.Suportadas.Select(p =>
+        {
+            var info = CatalogoProvincias.Obter(p);
+            return new
+            {
+                provincia = p.ToString(),
+                provinciaNome = info.Nome,
+                municipios = CatalogoMunicipios.De(p)
+            };
+        }));
+    }
 
     /// <summary>Sete regiões de chuva do INAMET com a janela da época chuvosa (a confirmar).</summary>
     [HttpGet("catalogos/regioes")]
@@ -61,7 +93,7 @@ public class ReferenciasController(IProdutoService produtoService) : ControllerB
     public async Task<IActionResult> CatalogoDeCulturas(CancellationToken ct)
     {
         var produtos = await produtoService.ListAsync(false, ct);
-        return Ok(Enum.GetValues<Cultura>().Select(c => new
+        return Ok(CatalogoCulturas.Suportadas.Select(c => new
         {
             codigo = c,
             nome = c.GetDescription(),

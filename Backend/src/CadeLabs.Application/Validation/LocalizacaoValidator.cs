@@ -1,4 +1,5 @@
 using CadeLabs.Application.DTOs.Request;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.ValueObjects;
@@ -9,12 +10,12 @@ public static class LocalizacaoValidator
 {
     public static Localizacao ValidateAndNormalize(LocalizacaoRequest request)
     {
-        if (!Enum.IsDefined(request.Provincia))
-            throw new DomainException("A província é inválida.");
+        if (!Enum.IsDefined(request.Provincia) || !CatalogoProvincias.Suportada(request.Provincia))
+            throw new DomainException("A província é inválida ou está fora do âmbito actual (Cuanza Sul, Huíla, Icolo e Bengo).");
 
-        var municipio = request.Municipio?.Trim();
-        if (string.IsNullOrWhiteSpace(municipio) || municipio.Length > 100)
-            throw new DomainException("O município é obrigatório.");
+        var municipio = CatalogoMunicipios.NormalizarOuNull(request.Provincia, request.Municipio);
+        if (municipio is null)
+            throw new DomainException($"Seleccione um município válido para {CatalogoProvincias.Obter(request.Provincia).Nome}: {string.Join(", ", CatalogoMunicipios.De(request.Provincia))}.");
 
         var comuna = NormalizarOpcional(request.Comuna, 100, "A comuna deve ter no máximo 100 caracteres.");
         var referencia = NormalizarOpcional(request.Referencia, 300, "A referência deve ter no máximo 300 caracteres.");

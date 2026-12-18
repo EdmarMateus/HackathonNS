@@ -2,6 +2,7 @@ using CadeLabs.Application.Calculators;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Interfaces;
 
@@ -69,8 +70,10 @@ public class PainelService(
 
     private static void Validar(FiltroPainel f)
     {
-        if (f.Provincia is { } p && !Enum.IsDefined(p)) throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "provincia", "Província desconhecida.");
-        if (f.Cultura is { } c && !Enum.IsDefined(c)) throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "cultura", "Cultura desconhecida.");
+        if (f.Provincia is { } p && (!Enum.IsDefined(p) || !CatalogoProvincias.Suportada(p)))
+            throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "provincia", "Província inválida ou fora do âmbito actual (Cuanza Sul, Huíla, Icolo e Bengo).");
+        if (f.Cultura is { } c && (!Enum.IsDefined(c) || !CatalogoCulturas.Suportada(c)))
+            throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "cultura", "Cultura inválida ou fora do âmbito actual (Mandioca, Milho, Batata-doce, Ginguba).");
         if (f.Campanha is { Length: > 20 }) throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "campanha", "Campanha inválida (ex.: 2026/2027).");
     }
 
@@ -95,8 +98,8 @@ public class PainelService(
 
     public async Task<IndicadoresResponse> GetIndicadoresAsync(Provincia? provincia, CancellationToken ct)
     {
-        if (provincia is not null && !Enum.IsDefined(provincia.Value))
-            throw new Domain.Exceptions.DomainException("A província é inválida.");
+        if (provincia is not null && (!Enum.IsDefined(provincia.Value) || !CatalogoProvincias.Suportada(provincia.Value)))
+            throw new Domain.Exceptions.DomainException("A província é inválida ou fora do âmbito actual (Cuanza Sul, Huíla, Icolo e Bengo).");
         var hoje = clock.Hoje;
         var dados = await indicadoresRepository.CarregarAsync(provincia,
             hoje.AddDays(-IndicadoresCalculator.DiasJanelaClima), hoje.AddDays(-1),

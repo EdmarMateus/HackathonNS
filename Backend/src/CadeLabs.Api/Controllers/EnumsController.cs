@@ -21,7 +21,7 @@ namespace CadeLabs.Api.Controllers;
 public class EnumsController : ControllerBase
 {
     [HttpGet("cultura")]
-    public ActionResult<IReadOnlyList<OpcaoResponse>> Cultura() => Ok(EnumExtensions.ToOpcoes<Cultura>());
+    public ActionResult<IReadOnlyList<OpcaoResponse>> Cultura() => Ok(CatalogoCulturas.Suportadas.ToOpcoes());
 
     [HttpGet("estadoapolice")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoApolice() => Ok(EnumExtensions.ToOpcoes<EstadoApolice>());

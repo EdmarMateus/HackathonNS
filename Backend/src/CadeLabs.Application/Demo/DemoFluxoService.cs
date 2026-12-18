@@ -68,7 +68,7 @@ public class DemoFluxoService(
         var nif = $"DEMOF{(int)cenario:000}";
         var agricultor = await agricultorService.CreateAsync(new CreateAgricultorRequest($"[DEMO] Fluxo {cenario}", email, nif, $"92300010{(int)cenario}"), ct);
         var fazenda = await fazendaService.CreateAsync(new CreateFazendaRequest(agricultor.Id, $"Lavra Fluxo {cenario}", 5m,
-            new LocalizacaoRequest(Provincia.Huila, "Lubango", null, "Lavra de demonstração", -14.95, 13.55, 15, OrigemCoordenadas.Gps)), ct);
+            new LocalizacaoRequest(Provincia.Huila, "Mapunda", null, "Lavra de demonstração", -14.95, 13.55, 15, OrigemCoordenadas.Gps)), ct);
         var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, "Parcela de milho", Cultura.Milho, 2m), ct);
 
         var hoje = clock.Hoje;

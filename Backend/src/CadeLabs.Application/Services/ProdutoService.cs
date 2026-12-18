@@ -50,7 +50,7 @@ public partial class ProdutoService(
     {
         var contagens = await repository.CountApolicesActivasAsync(ct);
         return (await repository.ListAsync(ct))
-            .Where(p => incluirInactivas || p.Activo)
+            .Where(p => CatalogoCulturas.Suportada(p.Cultura) && (incluirInactivas || p.Activo))
             .OrderBy(p => p.Cultura).ThenByDescending(p => p.Versao)
             .Select(p => ToResponse(p, contagens.GetValueOrDefault(p.Id)))
             .ToList();

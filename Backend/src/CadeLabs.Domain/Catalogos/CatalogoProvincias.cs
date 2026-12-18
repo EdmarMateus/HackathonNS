@@ -24,6 +24,8 @@ public static class CatalogoProvincias
     public static readonly IReadOnlyList<Provincia> Suportadas =
         [Provincia.IcoloEBengo, Provincia.Huila, Provincia.CuanzaSul];
 
+    public static bool Suportada(Provincia p) => Suportadas.Contains(p);
+
     public static readonly IReadOnlyList<ProvinciaInfo> Todas =
     [
         new(Provincia.Bengo, "Bengo", "Caxito", -8.578, 13.664, "Bengo", "R1"),
