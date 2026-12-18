@@ -10,7 +10,7 @@ import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { dadosMudaram } from '../../estado/dados'
 import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, FaixaSimulado, ListaPaginada, mensagemDeErro, mm, numero, percentagem, plural } from '../kit'
-import { avisoLegivel, SerieChuva } from './Lavra'
+import { avisoLegivel } from './Lavra'
 
 const METODOS: Record<MetodoPagamento, string> = { MulticaixaExpress: 'Multicaixa Express', ReferenciaBancaria: 'Referência bancária' }
 
@@ -31,25 +31,30 @@ export function Clima() {
   const escolhida = id || aps.dados?.itens[0]?.id || ''
   const clima = usePedido(escolhida ? (s) => agricultor.clima(escolhida, 30, { signal: s }) : null, [escolhida])
   return (
-    <div className="pilha-g">
+    <div className="pilha-g clima-pagina">
+      <header className="clima-cabecalho"><div><p className="agricultor-mini-kicker">ACOMPANHAMENTO DA LAVRA</p><h1>Clima</h1><p className="secundario">Chuva observada na zona da sua apólice.</p></div><Icone nome="chuva" tamanho={25} /></header>
       <Conteudo pedido={aps} vazio={(p) => p.total === 0 ? <Vazio titulo="Ainda não tem apólice" accao={<Link className="botao" to="/agricultor/simular">Simular um seguro</Link>}>A chuva mostrada é a da zona da sua apólice.</Vazio> : null}>
-        {(p) => <EscolherApolice apolices={p.itens} valor={escolhida} onMudar={setId} />}
+        {(p) => <div className="clima-selector"><EscolherApolice apolices={p.itens} valor={escolhida} onMudar={setId} />{p.itens.length === 1 && <p className="clima-apolice-contexto"><Icone nome="escudo" tamanho={16} /> {p.itens[0].referencia ?? p.itens[0].numero} · {p.itens[0].parcela?.nome ?? 'A sua parcela'}</p>}</div>}
       </Conteudo>
-      {escolhida && <Conteudo pedido={clima}>{(c) => <>
-        <Bloco>
-          <Cabecalho kicker="CHUVA OBSERVADA" titulo={`${mm(c.acumulado ?? 0)} nos últimos ${plural(c.diasJanela ?? 0, 'dia', 'dias')}`}>
-            {c.fonte ? `Fonte principal: ${c.fonte.nome} (${c.fonte.resolucao}).` : 'Esta zona ainda não tem fonte principal terrestre.'}
-          </Cabecalho>
-          <SerieChuva serie={c.serie ?? []} limite={c.limite?.valor} />
-          <Campos itens={[
-            ['Dias com dados', `${c.diasComDados} de ${c.diasJanela}`],
-            ['Limite da apólice', c.limite ? `${mm(c.limite.valor ?? 0)} ${c.limite.direccao === 'acima' ? '(paga acima)' : '(paga abaixo)'} em ${plural(c.limite.janelaDias ?? 0, 'dia', 'dias')}` : '—'],
-            ['Última actualização', dataHora(c.ultimaActualizacao)],
-          ]} />
-          {c.aviso && <p className="secundario"><Icone nome="info" tamanho={15} /> {avisoLegivel(c.aviso)}</p>}
-          <p className="secundario pequeno">Dias sem valor válido aparecem como traço: em falta não é zero. O CHIRPS (satélite) nunca decide.</p>
-        </Bloco>
-      </>}</Conteudo>}
+      {escolhida && <Conteudo pedido={clima}>{(c) => {
+        const serie = c.serie ?? []
+        const max = Math.max(1, c.limite?.valor ?? 0, ...serie.map((x) => x.mm ?? 0))
+        const emFalta = serie.filter((x) => x.mm == null).length
+        return <>
+          <section className="clima-resumo-card"><div><span>CHUVA ACUMULADA</span><strong>{mm(c.acumulado ?? 0)}</strong><small>nos últimos {plural(c.diasJanela ?? 0, 'dia', 'dias')}</small></div><div className="clima-resumo-detalhe"><span><Icone nome="chuva" tamanho={17} /> {c.fonte ? c.fonte.nome : 'Fonte por confirmar'}</span><small>{c.fonte?.resolucao ?? 'Fonte principal da zona'}</small></div></section>
+          <section className="bloco clima-grafico-card"><div className="clima-titulo-card"><div><h2>Chuva diária</h2><p className="secundario pequeno">Observações na janela da apólice</p></div><span className="clima-janela">{serie.length} dias</span></div>
+            {serie.length ? <div className="clima-grafico" role="img" aria-label={`Chuva diária em ${serie.length} dias; ${emFalta} dias sem valor.`}>{serie.map((p, i) => <div className={`clima-barra-coluna${p.mm == null ? ' em-falta' : ''}`} key={`${p.data}-${i}`} title={`${data(p.data)}: ${p.mm == null ? 'sem valor' : mm(p.mm)}`}><div className="clima-barra-area">{p.mm == null ? <i /> : <i style={{ height: `${Math.max(4, p.mm / max * 100)}%` }} />}</div>{(i === 0 || i === serie.length - 1 || i % Math.max(1, Math.ceil(serie.length / 6)) === 0) && <small>{data(p.data).slice(0, 5)}</small>}</div>)}</div> : <p className="clima-sem-dados">Ainda não há observações para apresentar.</p>}
+            <div className="clima-legenda"><span><i /> Observado</span><span><i className="falta" /> Em falta</span>{c.limite && <span className="clima-limite">Limite: {mm(c.limite.valor ?? 0)}</span>}</div>
+          </section>
+          <section className="bloco clima-dados-card"><div className="clima-titulo-card"><h2>Situação dos dados</h2><span className={`clima-estado-ponto${emFalta ? ' pendente' : ''}`} /></div>
+            <div className="clima-dados-linha"><span>Dias com observações</span><strong>{c.diasComDados ?? 0} de {c.diasJanela ?? 0}</strong></div>
+            <div className="clima-dados-linha"><span>Última actualização</span><strong>{dataHora(c.ultimaActualizacao)}</strong></div>
+            <div className="clima-dados-linha"><span>Limite da apólice</span><strong>{c.limite ? `${mm(c.limite.valor ?? 0)} · ${c.limite.direccao === 'acima' ? 'acima' : 'abaixo'} · ${plural(c.limite.janelaDias ?? 0, 'dia', 'dias')}` : 'Não definido'}</strong></div>
+            {c.aviso && <p className="clima-aviso"><Icone nome="info" tamanho={16} /> {avisoLegivel(c.aviso)}</p>}
+          </section>
+          <section className="clima-decisao-card"><span className="clima-decisao-icone"><Icone nome="info" tamanho={18} /></span><div><strong>Em falta não significa zero.</strong><p>Os dias sem valor válido são assinalados no gráfico. A chuva apresentada é informativa; o CHIRPS por satélite não decide indemnizações.</p><span><Icone nome="escudo" tamanho={12} /> Dados da apólice seleccionada</span></div></section>
+        </>
+      }}</Conteudo>}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 /** A01 início, A02 fazendas e parcelas, A03 zona e localização — tudo da API (sem dados de exemplo). */
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { agricultor, catalogos } from '../../api/servicos'
 import type { Cultura, Provincia, SerieDiariaPontoResponse } from '../../api/openapi-tipos'
@@ -8,7 +8,9 @@ import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
-import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, mensagemDeErro, mm, Metricas, numero, plural } from '../kit'
+import { erroArea, UNIDADES } from '../../dominio/area'
+import type { UnidadeArea } from '../../api/tipos'
+import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, mensagemDeErro, mm, numero, plural } from '../kit'
 
 /** Série diária: barras por dia; dia sem valor = traço (em falta não é zero). */
 export function SerieChuva({ serie, limite }: { serie: SerieDiariaPontoResponse[]; limite?: number | null }) {
@@ -29,23 +31,22 @@ export function SerieChuva({ serie, limite }: { serie: SerieDiariaPontoResponse[
 export function Inicio() {
   const p = usePedido((s) => agricultor.inicio(undefined, { signal: s }), [])
   return (
-    <div className="pilha-g">
+    <div className="pilha-g dashboard-agricultor agricultor-inicio">
       <Conteudo pedido={p}>{(d) => <>
-        <Bloco>
-          <Cabecalho kicker={d.campanha ? `CAMPANHA ${d.campanha}` : 'INÍCIO'} titulo={d.saudacao ?? 'Bem-vindo'}>{d.fazenda ? `Fazenda ${d.fazenda.nome}` : 'Ainda não registou nenhuma fazenda.'}</Cabecalho>
-          {d.proximaAccao
-            ? <div className="pilha"><p><strong>{d.proximaAccao.titulo}</strong></p><p className="secundario">{d.proximaAccao.descricao}</p><Link className="botao" to={rotaDaAccao(d.proximaAccao.tipo)}>{d.proximaAccao.titulo} <Icone nome="avancar" /></Link></div>
-            : !d.fazenda && <Link className="botao" to="/agricultor/fazendas">Registar a fazenda <Icone nome="avancar" /></Link>}
-        </Bloco>
-        <Metricas itens={[
-          { rotulo: 'Seguro', valor: d.apolice ? <Etiqueta estado={d.apolice.estadoCobertura} nome={d.apolice.estadoCoberturaNome} /> : 'Sem apólice', nota: d.apolice ? `${d.apolice.referencia ?? d.apolice.numero} · capital ${aoa(d.apolice.capital ?? 0)}` : <Link to="/agricultor/simular">Simular um seguro</Link> },
-          { rotulo: 'Chuva acumulada (30 dias)', valor: d.chuva30Dias ? mm(d.chuva30Dias.acumuladoMm ?? 0) : '—', nota: d.chuva30Dias ? `${d.chuva30Dias.diasComDados} de ${plural(d.chuva30Dias.diasJanela ?? 0, 'dia', 'dias')} com dados · ${d.chuva30Dias.fonte ? `fonte ${d.chuva30Dias.fonte.nome}` : 'sem fonte principal'}` : 'Sem apólice' },
-          { rotulo: 'Indemnização', valor: d.indemnizacao ? aoa(d.indemnizacao.valor ?? 0) : '—', nota: d.indemnizacao ? `${d.indemnizacao.pagamentoReferencia ?? ''} · ${d.indemnizacao.estadoNome ?? d.indemnizacao.estado} · pagamento simulado` : 'Nenhum evento com pagamento' },
-          { rotulo: 'Avisos por ler', valor: numero(d.notificacoesPorLer ?? 0), nota: <Link className="ligacao-alvo" to="/agricultor/avisos">Ver avisos</Link> },
-        ]} />
-        {d.chuva30Dias?.aviso && <p className="secundario"><Icone nome="info" tamanho={15} /> {avisoLegivel(d.chuva30Dias.aviso)}</p>}
-        {(d.serie?.length ?? 0) > 0 && <Bloco><Cabecalho kicker="CHUVA DIÁRIA" titulo="Últimos 30 dias">Valores da fonte principal da sua zona.</Cabecalho><SerieChuva serie={d.serie ?? []} /></Bloco>}
-        <p className="secundario pequeno">Actualizado em {dataHora(d.geradoEm)}.</p>
+        <section className="agricultor-hero" aria-labelledby="agricultor-hero-titulo">
+          <div><p className="agricultor-hero-kicker">{d.campanha ? `CAMPANHA ${d.campanha}` : 'A SUA PROTECÇÃO'}</p><h2 id="agricultor-hero-titulo">{d.fazenda ? 'A sua fazenda está protegida.' : d.saudacao ?? 'A sua lavra começa aqui.'}</h2><p>{d.fazenda ? `Fazenda ${d.fazenda.nome}${d.fazenda.localizacao?.provinciaNome ? ` · ${d.fazenda.localizacao.provinciaNome}` : ''}` : 'Registe a sua fazenda para acompanhar a chuva e conhecer as opções de seguro.'}</p><Link className="botao agricultor-hero-cta" to={d.apolice ? '/agricultor/apolices' : d.fazenda ? '/agricultor/simular' : '/agricultor/fazendas'}>{d.apolice ? 'Ver a minha apólice' : d.fazenda ? 'Simular seguro' : 'Registar fazenda'} <Icone nome="avancar" /></Link></div>
+          <div className="agricultor-hero-selo"><Icone nome="escudo" tamanho={22} /><strong>{d.apolice ? d.apolice.estadoCoberturaNome ?? d.apolice.estadoCobertura : 'A sua lavra'}</strong><small>{d.apolice ? d.apolice.referencia ?? d.apolice.numero : 'Protecção paramétrica'}</small></div>
+        </section>
+        <section className="agricultor-inicio-grelha" aria-label="Resumo da sua actividade">
+          <article className="agricultor-proxima bloco"><div className="agricultor-cartao-icone milho"><Icone nome="calendario" /></div><div><p className="agricultor-mini-kicker">PRÓXIMA ACÇÃO</p><h3>{d.proximaAccao?.titulo ?? (d.apolice ? 'A sua protecção está em dia' : 'Dê o primeiro passo')}</h3><p>{d.proximaAccao?.descricao ?? (d.apolice ? 'Consulte a apólice e acompanhe os dados da sua zona.' : 'Simule um seguro para conhecer as condições disponíveis.')}</p></div>{d.proximaAccao && <Link className="botao" to={rotaDaAccao(d.proximaAccao.tipo)}>Continuar <Icone nome="avancar" /></Link>}</article>
+          <article className="bloco agricultor-resumo"><span className="agricultor-cartao-icone"><Icone nome="escudo" /></span><small>Estado do seguro</small><strong>{d.apolice ? d.apolice.estadoCoberturaNome ?? d.apolice.estadoCobertura : 'Sem apólice activa'}</strong><span className="agricultor-resumo-nota">{d.apolice ? `${d.apolice.referencia ?? d.apolice.numero} · capital ${aoa(d.apolice.capital ?? 0)}` : <Link to="/agricultor/simular">Simular seguro</Link>}</span></article>
+          <article className="bloco agricultor-resumo"><span className="agricultor-cartao-icone chuva"><Icone nome="chuva" /></span><small>Chuva acumulada · 30 dias</small><strong>{d.chuva30Dias ? mm(d.chuva30Dias.acumuladoMm ?? 0) : 'Sem dados'}</strong><span className="agricultor-resumo-nota">{d.chuva30Dias ? `${d.chuva30Dias.diasComDados} de ${d.chuva30Dias.diasJanela ?? 0} dias com dados` : 'Aguarda registo de zona e fonte'}</span></article>
+          <article className="bloco agricultor-resumo"><span className="agricultor-cartao-icone milho"><Icone nome="moeda" /></span><small>Indemnização</small><strong>{d.indemnizacao ? aoa(d.indemnizacao.valor ?? 0) : '—'}</strong><span className="agricultor-resumo-nota">{d.indemnizacao ? `${d.indemnizacao.estadoNome ?? d.indemnizacao.estado} · simulação` : 'Sem pagamentos associados'}</span></article>
+        </section>
+        <section className="agricultor-inicio-inferior">
+          <Bloco className="agricultor-chuva-bloco"><Cabecalho kicker="CHUVA OBSERVADA" titulo="Últimos 30 dias">Dados da fonte principal da sua zona.</Cabecalho>{(d.serie?.length ?? 0) > 0 ? <SerieChuva serie={d.serie ?? []} limite={d.chuva30Dias?.limiteMm} /> : <p className="agricultor-sem-serie">Ainda não há série de chuva para apresentar.</p>}{d.chuva30Dias?.aviso && <p className="secundario pequeno"><Icone nome="info" tamanho={15} /> {avisoLegivel(d.chuva30Dias.aviso)}</p>}<p className="secundario pequeno">Actualizado em {dataHora(d.geradoEm)}.</p></Bloco>
+          <Bloco className="agricultor-acesso-rapido"><Cabecalho titulo="Acesso rápido" /><nav aria-label="Acesso rápido"><Link to="/agricultor/simular"><Icone nome="grafico" /><strong>Simular seguro</strong></Link><Link to="/agricultor/clima"><Icone nome="chuva" /><strong>Consultar clima</strong></Link><Link to="/agricultor/fazendas"><Icone nome="planta" /><strong>As minhas fazendas</strong></Link><Link to="/agricultor/avisos"><Icone nome="sino" /><strong>Avisos{(d.notificacoesPorLer ?? 0) > 0 ? ` · ${numero(d.notificacoesPorLer)} por ler` : ''}</strong></Link></nav></Bloco>
+        </section>
       </>}</Conteudo>
     </div>
   )
@@ -68,6 +69,7 @@ export function avisoLegivel(a: string) {
 }
 
 const CULTURAS: Cultura[] = ['Milho', 'Feijao', 'Mandioca', 'Amendoim', 'Arroz', 'BatataDoce', 'Massambala', 'Massango', 'Soja']
+const unidadeApi = (u: UnidadeArea) => u === 'm2' ? 'm' : u === 'km2' ? 'km' : 'ha'
 
 export function Fazendas() {
   const s = useSessao()
@@ -76,11 +78,41 @@ export function Fazendas() {
   const parcelas = usePedido((sig) => agricultor.parcelas(undefined, { signal: sig }), [versao])
   const provincias = usePedido((sig) => catalogos.provincias({ signal: sig }), [])
   const [nova, setNova] = useState({ nome: '', provincia: '' as Provincia | '', municipio: '', latitude: '', longitude: '', area: '' })
+  const [unidadeArea, setUnidadeArea] = useState<UnidadeArea>('ha')
+  const [registoAberto, setRegistoAberto] = useState(false)
+  const [parcelaAberta, setParcelaAberta] = useState(false)
+  const dialogoRegisto = useRef<HTMLDialogElement>(null)
+  const dialogoParcela = useRef<HTMLDialogElement>(null)
+  const abrirRegisto = useRef<HTMLButtonElement>(null)
+  const abrirParcela = useRef<HTMLButtonElement>(null)
   const [parcela, setParcela] = useState({ fazendaId: '', nome: '', cultura: 'Milho' as Cultura, area: '' })
+  const [unidadeParcela, setUnidadeParcela] = useState<UnidadeArea>('ha')
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [localizacaoOcupada, setLocalizacaoOcupada] = useState(false)
   const [erroLocalizacao, setErroLocalizacao] = useState('')
+  const erroDaArea = nova.area.trim() ? erroArea(Number(nova.area.replace(',', '.')), unidadeArea) : ''
+  const erroDaAreaParcela = parcela.area.trim() ? erroArea(Number(parcela.area.replace(',', '.')), unidadeParcela) : ''
+
+  useEffect(() => {
+    const d = dialogoRegisto.current
+    if (!d) return
+    if (registoAberto && !d.open) d.showModal()
+    else if (!registoAberto && d.open) {
+      d.close()
+      abrirRegisto.current?.focus()
+    }
+  }, [registoAberto])
+
+  useEffect(() => {
+    const d = dialogoParcela.current
+    if (!d) return
+    if (parcelaAberta && !d.open) d.showModal()
+    else if (!parcelaAberta && d.open) {
+      d.close()
+      abrirParcela.current?.focus()
+    }
+  }, [parcelaAberta])
 
   function usarLocalizacaoAtual() {
     setErroLocalizacao('')
@@ -110,25 +142,25 @@ export function Fazendas() {
     e.preventDefault(); setErro(''); setOcupado(true)
     try {
       await agricultor.criarFazenda({
-        agricultorId: s.agricultorId ?? undefined, nome: nova.nome, area: nova.area ? { valor: Number(nova.area.replace(',', '.')), unidade: 'ha' } : null,
+        agricultorId: s.agricultorId ?? undefined, nome: nova.nome.trim(), area: { valor: Number(nova.area.replace(',', '.')), unidade: unidadeApi(unidadeArea) },
         localizacao: { provincia: nova.provincia as Provincia, municipio: nova.municipio, latitude: nova.latitude ? Number(nova.latitude) : null, longitude: nova.longitude ? Number(nova.longitude) : null, origem: nova.latitude ? 'Informada' : null },
       })
-      setNova({ nome: '', provincia: '', municipio: '', latitude: '', longitude: '', area: '' }); setVersao((v) => v + 1); dadosMudaram()
+      setNova({ nome: '', provincia: '', municipio: '', latitude: '', longitude: '', area: '' }); setUnidadeArea('ha'); setRegistoAberto(false); setVersao((v) => v + 1); dadosMudaram()
     } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
   }
 
   async function criarParcela(e: FormEvent) {
     e.preventDefault(); setErro(''); setOcupado(true)
     try {
-      await agricultor.criarParcela({ fazendaId: parcela.fazendaId, nome: parcela.nome, cultura: parcela.cultura, area: { valor: Number(parcela.area.replace(',', '.')), unidade: 'ha' } })
-      setParcela((p) => ({ ...p, nome: '', area: '' })); setVersao((v) => v + 1)
+      await agricultor.criarParcela({ fazendaId: parcela.fazendaId, nome: parcela.nome.trim(), cultura: parcela.cultura, area: { valor: Number(parcela.area.replace(',', '.')), unidade: unidadeApi(unidadeParcela) } })
+      setParcela((p) => ({ ...p, nome: '', area: '' })); setUnidadeParcela('ha'); setParcelaAberta(false); setVersao((v) => v + 1)
     } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
   }
 
   return (
     <div className="pilha-g">
       <Bloco>
-        <Cabecalho kicker="A SUA LAVRA" titulo="Fazendas e parcelas" />
+        <Cabecalho kicker="A SUA LAVRA" titulo="Fazendas e parcelas" accoes={<span className="linha"><button ref={abrirRegisto} className="botao" onClick={() => { setErro(''); setRegistoAberto(true) }}>Registar fazenda</button><button ref={abrirParcela} className="botao botao-sec" disabled={!fazendas.dados?.length} onClick={() => { setErro(''); setParcela((p) => ({ ...p, fazendaId: p.fazendaId || fazendas.dados?.[0]?.id || '' })); setParcelaAberta(true) }}>Acrescentar parcela</button></span>} />
         <Conteudo pedido={fazendas} vazio={(l) => l.length === 0 ? <Vazio titulo="Ainda não registou nenhuma fazenda">Registe a fazenda abaixo para poder simular um seguro.</Vazio> : null}>
           {(l) => <div className="pilha">{l.map((f) => {
             const ps = (parcelas.dados ?? []).filter((p) => p.fazendaId === f.id)
@@ -143,14 +175,15 @@ export function Fazendas() {
           })}</div>}
         </Conteudo>
       </Bloco>
-      {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
+      {erro && !registoAberto && !parcelaAberta && <p className="estado estado-erro" role="alert">{erro}</p>}
       <div className="duas-colunas">
-        <Bloco>
-          <Cabecalho titulo="Registar fazenda" />
+        <dialog ref={dialogoRegisto} className="dialogo dialogo-fazenda" aria-labelledby="titulo-registo-fazenda" onCancel={(e) => { e.preventDefault(); if (!ocupado) setRegistoAberto(false) }}>
           <form className="pilha" onSubmit={criarFazenda}>
-            <label className="campo"><span>Nome</span><input required value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
+            <header><p className="agricultor-mini-kicker">A SUA LAVRA</p><h2 id="titulo-registo-fazenda">Registar fazenda</h2><p className="secundario pequeno">Indique os dados da propriedade. A localização GPS é opcional.</p></header>
+            {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
+            <label className="campo"><span>Nome da fazenda</span><input required maxLength={150} value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
             <label className="campo"><span>Província</span><select required value={nova.provincia} onChange={(e) => setNova({ ...nova, provincia: e.target.value as Provincia })}><option value="">Escolha…</option>{(provincias.dados ?? []).map((o) => <option key={o.codigo} value={o.codigo ?? ''}>{o.nome}</option>)}</select></label>
-            <label className="campo"><span>Município</span><input required value={nova.municipio} onChange={(e) => setNova({ ...nova, municipio: e.target.value })} /></label>
+            <label className="campo"><span>Município</span><input required maxLength={100} value={nova.municipio} onChange={(e) => setNova({ ...nova, municipio: e.target.value })} /></label>
             <div className="pilha">
               <button className="botao botao-sec" type="button" disabled={localizacaoOcupada} onClick={usarLocalizacaoAtual}>{localizacaoOcupada ? 'A obter localização…' : 'Usar localização atual'}</button>
               {erroLocalizacao && <p className="estado estado-erro" role="alert">{erroLocalizacao}</p>}
@@ -158,20 +191,21 @@ export function Fazendas() {
                 ? <p className="secundario pequeno" role="status">Localização obtida: {Number(nova.latitude).toFixed(6)}, {Number(nova.longitude).toFixed(6)}</p>
                 : <p className="secundario pequeno">Opcional. O navegador pedirá autorização para aceder à localização do dispositivo.</p>}
             </div>
-            <label className="campo"><span>Área total (ha)</span><input inputMode="decimal" value={nova.area} onChange={(e) => setNova({ ...nova, area: e.target.value })} /></label>
-            <button className="botao" disabled={ocupado || !nova.nome || !nova.provincia || !nova.municipio}>Registar fazenda</button>
+            <div className="campo"><span>Área total</span><div className="fazenda-area-campo"><input required aria-label="Área total" inputMode="decimal" placeholder="Ex.: 2,5" value={nova.area} onChange={(e) => setNova({ ...nova, area: e.target.value })} aria-invalid={Boolean(erroDaArea)} aria-describedby={erroDaArea ? 'erro-area-fazenda' : undefined} /><select aria-label="Unidade da área" value={unidadeArea} onChange={(e) => setUnidadeArea(e.target.value as UnidadeArea)}>{UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{unidadeApi(u.valor)}</option>)}</select></div>{erroDaArea && <small id="erro-area-fazenda" className="campo-erro">{erroDaArea}</small>}</div>
+            <div className="dialogo-accoes"><button className="botao" disabled={ocupado || nova.nome.trim().length < 2 || !nova.provincia || !nova.municipio.trim() || !nova.area.trim() || Boolean(erroDaArea) || Boolean(nova.latitude) !== Boolean(nova.longitude)}>{ocupado ? 'A registar…' : 'Registar fazenda'}</button><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => setRegistoAberto(false)}>Cancelar</button></div>
           </form>
-        </Bloco>
-        <Bloco>
-          <Cabecalho titulo="Acrescentar parcela" />
+        </dialog>
+        <dialog ref={dialogoParcela} className="dialogo dialogo-fazenda" aria-labelledby="titulo-acrescentar-parcela" onCancel={(e) => { e.preventDefault(); if (!ocupado) setParcelaAberta(false) }}>
           <form className="pilha" onSubmit={criarParcela}>
+            <header><p className="agricultor-mini-kicker">A SUA LAVRA</p><h2 id="titulo-acrescentar-parcela">Acrescentar parcela</h2><p className="secundario pequeno">Associe um talhão e a sua cultura a uma fazenda.</p></header>
+            {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
             <label className="campo"><span>Fazenda</span><select required value={parcela.fazendaId} onChange={(e) => setParcela({ ...parcela, fazendaId: e.target.value })}><option value="">Escolha…</option>{(fazendas.dados ?? []).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
-            <label className="campo"><span>Nome da parcela</span><input required value={parcela.nome} onChange={(e) => setParcela({ ...parcela, nome: e.target.value })} /></label>
+            <label className="campo"><span>Nome da parcela</span><input required maxLength={150} value={parcela.nome} onChange={(e) => setParcela({ ...parcela, nome: e.target.value })} /></label>
             <label className="campo"><span>Cultura</span><select value={parcela.cultura} onChange={(e) => setParcela({ ...parcela, cultura: e.target.value as Cultura })}>{CULTURAS.map((c) => <option key={c} value={c}>{c === 'Feijao' ? 'Feijão' : c === 'BatataDoce' ? 'Batata-doce' : c}</option>)}</select></label>
-            <label className="campo"><span>Área (ha)</span><input required inputMode="decimal" value={parcela.area} onChange={(e) => setParcela({ ...parcela, area: e.target.value })} /></label>
-            <button className="botao" disabled={ocupado || !parcela.fazendaId || !parcela.nome || !parcela.area}>Acrescentar parcela</button>
+            <div className="campo"><label htmlFor="area-nova-parcela">Área da parcela</label><div className="fazenda-area-campo"><input id="area-nova-parcela" required inputMode="decimal" placeholder="Ex.: 2,5" value={parcela.area} onChange={(e) => setParcela({ ...parcela, area: e.target.value })} aria-invalid={Boolean(erroDaAreaParcela)} aria-describedby={erroDaAreaParcela ? 'erro-area-parcela' : undefined} /><select aria-label="Unidade da área da parcela" value={unidadeParcela} onChange={(e) => setUnidadeParcela(e.target.value as UnidadeArea)}>{UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{unidadeApi(u.valor)}</option>)}</select></div>{erroDaAreaParcela && <small id="erro-area-parcela" className="campo-erro">{erroDaAreaParcela}</small>}</div>
+            <div className="dialogo-accoes"><button className="botao" disabled={ocupado || !parcela.fazendaId || parcela.nome.trim().length < 2 || !parcela.area.trim() || Boolean(erroDaAreaParcela)}>{ocupado ? 'A acrescentar…' : 'Acrescentar parcela'}</button><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => setParcelaAberta(false)}>Cancelar</button></div>
           </form>
-        </Bloco>
+        </dialog>
       </div>
     </div>
   )
@@ -180,31 +214,36 @@ export function Fazendas() {
 /** A03: zona de cobertura, se pode contratar e a fonte principal (GET /parcelas/{id}/zona). */
 export function Localizacao() {
   const parcelas = usePedido((s) => agricultor.parcelas(undefined, { signal: s }), [])
+  const fazendas = usePedido((s) => agricultor.fazendas({ signal: s }), [])
   const inicial = new URLSearchParams(window.location.search).get('parcela') ?? ''
   const [id, setId] = useState(inicial)
   const escolhida = id || parcelas.dados?.[0]?.id || ''
   const zona = usePedido(escolhida ? (s) => agricultor.zonaParcela(escolhida, { signal: s }) : null, [escolhida])
+  const parcelaActual = parcelas.dados?.find((p) => p.id === escolhida)
   return (
-    <div className="pilha-g">
-      <Bloco>
-        <Cabecalho kicker="ZONA" titulo="Zona e localização">A zona decide se pode contratar e qual a fonte de chuva que conta.</Cabecalho>
-        <Conteudo pedido={parcelas} vazio={(l) => l.length === 0 ? <Vazio titulo="Ainda não tem parcelas" accao={<Link className="botao" to="/agricultor/fazendas">Registar fazenda e parcela</Link>} /> : null}>
-          {(l) => <label className="campo"><span>Parcela</span><select value={escolhida} onChange={(e) => setId(e.target.value)}>{l.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>}
-        </Conteudo>
-      </Bloco>
-      {escolhida && <Conteudo pedido={zona}>{(z) => <Bloco>
-        <Cabecalho kicker={z.provinciaNome?.toUpperCase()} titulo={`${z.fazendaNome} · ${z.parcelaNome}`} accoes={<Etiqueta estado={z.estadoCobertura} nome={z.estadoCoberturaNome} />} />
-        <Campos itens={[
-          ['Município', z.municipio], ['Pode contratar', z.podeContratar ? 'Sim' : 'Ainda não'],
-          ['Fonte que decide', z.fontePrincipal ? `${z.fontePrincipal.nome} (${z.fontePrincipal.papel})` : 'Sem fonte principal atribuída'],
-          ['Estação mais próxima', z.distanciaEstacaoKm != null ? `${numero(z.distanciaEstacaoKm)} km` : '—'],
-          ['Coordenadas', z.temCoordenadas ? 'Registadas' : 'Em falta: a zona é a da província'],
-        ]} />
-        <p>{z.mensagem}</p>
-        {(z.oQueFalta?.length ?? 0) > 0 && <ul>{z.oQueFalta!.map((f) => <li key={f}>{f}</li>)}</ul>}
+    <div className="pilha-g localizacao-pagina">
+      {escolhida && <Conteudo pedido={zona}>{(z) => {
+        const fazenda = fazendas.dados?.find((f) => f.id === (z.fazendaId ?? parcelaActual?.fazendaId))
+        const local = fazenda?.localizacao
+        const coordenadas = local?.latitude != null && local.longitude != null ? `${local.latitude},${local.longitude}` : ''
+        const mapaGoogle = coordenadas ? `https://www.google.com/maps?q=${encodeURIComponent(coordenadas)}&z=15&output=embed` : ''
+        return <div className="localizacao-grelha">
+        <Bloco className="mapa-fazendas">{mapaGoogle ? <iframe className="mapa-google" src={mapaGoogle} title={`Mapa Google da fazenda ${z.fazendaNome ?? ''}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : <div className="mapa-sem-coordenadas" role="status"><Icone nome="localizacao" tamanho={28} /><strong>Esta fazenda ainda não tem coordenadas GPS.</strong><span>Adicione latitude e longitude no cadastro para visualizar a localização no mapa.</span><Link to="/agricultor/fazendas">Ver cadastro da fazenda</Link></div>}<p className="secundario pequeno">{mapaGoogle ? 'Mapa centrado nas coordenadas registadas para a fazenda.' : 'A zona abaixo continua disponível pela província enquanto não houver coordenadas.'}</p>
+          <div className="mapa-seleccao" role="group" aria-label="Selecionar parcela">{(parcelas.dados ?? []).map((p) => <button key={p.id} type="button" className={p.id === escolhida ? 'seleccionada' : ''} onClick={() => setId(p.id ?? '')} aria-pressed={p.id === escolhida}><Icone nome="planta" tamanho={16} />{p.nome}</button>)}</div>
+        </Bloco>
+        <Bloco className="fazenda-seleccionada"><p className="agricultor-mini-kicker">ZONA DA PARCELA</p><h2>{z.fazendaNome ?? 'Fazenda'} · {z.parcelaNome ?? 'Parcela'}</h2><p className="secundario">{[z.municipio, z.provinciaNome].filter(Boolean).join(' · ') || 'Localização por confirmar'}</p><div className="localizacao-detalhes">
+          <div className="localizacao-linha"><Icone nome="planta" /><span><strong>Elegibilidade</strong><small>{z.podeContratar ? 'Pode avançar para simular um seguro' : z.estadoCoberturaNome ?? 'Consulte os requisitos da zona'}</small></span></div>
+          <div className="localizacao-linha"><Icone nome="chuva" /><span><strong>Fonte de chuva</strong><small>{z.fontePrincipal ? `${z.fontePrincipal.nome} · ${z.fontePrincipal.papel}` : 'Sem fonte principal atribuída'}</small></span></div>
+          <div className="localizacao-linha"><Icone nome="localizacao" /><span><strong>Estação mais próxima</strong><small>{z.distanciaEstacaoKm != null ? `${numero(z.distanciaEstacaoKm)} km` : 'Distância indisponível'}</small></span></div>
+          <div className="localizacao-linha"><Icone nome="escudo" /><span><strong>Estado da cobertura</strong><small>{z.estadoCoberturaNome ?? z.estadoCobertura ?? 'Por determinar'}</small></span></div>
+        </div>
+        {z.mensagem && <p className="localizacao-mensagem">{z.mensagem}</p>}
+        {(z.oQueFalta?.length ?? 0) > 0 && <div className="localizacao-falta"><strong>Para completar</strong><ul>{z.oQueFalta!.map((f) => <li key={f}>{f}</li>)}</ul></div>}
         {(z.avisos ?? []).map((a) => <p key={a} className="secundario pequeno"><Icone nome="info" tamanho={14} /> {avisoLegivel(a)}</p>)}
-        <p className="secundario pequeno">Os dados de satélite (CHIRPS) só servem de apoio; nunca decidem um pagamento.</p>
-      </Bloco>}</Conteudo>}
+        {!z.temCoordenadas && <Link className="botao localizacao-adicionar" to="/agricultor/fazendas">Adicionar dados da fazenda <Icone nome="avancar" /></Link>}
+        <p className="secundario pequeno">CHIRPS é uma fonte de apoio e não decide pagamentos.</p>
+      </Bloco></div>
+      }}</Conteudo>}
     </div>
   )
 }

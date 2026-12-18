@@ -56,12 +56,12 @@ public readonly record struct Area(decimal Valor, UnidadeArea Unidade, decimal H
 
     public static string Sigla(UnidadeArea u) => u switch { UnidadeArea.M2 => "m²", UnidadeArea.Km2 => "km²", _ => "ha" };
 
-    /// <summary>Aceita "ha", "hectare(s)", "m2", "m²", "km2", "km²" (sem distinguir maiúsculas). Nulo ou vazio = ha.</summary>
+    /// <summary>Aceita os códigos de API ha/m2/km2 e os atalhos ha/m/km enviados pelo formulário, além dos nomes por extenso.</summary>
     public static UnidadeArea LerUnidade(string? texto) => (texto ?? "ha").Trim().ToLowerInvariant() switch
     {
         "" or "ha" or "hectare" or "hectares" => UnidadeArea.Ha,
-        "m2" or "m²" or "metro quadrado" or "metros quadrados" => UnidadeArea.M2,
-        "km2" or "km²" or "quilometro quadrado" or "quilómetro quadrado" or "quilómetros quadrados" => UnidadeArea.Km2,
+        "m" or "m2" or "m²" or "metro quadrado" or "metros quadrados" => UnidadeArea.M2,
+        "km" or "km2" or "km²" or "quilometro quadrado" or "quilómetro quadrado" or "quilómetros quadrados" => UnidadeArea.Km2,
         _ => throw new DomainException($"Unidade de área desconhecida: \"{texto}\". Use ha, m2 ou km2.")
     };
 }
