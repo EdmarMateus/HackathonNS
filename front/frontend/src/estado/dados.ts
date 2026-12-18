@@ -1,4 +1,5 @@
 import { criarStore, useStore } from './store'
+import { invalidarCacheLeituras } from '../api/http'
 
 /**
  * Versão dos dados: sobe quando chega algo novo (consola demo, notificação,
@@ -7,7 +8,7 @@ import { criarStore, useStore } from './store'
  */
 export const dadosStore = criarStore(0)
 export const useVersaoDados = () => useStore(dadosStore)
-export const dadosMudaram = () => dadosStore.set((v) => v + 1)
+export const dadosMudaram = () => { invalidarCacheLeituras(); dadosStore.set((v) => v + 1) }
 
 /** Toasts curtos (aria-live), p. ex. quando chega uma notificação. */
 export type Toast = { id: number; titulo: string; texto?: string; tom?: 'chuva' | 'folha' | 'milho' | 'laterite' }

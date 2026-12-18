@@ -5,6 +5,7 @@
  */
 import { armazenamento, criarStore, useStore } from './store'
 import { auth } from '../api/servicos'
+import { invalidarCacheLeituras } from '../api/http'
 import { aoTerminarSessao, definirSessao, limparTokens, refreshActual, renovar, temRefresh } from '../api/tokens'
 import type { EuResponse, PerfilUtilizador } from '../api/openapi-tipos'
 
@@ -39,12 +40,14 @@ export function areaDoPapel(p: PerfilUtilizador | null | undefined): Perfil | nu
 export const rotaInicial = (p: Perfil | null) => (p ? `/${p}` : '/')
 
 function aplicarEu(eu: EuResponse) {
+  invalidarCacheLeituras()
   const papel = eu.perfil ?? null
   sessaoStore.set((s) => ({ ...s, estado: 'autenticado', eu, papel, perfil: areaDoPapel(papel), nome: eu.nomeCompleto || eu.email || '',
     agricultorId: eu.agricultorId ?? null }))
 }
 
 function anonimo() {
+  invalidarCacheLeituras()
   sessaoStore.set(() => vazia())
 }
 

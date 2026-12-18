@@ -1,19 +1,9 @@
 import { useEffect } from 'react'
 import { createBrowserRouter, Link, Outlet, RouterProvider } from 'react-router'
 import { Faixas, Toasts } from './componentes/Global'
+import { Carregando } from './componentes/Estados'
 import { retomarSessao } from './estado/sessao'
-import { CriarConta, Entrar } from './perfis/Entrada'
-import { Publica } from './perfis/Publica'
 import { Layout } from './perfis/Layouts'
-import { Fazendas, Inicio, Localizacao } from './ecras/agricultor/Lavra'
-import { ApoliceDetalhe, Apolices, Clima, Indemnizacoes, Pagamento, Propostas, Simular } from './ecras/agricultor/Seguro'
-import { Avisos, Pedidos, Problema } from './ecras/agricultor/Apoio'
-import { Distribuicao, VisaoGeral } from './ecras/nossa/Painel'
-import { Agricultores, CasoDetalhe, Casos, Cobrancas, Eventos, Missoes, Pagamentos, Produtos, PropostasApolices, RelatoriosEquipa } from './ecras/nossa/Operacao'
-import { RegrasAprovacoes } from './ecras/nossa/Regras'
-import { HubDados } from './ecras/nossa/Dados'
-import { Inicio as InicioInspector, Missao, Sincronizacao } from './ecras/inspector/Campo'
-import { Demo } from './ecras/demo/Demo'
 import { DEMO_ACTIVA } from './ecras/demo/flag'
 
 function Raiz() {
@@ -36,56 +26,56 @@ const router = createBrowserRouter([
   {
     element: <Raiz />,
     children: [
-      { path: '/', element: <Publica /> },
-      { path: '/entrar', element: <Entrar /> },
-      { path: '/criar-conta', element: <CriarConta /> },
+      { path: '/', lazy: async () => ({ Component: (await import('./perfis/Publica')).Publica }) },
+      { path: '/entrar', lazy: async () => ({ Component: (await import('./perfis/Entrada')).Entrar }) },
+      { path: '/criar-conta', lazy: async () => ({ Component: (await import('./perfis/Entrada')).CriarConta }) },
       {
         path: '/agricultor',
         element: <Layout perfil="agricultor" />,
         children: [
-          { index: true, element: <Inicio /> },
-          { path: 'fazendas', element: <Fazendas /> },
-          { path: 'localizacao', element: <Localizacao /> },
-          { path: 'clima', element: <Clima /> },
-          { path: 'simular', element: <Simular /> },
-          { path: 'propostas', element: <Propostas /> },
-          { path: 'pagamento', element: <Pagamento /> },
-          { path: 'apolices', element: <Apolices /> },
-          { path: 'apolices/:id', element: <ApoliceDetalhe /> },
-          { path: 'indemnizacoes', element: <Indemnizacoes /> },
-          { path: 'problema', element: <Problema /> },
-          { path: 'pedidos', element: <Pedidos /> },
-          { path: 'avisos', element: <Avisos /> },
+          { index: true, lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Inicio }) },
+          { path: 'fazendas', lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Fazendas }) },
+          { path: 'localizacao', lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Localizacao }) },
+          { path: 'clima', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Clima }) },
+          { path: 'simular', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Simular }) },
+          { path: 'propostas', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Propostas }) },
+          { path: 'pagamento', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Pagamento }) },
+          { path: 'apolices', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Apolices }) },
+          { path: 'apolices/:id', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).ApoliceDetalhe }) },
+          { path: 'indemnizacoes', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Indemnizacoes }) },
+          { path: 'problema', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).Problema }) },
+          { path: 'pedidos', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).Pedidos }) },
+          { path: 'avisos', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).Avisos }) },
         ],
       },
       {
         path: '/nossa',
         element: <Layout perfil="nossa" />,
         children: [
-          { index: true, element: <VisaoGeral /> },
-          { path: 'agricultores', element: <Agricultores /> },
-          { path: 'provincias', element: <Distribuicao /> },
-          { path: 'produtos', element: <Produtos /> },
-          { path: 'parametros', element: <RegrasAprovacoes /> },
-          { path: 'apolices', element: <PropostasApolices /> },
-          { path: 'cobrancas', element: <Cobrancas /> },
-          { path: 'pagamentos', element: <Pagamentos /> },
-          { path: 'clima', element: <HubDados /> },
-          { path: 'eventos', element: <Eventos /> },
-          { path: 'casos', element: <Casos /> },
-          { path: 'casos/:id', element: <CasoDetalhe /> },
-          { path: 'missoes', element: <Missoes /> },
-          { path: 'relatorios', element: <RelatoriosEquipa /> },
-          ...(DEMO_ACTIVA ? [{ path: 'demo', element: <Demo /> }] : []),
+          { index: true, lazy: async () => ({ Component: (await import('./ecras/nossa/Painel')).VisaoGeral }) },
+          { path: 'agricultores', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Agricultores }) },
+          { path: 'provincias', lazy: async () => ({ Component: (await import('./ecras/nossa/Painel')).Distribuicao }) },
+          { path: 'produtos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Produtos }) },
+          { path: 'parametros', lazy: async () => ({ Component: (await import('./ecras/nossa/Regras')).RegrasAprovacoes }) },
+          { path: 'apolices', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).PropostasApolices }) },
+          { path: 'cobrancas', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Cobrancas }) },
+          { path: 'pagamentos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Pagamentos }) },
+          { path: 'clima', lazy: async () => ({ Component: (await import('./ecras/nossa/Dados')).HubDados }) },
+          { path: 'eventos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Eventos }) },
+          { path: 'casos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Casos }) },
+          { path: 'casos/:id', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).CasoDetalhe }) },
+          { path: 'missoes', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Missoes }) },
+          { path: 'relatorios', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).RelatoriosEquipa }) },
+          ...(DEMO_ACTIVA ? [{ path: 'demo', lazy: async () => ({ Component: (await import('./ecras/demo/Demo')).Demo }) }] : []),
         ],
       },
       {
         path: '/inspector',
         element: <Layout perfil="inspector" />,
         children: [
-          { index: true, element: <InicioInspector /> },
-          { path: 'missoes/:id', element: <Missao /> },
-          { path: 'sincronizacao', element: <Sincronizacao /> },
+          { index: true, lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Inicio }) },
+          { path: 'missoes/:id', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Missao }) },
+          { path: 'sincronizacao', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Sincronizacao }) },
         ],
       },
       { path: '*', element: <NaoEncontrado /> },
@@ -94,5 +84,5 @@ const router = createBrowserRouter([
 ])
 
 export function Aplicacao() {
-  return <RouterProvider router={router} />
+  return <RouterProvider router={router} fallbackElement={<main className="principal"><Carregando texto="A abrir a página…" /></main>} />
 }

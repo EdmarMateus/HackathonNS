@@ -20,6 +20,8 @@ export { ApiErro } from './erros'
 
 const LIMIAR_LENTO_MS = 3000
 const ESPERAS_MS = [1000, 2000, 4000, 8000, 16000, 16000]
+const CACHE_LEITURA_MS = 4000
+const CACHE_LEITURA_MAX = 32
 
 export type Query = Record<string, string | number | boolean | null | undefined>
 export type Opcoes = {
@@ -109,7 +111,9 @@ async function pedido<T>(metodo: string, caminho: string, o: Opcoes = {}): Promi
           throw erro
         }
         marcarOk()
-        return await ler<T>(resposta, o)
+        const dados = await ler<T>(resposta, o)
+        if (!leitura) invalidarCacheLeituras()
+        return dados
       }
       if (o.semRepeticao || tentativa >= ESPERAS_MS.length) {
         const m = 'Não conseguimos falar com o servidor. Nada foi alterado. Verifique a rede e tente de novo.'
@@ -126,8 +130,83 @@ async function pedido<T>(metodo: string, caminho: string, o: Opcoes = {}): Promi
   }
 }
 
+type LeituraEmVoo = {
+  controlador: AbortController
+  promessa: Promise<unknown>
+  consumidores: number
+  cancelar?: ReturnType<typeof setTimeout>
+}
+const leiturasEmCache = new Map<string, { dados: unknown; expira: number }>()
+const leiturasEmVoo = new Map<string, LeituraEmVoo>()
+let geracaoLeituras = 0
+
+/** Escritas ou alterações locais invalidam as leituras em cache; nada persiste entre sessões. */
+export function invalidarCacheLeituras() {
+  geracaoLeituras++
+  leiturasEmCache.clear()
+}
+
+/** GETs iguais partilham o mesmo pedido e uma resposta curta em memória (sem guardar anexos). */
+async function obterLeitura<T>(caminho: string, o: Opcoes = {}): Promise<T> {
+  if (o.signal?.aborted) throw new DOMException('Cancelado', 'AbortError')
+  if (o.resposta === 'blob') return pedido<T>('GET', caminho, o)
+  const token = o.semAuth ? '' : await obterAccessToken()
+  const geracao = geracaoLeituras
+  const chave = `${geracao}|${token ?? 'anonimo'}|${url(caminho, o.query)}`
+  const agora = Date.now()
+  const guardado = leiturasEmCache.get(chave)
+  if (guardado && guardado.expira > agora) return guardado.dados as T
+  if (guardado) leiturasEmCache.delete(chave)
+
+  let entrada = leiturasEmVoo.get(chave)
+  if (!entrada) {
+    const controlador = new AbortController()
+    const nova: LeituraEmVoo = { controlador, consumidores: 0, promessa: Promise.resolve(undefined) }
+    nova.promessa = pedido<T>('GET', caminho, { ...o, signal: controlador.signal }).then((dados) => {
+      if (geracaoLeituras === geracao) {
+        const agora = Date.now()
+        for (const [cacheKey, valor] of leiturasEmCache) if (valor.expira <= agora) leiturasEmCache.delete(cacheKey)
+        const expiracao = agora + CACHE_LEITURA_MS
+        leiturasEmCache.set(chave, { dados, expira: expiracao })
+        if (leiturasEmCache.size > CACHE_LEITURA_MAX) {
+          const maisAntiga = leiturasEmCache.keys().next().value
+          if (maisAntiga) leiturasEmCache.delete(maisAntiga)
+        }
+      }
+      return dados
+    }).finally(() => { if (leiturasEmVoo.get(chave) === nova) leiturasEmVoo.delete(chave) })
+    entrada = nova
+    leiturasEmVoo.set(chave, entrada)
+  }
+
+  if (entrada.cancelar) { clearTimeout(entrada.cancelar); entrada.cancelar = undefined }
+  entrada.consumidores++
+  return new Promise<T>((resolve, reject) => {
+    let activo = true
+    const soltar = () => {
+      if (!activo) return
+      activo = false
+      o.signal?.removeEventListener('abort', abortar)
+      entrada!.consumidores--
+      if (entrada!.consumidores === 0 && leiturasEmVoo.get(chave) === entrada) {
+        // Dá ao StrictMode e a uma navegação imediata um ciclo para reutilizar o GET.
+        entrada!.cancelar = setTimeout(() => {
+          if (entrada!.consumidores === 0 && leiturasEmVoo.get(chave) === entrada) {
+            leiturasEmVoo.delete(chave)
+            entrada!.controlador.abort()
+          }
+        }, 0)
+      }
+    }
+    const abortar = () => { soltar(); reject(new DOMException('Cancelado', 'AbortError')) }
+    if (o.signal?.aborted) { abortar(); return }
+    o.signal?.addEventListener('abort', abortar, { once: true })
+    entrada!.promessa.then((dados) => { if (activo) { soltar(); resolve(dados as T) } }, (erro: unknown) => { if (activo) { soltar(); reject(erro) } })
+  })
+}
+
 export const http = {
-  get: <T>(c: string, o?: Opcoes) => pedido<T>('GET', c, o),
+  get: <T>(c: string, o?: Opcoes) => obterLeitura<T>(c, o),
   post: <T>(c: string, corpo?: unknown, o?: Opcoes) => pedido<T>('POST', c, { ...o, corpo }),
   put: <T>(c: string, corpo?: unknown, o?: Opcoes) => pedido<T>('PUT', c, { ...o, corpo }),
   delete: <T>(c: string, o?: Opcoes) => pedido<T>('DELETE', c, o),
