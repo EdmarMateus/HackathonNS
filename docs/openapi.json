@@ -9314,6 +9314,44 @@
                 }
             }
         },
+        "/api/v1/missoes/inspectores": {
+            "get": {
+                "tags": [
+                    "Missoes"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/InspectorOpcaoResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/InspectorOpcaoResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/InspectorOpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/missoes/{id}": {
             "get": {
                 "tags": [
@@ -16027,6 +16065,10 @@
                     "instrucoes": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "objectivo": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -20182,6 +20224,20 @@
                 },
                 "additionalProperties": false
             },
+            "InspectorOpcaoResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "nomeCompleto": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "ItemCatalogoResponse": {
                 "type": "object",
                 "properties": {
@@ -21313,6 +21369,10 @@
                     },
                     "prioritaria": {
                         "type": "boolean"
+                    },
+                    "objectivo": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -26080,17 +26140,20 @@
             "TipoMissao": {
                 "enum": [
                     "VistoriaDeParcela",
-                    "VerificacaoDeEvento"
+                    "VerificacaoDeEvento",
+                    "Outro"
                 ],
                 "type": "string",
-                "description": "VistoriaDeParcela = Vistoria de parcela \u00b7 VerificacaoDeEvento = Verifica\u00e7\u00e3o de evento",
+                "description": "VistoriaDeParcela = Vistoria de parcela \u00b7 VerificacaoDeEvento = Verifica\u00e7\u00e3o de evento \u00b7 Outro",
                 "x-enum-varnames": [
                     "VistoriaDeParcela",
-                    "VerificacaoDeEvento"
+                    "VerificacaoDeEvento",
+                    "Outro"
                 ],
                 "x-enum-descriptions": [
                     "Vistoria de parcela",
-                    "Verifica\u00e7\u00e3o de evento"
+                    "Verifica\u00e7\u00e3o de evento",
+                    "Outro"
                 ]
             },
             "TipoNotificacao": {
