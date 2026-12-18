@@ -17,10 +17,10 @@ const ATALHOS: Record<Perfil, string[]> = {
 const ITENS: Record<Perfil, Item[]> = {
   agricultor: [
     { para: '/agricultor', rotulo: 'Início', icone: 'casa', codigo: 'A01', fim: true, secao: 'Principal' },
-    { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'mapa', codigo: 'A02', secao: 'Fazenda' },
-    { para: '/agricultor/localizacao', rotulo: 'Zona e localização', icone: 'localizacao', codigo: 'A03', secao: 'Fazenda' },
+    { para: '/agricultor/fazendas', rotulo: 'Fazendas e parcelas', icone: 'planta', codigo: 'A02', secao: 'Fazenda' },
+    { para: '/agricultor/localizacao', rotulo: 'Zona e localização', icone: 'mapa', codigo: 'A03', secao: 'Fazenda' },
     { para: '/agricultor/clima', rotulo: 'Chuva', icone: 'chuva', codigo: 'A04', secao: 'Clima' },
-    { para: '/agricultor/simular', rotulo: 'Simular seguro', curto: 'Simular', icone: 'mais', codigo: 'A05', secao: 'Seguro' },
+    { para: '/agricultor/simular', rotulo: 'Simular seguro', curto: 'Simular', icone: 'grafico', codigo: 'A05', secao: 'Seguro' },
     { para: '/agricultor/propostas', rotulo: 'Propostas e contratação', icone: 'documento', codigo: 'A06', secao: 'Seguro' },
     { para: '/agricultor/pagamento', rotulo: 'Pagamento do prémio', icone: 'carteira', codigo: 'A07', secao: 'Seguro' },
     { para: '/agricultor/apolices', rotulo: 'Apólices', icone: 'escudo', codigo: 'A08', secao: 'Seguro' },

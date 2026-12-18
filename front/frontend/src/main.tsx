@@ -9,6 +9,7 @@ import './estilos/base.css'
 import './estilos/componentes.css'
 import './estilos/layout.css'
 import './estilos/app.css'
+import './estilos/afinamentos.css'
 import { Aplicacao } from './Aplicacao'
 
 createRoot(document.getElementById('root')!).render(
