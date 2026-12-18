@@ -127,4 +127,5 @@ dotnet test Backend/CadeLabs.sln
 cd front/frontend && npm run build && npm run lint
 ```
 
+
 Testes com serviços externos/rede podem exigir configuração adicional. Os comandos acima são sugestões; os resultados só devem ser reportados depois de os executar no ambiente correspondente.
