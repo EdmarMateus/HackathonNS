@@ -2,7 +2,9 @@
 
 Plataforma de seguro paramétrico de chuva para a NOSSA Seguros. O repositório contém uma API ASP.NET Core, frontend React/Vite, ferramentas de importação de dados meteorológicos e documentação operacional.
 
-> Esta aplicação é um protótipo de apoio operacional. As decisões de cobertura dependem da qualidade e homologação das fontes configuradas; não usar dados de demonstração como decisão real.
+Esta aplicação é um protótipo de apoio operacional. As decisões de cobertura dependem da qualidade e homologação das fontes configuradas; não usar dados de demonstração como decisão real.
+
+## Frontend em desenvolvimento com Docker 
 
 ## Estrutura
 
