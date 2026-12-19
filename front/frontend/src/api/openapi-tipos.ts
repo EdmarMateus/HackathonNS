@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 412 schemas · 278 caminhos */
+/* CadeLabs.Api 1.0 · 418 schemas · 279 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -168,8 +168,8 @@ export interface AlterarParametroRequest {
   incertezaMax?: number | null
 }
 
-/** Nenhuma = Condições-padrão · CapitalReduzido = Capital mais baixo · LimitesReduzidos = Limites de seca mais baixos */
-export type AlternativaPremio = "Nenhuma" | "CapitalReduzido" | "LimitesReduzidos"
+/** Nenhuma = Condições-padrão · CapitalReduzido = Capital mais baixo (já não se oferece) · LimitesReduzidos = Limites de seca mais baixos · SoSeca = Cobrir só a seca (sem excesso de chuva) */
+export type AlternativaPremio = "Nenhuma" | "CapitalReduzido" | "LimitesReduzidos" | "SoSeca"
 
 export interface AlternativaResponse {
   codigo?: AlternativaPremio
@@ -180,6 +180,7 @@ export interface AlternativaResponse {
   premioComercial?: number
   aPagar?: number
   taxaComercialPct?: number
+  vendavel?: boolean
 }
 
 export interface AnexoResponse {
@@ -535,7 +536,7 @@ export interface ChuvaInametRequest {
 }
 
 export interface ChuvaInicioResponse {
-  acumuladoMm?: number
+  acumuladoMm?: number | null
   diasComDados?: number
   diasJanela?: number
   fonte?: FonteClimaResponse | null
@@ -561,7 +562,7 @@ export interface ClimaApoliceResponse {
   apoliceId?: string
   serie?: Array<SerieDiariaPontoResponse> | null
   limite?: LimiteClimaResponse | null
-  acumulado?: number
+  acumulado?: number | null
   diasComDados?: number
   diasJanela?: number
   fonte?: FonteClimaResponse | null
@@ -723,6 +724,8 @@ export interface CondicoesApolice {
   estadoConfirmacao?: EstadoConfirmacao
   contingencia?: Array<string> | null
   versoes?: VersoesApolice | null
+  fonteComparacao?: string | null
+  terreno?: TerrenoParcela | null
 }
 
 export interface ConfigMapeamento {
@@ -853,6 +856,10 @@ export interface CotacaoResponse {
   alternativas?: Array<AlternativaResponse> | null
   avisoRiscoBase?: string | null
   avisos?: Array<string> | null
+  areaDeclaradaHa?: number
+  areaMedidaHa?: number | null
+  terreno?: TerrenoParcela | null
+  sinalGgpn?: SinalGgpn | null
 }
 
 export interface CreateAgricultorRequest {
@@ -946,6 +953,20 @@ export type Cultura = "Amendoim" | "Arroz" | "BatataDoce" | "Feijao" | "Mandioca
 export interface CulturaParcelaRequest {
   cultura?: Cultura
   percentagemArea?: number
+}
+
+export interface CulturaProvinciaResponse {
+  codigo?: Cultura
+  nome?: string | null
+  pctSoloApto?: number
+}
+
+export interface CulturasProvinciaResponse {
+  provincia?: Provincia
+  provinciaNome?: string | null
+  culturas?: Array<CulturaProvinciaResponse> | null
+  aviso?: string | null
+  estacoes?: Array<EstacaoProvinciaResponse> | null
 }
 
 export interface DadosEstadoResponse {
@@ -1186,6 +1207,13 @@ export interface EstacaoNossaResponse {
   motivoEstado?: string | null
 }
 
+export interface EstacaoProvinciaResponse {
+  nome?: string | null
+  latitude?: number
+  longitude?: number
+  virtual?: boolean
+}
+
 export interface EstacaoQualidadeResponse {
   id?: string
   nome?: string | null
@@ -1229,8 +1257,8 @@ export interface EstacaoZonaResponse {
   dentroDoPoligono?: boolean | null
 }
 
-/** Cotada · AguardaPagamento = A aguardar pagamento · Activa · Recusada · Encerrada */
-export type EstadoApolice = "Cotada" | "AguardaPagamento" | "Activa" | "Recusada" | "Encerrada"
+/** Cotada · AguardaPagamento = A aguardar pagamento · Activa · Recusada · Encerrada · Arquivada = Arquivada (modelo anterior) */
+export type EstadoApolice = "Cotada" | "AguardaPagamento" | "Activa" | "Recusada" | "Encerrada" | "Arquivada"
 
 export type EstadoCalibracao = "Rascunho" | "Homologada"
 
@@ -1311,14 +1339,17 @@ export type EstadoParametro = "Ilustrativo" | "Provisorio" | "Calibrado" | "Ofic
 /** PorIniciar = Por iniciar · EmCurso = Em curso · Concluido = Concluído */
 export type EstadoPasso = "PorIniciar" | "EmCurso" | "Concluido"
 
-/** Cotada · Aceite = Condições aceites · PremioPendente = Prémio pendente · ProntaAEmitir = Pronta a emitir · Emitida · Recusada · Expirada */
-export type EstadoProposta = "Cotada" | "Aceite" | "PremioPendente" | "ProntaAEmitir" | "Emitida" | "Recusada" | "Expirada"
+/** Cotada · Aceite = Condições aceites · PremioPendente = Prémio pendente · ProntaAEmitir = Pronta a emitir · Emitida · Recusada · Expirada · Arquivada = Arquivada (modelo anterior) */
+export type EstadoProposta = "Cotada" | "Aceite" | "PremioPendente" | "ProntaAEmitir" | "Emitida" | "Recusada" | "Expirada" | "Arquivada"
 
 /** Valida = Válida · Suspeita · Rejeitada */
 export type EstadoQualidadeObservacao = "Valida" | "Suspeita" | "Rejeitada"
 
 /** Rascunho · Enviado · ComplementoPedido = Complemento pedido · Aprovado */
 export type EstadoRelatorioMissao = "Rascunho" | "Enviado" | "ComplementoPedido" | "Aprovado"
+
+/** Concorda · NaoConcorda = Não concorda · SemDados = Sem dados */
+export type EstadoSinalGgpn = "Concorda" | "NaoConcorda" | "SemDados"
 
 /** Pendente · EmCurso = Em curso · Concluido = Concluído · Falhou · Cancelado */
 export type EstadoTrabalho = "Pendente" | "EmCurso" | "Concluido" | "Falhou" | "Cancelado"
@@ -1470,6 +1501,7 @@ export interface EventoSinistroResponse {
   nivelNome?: string | null
   consenso?: EstadoConsensoJanela | null
   condicoes?: Array<CondicaoPagamento> | null
+  sinalGgpn?: SinalGgpn | null
   fontes?: Array<FonteComparadaResponse> | null
   qualidade?: QualidadeIndice | null
   jaPago?: number
@@ -1802,6 +1834,7 @@ export interface IndiceApoliceResponse {
   determinacaoEm?: string
   demonstracao?: boolean
   nota?: string | null
+  sinalGgpn?: SinalGgpn | null
 }
 
 export interface IndiceVegetacaoItem {
@@ -2493,7 +2526,7 @@ export interface PainelResumoResponse {
   geradoEm?: string | null
 }
 
-/** Principal · Confirmacao = Confirmação · Contingencia = Contingência · Sombra · Desactivada */
+/** Principal · Confirmacao = Confirmação · Contingencia = Comparação/contingência · Sombra · Desactivada */
 export type PapelFonte = "Principal" | "Confirmacao" | "Contingencia" | "Sombra" | "Desactivada"
 
 export interface ParametroActuarialResponse {
@@ -3067,6 +3100,7 @@ export interface ReferenciaResponse {
   fontePrincipal?: string | null
   confirmacao?: string | null
   estadoConfirmacao?: EstadoConfirmacao
+  comparacaoHistorica?: string | null
 }
 
 export interface ReferenciaZonaResponse {
@@ -3319,6 +3353,7 @@ export interface RiscoResponse {
     [chave: string]: number
   } | null
   anos?: Array<AnoRisco> | null
+  anosExcluidos?: Array<number> | null
 }
 
 export interface RotaRecursoResponse {
@@ -3391,6 +3426,16 @@ export interface SimularPagamentoRequest {
   metodo?: MetodoPagamento | null
 }
 
+export interface SinalGgpn {
+  estado?: EstadoSinalGgpn
+  texto?: string | null
+  spi3?: number | null
+  pctNormal?: number | null
+  ndvi?: number | null
+  mes?: string | null
+  estadoNome?: string | null
+}
+
 export interface SincronizacaoEstadoResponse {
   agoraServidor?: string
   missoesActivas?: number
@@ -3435,6 +3480,13 @@ export interface TemperaturaResponse {
   minimaC?: number | null
   maximaC?: number | null
   recebidaEm?: string
+}
+
+export interface TerrenoParcela {
+  classeSolo?: string | null
+  pctApta?: number
+  ndvi?: number | null
+  ndviAno?: number | null
 }
 
 /** DadosInsuficientes = Dados insuficientes · IndemnizacaoAcimaDoLimite = Indemnização acima do limite · Reclamacao = Reclamação · Outro */
@@ -3738,6 +3790,7 @@ export const CAMINHOS_API = [
   "/api/v1/casos/{id}/triagem",
   "/api/v1/catalogos",
   "/api/v1/catalogos/culturas",
+  "/api/v1/catalogos/culturas-por-provincia",
   "/api/v1/catalogos/municipios",
   "/api/v1/catalogos/provincias",
   "/api/v1/catalogos/regioes",
@@ -4022,6 +4075,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/casos/{id}/triagem": ['POST'],
   "/api/v1/catalogos": ['GET'],
   "/api/v1/catalogos/culturas": ['GET'],
+  "/api/v1/catalogos/culturas-por-provincia": ['GET'],
   "/api/v1/catalogos/municipios": ['GET'],
   "/api/v1/catalogos/provincias": ['GET'],
   "/api/v1/catalogos/regioes": ['GET'],

@@ -305,6 +305,8 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .risco-anos li { flex: 1; height: 100%; display: flex; align-items: flex-end; }
 .risco-anos i { width: 100%; border-radius: 3px 3px 0 0; background: #8fb8d0; }
 .risco-anos li.pagou i { background: #c8641f; }
+.risco-anos li.excluido i { background: none; border: 1px dashed #9aa8a0; border-bottom: 0; }
+.sinal-ggpn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .condicoes-lista { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .condicoes-lista li { display: flex; gap: 8px; align-items: flex-start; }
 .condicoes-lista li.ok .icone { color: #278254; }

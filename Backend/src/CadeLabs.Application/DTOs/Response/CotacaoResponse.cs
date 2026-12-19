@@ -32,19 +32,40 @@ public record CotacaoResponse(
     AlternativaPremio Alternativa,
     IReadOnlyList<AlternativaResponse> Alternativas,
     string AvisoRiscoBase,
-    IReadOnlyList<string> Avisos);
+    IReadOnlyList<string> Avisos)
+{
+    /// <summary>Área declarada pelo agricultor e medida no mapa, da parcela toda. O capital usa a menor das duas (A.1).</summary>
+    public decimal AreaDeclaradaHa { get; init; }
+    public decimal? AreaMedidaHa { get; init; }
+    public TerrenoParcela? Terreno { get; init; }
+    /// <summary>O que o GGPN diz do evento (A.5). Na simulação ainda não há evento: traz só as últimas leituras.</summary>
+    public SinalGgpn? SinalGgpn { get; init; }
+}
 
 /// <param name="Nota">Ex.: "A calibrar com o INAMET" nas regiões sem datas confirmadas.</param>
 public record PeriodoResponse(DateOnly Inicio, DateOnly Fim, string Campanha, DateOnly VendaAte, string Nota);
 
 /// <param name="Sugestao">Sempre "sugerido pelo sistema".</param>
 public record ReferenciaResponse(string Codigo, string Nome, TipoFonteChuva Tipo, double Latitude, double Longitude, double DistanciaKm, bool Virtual,
-    string Motivo, string Sugestao, string FontePrincipal, string Confirmacao, EstadoConfirmacao EstadoConfirmacao);
+    string Motivo, string Sugestao, string FontePrincipal, string Confirmacao, EstadoConfirmacao EstadoConfirmacao)
+{
+    /// <summary>Teste de consistência da perda esperada com o CHIRPS (A.2, passo 6). Não confirma eventos.</summary>
+    public string ComparacaoHistorica { get; init; } = string.Empty;
+}
 
 /// <summary>Indicadores de A.2 e a simulação histórica ("em X de N anos teria recebido algo").</summary>
 public record RiscoResponse(decimal PerdaEsperada, decimal DesvioPadrao, decimal Frequencia, int AnosComPagamento, int AnosTotal, int PiorAno,
     decimal PiorAnoMm, decimal PiorAnoTaxa, string Frase, decimal Lambda, string LambdaMotivo, bool SerieCompletada, EstadoLocalizacao Estado,
-    string EstadoNome, IReadOnlyDictionary<string, decimal> PercentisMm, IReadOnlyList<AnoRisco> Anos);
+    string EstadoNome, IReadOnlyDictionary<string, decimal> PercentisMm, IReadOnlyList<AnoRisco> Anos)
+{
+    /// <summary>Anos da série sem dados que cheguem: não entram em nenhuma conta.</summary>
+    public IReadOnlyList<int> AnosExcluidos { get; init; } = [];
+}
 
+/// <param name="TaxaComercialPct">Taxa real: prémio comercial ÷ capital seguro desta alternativa.</param>
 public record AlternativaResponse(AlternativaPremio Codigo, string Titulo, string Descricao, decimal Capital, IReadOnlyList<LimiteApolice> Limites,
-    decimal PremioComercial, decimal APagar, decimal TaxaComercialPct);
+    decimal PremioComercial, decimal APagar, decimal TaxaComercialPct)
+{
+    /// <summary>Falso quando a taxa desta alternativa continua acima do máximo: mostra-se, mas não se vende.</summary>
+    public bool Vendavel { get; init; } = true;
+}

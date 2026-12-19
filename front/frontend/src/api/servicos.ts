@@ -29,6 +29,7 @@ export const catalogos = {
   todos: (o: O = {}) => http.get<T.CatalogosResponse>(rota('/api/v1/catalogos'), { ...o, semAuth: true }),
   provincias: (o: O = {}) => http.get<T.OpcaoResponse[]>(rota('/api/v1/provincias'), { ...o, semAuth: true }),
   provinciasDetalhadas: (o: O = {}) => http.get<{ provincias?: { codigo?: T.Provincia; nome?: string; municipios?: string[]; suportada?: boolean }[] }>(rota('/api/v1/catalogos/provincias'), { ...o, semAuth: true }),
+  culturasPorProvincia: (o: O = {}) => http.get<T.CulturasProvinciaResponse[]>(rota('/api/v1/catalogos/culturas-por-provincia'), { ...o, semAuth: true }),
   culturas: (o: O = {}) => http.get<T.OpcaoResponse[]>(rota('/api/v1/culturas'), { ...o, semAuth: true }),
 }
 

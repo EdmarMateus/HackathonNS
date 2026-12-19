@@ -12640,6 +12640,44 @@
                 }
             }
         },
+        "/api/v1/catalogos/culturas-por-provincia": {
+            "get": {
+                "tags": [
+                    "Referencias"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CulturasProvinciaResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CulturasProvinciaResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CulturasProvinciaResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/catalogos/unidades-area": {
             "get": {
                 "tags": [
@@ -14127,19 +14165,22 @@
                 "enum": [
                     "Nenhuma",
                     "CapitalReduzido",
-                    "LimitesReduzidos"
+                    "LimitesReduzidos",
+                    "SoSeca"
                 ],
                 "type": "string",
-                "description": "Nenhuma = Condi\u00e7\u00f5es-padr\u00e3o \u00b7 CapitalReduzido = Capital mais baixo \u00b7 LimitesReduzidos = Limites de seca mais baixos",
+                "description": "Nenhuma = Condi\u00e7\u00f5es-padr\u00e3o \u00b7 CapitalReduzido = Capital mais baixo (j\u00e1 n\u00e3o se oferece) \u00b7 LimitesReduzidos = Limites de seca mais baixos \u00b7 SoSeca = Cobrir s\u00f3 a seca (sem excesso de chuva)",
                 "x-enum-varnames": [
                     "Nenhuma",
                     "CapitalReduzido",
-                    "LimitesReduzidos"
+                    "LimitesReduzidos",
+                    "SoSeca"
                 ],
                 "x-enum-descriptions": [
                     "Condi\u00e7\u00f5es-padr\u00e3o",
-                    "Capital mais baixo",
-                    "Limites de seca mais baixos"
+                    "Capital mais baixo (j\u00e1 n\u00e3o se oferece)",
+                    "Limites de seca mais baixos",
+                    "Cobrir s\u00f3 a seca (sem excesso de chuva)"
                 ]
             },
             "AlternativaResponse": {
@@ -14182,6 +14223,9 @@
                     "taxaComercialPct": {
                         "type": "number",
                         "format": "double"
+                    },
+                    "vendavel": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -15606,7 +15650,8 @@
                 "properties": {
                     "acumuladoMm": {
                         "type": "number",
-                        "format": "double"
+                        "format": "double",
+                        "nullable": true
                     },
                     "diasComDados": {
                         "type": "integer",
@@ -15706,7 +15751,8 @@
                     },
                     "acumulado": {
                         "type": "number",
-                        "format": "double"
+                        "format": "double",
+                        "nullable": true
                     },
                     "diasComDados": {
                         "type": "integer",
@@ -16345,6 +16391,18 @@
                             }
                         ],
                         "nullable": true
+                    },
+                    "fonteComparacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "terreno": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TerrenoParcela"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -16907,6 +16965,31 @@
                             "type": "string"
                         },
                         "nullable": true
+                    },
+                    "areaDeclaradaHa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "areaMedidaHa": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "terreno": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TerrenoParcela"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "sinalGgpn": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SinalGgpn"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -17303,6 +17386,62 @@
                     "percentagemArea": {
                         "type": "number",
                         "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CulturaProvinciaResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Cultura"
+                            }
+                        ]
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "pctSoloApto": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CulturasProvinciaResponse": {
+                "type": "object",
+                "properties": {
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "provinciaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "culturas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CulturaProvinciaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "aviso": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estacoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstacaoProvinciaResponse"
+                        },
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -18291,6 +18430,27 @@
                 },
                 "additionalProperties": false
             },
+            "EstacaoProvinciaResponse": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false
+            },
             "EstacaoQualidadeResponse": {
                 "type": "object",
                 "properties": {
@@ -18462,23 +18622,26 @@
                     "AguardaPagamento",
                     "Activa",
                     "Recusada",
-                    "Encerrada"
+                    "Encerrada",
+                    "Arquivada"
                 ],
                 "type": "string",
-                "description": "Cotada \u00b7 AguardaPagamento = A aguardar pagamento \u00b7 Activa \u00b7 Recusada \u00b7 Encerrada",
+                "description": "Cotada \u00b7 AguardaPagamento = A aguardar pagamento \u00b7 Activa \u00b7 Recusada \u00b7 Encerrada \u00b7 Arquivada = Arquivada (modelo anterior)",
                 "x-enum-varnames": [
                     "Cotada",
                     "AguardaPagamento",
                     "Activa",
                     "Recusada",
-                    "Encerrada"
+                    "Encerrada",
+                    "Arquivada"
                 ],
                 "x-enum-descriptions": [
                     "Cotada",
                     "A aguardar pagamento",
                     "Activa",
                     "Recusada",
-                    "Encerrada"
+                    "Encerrada",
+                    "Arquivada (modelo anterior)"
                 ]
             },
             "EstadoCalibracao": {
@@ -19050,10 +19213,11 @@
                     "ProntaAEmitir",
                     "Emitida",
                     "Recusada",
-                    "Expirada"
+                    "Expirada",
+                    "Arquivada"
                 ],
                 "type": "string",
-                "description": "Cotada \u00b7 Aceite = Condi\u00e7\u00f5es aceites \u00b7 PremioPendente = Pr\u00e9mio pendente \u00b7 ProntaAEmitir = Pronta a emitir \u00b7 Emitida \u00b7 Recusada \u00b7 Expirada",
+                "description": "Cotada \u00b7 Aceite = Condi\u00e7\u00f5es aceites \u00b7 PremioPendente = Pr\u00e9mio pendente \u00b7 ProntaAEmitir = Pronta a emitir \u00b7 Emitida \u00b7 Recusada \u00b7 Expirada \u00b7 Arquivada = Arquivada (modelo anterior)",
                 "x-enum-varnames": [
                     "Cotada",
                     "Aceite",
@@ -19061,7 +19225,8 @@
                     "ProntaAEmitir",
                     "Emitida",
                     "Recusada",
-                    "Expirada"
+                    "Expirada",
+                    "Arquivada"
                 ],
                 "x-enum-descriptions": [
                     "Cotada",
@@ -19070,7 +19235,8 @@
                     "Pronta a emitir",
                     "Emitida",
                     "Recusada",
-                    "Expirada"
+                    "Expirada",
+                    "Arquivada (modelo anterior)"
                 ]
             },
             "EstadoQualidadeObservacao": {
@@ -19112,6 +19278,25 @@
                     "Enviado",
                     "Complemento pedido",
                     "Aprovado"
+                ]
+            },
+            "EstadoSinalGgpn": {
+                "enum": [
+                    "Concorda",
+                    "NaoConcorda",
+                    "SemDados"
+                ],
+                "type": "string",
+                "description": "Concorda \u00b7 NaoConcorda = N\u00e3o concorda \u00b7 SemDados = Sem dados",
+                "x-enum-varnames": [
+                    "Concorda",
+                    "NaoConcorda",
+                    "SemDados"
+                ],
+                "x-enum-descriptions": [
+                    "Concorda",
+                    "N\u00e3o concorda",
+                    "Sem dados"
                 ]
             },
             "EstadoTrabalho": {
@@ -19815,6 +20000,14 @@
                         "items": {
                             "$ref": "#/components/schemas/CondicaoPagamento"
                         },
+                        "nullable": true
+                    },
+                    "sinalGgpn": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SinalGgpn"
+                            }
+                        ],
                         "nullable": true
                     },
                     "fontes": {
@@ -21169,6 +21362,14 @@
                     },
                     "nota": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "sinalGgpn": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SinalGgpn"
+                            }
+                        ],
                         "nullable": true
                     }
                 },
@@ -24022,7 +24223,7 @@
                     "Desactivada"
                 ],
                 "type": "string",
-                "description": "Principal \u00b7 Confirmacao = Confirma\u00e7\u00e3o \u00b7 Contingencia = Conting\u00eancia \u00b7 Sombra \u00b7 Desactivada",
+                "description": "Principal \u00b7 Confirmacao = Confirma\u00e7\u00e3o \u00b7 Contingencia = Compara\u00e7\u00e3o/conting\u00eancia \u00b7 Sombra \u00b7 Desactivada",
                 "x-enum-varnames": [
                     "Principal",
                     "Confirmacao",
@@ -24033,7 +24234,7 @@
                 "x-enum-descriptions": [
                     "Principal",
                     "Confirma\u00e7\u00e3o",
-                    "Conting\u00eancia",
+                    "Compara\u00e7\u00e3o/conting\u00eancia",
                     "Sombra",
                     "Desactivada"
                 ]
@@ -26396,6 +26597,10 @@
                                 "$ref": "#/components/schemas/EstadoConfirmacao"
                             }
                         ]
+                    },
+                    "comparacaoHistorica": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -27412,6 +27617,14 @@
                             "$ref": "#/components/schemas/AnoRisco"
                         },
                         "nullable": true
+                    },
+                    "anosExcluidos": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        },
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -27691,6 +27904,47 @@
                 },
                 "additionalProperties": false
             },
+            "SinalGgpn": {
+                "type": "object",
+                "properties": {
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoSinalGgpn"
+                            }
+                        ]
+                    },
+                    "texto": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "spi3": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "pctNormal": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "ndvi": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "mes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "SincronizacaoEstadoResponse": {
                 "type": "object",
                 "properties": {
@@ -27854,6 +28108,30 @@
                     "recebidaEm": {
                         "type": "string",
                         "format": "date-time"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "TerrenoParcela": {
+                "type": "object",
+                "properties": {
+                    "classeSolo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "pctApta": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "ndvi": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "ndviAno": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false

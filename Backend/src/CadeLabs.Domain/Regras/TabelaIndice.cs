@@ -44,12 +44,15 @@ public record TabelaIndice(IReadOnlyList<NivelIndice> Niveis)
     public TabelaIndice ComSecaReduzida(decimal pontos) =>
         new TabelaIndice(Niveis.Select(n => n.Tipo == TipoEventoIndice.Seca ? n with { LimitePct = n.LimitePct - pontos } : n).ToList()).Validar();
 
-    /// <summary>Seca desce com a gravidade e fica abaixo de 100 %; excesso sobe e fica acima; a indemnização nunca diminui com a gravidade.</summary>
+    /// <summary>A mesma tabela sem o excesso de chuva (alternativa de A.3 "cobrir só a seca").</summary>
+    public TabelaIndice SoSeca() => new TabelaIndice([.. Seca]).Validar();
+
+    /// <summary>Seca desce com a gravidade e fica abaixo de 100 %; excesso sobe e fica acima; a indemnização nunca diminui com a gravidade. O excesso pode não estar coberto.</summary>
     public TabelaIndice Validar()
     {
         List<NivelIndice> seca = [.. Seca], excesso = [.. Excesso];
-        var ok = seca.Count > 0 && excesso.Count > 0 && Niveis.All(n => n.IndemnizacaoPct is > 0 and <= 100)
-                 && seca[0].LimitePct <= 100 && seca[^1].LimitePct > 0 && excesso[0].LimitePct >= 100
+        var ok = seca.Count > 0 && Niveis.All(n => n.IndemnizacaoPct is > 0 and <= 100)
+                 && seca[0].LimitePct <= 100 && seca[^1].LimitePct > 0 && (excesso.Count == 0 || excesso[0].LimitePct >= 100)
                  && seca.Zip(seca.Skip(1)).All(x => x.Second.LimitePct < x.First.LimitePct && x.Second.IndemnizacaoPct >= x.First.IndemnizacaoPct)
                  && excesso.Zip(excesso.Skip(1)).All(x => x.Second.LimitePct > x.First.LimitePct && x.Second.IndemnizacaoPct >= x.First.IndemnizacaoPct);
         return ok ? this : throw new ValidacaoException(Invalida, "niveis",

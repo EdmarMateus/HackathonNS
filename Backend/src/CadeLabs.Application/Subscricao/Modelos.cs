@@ -37,11 +37,19 @@ public record CondicaoSubscricao(string Codigo, string Descricao, bool? Cumprida
 public enum AlternativaPremio
 {
     [System.ComponentModel.Description("Condições-padrão")] Nenhuma = 0,
-    /// <summary>(a) Capital mais baixo, para o prémio comercial não passar 12 % do capital-padrão.</summary>
-    [System.ComponentModel.Description("Capital mais baixo")] CapitalReduzido = 1,
-    /// <summary>(b) Limites de seca mais baixos: paga menos vezes.</summary>
-    [System.ComponentModel.Description("Limites de seca mais baixos")] LimitesReduzidos = 2
+    /// <summary>Já não se oferece: baixar o capital baixa o valor a pagar, não a taxa. Fica para ler propostas e apólices antigas.</summary>
+    [System.ComponentModel.Description("Capital mais baixo (já não se oferece)")] CapitalReduzido = 1,
+    /// <summary>Limites de seca mais baixos: paga menos vezes.</summary>
+    [System.ComponentModel.Description("Limites de seca mais baixos")] LimitesReduzidos = 2,
+    /// <summary>Sem a cobertura de excesso de chuva: PE, σ e prémio recalculados só com a seca.</summary>
+    [System.ComponentModel.Description("Cobrir só a seca (sem excesso de chuva)")] SoSeca = 3
 }
+
+/// <summary>O que as camadas do GGPN dizem do terreno (A.4): aptidão do solo para a cultura e vigor da vegetação.</summary>
+/// <param name="ClasseSolo">Classe que ocupa mais área da parcela; nula fora da camada.</param>
+/// <param name="PctApta">% da parcela em solo apto para a cultura (num ponto, 0 ou 100).</param>
+/// <param name="Ndvi">Mediana do NDVI anual na parcela; nula onde não há camada (só a Huíla tem).</param>
+public record TerrenoParcela(string? ClasseSolo, decimal PctApta, decimal? Ndvi, int? NdviAno);
 
 public record LimiteApolice(TipoEventoIndice Tipo, int Grau, string Nome, decimal LimitePct, decimal LimiteMm, decimal IndemnizacaoPct, decimal ValorAoa);
 public record ClienteApolice(Guid AgricultorId, string Nome, string Nif);
@@ -55,6 +63,10 @@ public record CondicoesApolice(ClienteApolice Cliente, ParcelaApolice Parcela, C
     decimal Capital, string CapitalExplicacao, DecomposicaoPremio Premio, decimal PerdaEsperada, decimal DesvioPadrao, decimal Frequencia,
     string FontePrincipal, string FonteConfirmacao, EstadoConfirmacao EstadoConfirmacao, IReadOnlyList<string> Contingencia, VersoesApolice Versoes)
 {
+    /// <summary>Fonte da comparação histórica (A.2, passo 6) e da regra dos 10 pontos (A.6). Nula nas apólices anteriores a esta distinção.</summary>
+    public string? FonteComparacao { get; init; }
+    public TerrenoParcela? Terreno { get; init; }
+
     private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     public string ToJson() => System.Text.Json.JsonSerializer.Serialize(this, Json);

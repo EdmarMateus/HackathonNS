@@ -4,7 +4,7 @@ import { aoa, mm, percentagem } from '../dominio/formato'
 
 const pct = (v?: number) => (v ?? 0).toLocaleString('pt-PT', { maximumFractionDigits: 1 })
 
-export function DecomposicaoDoPremio({ p, capitalReduzido = false }: { p: DecomposicaoPremio; capitalReduzido?: boolean }) {
+export function DecomposicaoDoPremio({ p }: { p: DecomposicaoPremio }) {
   const linhas: [string, string, number][] = [
     ['Prémio puro', `capital × perda esperada (${percentagem(p.perdaEsperada ?? 0)})`, p.premioPuro ?? 0],
     ['Prémio de risco', `junta ${(p.lambda ?? 0).toLocaleString('pt-PT')} × desvio-padrão (${percentagem(p.desvioPadrao ?? 0)}) para os anos maus`, p.premioRisco ?? 0],
@@ -20,7 +20,7 @@ export function DecomposicaoDoPremio({ p, capitalReduzido = false }: { p: Decomp
         {(p.ajustes?.length ?? 0) > 0 && <tr className="premio-ajuste"><td><strong>Valor dos ajustes</strong></td><td>Soma-se ao prémio comercial; não altera a indemnização</td><td className="num">{aoa(p.valorAjustes ?? 0)}</td></tr>}
         <tr><td><strong>Prémio total</strong></td><td>{p.impostosPct ? `com impostos e taxas (${p.impostosPct} %): ${aoa(p.impostos ?? 0)}` : 'impostos e taxas: 0 (conforme legislação, por definir)'}</td><td className="num">{aoa(p.premioTotal ?? 0)}</td></tr>
       </tbody>
-      <tfoot><tr><td><strong>A pagar</strong></td><td>{p.minimoAplicado ? `aplica-se o prémio mínimo de ${aoa(p.premioMinimo ?? 0)}` : `${pct(p.taxaComercialPct)} % do capital${capitalReduzido ? ' completo' : ''} (máximo ${p.taxaMaximaPct ?? 0} %)`}</td><td className="num"><strong>{aoa(p.aPagar ?? 0)}</strong></td></tr></tfoot>
+      <tfoot><tr><td><strong>A pagar</strong></td><td>{p.minimoAplicado ? `aplica-se o prémio mínimo de ${aoa(p.premioMinimo ?? 0)}` : `${pct(p.taxaComercialPct)} % do capital (máximo ${p.taxaMaximaPct ?? 0} %)`}</td><td className="num"><strong>{aoa(p.aPagar ?? 0)}</strong></td></tr></tfoot>
     </table></div>
   )
 }
@@ -41,13 +41,16 @@ export function TabelaLimites({ limites, normalMm }: { limites: LimiteApolice[];
 }
 
 export function HistoricoRisco({ r }: { r: RiscoResponse }) {
-  const anos = r.anos ?? []
-  const titulo = (a: AnoRisco) => `${a.ano}: ${mm(a.mm ?? 0)} (${pct(a.indicePct)} % da normal)${a.taxa ? `, receberia ${percentagem(a.taxa)} do capital` : ', não receberia'}`
+  const excluidos = r.anosExcluidos ?? []
+  // Os anos sem dados ficam no lugar deles, em branco: não são anos sem pagamento.
+  const anos: (AnoRisco & { excluido?: boolean })[] = [...(r.anos ?? []), ...excluidos.map((ano) => ({ ano, excluido: true }))].sort((a, b) => (a.ano ?? 0) - (b.ano ?? 0))
+  const titulo = (a: AnoRisco & { excluido?: boolean }) => a.excluido ? `${a.ano}: dados insuficientes, excluído` : `${a.ano}: ${mm(a.mm ?? 0)} (${pct(a.indicePct)} % da normal)${a.taxa ? `, receberia ${percentagem(a.taxa)} do capital` : ', não receberia'}`
   return (
     <section className="risco-historico" aria-label="Simulação com os anos passados">
       <p className="risco-frase">{r.frase}</p>
-      <ol className="risco-anos">{anos.map((a) => <li key={a.ano} className={a.taxa ? 'pagou' : ''} title={titulo(a)}><i style={{ height: `${Math.min(100, (a.indicePct ?? 0) / 2)}%` }} /><span className="sr-only">{titulo(a)}</span></li>)}</ol>
+      <ol className="risco-anos">{anos.map((a) => <li key={a.ano} className={a.excluido ? 'excluido' : a.taxa ? 'pagou' : ''} title={titulo(a)}><i style={{ height: a.excluido ? '100%' : `${Math.min(100, (a.indicePct ?? 0) / 2)}%` }} /><span className="sr-only">{titulo(a)}</span></li>)}</ol>
       <p className="secundario pequeno">Cada barra é uma campanha, de {anos[0]?.ano} a {anos[anos.length - 1]?.ano} (ano em que o período começa): a altura é a chuva em % da normal, e as barras a laranja são as que teriam pago.</p>
+      {excluidos.length > 0 && <p className="secundario pequeno">{excluidos.join(', ')}: dados insuficientes, excluído{excluidos.length > 1 ? 's' : ''} das contas (a tracejado).</p>}
     </section>
   )
 }

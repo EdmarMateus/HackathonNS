@@ -1,12 +1,13 @@
 /** A05 simulador do Anexo A: marca-se a lavra no mapa e o sistema escolhe a referência, o período, a normal, os limites, o capital e o prémio. */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { agricultor } from '../../api/servicos'
+import { agricultor, catalogos } from '../../api/servicos'
 import type { AlternativaPremio, CotacaoResponse, ParcelaResponse, PropostaResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { MapaParcela } from '../../componentes/MapaParcela'
+import { SinalGgpn } from '../../componentes/SinalGgpn'
 import { DecomposicaoDoPremio, fraseLimite, HistoricoRisco, TabelaLimites } from '../../componentes/Premio'
 import { dadosMudaram } from '../../estado/dados'
 import { areaHa, deGeoJson, paraGeoJson, type Vertice } from '../../dominio/geometria'
@@ -20,6 +21,7 @@ const CENTROS: Record<string, Vertice> = { Huila: { lat: -14.92, lon: 13.5 }, Cu
 export function Simular() {
   const parcelas = usePedido((s) => agricultor.parcelas(undefined, { signal: s }), [])
   const fazendas = usePedido((s) => agricultor.fazendas({ signal: s }), [])
+  const ofertas = usePedido((s) => catalogos.culturasPorProvincia({ signal: s }), [])
   const [etapa, setEtapa] = useState(1)
   const [parcela, setParcela] = useState<ParcelaResponse | null>(null)
   const [vertices, setVertices] = useState<Vertice[]>([])
@@ -76,6 +78,16 @@ export function Simular() {
   const propor = () => fazer(async () => { setProposta(await agricultor.criarProposta(corpo(cotacao?.alternativa ?? 'Nenhuma'))); dadosMudaram() })
 
   const medida = areaHa(vertices)
+  const oferta = (p?: ParcelaResponse | null) => ofertas.dados?.find((o) => o.provincia === fazendas.dados?.find((f) => f.id === p?.fazendaId)?.localizacao?.provincia)
+  /** Porque é que esta cultura não se segura na província da fazenda; vazio se segurar (ou se ainda não se sabe). */
+  const semOferta = (p: ParcelaResponse) => {
+    const o = oferta(p)
+    if (!o) return ''
+    return o.aviso ?? (o.culturas?.some((c) => c.codigo === p.cultura) ? '' : `${p.culturaNome ?? p.cultura} não está disponível nesta província. Culturas com seguro: ${(o.culturas ?? []).map((c) => c.nome).join(', ')}.`)
+  }
+  const ofertaActual = oferta(parcela)
+  const estacoes = useMemo(() => (ofertaActual?.estacoes ?? []).map((e) => ({ nome: (e.nome ?? '').replace(' (virtual)', ''), lat: e.latitude ?? 0, lon: e.longitude ?? 0, virtual: !!e.virtual })), [ofertaActual])
+  const avisoOferta = parcela ? semOferta(parcela) : ''
   const declarada = parcela?.areaHa ?? parcela?.areaHectares ?? 0
   return (
     <div className="pilha-g simulacao-pagina">
@@ -88,7 +100,7 @@ export function Simular() {
               <div className="simulador-opcoes">{lista.map((p) => {
                 const activa = parcela?.id === p.id
                 return <button type="button" aria-pressed={activa} className={`simulacao-opcao${activa ? ' seleccionada' : ''}`} key={p.id} onClick={() => escolher(p)}><Icone nome="planta" tamanho={22} /><strong>{fazendas.dados?.find((f) => f.id === p.fazendaId)?.nome ?? 'Fazenda'} · {p.nome}</strong><small>{p.culturaNome ?? p.cultura} · {numero(p.areaHa ?? p.areaHectares ?? 0)} ha{p.geometriaGeoJson ? ' · já marcada no mapa' : ''}</small>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>
-              })}</div></>}
+              })}</div>{avisoOferta && <p className="estado estado-aviso" role="status">{avisoOferta}</p>}</>}
 
             {etapa === 2 && parcela && <><h2>Marque a sua lavra</h2><p className="simulador-intro">O contorno confirma a área; toque em cada canto da lavra. Se não conseguir, marque só um ponto no meio.</p>
               <div className="linha mapa-accoes">
@@ -98,7 +110,8 @@ export function Simular() {
                 <button type="button" className="botao-texto" disabled={!vertices.length} onClick={() => setVertices(vertices.slice(0, -1))}>Desfazer</button>
                 <button type="button" className="botao-texto" disabled={!vertices.length} onClick={() => setVertices([])}>Limpar</button>
               </div>
-              <MapaParcela vertices={vertices} centro={centro} modo={modo} onMudar={setVertices} />
+              <MapaParcela vertices={vertices} centro={centro} modo={modo} onMudar={setVertices} estacoes={estacoes} />
+              {avisoOferta && <p className="estado estado-aviso" role="status">{avisoOferta}</p>}
               <p role="status" className="mapa-estado">{vertices.length === 0 ? 'Ainda não marcou nada.' : modo === 'ponto' ? `Ponto marcado: ${vertices[0].lat.toFixed(4)}, ${vertices[0].lon.toFixed(4)}.` : vertices.length < 3 ? `${vertices.length} de pelo menos 3 cantos.` : `Área desenhada: cerca de ${numero(Math.round(medida * 100) / 100)} ha (declarou ${numero(declarada)} ha).`}</p>
               <div className="linha mapa-coordenadas"><label className="campo"><span>Coordenadas (latitude, longitude)</span><input value={coordenadas} onChange={(e) => setCoordenadas(e.target.value)} placeholder="-14.1200, 16.4300" /></label><button type="button" className="botao botao-sec" disabled={!coordenadas.trim()} onClick={juntarCoordenadas}>{modo === 'ponto' ? 'Marcar' : 'Juntar canto'}</button></div>
               <label className="linha"><input type="checkbox" checked={fonteAgua} onChange={(e) => setFonteAgua(e.target.checked)} /> Tenho uma fonte de água para regar</label></>}
@@ -120,6 +133,8 @@ export function Simular() {
   )
 }
 
+const ha = (v?: number | null) => `${(v ?? 0).toLocaleString('pt-PT', { maximumFractionDigits: 2 })} ha`
+
 function Resultado({ c, ocupado, capital, onCapital, onCotar }: { c: CotacaoResponse; ocupado: boolean; capital: string; onCapital: (v: string) => void; onCotar: (a: AlternativaPremio) => void }) {
   const limites = c.limites ?? []
   const pendentes = (c.condicoes ?? []).filter((x) => x.cumprida === false)
@@ -135,17 +150,17 @@ function Resultado({ c, ocupado, capital, onCapital, onCotar }: { c: CotacaoResp
     </div>}
 
     {(c.alternativas?.length ?? 0) > 0 && <section className="alternativas" aria-label="Alternativas">
-      <Cabecalho kicker="ALTERNATIVAS" titulo="Duas formas de baixar o prémio">Nas condições-padrão o prémio passa {c.premio?.taxaMaximaPct} % do capital e não se vende.</Cabecalho>
+      <Cabecalho kicker="ALTERNATIVAS" titulo="Outras formas de segurar">Nas condições-padrão o prémio passa {c.premio?.taxaMaximaPct} % do capital e não se vende.</Cabecalho>
       <div className="simulador-opcoes">{c.alternativas!.map((a) => {
         const activa = c.alternativa === a.codigo
         return <button type="button" key={a.codigo} aria-pressed={activa} disabled={ocupado} className={`simulacao-opcao${activa ? ' seleccionada' : ''}`} onClick={() => onCotar(activa ? 'Nenhuma' : a.codigo!)}>
-          <strong>{a.titulo}</strong><small>{a.descricao}</small><span>Prémio {aoa(a.aPagar ?? 0)} · {(a.taxaComercialPct ?? 0).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} % do capital{a.codigo === 'CapitalReduzido' ? ' completo' : ''}</span>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>
+          <strong>{a.titulo}</strong><small>{a.descricao}</small><span>Prémio {aoa(a.aPagar ?? 0)} · {(a.taxaComercialPct ?? 0).toLocaleString('pt-PT', { maximumFractionDigits: 2 })} % do capital{(a.premioComercial ?? 0) < (c.premio?.premioMinimo ?? 0) && ' (aplica-se o prémio mínimo)'}{a.vendavel === false && ` · continua acima do máximo de ${c.premio?.taxaMaximaPct} %: não se vende`}</span>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>
       })}</div>
     </section>}
 
     {c.risco && <HistoricoRisco r={c.risco} />}
     {limites.length > 0 && <TabelaLimites limites={limites} normalMm={c.normalMm ?? 0} />}
-    {c.premio && <DecomposicaoDoPremio p={c.premio} capitalReduzido={c.alternativa === 'CapitalReduzido'} />}
+    {c.premio && <DecomposicaoDoPremio p={c.premio} />}
 
     {c.referencia && c.periodo && <section>
       <h3>Escolhido pelo sistema</h3>
@@ -156,9 +171,15 @@ function Resultado({ c, ocupado, capital, onCapital, onCotar }: { c: CotacaoResp
         ['Pode aderir até', data(c.periodo.vendaAte)],
         ['Chuva normal do período', mm(c.normalMm ?? 0)],
         ['Capital', c.capitalExplicacao],
-        ['Segunda fonte', c.referencia.confirmacao],
+        ['Área', `declarada ${ha(c.areaDeclaradaHa)}, medida no mapa ${c.areaMedidaHa == null ? 'sem contorno' : ha(c.areaMedidaHa)}. Conta a menor das duas.`],
+        [`Aptidão do solo para ${(c.culturaNome ?? c.cultura ?? '').toLowerCase()} (GGPN)`, c.terreno?.classeSolo ? `${c.terreno.classeSolo}; ${numero(c.terreno.pctApta ?? 0)} % da parcela em solo apto` : 'Sem dados'],
+        ['Vigor da vegetação (NDVI)', c.terreno?.ndvi != null ? `${c.terreno.ndvi.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} (mediana de ${c.terreno.ndviAno})` : 'Sem dados nesta zona'],
+        ['Confirmação', c.referencia.confirmacao],
+        ['Sinal GGPN', c.sinalGgpn ? <SinalGgpn s={c.sinalGgpn} /> : 'sem dados'],
+        ['Comparação histórica', c.referencia.comparacaoHistorica],
       ]} />
       <div className="linha mapa-coordenadas"><label className="campo"><span>Quer segurar menos? (até {aoa(c.capitalPadrao ?? 0, { casas: false })})</span><input inputMode="decimal" value={capital} onChange={(e) => onCapital(e.target.value)} /></label><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => onCotar(c.alternativa ?? 'Nenhuma')}>Recalcular</button></div>
+      <p className="secundario pequeno">Segurar menos baixa o valor a pagar, não a taxa.</p>
     </section>}
 
     <details className="simulador-detalhes"><summary>Condições para emitir a apólice{pendentes.length ? ` (${pendentes.length} por cumprir)` : ''}</summary>

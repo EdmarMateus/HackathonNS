@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CadeLabs.Application.Calculators;
 using CadeLabs.Application.Demo;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Parametros;
@@ -52,7 +53,7 @@ public class AnexoAEndpointTests : IAsyncLifetime
     }
 
     /// <summary>Cria agricultor, fazenda e parcela de 2 ha sem GPS e devolve o cliente HTTP do agricultor.</summary>
-    private async Task<(HttpClient Http, Guid Parcela)> LavraAsync(string provincia = "Huila", string municipio = "Chipindo")
+    private async Task<(HttpClient Http, Guid Parcela)> LavraAsync(string provincia = "Huila", string municipio = "Chipindo", Cultura cultura = Cultura.Milho)
     {
         var gestor = Como("Gestor");
         var ag = await Ler<AgricultorResponse>(await gestor.PostAsJsonAsync("/api/v1/agricultores",
@@ -60,7 +61,7 @@ public class AnexoAEndpointTests : IAsyncLifetime
         var fz = await Ler<FazendaResponse>(await gestor.PostAsJsonAsync("/api/v1/fazendas",
             new { agricultorId = ag.Id, nome = "Lavra", areaHectares = 4m, localizacao = new { provincia, municipio } }), HttpStatusCode.Created);
         var pc = await Ler<ParcelaResponse>(await gestor.PostAsJsonAsync("/api/v1/parcelas",
-            new { fazendaId = fz.Id, nome = "Milho", cultura = "Milho", areaHectares = 2m }), HttpStatusCode.Created);
+            new { fazendaId = fz.Id, nome = "Talhão", cultura = cultura.ToString(), areaHectares = 2m }), HttpStatusCode.Created);
         return (Como("Cliente", ag.Id), pc.Id);
     }
 
@@ -87,9 +88,18 @@ public class AnexoAEndpointTests : IAsyncLifetime
         Assert.Equal(0.40m, c.Premio!.Lambda);
         Assert.Equal(500_000m, c.Capital); // 2 ha × 250 000
         Assert.Equal((11, 1, 3, 31), (c.Periodo!.Inicio.Month, c.Periodo.Inicio.Day, c.Periodo.Fim.Month, c.Periodo.Fim.Day));
-        Assert.StartsWith($"Em {c.Risco!.AnosComPagamento} de {c.Risco.AnosTotal} anos teria recebido algo", c.Risco.Frase);
+        Assert.StartsWith($"Em {c.Risco!.AnosComPagamento} de {c.Risco.AnosTotal} anos com dados teria recebido algo", c.Risco.Frase);
         Assert.Equal(Math.Round(500_000m * c.Risco.PerdaEsperada, 2), c.Premio.PremioPuro);
         Assert.Empty(c.Premio.Ajustes);
+        Assert.Equal((2m, p.AreaMedidaHa), (c.AreaDeclaradaHa, c.AreaMedidaHa));
+        Assert.Equal((EstadoSinalGgpn.SemDados, "2026-10"), (c.SinalGgpn!.Estado, c.SinalGgpn.Mes)); // as leituras são anteriores à campanha
+        Assert.NotNull(c.SinalGgpn.Spi3);
+        Assert.Null(c.Condicoes.Single(x => x.Codigo == CondicoesSubscricao.Revisao).Cumprida); // só uma fonte: não verificável
+        Assert.True(c.Terreno!.PctApta == 100m && c.Terreno.Ndvi > 0.15m);
+
+        // O capital conta a menor das áreas: declarada 2 ha, medida 1,8 ha.
+        var m = await Ler<ParcelaResponse>(await Desenhar(http, parcela, LocalDemo.Huila, 1.8m));
+        Assert.Equal(Math.Round(m.AreaMedidaHa!.Value * 250_000m, 2), (await Cotar(http, parcela)).Capital);
 
         // Polígono muito menor do que a área declarada: 2 ha > 1,2 × 1 ha.
         await Ler<ParcelaResponse>(await Desenhar(http, parcela, LocalDemo.Huila, 1m));
@@ -102,34 +112,102 @@ public class AnexoAEndpointTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await Desenhar(Como("Cliente", Guid.NewGuid()), parcela, LocalDemo.Huila, 2m)).StatusCode);
     }
 
-    [Fact]
-    public async Task AcimaDe12PorCento_NaoVende_EPropoeAsDuasAlternativas()
+    private async Task ParametroAsync(string codigo, decimal valor)
     {
-        var (http, parcela) = await LavraAsync("IcoloEBengo", "Quiminha");
-        // Procura, perto de Catete, uma célula acima do máximo em que as duas alternativas resolvem.
-        CotacaoResponse? c = null;
-        foreach (var (lat, lon) in new[] { (-9.10, 13.70), (-9.20, 13.80), (-9.30, 13.90), (-9.00, 13.60), (-9.40, 14.00), (-9.50, 13.70) })
-        {
-            await Ler<ParcelaResponse>(await Desenhar(http, parcela, new(Provincia.IcoloEBengo, "", lat, lon), 2m));
-            c = await Cotar(http, parcela);
-            if (c.Alternativas.Count == 2) break;
-        }
-        Assert.Equal(2, c!.Alternativas.Count);
+        using var s = _factory.Services.CreateScope();
+        var db = s.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await db.ParametrosActuariais.SingleAsync(x => x.Codigo == codigo)).Valor = valor;
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task AcimaDoMaximo_NaoVende_EPropoeAsAlternativasComATaxaReal()
+    {
+        var (http, parcela) = await LavraAsync();
+        await Ler<ParcelaResponse>(await Desenhar(http, parcela, LocalDemo.Huila, 2m));
+        // Com os limites de excesso mais perto da normal, é o excesso que encarece: sem ele, a taxa volta a caber.
+        for (var g = 1; g <= 3; g++) await ParametroAsync(CodigosParametros.ExcessoLimitePct(g), 100m + 5m * g);
+        var padrao = await Cotar(http, parcela);
+        var maximo = padrao.Premio!.TaxaComercialPct - 0.01m;
+        await ParametroAsync(CodigosParametros.TaxaComercialMaxPct, maximo);
+
+        var c = await Cotar(http, parcela);
         Assert.False(c.Elegivel);
         Assert.Contains(CondicoesSubscricao.Falhas(c.Condicoes), x => x.Codigo == CondicoesSubscricao.Taxa);
-        Assert.All(c.Alternativas, a => Assert.InRange(a.TaxaComercialPct, 0.01m, 12m));
+        Assert.Equal(AlternativaPremio.SoSeca, c.Alternativas[0].Codigo);
+        Assert.DoesNotContain(c.Alternativas, a => a.Codigo == AlternativaPremio.CapitalReduzido);
+        Assert.All(c.Alternativas, a =>
+        {
+            Assert.Equal(Math.Round(a.PremioComercial / a.Capital * 100m, 2), a.TaxaComercialPct);
+            Assert.True(a.Vendavel == a.TaxaComercialPct <= maximo, $"{a.Codigo}: {a.TaxaComercialPct} (máximo {maximo})");
+        });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = parcela })).StatusCode);
+        // Segurar menos baixa o valor a pagar, não a taxa: continua acima do máximo.
+        var menos = await Ler<CotacaoResponse>(await http.PostAsJsonAsync("/api/v1/cotacoes", new { parcelaId = parcela, capital = c.Capital / 2m }));
+        Assert.Contains(CondicoesSubscricao.Falhas(menos.Condicoes), x => x.Codigo == CondicoesSubscricao.Taxa);
 
-        var a = await Cotar(http, parcela, AlternativaPremio.CapitalReduzido);
-        Assert.True(a.Elegivel, string.Join(" ", a.MotivosRecusa));
-        Assert.True(a.Capital < c.Capital);
-        Assert.Equal(c.Limites.Select(l => l.LimitePct), a.Limites.Select(l => l.LimitePct));
+        var seca = await Cotar(http, parcela, AlternativaPremio.SoSeca);
+        Assert.True(seca.Elegivel, string.Join(" ", seca.MotivosRecusa));
+        Assert.Equal(c.Capital, seca.Capital);
+        Assert.All(seca.Limites, l => Assert.Equal(TipoEventoIndice.Seca, l.Tipo));
+        Assert.True(seca.Risco!.PerdaEsperada < c.Risco!.PerdaEsperada && seca.Premio!.PremioComercial < c.Premio!.PremioComercial);
+        Assert.Equal(HttpStatusCode.Created, (await http.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = parcela, alternativa = "SoSeca" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync("/api/v1/cotacoes", new { parcelaId = parcela, alternativa = "CapitalReduzido" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task AlternativaQueContinuaAcimaDoMaximo_MostraSe_MasNaoSeVende()
+    {
+        var (http, parcela) = await LavraAsync();
+        await Ler<ParcelaResponse>(await Desenhar(http, parcela, LocalDemo.Huila, 2m));
+        // Aqui só a seca pagou: tirar o excesso não baixa a taxa; baixar os limites de seca baixa.
+        await ParametroAsync(CodigosParametros.TaxaComercialMaxPct, (await Cotar(http, parcela)).Premio!.TaxaComercialPct - 0.01m);
+        var c = await Cotar(http, parcela);
+        Assert.Equal([(AlternativaPremio.SoSeca, false), (AlternativaPremio.LimitesReduzidos, true)], c.Alternativas.Select(a => (a.Codigo, a.Vendavel)));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = parcela, alternativa = "SoSeca" })).StatusCode);
+
         var b = await Cotar(http, parcela, AlternativaPremio.LimitesReduzidos);
         Assert.True(b.Elegivel, string.Join(" ", b.MotivosRecusa));
-        Assert.Equal(c.Capital, b.Capital);
         Assert.True(b.Limites.Single(l => l.Nome == "Seca ligeira").LimitePct <= 65m);
         Assert.Equal(140m, b.Limites.Single(l => l.Nome == "Excesso ligeiro").LimitePct);
-        Assert.True(b.Premio!.PremioComercial < c.Premio!.PremioComercial);
+    }
+
+    [Fact]
+    public async Task SoloNaoApto_IcoloEBengo_EAreaConstruida_RecusamComOMotivo()
+    {
+        var (http, parcela) = await LavraAsync();
+        async Task<CondicaoSubscricao> Falha(double lat, double lon, Provincia p)
+        {
+            await Ler<ParcelaResponse>(await Desenhar(http, parcela, new(p, "", lat, lon), 2m));
+            var c = await Cotar(http, parcela);
+            Assert.False(c.Elegivel);
+            Assert.Null(c.Premio);
+            return Assert.Single(CondicoesSubscricao.Falhas(c.Condicoes));
+        }
+        var gabela = await Falha(-10.85, 14.38, Provincia.CuanzaSul);
+        Assert.Equal(CondicoesSubscricao.Aptidao, gabela.Codigo);
+        Assert.StartsWith("O solo desta zona não é apto para milho segundo o GGPN", gabela.Mensagem);
+        Assert.Equal(CondicoesSubscricao.SemCulturas, (await Falha(-9.20, 13.80, Provincia.IcoloEBengo)).Mensagem);
+        Assert.Equal(CondicoesSubscricao.Vegetacao, (await Falha(-14.917, 13.492, Provincia.Huila)).Codigo); // centro do Lubango
+
+        var l = await Ler<List<CulturasProvinciaResponse>>(await http.GetAsync("/api/v1/catalogos/culturas-por-provincia"));
+        Assert.Equal((0, CondicoesSubscricao.SemCulturas), (l.Single(x => x.Provincia == Provincia.IcoloEBengo).Culturas.Count, l.Single(x => x.Provincia == Provincia.IcoloEBengo).Aviso));
+        Assert.Equal([Cultura.Milho, Cultura.Feijao, Cultura.BatataDoce], l.Single(x => x.Provincia == Provincia.Huila).Culturas.Select(x => x.Codigo));
+    }
+
+    [Theory]
+    [InlineData(Cultura.Feijao, 3, 1, 400_000)]
+    [InlineData(Cultura.BatataDoce, 4, 10, 600_000)]
+    public async Task OutrasCulturasDoPiloto_CotamComOSeuPeriodoECusto(Cultura cultura, int mes, int dia, int capital)
+    {
+        var (http, parcela) = await LavraAsync(cultura: cultura);
+        await Ler<ParcelaResponse>(await Desenhar(http, parcela, LocalDemo.Huila, 2.1m));
+        var c = await Cotar(http, parcela);
+        Assert.NotNull(c.Premio);
+        Assert.Equal((11, 1, mes, dia), (c.Periodo!.Inicio.Month, c.Periodo.Inicio.Day, c.Periodo.Fim.Month, c.Periodo.Fim.Day));
+        Assert.Equal((capital, cultura), (c.Capital, c.Cultura));
+        Assert.NotNull(c.Produto);
     }
 
     [Fact]
