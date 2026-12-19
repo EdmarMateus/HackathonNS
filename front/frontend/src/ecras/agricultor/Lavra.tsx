@@ -10,7 +10,7 @@ import { useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
 import { erroArea, UNIDADES } from '../../dominio/area'
 import type { UnidadeArea } from '../../api/tipos'
-import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, mensagemDeErro, mm, numero, plural } from '../kit'
+import { aoa, Bloco, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero, plural } from '../kit'
 
 /** Série diária: barras por dia; dia sem valor = traço (em falta não é zero). */
 export function SerieChuva({ serie, limite }: { serie: SerieDiariaPontoResponse[]; limite?: number | null }) {
@@ -34,7 +34,7 @@ export function Inicio() {
     <div className="pilha-g dashboard-agricultor agricultor-inicio">
       <Conteudo pedido={p}>{(d) => <>
         <section className="agricultor-hero" aria-labelledby="agricultor-hero-titulo">
-          <div><p className="agricultor-hero-kicker">{d.campanha ? `CAMPANHA ${d.campanha}` : 'A SUA PROTECÇÃO'}</p><h2 id="agricultor-hero-titulo">{d.fazenda ? 'A sua fazenda está protegida.' : d.saudacao ?? 'A sua lavra começa aqui.'}</h2><p>{d.fazenda ? `Fazenda ${d.fazenda.nome}${d.fazenda.localizacao?.provinciaNome ? ` · ${d.fazenda.localizacao.provinciaNome}` : ''}` : 'Registe a sua fazenda para acompanhar a chuva e conhecer as opções de seguro.'}</p><Link className="botao agricultor-hero-cta" to={d.apolice ? '/agricultor/apolices' : d.fazenda ? '/agricultor/simular' : '/agricultor/fazendas'}>{d.apolice ? 'Ver a minha apólice' : d.fazenda ? 'Simular seguro' : 'Registar fazenda'} <Icone nome="avancar" /></Link></div>
+          <div><p className="agricultor-hero-kicker">{d.campanha ? `CAMPANHA ${d.campanha}` : 'A SUA PROTECÇÃO'}</p><h2 id="agricultor-hero-titulo">{d.fazenda ? 'A sua fazenda está protegida.' : d.saudacao ?? 'A sua lavra começa aqui.'}</h2><p>{d.fazenda ? `Fazenda ${d.fazenda.nome}` : 'Registe a sua fazenda para acompanhar a chuva e conhecer as opções de seguro.'}</p><Link className="botao agricultor-hero-cta" to={d.apolice ? '/agricultor/apolices' : d.fazenda ? '/agricultor/simular' : '/agricultor/fazendas'}>{d.apolice ? 'Ver a minha apólice' : d.fazenda ? 'Simular seguro' : 'Registar fazenda'} <Icone nome="avancar" /></Link></div>
           <div className="agricultor-hero-selo"><Icone nome="escudo" tamanho={22} /><strong>{d.apolice ? d.apolice.estadoCoberturaNome ?? d.apolice.estadoCobertura : 'A sua lavra'}</strong><small>{d.apolice ? d.apolice.referencia ?? d.apolice.numero : 'Protecção paramétrica'}</small></div>
         </section>
         <section className="agricultor-inicio-grelha" aria-label="Resumo da sua actividade">
@@ -44,8 +44,8 @@ export function Inicio() {
           <article className="bloco agricultor-resumo"><span className="agricultor-cartao-icone milho"><Icone nome="moeda" /></span><small>Indemnização</small><strong>{d.indemnizacao ? aoa(d.indemnizacao.valor ?? 0) : '—'}</strong><span className="agricultor-resumo-nota">{d.indemnizacao ? `${d.indemnizacao.estadoNome ?? d.indemnizacao.estado} · simulação` : 'Sem pagamentos associados'}</span></article>
         </section>
         <section className="agricultor-inicio-inferior">
-          <Bloco className="agricultor-chuva-bloco"><Cabecalho kicker="CHUVA OBSERVADA" titulo="Últimos 30 dias">Dados da fonte principal da sua zona.</Cabecalho>{(d.serie?.length ?? 0) > 0 ? <SerieChuva serie={d.serie ?? []} limite={d.chuva30Dias?.limiteMm} /> : <p className="agricultor-sem-serie">Ainda não há série de chuva para apresentar.</p>}{d.chuva30Dias?.aviso && <p className="secundario pequeno"><Icone nome="info" tamanho={15} /> {avisoLegivel(d.chuva30Dias.aviso)}</p>}<p className="secundario pequeno">Actualizado em {dataHora(d.geradoEm)}.</p></Bloco>
-          <Bloco className="agricultor-acesso-rapido"><Cabecalho titulo="Acesso rápido" /><nav aria-label="Acesso rápido"><Link to="/agricultor/simular"><Icone nome="grafico" /><strong>Simular seguro</strong></Link><Link to="/agricultor/clima"><Icone nome="chuva" /><strong>Consultar clima</strong></Link><Link to="/agricultor/fazendas"><Icone nome="planta" /><strong>As minhas fazendas</strong></Link><Link to="/agricultor/avisos"><Icone nome="sino" /><strong>Avisos{(d.notificacoesPorLer ?? 0) > 0 ? ` · ${numero(d.notificacoesPorLer)} por ler` : ''}</strong></Link></nav></Bloco>
+          <Bloco className="agricultor-chuva-bloco"><Cabecalho kicker="CHUVA OBSERVADA" titulo="Últimos 30 dias">Dados da fonte principal da sua zona.</Cabecalho>{(d.serie?.length ?? 0) > 0 ? <SerieChuva serie={d.serie ?? []} /> : <p className="agricultor-sem-serie">Ainda não há série de chuva para apresentar.</p>}{d.chuva30Dias?.aviso && <p className="secundario pequeno"><Icone nome="info" tamanho={15} /> {avisoLegivel(d.chuva30Dias.aviso)}</p>}<p className="secundario pequeno">Actualizado em {dataHora(d.geradoEm)}.</p></Bloco>
+          <Bloco className="agricultor-acesso-rapido"><Cabecalho titulo="Acesso rápido" /><nav aria-label="Acesso rápido"><Link to="/agricultor/simular"><Icone nome="grafico" /><strong>Simular seguro</strong></Link><Link to="/agricultor/clima"><Icone nome="chuva" /><strong>Consultar clima</strong></Link><Link to="/agricultor/fazendas"><Icone nome="planta" /><strong>As minhas fazendas</strong></Link><Link to="/agricultor/avisos"><Icone nome="sino" /><strong>Avisos{(d.notificacoesPorLer ?? 0) > 0 ? ` · ${numero(d.notificacoesPorLer ?? 0)} por ler` : ''}</strong></Link></nav></Bloco>
         </section>
       </>}</Conteudo>
     </div>

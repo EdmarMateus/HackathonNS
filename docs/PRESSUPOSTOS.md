@@ -1,0 +1,71 @@
+# Pressupostos do motor (Anexo A, secções A.1 a A.7)
+
+O anexo é a regra. Este ficheiro diz o que foi preciso assumir para o aplicar, e o que a NOSSA tem de confirmar. Todos os valores abaixo são parâmetros versionados, que o Gestor altera em **Regras e aprovações**.
+
+## A confirmar pela NOSSA
+
+| Assunto | Valor de partida | Porquê |
+|---|---|---|
+| Período do Milho em Cuanza-Sul (01-11 a 31-03) e Icolo e Bengo (15-11 a 15-04) | parâmetros `PERIODO_*` | O anexo marca-os "a calibrar" |
+| Prémio mínimo | 5 000 Kz | O anexo diz "a definir" |
+| Impostos e taxas | 0 % | Conforme legislação |
+| Acumulação máxima | 50 M Kz por célula de 0,05°, 500 M Kz por província | Valor de partida |
+| Ajustes de subscrição (água, aptidão, NDVI) | desligados, factor 1,00 | Precisam de base actuarial antes de se ligarem |
+
+## A.1 Localização de referência
+
+- **Zona agroecológica.** Não temos essa camada. Usa-se, como aproximação, **a mesma província e uma diferença de altitude inferior a 300 m** entre a parcela e a estação. A altitude é o SRTM reduzido a 0,01° (cerca de 1 km).
+- A estação tem de estar a **menos** de 20 km. Se não houver nenhuma, usa-se a célula CHIRPS de 0,05° que contém a parcela, com λ = 0,40.
+- **Estações virtuais** (7 das 13 recebidas): são tratadas como série que depende de satélite, por isso também levam λ = 0,40.
+
+## A.2 Risco
+
+- **34 campanhas, e não 35.** O período de cobertura atravessa o ano. De 1991 a 2025 cabem as campanhas 1991/92 a 2024/25. O ecrã mostra o número real de anos usados.
+- O ano de uma campanha é aquele em que o período começa. A normal é a média das campanhas que começam de 1991 a 2020.
+- O desvio-padrão é o populacional (divide por n).
+- O CHIRPS usado é o v2.0 **mensal**. Nos meses que o período só cobre em parte (Icolo e Bengo), conta a fracção de dias.
+- **A confirmação pode não ser independente.** Em 11 das 13 estações a série INAMET recebida é quase igual ao CHIRPS. Nesses casos, a verificação dos 30 % passa sem provar muito.
+- Quando a referência é uma célula CHIRPS não há segunda fonte: a confirmação fica "Indisponível" e a venda não é bloqueada. Segundo A.6, o evento vai depois para o Operador.
+
+## A.3 Prémio
+
+- A data de sementeira deixou de contar: o período é o mesmo para todas as apólices da província.
+- O limite de 12 % compara o prémio comercial, **já com os ajustes ligados**, com o capital.
+- **Alternativa "capital mais baixo".** O prémio é proporcional ao capital, por isso reduzir o capital não baixa a taxa: PC ÷ C fica igual. A alternativa reduz o capital até o prémio ser 12 % do capital **completo** (custo/ha × área), e o ecrã diz "do capital completo". **A NOSSA tem de confirmar que aceita vender assim**, porque a taxa sobre o capital reduzido continua acima de 12 %.
+- **Alternativa "limites de seca mais baixos".** Descem os três limites de seca em passos de 5 pontos, a começar em 10 (75 → 65 %), até a taxa caber nos 12 %. Os limites de excesso não mudam.
+
+## A.4 Subscrição
+
+- **Máscara agrícola.** A camada "áreas cultivadas" que recebemos do GGPEN é, na prática, o contorno das províncias: não distingue terreno cultivado. A regra está aplicada, mas só confirma que a lavra está na província. É preciso uma máscara real.
+- O GGPEN não enviou os limites do Cuanza-Sul; usam-se os do geoBoundaries.
+- **Só um ponto marcado.** Sem contorno não há área para medir. A área de comparação é a do polígono da máscara, pelo que a regra dos 20 % quase não filtra.
+- A acumulação conta as apólices do mesmo período e as propostas com o prémio já pedido ou pago.
+- O prémio é simulado: nenhum dinheiro é movimentado.
+- A emissão é um passo do funcionário, depois do pagamento. Os parâmetros são fotografados na proposta; uma alteração posterior não muda a apólice, só um endosso.
+
+## A.5 Índice e evento
+
+- O dia conta como consolidado 10 dias depois (`EVENTO_CONSOLIDACAO_DIAS`). O excesso decide-se com esses dias; a seca só no fim do período mais 10 dias.
+- Chave única: apólice, campanha, tipo e nível. Um pedido manual repetido fica em "Duplicados"; o ciclo automático não conta como pedido.
+- O NDVI e o GGPEN só criam o alerta de risco de base: não mudam o valor nem bloqueiam o pagamento.
+- Um valor perto do limite é apenas um aviso. Antes obrigava a revisão humana; o anexo não o pede.
+- A chuva deixou de poder ser escrita à mão ao gerar um evento: passava por cima das regras de dados.
+
+## A.6 Indemnização
+
+- O limite de aprovação automática é só o parâmetro `APROVACAO_AUTOMATICA_LIMIAR_AOA`. O campo `LimiteAutorizacaoAutomatica` do produto não é usado.
+- A aprovação automática emite logo a ordem de pagamento, em nome do Sistema. Um caso aprovado pelo Operador ainda precisa da autorização de um Gestor.
+- Sem conta validada não sai nenhuma ordem, mesmo com o caso aprovado.
+- Os 5 dias úteis do prazo não descontam feriados.
+- Um caso sem nível atingido não pode ser aprovado: o Operador confirma "sem evento".
+
+## A.7 Qualidade e contingência
+
+- Os 30 dias de espera contam do fim do período. Se nessa altura nenhuma fonte tiver dados, o evento fica por determinar.
+- O CHIRPS é mensal: cada mês reparte-se por igual pelos dias, também no fator de calibração por decêndio.
+- Na estação virtual do Dongo, o INAMET e o CHIRPS dão quase o mesmo índice. A confirmação não é, na prática, uma fonte independente.
+
+## Limites conhecidos
+
+- O mapa pede imagens à Esri e ao OpenStreetMap: esses serviços ficam a saber que zona está a ser vista. Confirmar as condições de uso antes de produção.
+- O ficheiro CHIRPS incluído acaba em 2025 e nada o atualiza sozinho. Sem novos meses, uma campanha posterior fica sem confirmação (vai ao Operador) e uma apólice numa célula CHIRPS fica sem índice.

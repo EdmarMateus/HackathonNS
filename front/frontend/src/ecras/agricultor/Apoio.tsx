@@ -9,7 +9,7 @@ import { Carregando, Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
-import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, ListaPaginada, mensagemDeErro, plural } from '../kit'
+import { Bloco, Cabecalho, data, dataHora, Etiqueta, ListaPaginada, mensagemDeErro, plural } from '../kit'
 
 /** Limites reais do servidor (Campo:AnexoMaxBytes, AnexosMaxPorRecurso). */
 export const ANEXO_MAX_BYTES = 2 * 1024 * 1024

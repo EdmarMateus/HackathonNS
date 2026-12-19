@@ -25,6 +25,7 @@ function NaoEncontrado() {
 const router = createBrowserRouter([
   {
     element: <Raiz />,
+    hydrateFallbackElement: <main className="principal"><Carregando texto="A abrir a página…" /></main>,
     children: [
       { path: '/', lazy: async () => ({ Component: (await import('./perfis/Publica')).Publica }) },
       { path: '/entrar', lazy: async () => ({ Component: (await import('./perfis/Entrada')).Entrar }) },
@@ -37,7 +38,7 @@ const router = createBrowserRouter([
           { path: 'fazendas', lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Fazendas }) },
           { path: 'localizacao', lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Localizacao }) },
           { path: 'clima', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Clima }) },
-          { path: 'simular', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Simular }) },
+          { path: 'simular', lazy: async () => ({ Component: (await import('./ecras/agricultor/Simular')).Simular }) },
           { path: 'propostas', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Propostas }) },
           { path: 'pagamento', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Pagamento }) },
           { path: 'apolices', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Apolices }) },
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
           { path: 'provincias', lazy: async () => ({ Component: (await import('./ecras/nossa/Painel')).Distribuicao }) },
           { path: 'produtos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Produtos }) },
           { path: 'parametros', lazy: async () => ({ Component: (await import('./ecras/nossa/Regras')).RegrasAprovacoes }) },
+          { path: 'risco', lazy: async () => ({ Component: (await import('./ecras/nossa/Risco')).Risco }) },
           { path: 'apolices', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).PropostasApolices }) },
           { path: 'cobrancas', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Cobrancas }) },
           { path: 'pagamentos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Pagamentos }) },
@@ -84,5 +86,5 @@ const router = createBrowserRouter([
 ])
 
 export function Aplicacao() {
-  return <RouterProvider router={router} fallbackElement={<main className="principal"><Carregando texto="A abrir a página…" /></main>} />
+  return <RouterProvider router={router} />
 }

@@ -88,7 +88,31 @@ function Qualidade() {
       </Conteudo>
       {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
     </Bloco>
+    <Quarentena />
   </div>
+}
+
+/** Leituras negativas ou acima do máximo diário (Anexo A.7): não contam até o Operador decidir. */
+function Quarentena() {
+  const s = useSessao()
+  const l = usePedido((sig) => dados.quarentena({ signal: sig }), [])
+  const [motivo, setMotivo] = useState('')
+  const [erro, setErro] = useState('')
+  async function decidir(id: string, confirmar: boolean) {
+    setErro('')
+    try { await dados.decidirQuarentena(id, { confirmar, motivo }); setMotivo(''); l.recarregar(); dadosMudaram() } catch (x) { setErro(mensagemDeErro(x)) }
+  }
+  const pode = temPermissao(s, 'PodeDecidir')
+  return <Bloco>
+    <Cabecalho kicker="QUARENTENA" titulo="Leituras fora do possível">Valores negativos ou acima do máximo por dia não contam para o índice até o Operador decidir.</Cabecalho>
+    <Conteudo pedido={l} vazio={(x) => x.length === 0 ? <Vazio titulo="Nenhuma leitura em quarentena" /> : null}>{(x) => <>
+      {pode && <label className="campo"><span>Motivo (obrigatório para decidir)</span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>}
+      <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Estação</th><th>Dia</th><th className="num">Valor</th><th /></tr></thead><tbody>
+        {x.map((r) => <tr key={r.id}><td>{r.estacaoNome}</td><td>{data(r.data)}</td><td className="num">{mm(r.milimetros ?? 0)}</td><td>{pode && <div className="linha"><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => decidir(r.id!, true)}>Confirmar valor</button><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => decidir(r.id!, false)}>Apagar leitura</button></div>}</td></tr>)}
+      </tbody></table></div>
+    </>}</Conteudo>
+    {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
+  </Bloco>
 }
 
 function Ficheiros() {

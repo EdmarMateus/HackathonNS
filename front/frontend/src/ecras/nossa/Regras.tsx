@@ -1,12 +1,12 @@
-/** N05 regras e aprovações: parâmetros actuariais (versões, estado, justificação) e nova versão de produto com simulação de impacto. */
+/** N05 regras e aprovações: parâmetros actuariais (versões, estado, justificação) e nova versão de produto. */
 import { useState } from 'react'
 import { regras } from '../../api/servicos'
-import type { EstadoParametro, NovaVersaoProdutoRequest, OrigemParametro, ParametroActuarialResponse, ProdutoResponse, SimulacaoImpactoResponse } from '../../api/openapi-tipos'
+import type { EstadoParametro, OrigemParametro, ParametroActuarialResponse, ProdutoResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
-import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, EtiquetaIlustrativa, mensagemDeErro, Metricas, numero, percentagem, Separadores } from '../kit'
+import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, EtiquetaIlustrativa, mensagemDeErro, Metricas, numero, Separadores } from '../kit'
 
 const ESTADOS: EstadoParametro[] = ['Ilustrativo', 'Provisorio', 'Calibrado', 'Oficial']
 const ORIGENS: OrigemParametro[] = ['NOSSA', 'INAMET', 'Backtest', 'Literatura', 'EquipaCadeLabs']
@@ -98,44 +98,26 @@ function HistoricoProduto({ p }: { p: ProdutoResponse }) {
   const v = usePedido((sig) => regras.versoes(p.produtoRaizId ?? p.id!, { signal: sig }), [p.id])
   return <Bloco>
     <Cabecalho kicker="HISTÓRICO" titulo={`${p.nome}: versões`} />
-    <Conteudo pedido={v}>{(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Versão</th><th className="num">Taxa</th><th className="num">Capital/ha</th><th className="num">Raio estação</th><th>Motivo</th><th>Por</th></tr></thead><tbody>
-      {l.map((x) => <tr key={x.id}><td>v{x.versao}{x.activo && ' (activa)'}</td><td className="num">{percentagem(x.taxaPremio ?? 0)}</td><td className="num">{aoa(x.capitalPorHectare ?? 0, { casas: false })}</td><td className="num">{numero(x.raioMaximoEstacaoKm ?? 0)} km</td><td>{x.motivoAlteracao}</td><td>{x.criadoPor}<br /><small className="secundario">{dataHora(x.criadoEm)}</small></td></tr>)}
+    <Conteudo pedido={v}>{(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Versão</th><th className="num">Aprovação automática até</th><th>Motivo</th><th>Por</th></tr></thead><tbody>
+      {l.map((x) => <tr key={x.id}><td>v{x.versao}{x.activo && ' (activa)'}</td><td className="num">{aoa(x.limiteAutorizacaoAutomatica ?? 0, { casas: false })}</td><td>{x.motivoAlteracao}</td><td>{x.criadoPor}<br /><small className="secundario">{dataHora(x.criadoEm)}</small></td></tr>)}
     </tbody></table></div>}</Conteudo>
   </Bloco>
 }
 
 function NovaVersao({ p, onPublicada }: { p: ProdutoResponse; onPublicada: () => void }) {
-  const [f, setF] = useState({ taxaPremio: String(p.taxaPremio ?? ''), capitalPorHectare: String(p.capitalPorHectare ?? ''), margemPercentual: String(p.margemPercentual ?? ''), impostoPercentual: String(p.impostoPercentual ?? ''), raioMaximoEstacaoKm: String(p.raioMaximoEstacaoKm ?? ''), motivo: '' })
-  const [impacto, setImpacto] = useState<SimulacaoImpactoResponse | null>(null)
+  const [limite, setLimite] = useState(String(p.limiteAutorizacaoAutomatica ?? ''))
+  const [motivo, setMotivo] = useState('')
   const [erro, setErro] = useState('')
-  const n = (x: string) => Number(x.replace(',', '.'))
-  const corpo: NovaVersaoProdutoRequest = {
-    taxaPremio: n(f.taxaPremio), capitalPorHectare: n(f.capitalPorHectare), margemPercentual: n(f.margemPercentual), impostoPercentual: n(f.impostoPercentual),
-    prazoAdesaoDiasAposSementeira: p.prazoAdesaoDiasAposSementeira, minimoCoberturaDadosPercentual: p.minimoCoberturaDadosPercentual, limiteAutorizacaoAutomatica: p.limiteAutorizacaoAutomatica,
-    raioMaximoEstacaoKm: f.raioMaximoEstacaoKm ? n(f.raioMaximoEstacaoKm) : null,
-    fases: (p.fases ?? []).map((x) => ({ nome: x.nome, diaInicio: x.diaInicio, diaFim: x.diaFim, pesoCapital: x.pesoCapital, gatilhoMm: x.gatilhoMm, saidaMm: x.saidaMm, indice: x.indice })),
-    regiaoCodigo: p.regiaoCodigo, motivo: f.motivo,
-  }
-  async function simular() {
-    setErro('')
-    try { setImpacto(await regras.simularImpacto(p.id!, corpo)) } catch (x) { setErro(mensagemDeErro(x)) }
-  }
+  const valor = Number(limite.replace(/\s/g, '').replace(',', '.'))
   async function publicar() {
     setErro('')
-    try { await regras.publicar(p.id!, corpo); setImpacto(null); onPublicada(); dadosMudaram() } catch (x) { setErro(mensagemDeErro(x)) }
+    try { await regras.publicar(p.id!, { limiteAutorizacaoAutomatica: valor, motivo }); onPublicada(); dadosMudaram() } catch (x) { setErro(mensagemDeErro(x)) }
   }
-  const campo = (k: keyof typeof f, rotulo: string) => <label className="campo"><span>{rotulo}</span><input inputMode="decimal" value={f[k]} onChange={(e) => { setF({ ...f, [k]: e.target.value }); setImpacto(null) }} /></label>
   return <Bloco>
-    <Cabecalho kicker="NOVA VERSÃO" titulo="Alterar regras do produto">Simule o impacto antes de publicar. As apólices em vigor mantêm a versão com que foram emitidas.</Cabecalho>
-    <div className="duas-colunas">{campo('taxaPremio', 'Taxa de prémio (fracção, ex. 0,05)')}{campo('capitalPorHectare', 'Capital por hectare (AOA)')}{campo('margemPercentual', 'Margem (%)')}{campo('impostoPercentual', 'Imposto (%)')}{campo('raioMaximoEstacaoKm', 'Raio máximo à estação (km)')}</div>
-    <label className="campo"><span>Motivo da alteração</span><input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} /></label>
-    <div className="linha"><button className="botao botao-sec" onClick={simular}>Simular impacto</button><button className="botao" disabled={!impacto?.valido || f.motivo.trim().length < 5} onClick={publicar}>Publicar nova versão</button></div>
-    {impacto && <div className="pilha">
-      {!impacto.valido && (impacto.erros ?? []).map((e) => <p key={e} className="estado-erro">{e}</p>)}
-      {impacto.premioExemplo && <Campos itens={[['Exemplo', `${numero(impacto.premioExemplo.hectares ?? 0)} ha · capital ${aoa(impacto.premioExemplo.capital ?? 0, { casas: false })}`], ['Prémio actual', aoa(impacto.premioExemplo.actual?.total ?? 0)], ['Prémio proposto', aoa(impacto.premioExemplo.proposto?.total ?? 0)]]} />}
-      {impacto.resumo && <Campos itens={[['Apólices afectadas na simulação', numero(impacto.resumo.apolices ?? 0)], ['Indemnizações actuais', aoa(impacto.resumo.totalActual ?? 0, { casas: false })], ['Indemnizações propostas', aoa(impacto.resumo.totalProposto ?? 0, { casas: false })], ['Variação', aoa(impacto.resumo.variacao ?? 0, { casas: false })]]} />}
-      {impacto.aviso && <p className="secundario">{impacto.aviso}</p>}
-    </div>}
+    <Cabecalho kicker="NOVA VERSÃO" titulo="Publicar nova versão do produto">O período, o custo de produção, o prémio e a tabela de indemnizações mudam-se nos parâmetros. A nova versão fotografa os que estão em vigor; as apólices emitidas não mudam.</Cabecalho>
+    <label className="campo"><span>Aprovação automática até (Kz)</span><input inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} /></label>
+    <label className="campo"><span>Motivo da alteração</span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
+    <div className="linha"><button className="botao" disabled={!limite.trim() || !Number.isFinite(valor) || valor < 0 || motivo.trim().length < 5} onClick={publicar}>Publicar nova versão</button></div>
     {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
   </Bloco>
 }

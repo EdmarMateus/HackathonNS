@@ -222,3 +222,18 @@ Corrida contra uma API local descartável (Postgres 16 em contentor, segredos s�
   - os formulários internos (simular, registar fazenda, nova missão…) ainda desactivam o botão até o formulário estar válido, sem explicar porquê; só a entrada e o registo seguem a regra nova;
   - as listas de eventos e de pagamentos PAY ficam vazias com os cenários demo, porque a decisão do cenário A segue o caminho antigo (estado vazio honesto).
 - Dados: numa base nova não se consegue vender (só grelha ou satélite). Para uma demo completa, carregar uma série terrestre pelo N08 → Ficheiros, ou correr os cenários `/demo` numa base com estações.
+
+## Motor do Anexo A (19/12/2026)
+
+- A05 foi refeito em `ecras/agricultor/Simular.tsx`: parcela → mapa (ponto ou contorno) → simulação. A cotação já não pede data de sementeira nem produto.
+- N15 `ecras/nossa/Risco.tsx` (`/nossa/risco`): PE, σ, frequência, taxa e estado por localização; acumulação por província e célula.
+- A demo ficou só com os fluxos, a carteira e limpar. Os cenários A, B, B2 e C e o "avançar" deixaram de existir no backend.
+- Mapa: Leaflet. Os mosaicos vêm da Esri (satélite) e do OpenStreetMap; trocam-se com `VITE_MAPA_SATELITE` e `VITE_MAPA_RUAS`.
+
+### Eventos e indemnizações (A.5 a A.7)
+
+- A08 (apólice): `componentes/IndiceCampanha.tsx` mostra o índice com as faixas dos níveis, a frase do estado e os dias em tabela. Junta a conta de pagamento e o histórico de notificações.
+- N09 (eventos): fila do Operador, todos os eventos, duplicados e risco de base. A decisão depende de `PodeDecidir`; antes estava ligada a `PodeHomologar`, que o Operador não tem.
+- N08 → Qualidade: leituras em quarentena, com decisão do Operador.
+- N11 (pagamentos): prazo e conta de destino.
+- A migração `EventosAnexoA` só foi aplicada na base local.

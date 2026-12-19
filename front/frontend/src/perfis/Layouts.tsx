@@ -35,6 +35,7 @@ const ITENS: Record<Perfil, Item[]> = {
     { para: '/nossa/provincias', rotulo: 'Distribuição', icone: 'mapa', codigo: 'N03', secao: 'Carteira' },
     { para: '/nossa/produtos', rotulo: 'Produtos', icone: 'planta', codigo: 'N04', secao: 'Produto' },
     { para: '/nossa/parametros', rotulo: 'Regras e aprovações', icone: 'parametros', codigo: 'N05', secao: 'Produto' },
+    { para: '/nossa/risco', rotulo: 'Risco e acumulação', icone: 'aviso', codigo: 'N15', secao: 'Produto' },
     { para: '/nossa/apolices', rotulo: 'Propostas e apólices', icone: 'documento', codigo: 'N06', secao: 'Produto' },
     { para: '/nossa/cobrancas', rotulo: 'Cobranças', icone: 'carteira', codigo: 'N07', secao: 'Financeiro' },
     { para: '/nossa/pagamentos', rotulo: 'Pagamentos', icone: 'moeda', codigo: 'N11', secao: 'Financeiro' },
