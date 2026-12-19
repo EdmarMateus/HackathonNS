@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<IArmazenamentoFicheiros, Volume.ArmazenamentoFicheiros>();
         services.AddScoped<IImportadorObservacoesMassa, Volume.ImportadorObservacoesMassa>();
         services.AddScoped<DadosReferenciaSeeder>();
+        services.AddScoped<InametSeeder>();
         services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, LuandaClock>();

@@ -134,7 +134,13 @@ public record ValorFonteResponse(string Fonte, string Papel, decimal? Mm);
 // ---------- A10 ----------
 
 public record ClimaApoliceResponse(Guid ApoliceId, IReadOnlyList<SerieDiariaPontoResponse> Serie, LimiteClimaResponse? Limite, decimal Acumulado,
-    int DiasComDados, int DiasJanela, FonteClimaResponse? Fonte, DateTime? UltimaActualizacao, string? Aviso);
+    int DiasComDados, int DiasJanela, FonteClimaResponse? Fonte, DateTime? UltimaActualizacao, string? Aviso)
+{
+    /// <summary>Estação onde se lê a chuva desta apólice; nulo numa célula de satélite.</summary>
+    public string? EstacaoNome { get; init; }
+    /// <summary>Estação virtual (série estimada, não medida).</summary>
+    public bool EstacaoVirtual { get; init; }
+}
 
 public record ProximaAccaoResponse(string Tipo, string Titulo, string Descricao, string Accao);
 

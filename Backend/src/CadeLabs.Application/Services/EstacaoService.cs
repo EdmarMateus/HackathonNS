@@ -139,6 +139,6 @@ public class EstacaoService(
     {
         var regiao = CatalogoProvincias.Regiao(e.Provincia);
         return new(e.Id, e.Nome, e.Provincia, e.Provincia.GetDescription(), e.Latitude, e.Longitude, e.Fonte,
-            e.Codigo, FonteChuvaMapper.Codigo(e.Tipo), e.Demo, e.Demo || e.Fonte == OrigemDados.Simulada, regiao.Codigo, regiao.Nome);
+            e.Codigo, FonteChuvaMapper.Codigo(e.Tipo), e.Demo, e.Demo || e.Fonte == OrigemDados.Simulada, regiao.Codigo, regiao.Nome, e.Virtual);
     }
 }

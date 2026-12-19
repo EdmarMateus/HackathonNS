@@ -22,7 +22,10 @@ public class QuarentenaChuvaService(IObservacaoChuvaRepository leituras, IEstaca
     {
         var r = new List<LeituraQuarentenaResponse>();
         foreach (var o in await leituras.ListQuarentenaAsync(null, ct))
-            r.Add(new(o.Id, o.EstacaoId, (await estacoes.GetByIdAsync(o.EstacaoId, ct))?.Nome ?? "", o.Data, o.Milimetros, o.RecebidoEm));
+        {
+            var e = await estacoes.GetByIdAsync(o.EstacaoId, ct);
+            r.Add(new(o.Id, o.EstacaoId, e?.Nome ?? "", o.Data, o.Milimetros, o.RecebidoEm, e?.Virtual ?? false));
+        }
         return r;
     }
 

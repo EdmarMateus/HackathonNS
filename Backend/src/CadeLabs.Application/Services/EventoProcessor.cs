@@ -213,7 +213,7 @@ public class EventoProcessor(
 
         await unitOfWork.SaveChangesAsync(ct);
         return new AlertaResponse(evento.Id, novo, request.Provincia, provincia, request.Data, texto, notificadas,
-            "O alerta do GGPEN é só um aviso: não altera o cálculo nem paga nada. O pagamento depende apenas da chuva medida pelo INAMET.");
+            "O alerta do GGPEN é só um aviso: não altera o cálculo nem paga nada. O pagamento depende apenas da chuva na referência da apólice (estação INAMET ou, sem estação, satélite CHIRPS).");
     }
 
     public async Task<IReadOnlyList<EventoResponse>> ListEventosAsync(int limit, CancellationToken ct) =>

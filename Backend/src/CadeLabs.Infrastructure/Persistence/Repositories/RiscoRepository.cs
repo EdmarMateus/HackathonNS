@@ -9,12 +9,14 @@ namespace CadeLabs.Infrastructure.Persistence.Repositories;
 public class RiscoRepository(AppDbContext db) : IRiscoRepository
 {
     /// <summary>As leituras do INAMET contam mesmo com a fonte inactiva: "activa" só diz se recebe dados novos.</summary>
-    private IQueryable<ObservacaoPrecipitacao> Serie() =>
+    private IQueryable<ObservacaoPrecipitacao> Leituras() =>
         from o in db.ObservacoesPrecipitacao.AsNoTracking()
         join f in db.FontesDados on o.FonteDadosId equals f.Id
-        where f.Codigo == CatalogoFontes.Inamet && o.Granularidade == Granularidade.Diaria && o.Milimetros != null
-              && o.EstadoQualidade == EstadoQualidadeObservacao.Valida && o.OrigemDados != OrigensObservacao.Simulada
+        where f.Codigo == CatalogoFontes.Inamet && o.Granularidade == Granularidade.Diaria && o.OrigemDados != OrigensObservacao.Simulada
         select o;
+
+    private IQueryable<ObservacaoPrecipitacao> Serie() =>
+        Leituras().Where(o => o.Milimetros != null && o.EstadoQualidade == EstadoQualidadeObservacao.Valida);
 
     public async Task<IReadOnlyList<LocalObservacao>> EstacoesComSerieAsync(CancellationToken ct) =>
         await db.LocaisObservacao.AsNoTracking()
@@ -24,10 +26,10 @@ public class RiscoRepository(AppDbContext db) : IRiscoRepository
     public async Task<IReadOnlyDictionary<DateOnly, decimal>> SerieDiariaAsync(Guid localId, DateOnly inicio, DateOnly fim, CancellationToken ct)
     {
         var r = new Dictionary<DateOnly, decimal>();
-        // Com várias versões do mesmo dia vale a mais recente.
-        foreach (var o in await Serie().Where(o => o.LocalObservacaoId == localId && o.Inicio >= inicio && o.Inicio <= fim)
-                     .OrderBy(o => o.IngeridaEm).Select(o => new { o.Inicio, Mm = o.MilimetrosCalibrados ?? o.Milimetros!.Value }).ToListAsync(ct))
-            r[o.Inicio] = o.Mm;
+        // Com várias versões do mesmo dia vale a mais recente, também quando diz que o dia está em falta ou em quarentena.
+        foreach (var o in await Leituras().Where(o => o.LocalObservacaoId == localId && o.Inicio >= inicio && o.Inicio <= fim)
+                     .OrderBy(o => o.IngeridaEm).Select(o => new { o.Inicio, Mm = o.MilimetrosCalibrados ?? o.Milimetros, o.EstadoQualidade }).ToListAsync(ct))
+            if (o.Mm is { } mm && o.EstadoQualidade == EstadoQualidadeObservacao.Valida) r[o.Inicio] = mm; else r.Remove(o.Inicio);
         return r;
     }
 

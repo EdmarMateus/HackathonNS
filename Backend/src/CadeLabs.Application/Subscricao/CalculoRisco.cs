@@ -76,7 +76,7 @@ public class CalculoRisco(IRiscoRepository repositorio, ICamadasPiloto camadas, 
             faltas = serie.Count == 0 ? 100m : 100m * (serie.Count - completos) / serie.Count;
         }
 
-        var fontePrincipal = r.LocalId is null ? "CHIRPS (satélite)" : r.Virtual ? $"{r.Codigo} (estação virtual)" : r.Codigo;
+        var fontePrincipal = r.LocalId is null ? "CHIRPS (satélite)" : $"{r.Codigo} (estação {(r.Virtual ? "virtual" : "medida")})";
         var usados = serie.Count(a => a.Mm is not null);
         var (lambda, motivo) = regras.Lambda(usados, r.LocalId is null || completada || r.Virtual);
         var ind = usados < regras.AnosMin ? null : RiscoCalculator.Calcular(serie, regras.Tabela, regras.NormalInicio, regras.NormalFim);
@@ -104,6 +104,6 @@ public class CalculoRisco(IRiscoRepository repositorio, ICamadasPiloto camadas, 
         var dif = Math.Round(RiscoCalculator.DiferencaPct(principal, outra), 1);
         var divergente = dif > regras.DiferencaPeMaxPct;
         return new(divergente ? EstadoConfirmacao.Divergente : EstadoConfirmacao.Confirmada, "CHIRPS", outra.PerdaEsperada, dif,
-            $"A perda esperada com o CHIRPS difere {dif:0.#} % (máximo {regras.DiferencaPeMaxPct:0.##} %).");
+            $"CHIRPS (satélite), no mesmo sítio: a perda esperada difere {dif:0.#} % (máximo {regras.DiferencaPeMaxPct:0.##} %).");
     }
 }

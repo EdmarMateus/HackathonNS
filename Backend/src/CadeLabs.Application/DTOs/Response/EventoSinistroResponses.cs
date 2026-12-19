@@ -82,7 +82,7 @@ public record PedidoDuplicadoResponse(Guid Id, Guid EventoId, string? EventoRefe
 
 public record RiscoBaseResponse(Guid EventoId, string? EventoReferencia, Guid ApoliceId, string ApoliceNumero, string? Campanha, decimal? IndicePct, string? NivelNome, string Alerta, DateTime CriadoEm);
 
-public record LeituraQuarentenaResponse(Guid Id, Guid EstacaoId, string EstacaoNome, DateOnly Data, decimal Milimetros, DateTime RecebidoEm);
+public record LeituraQuarentenaResponse(Guid Id, Guid EstacaoId, string EstacaoNome, DateOnly Data, decimal Milimetros, DateTime RecebidoEm, bool EstacaoVirtual = false);
 
 /// <summary>Um dia do gráfico: índice acumulado até esse dia. Nulo a partir do primeiro dia sem valor.</summary>
 public record PontoIndiceResponse(DateOnly Data, decimal? Mm, decimal IndicePct, decimal? ConfirmacaoPct, OrigemDia Origem);

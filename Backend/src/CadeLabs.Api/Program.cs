@@ -90,6 +90,7 @@ builder.Services.AddVolumeApi(builder.Configuration); // P1e: trabalhos, uploads
 var arranqueEmSegundoPlano = ArranqueExtensions.EmSegundoPlano(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<EstadoArranque>();
 if (arranqueEmSegundoPlano) builder.Services.AddHostedService<ArranqueEmSegundoPlano>();
+if (ImportacaoInametArranque.Activa(builder.Configuration, builder.Environment)) builder.Services.AddHostedService<ImportacaoInametArranque>();
 builder.Services.AddSegurancaApi(builder.Configuration, builder.Environment, arranqueEmSegundoPlano); // P13: JWT, X-Demo-Perfil só em dev/testes, políticas por perfil
 builder.Services.AddProteccaoAbuso(builder.Configuration); // P13b: IP real (X-Forwarded-For), limites por conta e bloqueio crescente
 builder.Services.AddScoped<EscopoClienteFilter>();

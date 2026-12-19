@@ -27,6 +27,10 @@ O anexo é a regra. Este ficheiro diz o que foi preciso assumir para o aplicar, 
 - **A confirmação pode não ser independente.** Em 11 das 13 estações a série INAMET recebida é quase igual ao CHIRPS. Nesses casos, a verificação dos 30 % passa sem provar muito.
 - Quando a referência é uma célula CHIRPS não há segunda fonte: a confirmação fica "Indisponível" e a venda não é bloqueada. Segundo A.6, o evento vai depois para o Operador.
 
+- **Hierarquia das fontes (A.1).** A referência é a estação INAMET a menos de 20 km, na mesma província e com menos de 300 m de diferença de altitude. O CHIRPS só entra sem estação, ou como segunda fonte. O GGPEN dá a máscara agrícola, a aptidão e o NDVI: não altera o valor.
+- **Estação medida ou virtual.** O sufixo VS é virtual (série estimada). Uma virtual também pode ser a referência; nesse caso usa-se λ = 0,40.
+- Repor um CSV do INAMET já importado antes não o reactiva: conta sempre a versão mais recente.
+
 ## A.3 Prémio
 
 - A data de sementeira deixou de contar: o período é o mesmo para todas as apólices da província.

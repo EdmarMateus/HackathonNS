@@ -18,4 +18,6 @@ public class EstacaoMeteorologica : BaseEntity
     public TipoFonteChuva Tipo { get; set; } = TipoFonteChuva.Estacao;
     /// <summary>Estação de exemplo criada para a demo (nome com [DEMO]); não é uma estação real.</summary>
     public bool Demo { get; set; }
+    /// <summary>Estação virtual (código com sufixo VS): série estimada, não medida. Calculado, não é coluna.</summary>
+    public bool Virtual => Codigo?.EndsWith("-VS", StringComparison.OrdinalIgnoreCase) ?? false;
 }

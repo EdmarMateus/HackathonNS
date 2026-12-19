@@ -15261,6 +15261,13 @@
                     "aviso": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "estacaoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estacaoVirtual": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -17906,6 +17913,9 @@
                     "regiaoNome": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "virtual": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -21326,6 +21336,9 @@
                     "recebidoEm": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "estacaoVirtual": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -25740,6 +25753,38 @@
                 },
                 "additionalProperties": false
             },
+            "ReferenciaZonaResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoFonteChuva"
+                            }
+                        ]
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "distanciaKm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "RegiaoClimatica": {
                 "enum": [
                     "Noroeste",
@@ -28239,6 +28284,14 @@
                         "items": {
                             "type": "string"
                         },
+                        "nullable": true
+                    },
+                    "referencia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReferenciaZonaResponse"
+                            }
+                        ],
                         "nullable": true
                     }
                 },

@@ -52,11 +52,13 @@ public class ClimaApoliceService(
 
         var local = apolice.EstacaoId is { } est ? await fonteChuva.LocalDeObservacaoAsync(est, ct) : null;
         var provincia = local?.Provincia ?? await ProvinciaAsync(apolice, ct);
+        var nomeEstacao = local is { Tipo: TipoLocalObservacao.Estacao } ? CondicoesApolice.Ler(apolice.CondicoesJson)?.Referencia.Nome ?? local.Codigo : null;
         var fonte = provincia is { } prov ? await FontePrincipalAsync(prov, ct) : null;
         var vazia = diasJanela.Select(d => new SerieDiariaPontoResponse(d, null)).ToList();
         if (fonte is null)
             return new ClimaApoliceResponse(apolice.Id, vazia, limite, 0m, 0, dias, null, null,
-                $"{SemFontePrincipal}: a zona da apólice não tem fonte principal terrestre atribuída; o CHIRPS nunca decide.");
+                $"{SemFontePrincipal}: não há leituras diárias de estação activas nesta província. O índice da campanha usa a referência escrita na apólice.")
+                { EstacaoNome = nomeEstacao, EstacaoVirtual = local?.Virtual ?? false };
         var fonteResp = new FonteClimaResponse(fonte.Codigo, fonte.Nome, PapelFonte.Principal.GetDescription(), fonte.ResolucaoTemporal.GetDescription());
         if (local is null)
             return new ClimaApoliceResponse(apolice.Id, vazia, limite, 0m, 0, dias, fonteResp, null,
@@ -71,7 +73,8 @@ public class ClimaApoliceService(
         var comDados = serie.Count(p => p.Mm is not null);
         var ultima = obs.Count == 0 ? (DateTime?)null : obs.Values.Max(o => o.IngeridaEm);
         return new ClimaApoliceResponse(apolice.Id, serie, limite, serie.Sum(p => p.Mm ?? 0m), comDados, dias, fonteResp, ultima,
-            comDados < dias ? $"{DadosEmFalta}: {dias - comDados} de {dias} dias sem valor válido da fonte principal (em falta não é zero)." : null);
+            comDados < dias ? $"{DadosEmFalta}: {dias - comDados} de {dias} dias sem valor válido da fonte principal (em falta não é zero)." : null)
+            { EstacaoNome = nomeEstacao, EstacaoVirtual = local.Virtual };
     }
 
     public async Task<FonteClimaResponse?> FontePrincipalDaProvinciaAsync(Provincia provincia, CancellationToken ct) =>

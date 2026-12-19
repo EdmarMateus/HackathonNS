@@ -3,7 +3,9 @@ using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Parametros;
 using CadeLabs.Application.Seguranca;
+using CadeLabs.Application.Subscricao;
 using CadeLabs.Application.Trabalhos;
 using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
@@ -33,6 +35,9 @@ public class AreaAgricultorService(
     IClimaApoliceService clima,
     IConsultasAreaFront consultas,
     IConsultasPaineis paineis,
+    IReferenciaService referencias,
+    IParametroActuarialRepository parametros,
+    IClock clock,
     OpcoesPaineis? opcoes = null) : IAreaAgricultorService
 {
     private const string Moeda = "AOA";
@@ -50,7 +55,16 @@ public class AreaAgricultorService(
         var fonte = await clima.FontePrincipalDaProvinciaAsync(loc.Provincia, ct);
         return new ZonaParcelaResponse(parcela.Id, parcela.Nome, fazenda.Id, fazenda.Nome, loc.Provincia.ToString(),
             CatalogoProvincias.Obter(loc.Provincia).Nome, loc.Municipio, loc.Latitude is not null && loc.Longitude is not null,
-            v.Estado, v.Estado.GetDescription(), v.Cumpre, v.Codigo, v.Mensagem, v.OQueFalta, v.DistanciaKm, fonte, v.Avisos);
+            v.Estado, v.Estado.GetDescription(), v.Cumpre, v.Codigo, v.Mensagem, v.OQueFalta, v.DistanciaKm, fonte, v.Avisos)
+            { Referencia = await ReferenciaAsync(parcela, fazenda, ct) };
+    }
+
+    /// <summary>A mesma escolha do simulador (A.1): estação INAMET a menos de 20 km e na mesma zona, senão a célula CHIRPS.</summary>
+    private async Task<ReferenciaZonaResponse?> ReferenciaAsync(Domain.Entities.Parcela parcela, Domain.Entities.Fazenda fazenda, CancellationToken ct)
+    {
+        if (CotacaoService.Geometria(parcela, fazenda) is not { } geo || !CatalogoProvincias.Suportada(fazenda.Localizacao.Provincia)) return null;
+        var r = await referencias.EscolherAsync(geo.Latitude, geo.Longitude, fazenda.Localizacao.Provincia, await RegrasSeguro.LerAsync(parametros, clock.Hoje, ct), ct);
+        return new(r.Codigo, r.Nome, r.Tipo, r.Virtual, r.DistanciaKm, r.Motivo);
     }
 
     public async Task<PaginaNumeradaResponse<EventoAgricultorResponse>> EventosApoliceAsync(Guid apoliceId, int? pagina, int? tamanho,

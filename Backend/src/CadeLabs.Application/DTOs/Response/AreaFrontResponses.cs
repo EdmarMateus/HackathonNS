@@ -24,7 +24,14 @@ public record ZonaParcelaResponse(
     IReadOnlyList<string> OQueFalta,
     double? DistanciaEstacaoKm,
     FonteClimaResponse? FontePrincipal,
-    IReadOnlyList<string> Avisos);
+    IReadOnlyList<string> Avisos)
+{
+    /// <summary>Onde se mediria a chuva desta parcela (A.1), como no simulador. Nula sem coordenadas ou fora do piloto.</summary>
+    public ReferenciaZonaResponse? Referencia { get; init; }
+}
+
+/// <param name="Virtual">Estação virtual: série estimada, não medida.</param>
+public record ReferenciaZonaResponse(string Codigo, string Nome, TipoFonteChuva Tipo, bool Virtual, double DistanciaKm, string Motivo);
 
 // ---------- A09: eventos e pagamentos da apólice do próprio agricultor (sem campos internos) ----------
 

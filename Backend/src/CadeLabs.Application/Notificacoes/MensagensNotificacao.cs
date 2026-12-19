@@ -27,6 +27,6 @@ public static class MensagensNotificacao
 
     public static string AlertaGgpen(string provincia, string descricao, EstacaoMeteorologica? estacao) =>
         $"Alerta de seca do GGPEN na sua província ({provincia}): {descricao} " +
-        $"O pagamento só depende da chuva medida pelo INAMET{(estacao is null ? "" : $" na {LocalFonte(estacao.Nome)}")}, " +
+        $"O pagamento só depende da chuva na referência da sua apólice{(estacao is null ? "" : $" ({LocalFonte(estacao.Nome)})")}, " +
         "em mm (1 mm = 1 litro por metro quadrado).";
 }
