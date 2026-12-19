@@ -15,7 +15,7 @@ services:
     plan: free
     branch: dev
     dockerfilePath: ./Backend/Dockerfile
-    dockerContext: ./Backend
+    dockerContext: .
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
@@ -30,7 +30,7 @@ services:
     plan: free
     branch: main
     dockerfilePath: ./Backend/Dockerfile
-    dockerContext: ./Backend
+    dockerContext: .
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:

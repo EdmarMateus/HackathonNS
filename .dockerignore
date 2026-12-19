@@ -1,0 +1,6 @@
+# Contexto da imagem da API (Backend/Dockerfile): só o backend e as séries do INAMET. O GGPN (3,4 GB) nunca entra.
+*
+!Backend
+!data/INAMET
+**/bin
+**/obj

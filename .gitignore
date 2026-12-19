@@ -8,8 +8,10 @@ TestResults/
 front/qa/
 **/node_modules/
 
-# Dados brutos (caminho em DATA_DIR, por defeito ./data) e saídas/ambiente dos scripts
-/data/
+# Dados brutos (caminho em DATA_DIR, por defeito ./data) e saídas/ambiente dos scripts.
+# Só o INAMET (~10 MB) entra no git: a API importa-o no arranque. O GGPN fica de fora.
+/data/*
+!/data/INAMET/
 tools/.venv/
 tools/.cache/
 tools/out/*
