@@ -273,3 +273,148 @@ export type PainelResumoResponse = {
   premiosEmitidos: number
   indemnizacoesCalculadas: number
 }
+
+export type ProvinciaCatalogoApi = {
+  codigo: Provincia
+  nome: string
+  capital: string
+  latitude: number
+  longitude: number
+  suportada: boolean
+  regiaoCodigo: string
+  regiaoNome: string
+  municipios: string[]
+}
+
+export type CatalogosProvinciasResponse = {
+  versao: string
+  provincias: ProvinciaCatalogoApi[]
+}
+
+export type CulturaCatalogoApi = {
+  codigo: Cultura
+  nome: string
+  produtos: { id: Guid; nome: string; regiaoCodigo?: string | null; regiaoNome?: string | null; demo?: boolean }[]
+}
+
+export type LocalizacaoDto = {
+  provincia: Provincia
+  provinciaNome?: string
+  municipio?: string | null
+  latitude?: number | null
+  longitude?: number | null
+}
+
+export type FazendaResponse = {
+  id: Guid
+  agricultorId: Guid
+  nome: string
+  areaHectares: number
+  localizacao: LocalizacaoDto
+}
+
+export type CreateFazendaRequest = {
+  agricultorId?: Guid | null
+  nome: string
+  areaHectares: number
+  localizacao: {
+    provincia: Provincia
+    municipio: string
+    latitude?: number | null
+    longitude?: number | null
+  }
+}
+
+export type CreateParcelaRequest = {
+  fazendaId: Guid
+  nome: string
+  cultura: Cultura
+  areaHectares: number
+}
+
+export type ZonaParcelaResponse = {
+  provincia: Provincia
+  provinciaNome: string
+  estadoCobertura: string
+  estadoCoberturaNome?: string
+  podeContratar: boolean
+  motivo?: string | null
+  fontePrincipal?: string | null
+}
+
+export type ClimaApoliceResponse = {
+  apoliceId: Guid
+  fonteNome?: string | null
+  limiteMm?: number | null
+  dias: { data: DateOnly; milimetros: number | null; preliminar?: boolean }[]
+}
+
+export type PagamentoAgricultorResponse = {
+  id: Guid
+  referencia?: string | null
+  valor: number
+  estado: string
+  estadoNome?: string
+  canal?: string | null
+  pagoEm?: DateTimeIso | null
+}
+
+export type AvaliacaoFonteGatilhoResponse = {
+  fonteCodigo: string
+  fonteNome: string
+  chuvaMm: number
+  diasComDados: number
+  coberturaSuficiente: boolean
+  disparouSeca: boolean
+  disparouExcesso: boolean
+  severidadeSeca: number
+  severidadeExcesso: number
+  detalhe: string
+}
+
+export type ResultadoGatilhoMultiFonteResponse = {
+  gatilhoDisparado: boolean
+  tipoEvento: 'AusenciaChuva' | 'ExcessoChuva' | 'Normal' | 'DadosInsuficientes' | string
+  minimoFontesExigido: number
+  fontesElegiveis: number
+  fontesQueDispararam: number
+  severidadeConsolidada: number
+  valorIndemnizacaoEstimado: number
+  fontes: AvaliacaoFonteGatilhoResponse[]
+  passos: string[]
+}
+
+export type FaseGatilhoMultiFonteResponse = {
+  faseId: Guid
+  faseNome: string
+  dataInicio: DateOnly
+  dataFim: DateOnly
+  capitalFase: number
+  gatilhoSecaMm: number
+  saidaSecaMm: number
+  gatilhoExcessoMm: number
+  saidaExcessoMm: number
+  resultado: ResultadoGatilhoMultiFonteResponse
+}
+
+export type AvaliacaoMultiFonteApoliceResponse = {
+  apoliceId: Guid
+  apoliceNumero: string
+  produtoNome: string
+  capitalTotal: number
+  minimoFontesExigido: number
+  algumGatilhoDisparado: boolean
+  indemnizacaoTotalEstimada: number
+  fontesConfiguradas: string[]
+  fases: FaseGatilhoMultiFonteResponse[]
+  eventoSinistroId?: Guid | null
+  mensagem?: string | null
+}
+
+export type SimularGatilhoMultiFonteRequest = {
+  faseId?: Guid | null
+  gatilhoExcessoMm?: number | null
+  saidaExcessoMm?: number | null
+  leituras?: { fonteCodigo: string; chuvaMm: number; diasComDados?: number | null }[] | null
+  persistirEvento?: boolean
+}

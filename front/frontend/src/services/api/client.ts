@@ -2,24 +2,35 @@ import { http, orFallback } from './http'
 import type {
   AcompanhamentoResponse,
   ApoliceResponse,
+  AvaliacaoMultiFonteApoliceResponse,
+  CatalogosProvinciasResponse,
   CenarioDemo,
   ChuvaRecebidaRequest,
+  ClimaApoliceResponse,
   CotacaoResponse,
   CreateApoliceRequest,
   CreateCotacaoRequest,
+  CreateFazendaRequest,
+  CreateParcelaRequest,
+  CulturaCatalogoApi,
   DemoAvancarResponse,
   DemoCenarioResponse,
   DemoRemocaoResponse,
   EstacaoResponse,
   EventoResponse,
   ExplicacaoResponse,
+  FazendaResponse,
   Guid,
+  IndemnizacaoResponse,
   IngestaoResponse,
   NotificacaoResponse,
+  PagamentoAgricultorResponse,
   PainelResumoResponse,
   ParcelaResponse,
   ProdutoResponse,
+  SimularGatilhoMultiFonteRequest,
   VarianteRecusa,
+  ZonaParcelaResponse,
 } from './types'
 
 const V1 = '/api/v1'
@@ -40,8 +51,20 @@ export const produtosApi = {
   listar: (opts?: Opts) => http.get<ProdutoResponse[]>(`${V1}/produtos`, opts),
 }
 
+export const catalogosApi = {
+  provincias: (opts?: Opts) => http.get<CatalogosProvinciasResponse>(`${V1}/catalogos/provincias`, opts),
+  culturas: (opts?: Opts) => http.get<CulturaCatalogoApi[]>(`${V1}/catalogos/culturas`, opts),
+}
+
+export const fazendasApi = {
+  listar: (opts?: Opts) => http.get<FazendaResponse[]>(`${V1}/fazendas`, opts),
+  criar: (body: CreateFazendaRequest, opts?: Opts) => http.post<FazendaResponse>(`${V1}/fazendas`, body, opts),
+}
+
 export const parcelasApi = {
   listar: (fazendaId?: Guid, opts?: Opts) => http.get<ParcelaResponse[]>(`${V1}/parcelas`, { ...opts, query: { fazendaId } }),
+  criar: (body: CreateParcelaRequest, opts?: Opts) => http.post<ParcelaResponse>(`${V1}/parcelas`, body, opts),
+  zona: (id: Guid, opts?: Opts) => orFallback<ZonaParcelaResponse | null>(http.get<ZonaParcelaResponse>(`${V1}/parcelas/${id}/zona`, opts), null),
 }
 
 export const apolicesApi = {
@@ -56,6 +79,16 @@ export const apolicesApi = {
   /** P2 (contrato provisório): devolve `null` enquanto o endpoint não estiver publicado. */
   explicacao: (id: Guid, opts?: Opts) =>
     orFallback<ExplicacaoResponse | null>(http.get<ExplicacaoResponse>(`${V1}/apolices/${id}/explicacao`, opts), null),
+  clima: (id: Guid, dias = 30, opts?: Opts) =>
+    orFallback<ClimaApoliceResponse | null>(http.get<ClimaApoliceResponse>(`${V1}/apolices/${id}/clima`, { ...opts, query: { dias } }), null),
+  pagamentos: (id: Guid, opts?: Opts) =>
+    orFallback<{ itens: PagamentoAgricultorResponse[]; total?: number }>(http.get<{ itens: PagamentoAgricultorResponse[]; total?: number }>(`${V1}/apolices/${id}/pagamentos`, opts), { itens: [] }),
+  avaliacaoFontes: (id: Guid, opts?: Opts) =>
+    orFallback<AvaliacaoMultiFonteApoliceResponse | null>(http.get<AvaliacaoMultiFonteApoliceResponse>(`${V1}/apolices/${id}/avaliacao-fontes`, opts), null),
+  simularAvaliacaoFontes: (id: Guid, body: SimularGatilhoMultiFonteRequest, opts?: Opts) =>
+    http.post<AvaliacaoMultiFonteApoliceResponse>(`${V1}/apolices/${id}/avaliacao-fontes/simular`, body, opts),
+  pagarIndemnizacao: (id: Guid, opts?: Opts) =>
+    http.post<IndemnizacaoResponse>(`${V1}/apolices/${id}/indemnizacao/pagamento-simulado`, undefined, opts),
 }
 
 // ---------- P2: ainda por chegar ao dev. Devolvem dados vazios até lá. ----------
