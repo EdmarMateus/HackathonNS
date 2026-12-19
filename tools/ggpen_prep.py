@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Camadas do GGPEN recortadas e simplificadas para a subscrição (Anexo A.4). Os 85 MB originais ficam em DATA_DIR, fora do git.
+Camadas do GGPEN recortadas e simplificadas para a subscrição (Anexo A.4). Os originais ficam em DATA_DIR/GGPN, fora do git;
+a API só lê as camadas processadas e nunca DATA_DIR/GGPN.
 
-Entrada: DATA_DIR/GGPEN (ou GGPN, como veio) e Backend/dados/angola-provincias.geojson. Saída, em Backend/dados/:
+Entrada: DATA_DIR/GGPN (o nome com que a pasta veio) e Backend/dados/angola-provincias.geojson. Saída, em Backend/dados/:
   mascara_agricola.geojson   polígonos cultivados do ano mais recente, por província piloto (props: provincia, areaHa, ano)
   aptidao_milho.geojson      aptidão do milho recortada (props: classe)
   limites_piloto.geojson     as 3 províncias (Huíla e Icolo e Bengo: GGPEN; Cuanza-Sul: geoBoundaries, o GGPEN não o enviou)
@@ -35,10 +36,8 @@ PARA_UTM = Transformer.from_crs(4326, 32733, always_xy=True).transform
 
 
 def pasta_ggpen() -> Path:
-    for nome in ("GGPEN", "GGPN"):
-        if (DADOS / nome).is_dir():
-            return DADOS / nome
-    sys.exit(f"ERRO: não há {DADOS}/GGPEN nem {DADOS}/GGPN.")
+    pasta = DADOS / "GGPN"
+    return pasta if pasta.is_dir() else sys.exit(f"ERRO: não há {pasta}.")
 
 
 def ler(caminho: Path) -> list[dict]:

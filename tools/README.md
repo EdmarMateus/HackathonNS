@@ -122,13 +122,15 @@ python3 -m unittest -v test_extrair_para_canonico.py   # funções puras, só bi
 
 Regras: falta fica vazia com qualidade `EmFalta` (nunca zero); um negativo que não seja código de falta, um texto que não seja número, uma estação sem ponto ou o mesmo dia com dois valores param a extracção com um código (`VALOR_NEGATIVO`, `VALOR_ILEGIVEL`, `ESTACAO_EM_FALTA`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`). O `hashBruto` de cada linha é o sha256 do ficheiro original; o CSV traz em `#` a origem e a configuração usada.
 
+**Em produção não se usa este script:** a API importa `data/INAMET` no arranque (`InametSeeder`), com as mesmas regras e a mesma versão do conjunto. Só volta a importar a estação cujo CSV mudou. `Inamet__ImportarNoArranque=false` desliga-o e `Inamet__Pasta` muda a pasta. O período é fixo, 1991–2025, aqui e na API.
+
 ## chirps_celulas.py e ggpen_prep.py
 
 Preparam os ficheiros que a API lê em `Backend/dados/` (Anexo A.1 e A.4). Só se correm quando os dados de origem mudam.
 
 ```bash
 python3 tools/chirps_celulas.py   # CHIRPS mensal 1991–2025 das células de 0,05° das 3 províncias (lê só a janela; ~4 min)
-python3 tools/ggpen_prep.py       # máscara agrícola, aptidão, limites e relevo, a partir de DATA_DIR/GGPEN
+python3 tools/ggpen_prep.py       # máscara agrícola, aptidão, limites e relevo, a partir de DATA_DIR/GGPN
 python3 -m unittest -v tools/test_camadas.py
 ```
 
