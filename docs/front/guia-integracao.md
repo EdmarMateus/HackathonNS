@@ -44,7 +44,7 @@ Baseado no código da API (`Backend/src/CadeLabs.Api`). O contrato completo est�
 
 Cada proposta, apólice, evento de sinistro, processo e missão traz `proximasAccoes: [{ accao, rotulo, metodo, href }]`. Mostre só esses botões, com o `rotulo`, e chame `metodo href`. Se a lista vier vazia, não há nada a fazer naquele estado. O servidor volta a verificar tudo, por isso um botão antigo pode dar 403, 404 ou 409.
 
-- **Proposta**: `Cotada` → `aceitar` → `Aceite` → `pagamento` → `PremioPendente` → (confirmação do pagamento, simulada) → `ProntaAEmitir` → `emitir` → `Emitida`. Passa a `Expirada` depois de `expiraEm`.
+- **Proposta**: `Cotada` → `aceitar` → `Aceite` → vistoria presencial (`atribuirVistoria`, visita e relatório do Inspector, aprovação) → `pagamento` → `PremioPendente` → (confirmação do pagamento, simulada) → `ProntaAEmitir` → `emitir` → `Emitida`. Passa a `Expirada` depois de `expiraEm`.
 - **Evento de sinistro**: `Avaliacao` → `Confirmado`/`EmRevisao` → (Operador) `Aprovado`/`Rejeitado` → `pagamentoSimulado` → `confirmarPagamento` → `Pago`.
 - **Missão**: `Atribuida` → `iniciar` → `EmCurso` → `relatorio` → `Concluida`; `cancelar` → `Cancelada`.
 

@@ -32,6 +32,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<Endosso> Endossos => Set<Endosso>();
     public DbSet<Indemnizacao> Indemnizacoes => Set<Indemnizacao>();
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
+    public DbSet<NotificacaoEquipa> NotificacoesEquipa => Set<NotificacaoEquipa>();
     public DbSet<RegistoAuditoria> RegistosAuditoria => Set<RegistoAuditoria>();
     public DbSet<Caso> Casos => Set<Caso>();
     public DbSet<CasoEvento> CasoEventos => Set<CasoEvento>();

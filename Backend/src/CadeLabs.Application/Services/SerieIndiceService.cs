@@ -35,7 +35,7 @@ public interface ISerieIndiceService
 public class SerieIndiceService(IRiscoRepository series, IObservacaoChuvaRepository leituras, ICamadasPiloto camadas, IParametroActuarialRepository parametros, IClock clock,
     IFonteDadosRepository? fontes = null, IObservacaoPrecipitacaoRepository? observacoes = null) : ISerieIndiceService
 {
-    private const string Chirps = "CHIRPS";
+    private const string Chirps = CatalogoFontes.Chirps;
 
     public async Task<RegrasIndice> RegrasAsync(CancellationToken ct)
     {

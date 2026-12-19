@@ -230,6 +230,13 @@
 .pagamento-confirmado > div { display: grid; gap: 3px; }
 .pagamento-confirmado strong { color: #235238; font-size: .84rem; }
 .pagamento-confirmado span { color: #66786c; font-size: .74rem; }
+.pagamento-sucesso { display: grid; justify-items: center; gap: 8px; margin-top: 42px; text-align: center; }
+.pagamento-sucesso-selo { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; color: #fff; background: #278455; }
+.pagamento-sucesso > strong { color: #173b2a; font-size: .98rem; }
+.pagamento-sucesso > p { margin: 0; color: #748078; font-size: .72rem; line-height: 1.5; }
+.pagamento-sucesso .pagamento-sucesso-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; margin-top: 10px; padding: 0 20px; border: 0; border-radius: 10px; color: #fff; background: #105d43; font-size: .75rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+.pagamento-sucesso .pagamento-sucesso-link:hover { background: #084c36; }
+.pagamento-sucesso .pagamento-emissao-erro { color: #a12b24; }
 .apolices-pagina { gap: 16px; }
 .apolices-lista { display: grid; gap: 15px; }
 .apolice-cartao, .apolice-detalhe-cartao { min-width: 0; padding: 22px; border: 1px solid #dfe8df; border-radius: 15px; background: #fff; box-shadow: 0 5px 18px rgb(24 49 37 / .035); }
@@ -687,19 +694,12 @@
 .ajuda-conta-seccao { display: grid; align-content: start; gap: 16px; min-width: 0; scroll-margin-top: 96px; }
 .ajuda-conta-seccao > h3 { margin: 2px 0 -5px; color: #17372a; font-size: .96rem; }
 .ajuda-conta-seccao .conta-cartao { margin: 0; }
-.ajuda-conta-seccao .lista-avisos { gap: 11px; }
-.ajuda-conta-seccao .lista-avisos li { grid-template-columns: 36px minmax(0, 1fr); gap: 11px; padding: 14px; }
-.ajuda-conta-seccao .aviso-icone { width: 36px; height: 36px; }
-.ajuda-conta-seccao .aviso-corpo time { margin-left: 0; }
-.ajuda-conta-seccao .aviso-corpo > p { margin: 0; }
 .ajuda-conta-seccao .ajuda-msg { margin: 0; color: #167343; font-size: .82rem; }
-.ajuda-termos { grid-column: 1 / -1; }
 .ajuda-conta-grelha > section { border: 1px solid #e0e9e1; border-radius: 16px; }
 @media (max-width: 900px) {
   .ajuda-conta-pagina .ajuda-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ajuda-conta-pagina .ajuda-pergunta-destaque { grid-column: 1 / -1; }
   .ajuda-conta-grelha { grid-template-columns: 1fr; }
-  .ajuda-termos { grid-column: auto; }
 }
 @media (max-width: 520px) {
   .ajuda-conta-pagina .ajuda-cartoes { grid-template-columns: 1fr; }

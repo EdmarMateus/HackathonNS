@@ -8,7 +8,7 @@
 import { ApiErro } from '../api/erros'
 import { novaChaveIdempotencia } from '../api/idempotencia'
 import { campo } from '../api/servicos'
-import type { CheckInRequest, PreparacaoVisitaRequest, ProporVisitaRequest, RelatorioMissaoV2Request } from '../api/openapi-tipos'
+import type { CheckInRequest, ImpedimentoVisitaRequest, PreparacaoVisitaRequest, ProporVisitaRequest, RelatorioMissaoV2Request } from '../api/openapi-tipos'
 
 /** Limites do servidor (Campo:AnexoMaxBytes, AnexosMaxPorRecurso; política "uploads": 20 por minuto). */
 export const LIMITES_CAMPO = { anexoMaxBytes: 2 * 1024 * 1024, anexosPorRecurso: 6, pedidoMaxBytes: 8 * 1024 * 1024, uploadsPorMinuto: 20, tipos: ['image/jpeg', 'image/png', 'image/webp'] }
@@ -17,6 +17,8 @@ export type OperacaoCampo =
   | { tipo: 'proporVisita'; corpo: ProporVisitaRequest }
   | { tipo: 'preparacao'; corpo: PreparacaoVisitaRequest }
   | { tipo: 'checkIn'; corpo: CheckInRequest }
+  | { tipo: 'iniciar' }
+  | { tipo: 'impedimento'; corpo: ImpedimentoVisitaRequest }
   | { tipo: 'evidencia'; ficheiro: Blob; nome: string; legenda?: string; capturadoEm?: string; latitude?: number; longitude?: number }
   | { tipo: 'gravarRelatorio'; corpo: RelatorioMissaoV2Request }
   | { tipo: 'enviarRelatorio' }
@@ -31,7 +33,8 @@ export interface ArmazemFila {
 }
 
 export const ROTULO_OPERACAO: Record<OperacaoCampo['tipo'], string> = {
-  proporVisita: 'Proposta de data de visita', preparacao: 'Preparação da visita', checkIn: 'Check-in no local',
+  proporVisita: 'Proposta de data de visita', preparacao: 'Preparação da visita', checkIn: 'Chegada ao local',
+  iniciar: 'Início da visita', impedimento: 'Impedimento da visita',
   evidencia: 'Fotografia', gravarRelatorio: 'Rascunho do relatório', enviarRelatorio: 'Envio do relatório',
 }
 
@@ -41,6 +44,19 @@ export function validarEvidencia(f: { size: number; type: string }, jaNaMissao: 
   if (f.size > LIMITES_CAMPO.anexoMaxBytes) return 'A fotografia passa de 2 MB. Reduza a resolução e tente de novo.'
   if (jaNaMissao >= LIMITES_CAMPO.anexosPorRecurso) return `Esta missão já tem ${LIMITES_CAMPO.anexosPorRecurso} fotografias (o máximo).`
   return null
+}
+
+/** As câmaras passam facilmente dos 2 MB: reduz para 2000 px em JPEG. Se não conseguir, fica o original e a validação explica. */
+export async function reduzirFotografia(f: File): Promise<Blob> {
+  if (f.size <= LIMITES_CAMPO.anexoMaxBytes || !LIMITES_CAMPO.tipos.includes(f.type)) return f
+  try {
+    const img = await createImageBitmap(f)
+    const escala = Math.min(1, 2000 / Math.max(img.width, img.height))
+    const tela = document.createElement('canvas')
+    tela.width = Math.round(img.width * escala); tela.height = Math.round(img.height * escala)
+    tela.getContext('2d')!.drawImage(img, 0, 0, tela.width, tela.height)
+    return await new Promise<Blob>((ok) => tela.toBlob((b) => ok(b ?? f), 'image/jpeg', 0.85))
+  } catch { return f }
 }
 
 export function criarFila(armazem: ArmazemFila, enviar: (i: ItemFila) => Promise<unknown> = enviarItem) {
@@ -54,6 +70,9 @@ export function criarFila(armazem: ArmazemFila, enviar: (i: ItemFila) => Promise
 
   async function enfileirar(missaoId: string, op: OperacaoCampo): Promise<ItemFila> {
     const item = { ...op, id: novaChaveIdempotencia('fila'), missaoId, chave: novaChaveIdempotencia(op.tipo), criadaEm: new Date().toISOString(), tentativas: 0, estado: 'pendente' } as ItemFila
+    // Uma versão mais recente substitui a que ainda não seguiu; senão a antiga podia chegar depois e apagar a nova.
+    if (op.tipo !== 'evidencia' && op.tipo !== 'impedimento')
+      for (const i of await armazem.todos()) if (i.missaoId === missaoId && i.tipo === op.tipo && i.estado !== 'a-enviar') await armazem.apagar(i.id)
     await armazem.gravar(item); avisar()
     return item
   }
@@ -80,12 +99,19 @@ export function criarFila(armazem: ArmazemFila, enviar: (i: ItemFila) => Promise
     if (aCorrer) return { enviadas: 0, falharam: 0 }
     aCorrer = true
     let enviadas = 0, falharam = 0
+    // A ordem importa dentro da missão: o que falhou por rede trava o que vem depois; um rascunho recusado trava só o envio do relatório.
+    const presas = new Set<string>(), semRascunho = new Set<string>()
     try {
       for (const item of await listar()) {
-        if (item.estado === 'rejeitada') continue
+        if (item.estado === 'rejeitada') { if (item.tipo === 'gravarRelatorio') semRascunho.add(item.missaoId); continue }
+        if (presas.has(item.missaoId) || (item.tipo === 'enviarRelatorio' && semRascunho.has(item.missaoId))) { falharam++; continue }
         const r = await tentar(item)
         if (r === 'enviada') enviadas++
-        else { falharam++; if (r === 'limite' || (r === 'pendente' && typeof navigator !== 'undefined' && navigator.onLine === false)) break }
+        else {
+          falharam++
+          if (r !== 'rejeitada') presas.add(item.missaoId)
+          else if (item.tipo === 'gravarRelatorio') semRascunho.add(item.missaoId)
+          if (r === 'limite' || (r === 'pendente' && typeof navigator !== 'undefined' && navigator.onLine === false)) break }
       }
     } finally { aCorrer = false }
     return { enviadas, falharam }
@@ -107,6 +133,8 @@ export async function enviarItem(i: ItemFila): Promise<unknown> {
     case 'proporVisita': return campo.proporVisita(i.missaoId, i.corpo, i.chave)
     case 'preparacao': return campo.preparacao(i.missaoId, i.corpo, i.chave)
     case 'checkIn': return campo.checkIn(i.missaoId, i.corpo, i.chave)
+    case 'iniciar': return campo.iniciar(i.missaoId, i.chave)
+    case 'impedimento': return campo.impedimento(i.missaoId, i.corpo, i.chave)
     case 'gravarRelatorio': return campo.gravarRelatorio(i.missaoId, i.corpo, i.chave)
     case 'enviarRelatorio': return campo.enviarRelatorio(i.missaoId, i.chave)
     case 'evidencia': {

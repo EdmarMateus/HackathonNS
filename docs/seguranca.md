@@ -37,7 +37,9 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 | `auditoria/seguranca` | `PodeVerCarteira` **e** `PodeVerAuditoriaSeguranca` (só o Gestor) | — |
 | `agricultores`, `painel` | `PodeVerCarteira` | `PodeVerCarteira` |
 | `fazendas`, `parcelas` (fecho T2) | `PodeGerirPropriaCarteira`: o Cliente só as suas (alheias → 404; o `agricultorId` do corpo é ignorado) | `PodeGerirPropriaCarteira` |
-| `propostas` | `PodeVerDadosProprios` | criar, aceitar, pagar: `PodeVerDadosProprios`; emitir: `PodeEmitirApolice` (verificação por objecto) |
+| `propostas` | `PodeVerDadosProprios` | criar, aceitar, pagar: `PodeVerDadosProprios`; vistoria e recusar: `PodeGerirMissoes`; emitir: `PodeEmitirApolice` (verificação por objecto) |
+| `notificacoes-equipa` | `PodeGerirMissoes` | marcar lida: `PodeGerirMissoes` |
+| `notificacoes-inspector` | `PodeExecutarMissoes` (só os seus; de outro → 404) | marcar lida: `PodeExecutarMissoes` |
 | `missoes` (fecho T3) | `PodeVerMissoes` (Inspector: só as suas; outra → 404) | criar, cancelar: `PodeGerirMissoes`; iniciar, relatório: `PodeExecutarMissoes` |
 | `cobertura` (resumo, mapa, zonas, fecho T6) | `PodeVerCarteira` | — |
 | `ecras/apolice/{id}` (fecho T7) | `PodeVerDadosProprios` (Cliente: só a sua, sem eventos nem indemnizações) | — |
@@ -62,7 +64,7 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 | `casos/{id}/anexos` | `PodeVerDadosProprios` (dono ou staff) | `PodeVerDadosProprios` (dono ou staff; o agricultor só remove os seus) |
 | `apolices/{id}/clima`, `ecras/inicio-agricultor` | `PodeVerDadosProprios` (Cliente: só os seus) | — |
 | `ecras/inspector-inicio` | `PodeVerMissoes` (Inspector: o seu; staff indica `inspectorId`) | — |
-| `missoes/{id}/proposta-visita`, `/preparacao`, `/check-in`, `/evidencias` (POST, DELETE), `/relatorio` (PUT), `/relatorio/enviar`, `/contacto` | — | `PodeExecutarMissoes`, só o Inspector atribuído (outro → 404) |
+| `missoes/{id}/proposta-visita`, `/preparacao`, `/check-in`, `/impedimento`, `/evidencias` (POST, DELETE), `/relatorio` (PUT), `/relatorio/enviar`, `/contacto` | — | `PodeExecutarMissoes`, só o Inspector atribuído (outro → 404) |
 | `missoes/{id}/visita/responder` | — | `PodeVerDadosProprios` (agricultor dono da parcela, ou staff por ele) |
 | `missoes/{id}/evidencias`, `/relatorio`, `/relatorio/versoes`, `/complementos` (GET) | `PodeVerMissoes` | — |
 | `missoes/{id}/relatorio/revisao` | — | `PodeGerirMissoes` |

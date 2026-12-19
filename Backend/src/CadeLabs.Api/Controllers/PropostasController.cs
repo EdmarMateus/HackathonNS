@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-/// <summary>Subscrição (P4): proposta → aceitar condições → pagamento do prémio → emitir a apólice.</summary>
+/// <summary>Subscrição (P4): proposta → aceitar condições → vistoria presencial → pagamento do prémio → emitir a apólice.</summary>
 [ApiController]
 [Route("api/v1/propostas")]
 public class PropostasController(IPropostaService service) : ControllerBase
@@ -61,13 +61,34 @@ public class PropostasController(IPropostaService service) : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<PropostaResponse>> Get(Guid id, CancellationToken ct) => Ok(await service.GetAsync(id, ct));
 
-    /// <summary>Aceita as condições. Não confirma cobrança.</summary>
+    /// <summary>Aceita as condições e avisa a equipa da NOSSA para enviar um inspector. Não confirma cobrança.</summary>
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpPost("{id:guid}/aceitar")]
     public async Task<ActionResult<PropostaResponse>> Aceitar(Guid id, AceitarPropostaRequest request, CancellationToken ct) =>
         Ok(await service.AceitarAsync(id, request, ct));
 
-    /// <summary>Pede o pagamento do prémio (simulado). Repetir devolve o mesmo pagamento.</summary>
+    /// <summary>Envia um Inspector à fazenda para validar a proposta aceite (cria a missão; o Inspector marca a visita). Uma de cada vez:
+    /// 409 VISTORIA_JA_ATRIBUIDA.</summary>
+    [Authorize(Policy = Politicas.PodeGerirMissoes)]
+    [HttpPost("{id:guid}/vistoria")]
+    public async Task<ActionResult<PropostaResponse>> AtribuirVistoria(Guid id, AtribuirVistoriaRequest request,
+        [FromServices] IVistoriaPropostaService vistorias, CancellationToken ct)
+    {
+        await vistorias.AtribuirAsync(id, request, ct);
+        return Ok(await service.GetAsync(id, ct));
+    }
+
+    /// <summary>Recusa uma proposta aceite e ainda por pagar, com motivo (visível ao agricultor); cancela a vistoria em curso.</summary>
+    [Authorize(Policy = Politicas.PodeGerirMissoes)]
+    [HttpPost("{id:guid}/recusar")]
+    public async Task<ActionResult<PropostaResponse>> Recusar(Guid id, RecusarPropostaRequest request,
+        [FromServices] IVistoriaPropostaService vistorias, CancellationToken ct)
+    {
+        await vistorias.RecusarAsync(id, request, ct);
+        return Ok(await service.GetAsync(id, ct));
+    }
+
+    /// <summary>Pede o pagamento do prémio (simulado). Só com os dados validados pelo Inspector (409 VISTORIA_POR_APROVAR). Repetir devolve o mesmo pagamento.</summary>
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpPost("{id:guid}/pagamento")]
     public async Task<ActionResult<PagamentoPremioResponse>> Pagamento(Guid id, CancellationToken ct) =>

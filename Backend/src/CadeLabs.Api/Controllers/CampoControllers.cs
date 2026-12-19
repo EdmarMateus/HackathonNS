@@ -49,6 +49,13 @@ public class MissoesCampoController(IMissaoCampoService campo, IAnexoService ane
     public async Task<ActionResult<CheckInResponse>> CheckIn(Guid id, CheckInRequest request, CancellationToken ct) =>
         Ok(await campo.CheckInAsync(id, request, ct));
 
+    /// <summary>A visita não se pôde fazer (ausência, acesso, segurança): avisa a equipa e o agricultor; a data tem de ser marcada de novo.</summary>
+    [Authorize(Policy = Politicas.PodeExecutarMissoes)]
+    [HttpPost("impedimento")]
+    [Idempotente]
+    public async Task<ActionResult<MissaoResponse>> Impedimento(Guid id, ImpedimentoVisitaRequest request, CancellationToken ct) =>
+        Ok(await campo.RegistarImpedimentoAsync(id, request, ct));
+
     /// <summary>B3: carrega uma evidência (multipart: ficheiro, legenda, capturadoEm, latitude, longitude). JPG, PNG ou WebP pelo
     /// conteúdo, até Campo:AnexoMaxBytes (2 MB) e Campo:AnexosMaxPorRecurso (6). O mesmo ficheiro devolve o existente (200).</summary>
     [Authorize(Policy = Politicas.PodeExecutarMissoes)]

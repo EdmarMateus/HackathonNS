@@ -45,6 +45,24 @@ describe('fila de campo', () => {
     expect((await fila.listar()).every((i) => i.estado === 'pendente')).toBe(true)
   })
 
+  it('o relatório não segue antes do rascunho e das fotografias da mesma missão', async () => {
+    const ordem: string[] = []
+    let rede = false
+    const fila = criarFila(armazemMemoria(), async (i) => { if (!rede) throw erro(503); ordem.push(`${i.missaoId}:${i.tipo}`) })
+    const pausa = () => new Promise((r) => setTimeout(r, 2))
+    await fila.enfileirar('m1', { tipo: 'gravarRelatorio', corpo: { observacoes: 'antigo' } }); await pausa()
+    await fila.enfileirar('m1', { tipo: 'gravarRelatorio', corpo: { observacoes: 'novo' } }); await pausa()
+    await fila.enfileirar('m1', { tipo: 'enviarRelatorio' }); await pausa()
+    await fila.enfileirar('m2', { tipo: 'iniciar' })
+    // Só o rascunho mais recente fica: o antigo não pode chegar depois e apagá-lo.
+    expect((await fila.listar()).map((i) => i.tipo)).toEqual(['gravarRelatorio', 'enviarRelatorio', 'iniciar'])
+    await fila.reenviarPendentes()
+    expect((await fila.listar()).find((i) => i.tipo === 'enviarRelatorio')!.tentativas).toBe(0)
+    rede = true
+    await fila.reenviarPendentes()
+    expect(ordem).toEqual(['m1:gravarRelatorio', 'm1:enviarRelatorio', 'm2:iniciar'])
+  })
+
   it('valida tipo, tamanho e máximo por missão antes de pôr na fila', () => {
     expect(validarEvidencia({ size: 10, type: 'application/pdf' }, 0)).toMatch(/JPG/)
     expect(validarEvidencia({ size: 3 * 1024 * 1024, type: 'image/png' }, 0)).toMatch(/2 MB/)

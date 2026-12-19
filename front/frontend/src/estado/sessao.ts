@@ -5,6 +5,7 @@
  */
 import { armazenamento, criarStore, useStore } from './store'
 import { auth } from '../api/servicos'
+import { limparCopias } from '../campo/copiaLocal'
 import { invalidarCacheLeituras } from '../api/http'
 import { aoTerminarSessao, definirSessao, limparTokens, refreshActual, renovar, temRefresh } from '../api/tokens'
 import type { EuResponse, PerfilUtilizador } from '../api/openapi-tipos'
@@ -48,6 +49,7 @@ function aplicarEu(eu: EuResponse) {
 
 function anonimo() {
   invalidarCacheLeituras()
+  limparCopias()
   sessaoStore.set(() => vazia())
 }
 

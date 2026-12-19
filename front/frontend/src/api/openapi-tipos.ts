@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 402 schemas · 268 caminhos */
+/* CadeLabs.Api 1.0 · 412 schemas · 278 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -361,6 +361,12 @@ export interface AtribuirMissaoCasoRequest {
   objectivo?: string | null
   prazo?: string
   parcelaId?: string | null
+}
+
+export interface AtribuirVistoriaRequest {
+  inspectorId?: string
+  dataLimite?: string
+  instrucoes?: string | null
 }
 
 export interface AvaliarQualidadeRequest {
@@ -1323,6 +1329,9 @@ export type EstadoVersao = "Preliminar" | "Final"
 
 export type EstadoVisita = "Proposta" | "Confirmada" | "Reagendada" | "Recusada"
 
+/** PorAtribuir = À espera de inspector · PorMarcar = Inspector atribuído, visita por marcar · DataProposta = Data da visita proposta · Marcada = Visita marcada · EmCurso = Visita em curso · EmAnalise = Relatório em análise · Aprovada = Dados validados */
+export type EstadoVistoria = "PorAtribuir" | "PorMarcar" | "DataProposta" | "Marcada" | "EmCurso" | "EmAnalise" | "Aprovada"
+
 export interface EtapaResponse {
   codigo?: string | null
   nome?: string | null
@@ -1682,6 +1691,18 @@ export interface GerarEventoRequest {
 
 /** Diaria = Diária · Pentada = Pêntada · Decada = Década · Mensal */
 export type Granularidade = "Diaria" | "Pentada" | "Decada" | "Mensal"
+
+export interface ImpedimentoVisitaRequest {
+  tipo?: TipoImpedimento
+  descricao?: string | null
+}
+
+export interface ImpedimentoVisitaResponse {
+  tipo?: TipoImpedimento
+  tipoNome?: string | null
+  descricao?: string | null
+  em?: string
+}
 
 export interface ImportacaoEstacoesResponse {
   lidas?: number
@@ -2207,11 +2228,14 @@ export interface MissaoResponse {
   proximasAccoes?: Array<AccaoDisponivelResponse> | null
   referencia?: string | null
   casoId?: string | null
+  propostaId?: string | null
   objectivo?: string | null
   dataProposta?: string | null
   estadoVisita?: EstadoVisita | null
   motivoVisita?: string | null
   preparadaEm?: string | null
+  preparacao?: PreparacaoVisitaResponse | null
+  impedimento?: ImpedimentoVisitaResponse | null
   checkIn?: CheckInResponse | null
   estadoRelatorio?: EstadoRelatorioMissao | null
   evidencias?: number
@@ -2253,6 +2277,16 @@ export interface MudarEstadoUtilizadorRequest {
 
 /** Provincia = Província */
 export type NivelZona = "Provincia"
+
+export interface NotificacaoEquipaResponse {
+  id?: string
+  titulo?: string | null
+  mensagem?: string | null
+  propostaId?: string | null
+  lida?: boolean
+  criadaEm?: string
+  missaoId?: string | null
+}
 
 export interface NotificacaoResponse {
   id?: string
@@ -2731,6 +2765,11 @@ export interface PreparacaoVisitaRequest {
   notas?: string | null
 }
 
+export interface PreparacaoVisitaResponse {
+  checklist?: Array<string> | null
+  notas?: string | null
+}
+
 export interface PreviaFicheiroDadosResponse {
   loteId?: string
   estadoLote?: EstadoLote
@@ -2811,6 +2850,8 @@ export interface PropostaListaItemResponse {
   etapas?: Array<EtapaResponse> | null
   criadaEm?: string
   moeda?: string | null
+  estadoVistoria?: EstadoVistoria | null
+  estadoVistoriaNome?: string | null
 }
 
 export interface PropostaListaItemResponsePaginaNumeradaResponse {
@@ -2844,6 +2885,7 @@ export interface PropostaResponse {
   motivoRecusa?: string | null
   condicoes?: string | null
   referencia?: string | null
+  vistoria?: VistoriaPropostaResponse | null
   condicoesApolice?: CondicoesApolice | null
   avisos?: Array<string> | null
   proximasAccoes?: Array<AccaoDisponivelResponse> | null
@@ -2967,6 +3009,10 @@ export interface RecursoEmFaltaResponse {
   metodo?: string | null
   endpoint?: string | null
   desbloqueia?: EstadoCobertura
+}
+
+export interface RecusarPropostaRequest {
+  motivo?: string | null
 }
 
 export interface RefResponse {
@@ -3101,6 +3147,7 @@ export interface RelatorioMissaoV2Request {
   causaProvavel?: string | null
   observacoes?: string | null
   recomendacao?: string | null
+  dadosConfirmados?: boolean | null
 }
 
 export interface RelatorioMissaoV2Response {
@@ -3113,6 +3160,13 @@ export interface RelatorioMissaoV2Response {
   complementos?: Array<ComplementoMissaoResponse> | null
   aprovadoEm?: string | null
   aprovadoPor?: string | null
+}
+
+export interface RelatorioRecebidoResponse {
+  missaoId?: string
+  referencia?: string | null
+  versao?: number
+  enviadoEm?: string | null
 }
 
 export interface RelatorioValidacaoLote {
@@ -3150,6 +3204,7 @@ export interface RelatorioVersaoResponse {
   enviadoPor?: string | null
   complementoId?: string | null
   alteradoEm?: string
+  dadosConfirmados?: boolean | null
 }
 
 export interface RenovarRequest {
@@ -3347,6 +3402,7 @@ export interface SincronizacaoEstadoResponse {
   anexoMaxBytes?: number
   anexosMaxPorRecurso?: number
   tiposAnexoAceites?: Array<string> | null
+  recentes?: Array<RelatorioRecebidoResponse> | null
 }
 
 export interface SinistrosIndicadoresResponse {
@@ -3370,6 +3426,8 @@ export interface TarefaInspectorResponse {
   referencia?: string | null
   tarefa?: string | null
   prazo?: string | null
+  fazendaNome?: string | null
+  dataVisita?: string | null
 }
 
 export interface TemperaturaResponse {
@@ -3407,6 +3465,9 @@ export type TipoFonteChuva = "Estacao" | "ChirpsGrade"
 
 /** Estacao = Estação meteorológica · Grelha = Grelha de satélite · Reanalise = Reanálise */
 export type TipoFonteDados = "Estacao" | "Grelha" | "Reanalise"
+
+/** Ausencia = Agricultor ausente · Acesso = Sem acesso ao local · Seguranca = Condições de segurança · Outro = Outro motivo */
+export type TipoImpedimento = "Ausencia" | "Acesso" | "Seguranca" | "Outro"
 
 /** Estacao = Estação · Celula = Célula de grelha */
 export type TipoLocalObservacao = "Estacao" | "Celula"
@@ -3571,6 +3632,19 @@ export interface VisitaAgricultorResponsePaginaNumeradaResponse {
   total?: number
 }
 
+export interface VistoriaPropostaResponse {
+  estado?: EstadoVistoria
+  estadoNome?: string | null
+  missaoId?: string | null
+  missaoReferencia?: string | null
+  inspectorNome?: string | null
+  dataLimite?: string | null
+  dataVisita?: string | null
+  estadoVisita?: EstadoVisita | null
+  visitadaEm?: string | null
+  podeResponder?: boolean
+}
+
 export interface ZonaCoberturaResponse {
   codigo?: string | null
   nome?: string | null
@@ -3724,6 +3798,7 @@ export const CAMINHOS_API = [
   "/api/v1/estadoutilizador",
   "/api/v1/estadoversao",
   "/api/v1/estadovisita",
+  "/api/v1/estadovistoria",
   "/api/v1/eventos",
   "/api/v1/eventos/duplicados",
   "/api/v1/eventos/gerar",
@@ -3791,6 +3866,7 @@ export const CAMINHOS_API = [
   "/api/v1/missoes/{id}/evidencias",
   "/api/v1/missoes/{id}/evidencias/{anexoId}",
   "/api/v1/missoes/{id}/evidencias/{anexoId}/conteudo",
+  "/api/v1/missoes/{id}/impedimento",
   "/api/v1/missoes/{id}/iniciar",
   "/api/v1/missoes/{id}/preparacao",
   "/api/v1/missoes/{id}/proposta-visita",
@@ -3802,6 +3878,10 @@ export const CAMINHOS_API = [
   "/api/v1/motivorevogacaosessao",
   "/api/v1/nivelzona",
   "/api/v1/notificacoes",
+  "/api/v1/notificacoes-equipa",
+  "/api/v1/notificacoes-equipa/{id}/lida",
+  "/api/v1/notificacoes-inspector",
+  "/api/v1/notificacoes-inspector/{id}/lida",
   "/api/v1/notificacoes/{id}/lida",
   "/api/v1/observacoes",
   "/api/v1/observacoes/exportar",
@@ -3846,6 +3926,8 @@ export const CAMINHOS_API = [
   "/api/v1/propostas/{id}/emitir",
   "/api/v1/propostas/{id}/pagamento",
   "/api/v1/propostas/{id}/pagamento/simular",
+  "/api/v1/propostas/{id}/recusar",
+  "/api/v1/propostas/{id}/vistoria",
   "/api/v1/provincia",
   "/api/v1/provincias",
   "/api/v1/qualidade/avaliar",
@@ -3862,6 +3944,7 @@ export const CAMINHOS_API = [
   "/api/v1/saudedados",
   "/api/v1/sincronizacao/estado",
   "/api/v1/tipocaso",
+  "/api/v1/tipocontapagamento",
   "/api/v1/tipodecisaocaso",
   "/api/v1/tipoentidadeparametro",
   "/api/v1/tipoevento",
@@ -3870,6 +3953,7 @@ export const CAMINHOS_API = [
   "/api/v1/tipoeventoseguranca",
   "/api/v1/tipofontechuva",
   "/api/v1/tipofontedados",
+  "/api/v1/tipoimpedimento",
   "/api/v1/tipolocalobservacao",
   "/api/v1/tipomissao",
   "/api/v1/tiponotificacao",
@@ -3998,6 +4082,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/estadoutilizador": ['GET'],
   "/api/v1/estadoversao": ['GET'],
   "/api/v1/estadovisita": ['GET'],
+  "/api/v1/estadovistoria": ['GET'],
   "/api/v1/eventos": ['GET'],
   "/api/v1/eventos/duplicados": ['GET'],
   "/api/v1/eventos/gerar": ['POST'],
@@ -4065,6 +4150,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/missoes/{id}/evidencias": ['GET', 'POST'],
   "/api/v1/missoes/{id}/evidencias/{anexoId}": ['DELETE'],
   "/api/v1/missoes/{id}/evidencias/{anexoId}/conteudo": ['GET'],
+  "/api/v1/missoes/{id}/impedimento": ['POST'],
   "/api/v1/missoes/{id}/iniciar": ['POST'],
   "/api/v1/missoes/{id}/preparacao": ['POST'],
   "/api/v1/missoes/{id}/proposta-visita": ['POST'],
@@ -4076,6 +4162,10 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/motivorevogacaosessao": ['GET'],
   "/api/v1/nivelzona": ['GET'],
   "/api/v1/notificacoes": ['GET'],
+  "/api/v1/notificacoes-equipa": ['GET'],
+  "/api/v1/notificacoes-equipa/{id}/lida": ['POST'],
+  "/api/v1/notificacoes-inspector": ['GET'],
+  "/api/v1/notificacoes-inspector/{id}/lida": ['POST'],
   "/api/v1/notificacoes/{id}/lida": ['POST'],
   "/api/v1/observacoes": ['GET'],
   "/api/v1/observacoes/exportar": ['GET'],
@@ -4120,6 +4210,8 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/propostas/{id}/emitir": ['POST'],
   "/api/v1/propostas/{id}/pagamento": ['GET', 'POST'],
   "/api/v1/propostas/{id}/pagamento/simular": ['POST'],
+  "/api/v1/propostas/{id}/recusar": ['POST'],
+  "/api/v1/propostas/{id}/vistoria": ['POST'],
   "/api/v1/provincia": ['GET'],
   "/api/v1/provincias": ['GET'],
   "/api/v1/qualidade/avaliar": ['POST'],
@@ -4136,6 +4228,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/saudedados": ['GET'],
   "/api/v1/sincronizacao/estado": ['GET'],
   "/api/v1/tipocaso": ['GET'],
+  "/api/v1/tipocontapagamento": ['GET'],
   "/api/v1/tipodecisaocaso": ['GET'],
   "/api/v1/tipoentidadeparametro": ['GET'],
   "/api/v1/tipoevento": ['GET'],
@@ -4144,6 +4237,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/tipoeventoseguranca": ['GET'],
   "/api/v1/tipofontechuva": ['GET'],
   "/api/v1/tipofontedados": ['GET'],
+  "/api/v1/tipoimpedimento": ['GET'],
   "/api/v1/tipolocalobservacao": ['GET'],
   "/api/v1/tipomissao": ['GET'],
   "/api/v1/tiponotificacao": ['GET'],

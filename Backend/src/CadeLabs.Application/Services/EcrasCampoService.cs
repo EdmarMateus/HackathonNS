@@ -106,9 +106,9 @@ public class EcrasCampoService(
                 : m.EstadoVisita == EstadoVisita.Reagendada ? "Confirmar a nova data pedida pelo agricultor"
                 : m.EstadoVisita == EstadoVisita.Proposta ? null // à espera do agricultor
                 : m.PreparacaoEm is null ? "Preparar a visita"
-                : m.CheckInEm is null ? "Fazer check-in na parcela"
+                : !RegrasMissaoCampo.VisitaFeita(m) ? "Fazer check-in na parcela"
                 : "Enviar o relatório";
-            if (t is not null) tarefas.Add(new TarefaInspectorResponse(m.Id, m.Referencia, t, m.DataLimite));
+            if (t is not null) tarefas.Add(new TarefaInspectorResponse(m.Id, m.Referencia, t, m.DataLimite, l.Contexto.FazendaNome, m.DataProposta));
         }
 
         return new InspectorInicioResponse(activas.Count, activas.Select(Resumo).ToList(),
@@ -118,12 +118,17 @@ public class EcrasCampoService(
 
     private async Task<ProximaAccaoResponse?> ProximaAccaoAsync(Guid agricultorId, CancellationToken ct)
     {
-        var visita = (await consultas.MissoesAsync(null, agricultorId, 50, ct)).Select(l => l.Missao)
+        var missoes = (await consultas.MissoesAsync(null, agricultorId, 500, ct)).Select(l => l.Missao).ToList();
+        var visita = missoes
             .FirstOrDefault(m => m.Estado is EstadoMissao.Atribuida or EstadoMissao.EmCurso && m.EstadoVisita == EstadoVisita.Proposta);
         if (visita is not null)
             return new ProximaAccaoResponse("ConfirmarVisita", "Confirmar a visita ao campo",
                 $"O inspector propõe visitar a parcela a {visita.DataProposta:yyyy-MM-dd HH:mm} (UTC).", $"/api/v1/missoes/{visita.Id}/visita/responder");
         var lista = await propostas.ListAsync(agricultorId, ct);
+        if (lista.FirstOrDefault(p => p.Estado == EstadoProposta.Aceite && missoes.Any(m => m.PropostaId == p.Id
+                && m.EstadoRelatorio == EstadoRelatorioMissao.Aprovado)) is { } validada)
+            return new ProximaAccaoResponse("PagarPremio", "Pagar o prémio", $"O inspector validou os dados da proposta {validada.Referencia}.",
+                $"/api/v1/propostas/{validada.Id}/pagamento");
         if (lista.FirstOrDefault(p => p.Estado == EstadoProposta.PremioPendente) is { } pendente)
             return new ProximaAccaoResponse("PagarPremio", "Pagar o prémio", $"A proposta {pendente.Referencia} espera o pagamento do prémio.",
                 $"/api/v1/propostas/{pendente.Id}/pagamento");

@@ -11,6 +11,8 @@ public static class AccoesAuditoria
     public const string EmitirApolice = "EmitirApolice";
     public const string ExpirarProposta = "ExpirarProposta";
     public const string RecusarProposta = "RecusarProposta";
+    public const string AtribuirVistoriaProposta = "AtribuirVistoriaProposta";
+    public const string AprovarVistoriaProposta = "AprovarVistoriaProposta";
     // P6 (noite): sinistro
     public const string GerarEventoSinistro = "GerarEventoSinistro";
     public const string EventoDuplicado = "EventoDuplicado";
@@ -98,6 +100,7 @@ public static class AccoesAuditoria
     public const string ResponderVisita = "ResponderVisita";
     public const string PrepararVisita = "PrepararVisita";
     public const string CheckInVisita = "CheckInVisita";
+    public const string RegistarImpedimento = "RegistarImpedimento";
     public const string CarregarAnexo = "CarregarAnexo";
     public const string RemoverAnexo = "RemoverAnexo";
     public const string GuardarRelatorio = "GuardarRelatorio";

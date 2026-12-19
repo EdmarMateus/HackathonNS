@@ -78,7 +78,7 @@ export function LigacaoRecurso({ recurso, id }: { recurso?: string | null; id?: 
   const destino: Record<string, string> = { casos: '/nossa/casos', pagamentos: '/nossa/pagamentos', eventos: '/nossa/eventos', propostas: '/nossa/apolices', apolices: '/nossa/apolices', missoes: '/nossa/missoes', fontes: '/nossa/clima' }
   const base = recurso ? destino[recurso] : undefined
   if (!base) return null
-  return <Link className="botao-texto" to={recurso === 'casos' && id ? `${base}/${id}` : base} aria-label="Abrir item"><Icone nome="avancar" /></Link>
+  return <Link className="botao-texto" to={recurso === 'casos' && id ? `${base}/${id}` : recurso === 'propostas' && id ? `${base}?proposta=${id}` : base} aria-label="Abrir item"><Icone nome="avancar" /></Link>
 }
 
 function DistribuicaoCompacta() {

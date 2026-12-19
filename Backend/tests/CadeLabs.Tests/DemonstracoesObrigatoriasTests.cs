@@ -81,6 +81,7 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
         var prop = await Ler<PropostaResponse>(await cliente.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = pc.Id }),
             HttpStatusCode.Created);
         await Ler<PropostaResponse>(await cliente.PostAsJsonAsync($"/api/v1/propostas/{prop.Id}/aceitar", new { aceitoCondicoes = true }));
+        await VistoriaTeste.AprovarAsync(_factory, prop.Id); // a fazenda é validada presencialmente antes do pagamento
         var pag = await Ler<PagamentoPremioResponse>(await cliente.PostAsync($"/api/v1/propostas/{prop.Id}/pagamento", null));
         await Ler<PagamentoPremioResponse>(await gestor.PostAsync($"/api/v1/pagamentos-premio/{pag.Id}/simular-confirmacao", null));
 

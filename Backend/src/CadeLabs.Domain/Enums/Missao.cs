@@ -27,6 +27,15 @@ public enum EstadoVisita
     [Description("Recusada")] Recusada = 4
 }
 
+/// <summary>Porque a visita não se pôde fazer; a missão continua e o Inspector propõe outra data.</summary>
+public enum TipoImpedimento
+{
+    [Description("Agricultor ausente")] Ausencia = 1,
+    [Description("Sem acesso ao local")] Acesso = 2,
+    [Description("Condições de segurança")] Seguranca = 3,
+    [Description("Outro motivo")] Outro = 4
+}
+
 /// <summary>B1: passos da missão no ecrã do Inspector.</summary>
 public enum PassoMissao
 {

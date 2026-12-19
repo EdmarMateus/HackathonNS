@@ -528,7 +528,7 @@ O detalhe e a evidência continuam em `GET /eventos/{id}` e `GET /eventos/{id}/e
  "diasJanela": 7,
  "fonte": null,
  "ultimaActualizacao": null,
- "aviso": "SEM_FONTE_PRINCIPAL: a zona da apólice não tem fonte principal terrestre atribuída; o CHIRPS nunca decide."
+ "aviso": "SEM_FONTE_PRINCIPAL: não há leituras diárias de estação activas nesta província. O índice da campanha usa a referência escrita na apólice."
 }
 ```
 

@@ -86,6 +86,9 @@ public class EnumsController : ControllerBase
     [HttpGet("tipoevento")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEvento() => Ok(EnumExtensions.ToOpcoes<TipoEvento>());
 
+    [HttpGet("tipocontapagamento")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoContaPagamento() => Ok(EnumExtensions.ToOpcoes<TipoContaPagamento>());
+
     [HttpGet("tipoeventocaso")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoCaso() => Ok(EnumExtensions.ToOpcoes<TipoEventoCaso>());
 
@@ -216,6 +219,12 @@ public class EnumsController : ControllerBase
 
     [HttpGet("estadovisita")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoVisita() => Ok(EnumExtensions.ToOpcoes<EstadoVisita>());
+
+    [HttpGet("estadovistoria")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoVistoria() => Ok(EnumExtensions.ToOpcoes<EstadoVistoria>());
+
+    [HttpGet("tipoimpedimento")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoImpedimento() => Ok(EnumExtensions.ToOpcoes<TipoImpedimento>());
 
     [HttpGet("passomissao")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> PassoMissao() => Ok(EnumExtensions.ToOpcoes<PassoMissao>());

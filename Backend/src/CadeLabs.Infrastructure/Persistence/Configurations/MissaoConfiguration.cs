@@ -26,9 +26,14 @@ public class MissaoConfiguration : IEntityTypeConfiguration<Missao>
         builder.Property(x => x.EstadoVisita).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.MotivoVisita).HasMaxLength(500);
         builder.Property(x => x.PreparacaoJson).HasMaxLength(4000);
+        builder.Property(x => x.ImpedimentoTipo).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.ImpedimentoDescricao).HasMaxLength(1000);
         builder.Property(x => x.EstadoRelatorio).HasConversion<string>().HasMaxLength(30);
         builder.Property(x => x.RelatorioAprovadoPor).HasMaxLength(150);
         builder.HasOne<Caso>().WithMany().HasForeignKey(x => x.CasoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.CasoId);
+        // No máximo uma vistoria activa por proposta.
+        builder.HasOne<Proposta>().WithMany().HasForeignKey(x => x.PropostaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.PropostaId).IsUnique().HasFilter("\"PropostaId\" IS NOT NULL AND \"Estado\" <> 'Cancelada'");
     }
 }

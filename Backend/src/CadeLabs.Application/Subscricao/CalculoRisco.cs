@@ -2,6 +2,7 @@ using System.Text.Json;
 using CadeLabs.Application.Calculators;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Parametros;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
@@ -100,10 +101,10 @@ public class CalculoRisco(IRiscoRepository repositorio, ICamadasPiloto camadas, 
         if (r.LocalId is null)
             return new(EstadoConfirmacao.Indisponivel, null, null, null, "Sem segunda fonte: se houver um evento, um Operador confirma antes de pagar.");
         var outra = celula.Count(a => a.Mm is not null) < regras.AnosMin ? null : RiscoCalculator.Calcular(celula, regras.Tabela, regras.NormalInicio, regras.NormalFim);
-        if (outra is null) return new(EstadoConfirmacao.Indisponivel, "CHIRPS", null, null, "O CHIRPS não tem anos suficientes para confirmar.");
+        if (outra is null) return new(EstadoConfirmacao.Indisponivel, CatalogoFontes.Chirps, null, null, "O CHIRPS não tem anos suficientes para confirmar.");
         var dif = Math.Round(RiscoCalculator.DiferencaPct(principal, outra), 1);
         var divergente = dif > regras.DiferencaPeMaxPct;
-        return new(divergente ? EstadoConfirmacao.Divergente : EstadoConfirmacao.Confirmada, "CHIRPS", outra.PerdaEsperada, dif,
+        return new(divergente ? EstadoConfirmacao.Divergente : EstadoConfirmacao.Confirmada, CatalogoFontes.Chirps, outra.PerdaEsperada, dif,
             $"CHIRPS (satélite), no mesmo sítio: a perda esperada difere {dif:0.#} % (máximo {regras.DiferencaPeMaxPct:0.##} %).");
     }
 }

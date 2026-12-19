@@ -15,6 +15,8 @@ public class RelatorioMissaoVersao : BaseEntity
     public string? CausaProvavel { get; set; }
     public string? Observacoes { get; set; }
     public string? Recomendacao { get; set; }
+    /// <summary>Vistoria de proposta: o Inspector confirmou no local os dados declarados? Null nas outras missões.</summary>
+    public bool? DadosConfirmados { get; set; }
     public DateTime? EnviadoEm { get; set; }
     public string? EnviadoPor { get; set; }
     /// <summary>Complemento a que esta versão responde, se for o caso.</summary>

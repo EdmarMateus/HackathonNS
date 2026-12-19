@@ -31,6 +31,8 @@ public record PropostaResponse(
 {
     /// <summary>Referência legível (A1): PROP-AAAA-NNNN, AGP-AAAA-NNNNN, EVT-NNN, PR-NNNN, PAY-NNN, MS-NNN.</summary>
     public string? Referencia { get; init; }
+    /// <summary>Vistoria presencial; null enquanto a proposta não foi aceite.</summary>
+    public VistoriaPropostaResponse? Vistoria { get; init; }
     /// <summary>Condições completas (A.4) fixadas na proposta; nulas nas propostas anteriores ao Anexo A.</summary>
     public Subscricao.CondicoesApolice? CondicoesApolice { get; init; }
     /// <summary>Avisos PARAMETRO_ILUSTRATIVO dos parâmetros fotografados na cotação.</summary>

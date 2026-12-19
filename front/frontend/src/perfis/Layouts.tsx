@@ -3,6 +3,9 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-route
 import { Icone, type NomeIcone } from '../componentes/Icone'
 import { Carregando } from '../componentes/Estados'
 import { ROTULO_PAPEL, terminarSessao, useSessao, type Perfil } from '../estado/sessao'
+import { AvisosEquipa } from './AvisosEquipa'
+import { LigacaoCampo } from './LigacaoCampo'
+import { SinoAgricultor } from './SinoAgricultor'
 import { DEMO_ACTIVA } from '../ecras/demo/flag'
 
 type Item = { para: string; rotulo: string; icone: NomeIcone; codigo: string; fim?: boolean; secao: string; so?: 'Gestor'; curto?: string }
@@ -27,7 +30,7 @@ const ITENS: Record<Perfil, Item[]> = {
     { para: '/agricultor/indemnizacoes', rotulo: 'Eventos e pagamentos', icone: 'moeda', codigo: 'A09', secao: 'Seguro' },
     { para: '/agricultor/problema', rotulo: 'Reportar problema', icone: 'mensagem', codigo: 'A10', secao: 'Apoio' },
     { para: '/agricultor/pedidos', rotulo: 'Pedidos e visitas', icone: 'lista', codigo: 'A11', secao: 'Apoio' },
-    { para: '/agricultor/avisos', rotulo: 'Avisos e conta', icone: 'sino', codigo: 'A12', secao: 'Conta' },
+    { para: '/agricultor/ajuda', rotulo: 'Ajuda e conta', icone: 'ajuda', codigo: 'A12', secao: 'Conta' },
   ],
   nossa: [
     { para: '/nossa', rotulo: 'Visão geral', curto: 'Início', icone: 'grafico', codigo: 'N01', fim: true, secao: 'Carteira' },
@@ -48,8 +51,20 @@ const ITENS: Record<Perfil, Item[]> = {
   ],
   inspector: [
     { para: '/inspector', rotulo: 'O meu trabalho', curto: 'Trabalho', icone: 'casa', codigo: 'I01', fim: true, secao: 'Principal' },
-    { para: '/inspector/sincronizacao', rotulo: 'Sincronização', icone: 'servidor', codigo: 'I08', secao: 'Principal' },
+    { para: '/inspector/sincronizacao', rotulo: 'Sincronização', icone: 'nuvem', codigo: 'I08', secao: 'Conta' },
   ],
+}
+
+/** Página aberta pelo sino: dá título ao topo, mas não está no menu. */
+const NOTIFICACOES: Item = { para: '/agricultor/notificacoes', rotulo: 'Notificações', icone: 'sino', codigo: '', secao: 'Conta' }
+
+/** Os passos da missão estão sempre no menu; "actual" abre a última missão vista ou a mais urgente. */
+function itensInspector(missaoId: string): Item[] {
+  const passos: [string, string, NomeIcone, string][] = [
+    ['', 'Detalhe da missão', 'prancheta', 'I02'], ['/preparacao', 'Preparação da visita', 'calendario', 'I03'], ['/visita', 'Visita de campo', 'localizacao', 'I04'],
+    ['/evidencias', 'Evidências', 'camera', 'I05'], ['/relatorio', 'Relatório', 'documento', 'I06'], ['/complementos', 'Complementos', 'actualizar', 'I07'],
+  ]
+  return [ITENS.inspector[0], ...passos.map(([p, rotulo, icone, codigo]): Item => ({ para: `/inspector/missoes/${missaoId}${p}`, rotulo, icone, codigo, fim: true, secao: 'Missão' })), ITENS.inspector[1]]
 }
 
 const AREA: Record<Perfil, [string, NomeIcone]> = { agricultor: ['Agricultor', 'escudo'], nossa: ['Funcionário NOSSA', 'edificio'], inspector: ['Inspector', 'lista'] }
@@ -69,7 +84,6 @@ function Navegacao({ itens, rotulo, onEscolher }: { itens: Item[]; rotulo: strin
 function useEcraActual(itens: Item[]) {
   const { pathname } = useLocation()
   const item = [...itens].sort((a, b) => b.para.length - a.para.length).find((i) => (i.fim ? pathname === i.para : pathname === i.para || pathname.startsWith(`${i.para}/`)))
-  if (pathname.startsWith('/inspector/missoes/')) return { codigo: 'I02', rotulo: 'Missão' }
   return item ? { codigo: item.codigo, rotulo: item.rotulo } : { codigo: '', rotulo: '' }
 }
 
@@ -120,8 +134,10 @@ export function BotaoSair() {
 export function Layout({ perfil }: { perfil: Perfil }) {
   const s = useSessao()
   const ref = useFocoNoConteudo()
-  const itens = ITENS[perfil].filter((i) => !i.so || s.papel === i.so)
-  const ecra = useEcraActual(itens)
+  const { pathname } = useLocation()
+  const naMissao = perfil === 'inspector' ? pathname.match(/^\/inspector\/missoes\/([^/]+)/)?.[1] : undefined
+  const itens = perfil === 'inspector' ? itensInspector(naMissao ?? 'actual') : ITENS[perfil].filter((i) => !i.so || s.papel === i.so)
+  const ecra = useEcraActual(perfil === 'agricultor' ? [...itens, NOTIFICACOES] : itens)
   if (s.estado === 'a-verificar') return <main id="conteudo" className="principal pilha"><Carregando texto="A retomar a sessão…" /></main>
   if (s.estado !== 'autenticado') return <Navigate to="/entrar" replace />
   if (s.perfil !== perfil) return <Navigate to={s.perfil ? `/${s.perfil}` : '/'} replace />
@@ -129,8 +145,8 @@ export function Layout({ perfil }: { perfil: Perfil }) {
   return (
     <div className={`shell ${perfil === 'agricultor' ? 'shell-agricultor' : `shell-trabalho shell-trabalho-${perfil}`}`}>
       <header className="topo">
-        <div className="dashboard-top-title">{ecra.codigo && <span className="dashboard-top-code">{ecra.codigo}</span>}<div><h1>{ecra.rotulo || area}</h1><p>{perfil === 'agricultor' && ecra.codigo === 'A04' ? 'Chuva observada e dados da apólice' : perfil === 'agricultor' && ecra.codigo === 'A05' ? 'Calcule a sua protecção' : perfil === 'agricultor' && ecra.codigo === 'A06' ? 'Reveja antes de aceitar' : perfil === 'agricultor' && ecra.codigo === 'A07' ? 'Pagamento simulado' : perfil === 'agricultor' && ecra.codigo === 'A08' ? 'Contratos e documentos' : perfil === 'agricultor' && ecra.codigo === 'A09' ? 'Cálculos e pagamentos' : perfil === 'agricultor' && ecra.codigo === 'A10' ? 'Peça apoio à NOSSA' : perfil === 'agricultor' && ecra.codigo === 'A11' ? 'Acompanhe pedidos e visitas' : perfil === 'agricultor' && ecra.codigo === 'A12' ? 'Dados, ajuda e preferências' : perfil === 'nossa' && ecra.codigo === 'N02' ? 'Clientes e fazendas' : perfil === 'nossa' && ecra.codigo === 'N04' ? 'Modelos, regras e versões' : `${area}${s.papel && perfil === 'nossa' ? ` · ${ROTULO_PAPEL[s.papel]}` : ''}`}</p></div></div>
-        <div className="topo-accoes"><span className="header-avatar" title={s.nome} aria-label={`Sessão de ${s.nome}`}>{iniciais(s.nome)}</span></div>
+        <div className="dashboard-top-title">{ecra.codigo && <span className="dashboard-top-code">{ecra.codigo}</span>}<div><h1>{ecra.rotulo || area}</h1><p>{ecra.rotulo === NOTIFICACOES.rotulo ? 'Avisos da sua conta' : perfil === 'agricultor' && ecra.codigo === 'A04' ? 'Chuva observada e dados da apólice' : perfil === 'agricultor' && ecra.codigo === 'A05' ? 'Calcule a sua protecção' : perfil === 'agricultor' && ecra.codigo === 'A06' ? 'Reveja antes de aceitar' : perfil === 'agricultor' && ecra.codigo === 'A07' ? 'Pagamento simulado' : perfil === 'agricultor' && ecra.codigo === 'A08' ? 'Contratos e documentos' : perfil === 'agricultor' && ecra.codigo === 'A09' ? 'Cálculos e pagamentos' : perfil === 'agricultor' && ecra.codigo === 'A10' ? 'Peça apoio à NOSSA' : perfil === 'agricultor' && ecra.codigo === 'A11' ? 'Acompanhe pedidos e visitas' : perfil === 'agricultor' && ecra.codigo === 'A12' ? 'Dados, ajuda e preferências' : perfil === 'nossa' && ecra.codigo === 'N02' ? 'Clientes e fazendas' : perfil === 'nossa' && ecra.codigo === 'N04' ? 'Modelos, regras e versões' : perfil === 'inspector' && ecra.codigo === 'I01' ? 'Tarefas e prioridades' : perfil === 'inspector' && ecra.codigo === 'I02' ? 'Missão e localização' : perfil === 'inspector' && ecra.codigo === 'I03' ? 'Agenda, equipa e material' : perfil === 'inspector' && ecra.codigo === 'I04' ? 'Chegada e condições' : perfil === 'inspector' && ecra.codigo === 'I05' ? 'Fotografias e observações' : perfil === 'inspector' && ecra.codigo === 'I06' ? 'Conclusão técnica' : perfil === 'inspector' && ecra.codigo === 'I07' ? 'Correcções e versões' : perfil === 'inspector' && ecra.codigo === 'I08' ? 'Dados locais e envios' : `${area}${s.papel && perfil === 'nossa' ? ` · ${ROTULO_PAPEL[s.papel]}` : ''}`}</p></div></div>
+        <div className="topo-accoes">{perfil === 'inspector' && <LigacaoCampo />}{perfil === 'agricultor' ? <SinoAgricultor /> : <AvisosEquipa key={perfil} perfil={perfil} />}<span className="header-avatar" title={s.nome} aria-label={`Sessão de ${s.nome}`}>{iniciais(s.nome)}</span></div>
       </header>
       <aside className="lateral">
         <div className="lateral-marca"><span className="marca-simbolo"><Icone nome="escudo" tamanho={26} /></span><span><strong>AgroProtecção</strong><small>PARAMÉTRICA ANGOLA</small></span></div>

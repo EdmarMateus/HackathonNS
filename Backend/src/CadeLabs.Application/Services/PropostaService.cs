@@ -37,7 +37,9 @@ public class PropostaService(
     IParametroActuarialService? parametrosActuariais = null,
     IAcessoDadosService? acesso = null,
     IAccoesDisponiveis? accoes = null,
-    IGeradorReferencias? gerador = null) : IPropostaService
+    IGeradorReferencias? gerador = null,
+    IVistoriaPropostaService? vistorias = null,
+    IAgenteSistema? agente = null) : IPropostaService
 {
     public const string NaoElegivel = "PROPOSTA_NAO_ELEGIVEL";
     public const string CondicoesPorCumprir = "CONDICOES_DE_SUBSCRICAO";
@@ -49,6 +51,10 @@ public class PropostaService(
     public const string EstadoInvalido = "PROPOSTA_ESTADO_INVALIDO";
     public const string PremioNaoConfirmado = "PREMIO_NAO_CONFIRMADO";
     public const string JaEmitida = "PROPOSTA_JA_EMITIDA";
+    public const string VistoriaPorAprovar = "VISTORIA_POR_APROVAR";
+
+    /// <summary>A demonstração automática (agente Sistema) salta a vistoria: não há ninguém para visitar a fazenda.</summary>
+    private bool ComVistoria => vistorias is not null && agente?.Activo != true;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -148,6 +154,7 @@ public class PropostaService(
             PropostaId = proposta.Id, TextoCondicoes = texto, HashCondicoes = Hash(texto), AceitePor = actor.Nome, AceiteEm = clock.AgoraUtc
         }, ct);
         await MudarEstadoAsync(proposta, EstadoProposta.Aceite, AccoesAuditoria.AceitarCondicoes, "Condições aceites (ainda sem cobrança).", ct);
+        if (ComVistoria) await vistorias!.AvisarAceitacaoAsync(proposta, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await ToResponseAsync(proposta, ct);
     }
@@ -160,6 +167,9 @@ public class PropostaService(
         if (proposta.Estado != EstadoProposta.Aceite)
             throw new ConflitoException(EstadoInvalido,
                 $"A proposta está {proposta.Estado.GetDescription()}: aceite primeiro as condições.");
+        if (ComVistoria && (await vistorias!.ObterAsync(proposta, ct))?.Estado is var vistoria and not EstadoVistoria.Aprovada)
+            throw new ConflitoException(VistoriaPorAprovar,
+                $"O prémio só se paga depois de o inspector validar os dados na fazenda ({vistoria?.GetDescription() ?? "por atribuir"}).");
         await ExigirNaoExpiradaAsync(proposta, ct);
 
         var pagamento = new PagamentoPremio
@@ -320,7 +330,8 @@ public class PropostaService(
                       string.Join(" ", c.Limites.Select(l => $"{l.Nome}: {(l.Tipo == Domain.Regras.TipoEventoIndice.Seca ? "menos" : "mais")} de {l.LimiteMm.ToMm()} ({l.LimitePct:0.##} % da normal) paga {l.IndemnizacaoPct:0.##} % do capital.")) +
                       $" Confirmação: {c.FonteConfirmacao}. {string.Join(" ", c.Contingencia)} ";
         return resumo + "O seguro paga conforme a chuva medida na referência indicada, e não a chuva na sua lavra (risco de base). " +
-               "Aceitar estas condições não é um pagamento: a apólice só é emitida depois de o prémio ser recebido.";
+               "Depois de aceitar, um inspector da NOSSA visita a fazenda para validar os dados. " +
+               "Aceitar estas condições não é um pagamento: a apólice só é emitida depois de a vistoria ser aprovada e o prémio recebido.";
     }
 
     private static string Hash(string texto) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto))).ToLowerInvariant();
@@ -332,6 +343,7 @@ public class PropostaService(
     {
         var aceitacao = await repository.GetAceitacaoAsync(p.Id, ct);
         var pagamento = await repository.GetPagamentoActivoAsync(p.Id, ct);
+        var vistoria = vistorias is null ? null : await vistorias.ObterAsync(p, ct);
         return new PropostaResponse(p.Id, p.Estado, p.Estado.GetDescription(), p.ParcelaId, p.Cultura, p.Campanha, p.ProdutoId, p.ProdutoVersao,
             p.DataSementeira, p.Capital, p.PremioPuro, p.Margem, p.Imposto, p.PremioTotal,
             JsonSerializer.Deserialize<List<string>>(p.PremioPassosJson, Json) ?? [], p.CotadaEm, p.ExpiraEm, aceitacao?.AceiteEm,
@@ -340,7 +352,8 @@ public class PropostaService(
             Avisos = SnapshotRegras.Ler(p.SnapshotRegrasJson).Avisos(),
             Referencia = p.Referencia,
             CondicoesApolice = CondicoesApolice.Ler(p.CondicoesJson),
-            ProximasAccoes = accoes?.DaProposta(p, pagamento?.Estado == EstadoPagamentoPremio.Confirmado) ?? []
+            Vistoria = vistoria,
+            ProximasAccoes = accoes?.DaProposta(p, pagamento?.Estado == EstadoPagamentoPremio.Confirmado, vistoria?.Estado) ?? []
         };
     }
 }

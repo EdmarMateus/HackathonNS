@@ -383,6 +383,13 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
                                where pr.Estado == EstadoProposta.ProntaAEmitir
                                orderby pr.ExpiraEm
                                select new { Pr = pr, C = c, prod.Nome }).Take(limitePorFonte).ToListAsync(ct);
+        var porVistoriar = await (from pr in db.Propostas
+                                  join c in Contextos() on pr.ParcelaId equals c.ParcelaId
+                                  join prod in db.ProdutosSeguro on pr.ProdutoId equals prod.Id
+                                  where pr.Estado == EstadoProposta.Aceite
+                                        && !db.Missoes.Any(m => m.PropostaId == pr.Id && m.Estado != EstadoMissao.Cancelada)
+                                  orderby pr.ExpiraEm
+                                  select new { Pr = pr, C = c, prod.Nome }).Take(limitePorFonte).ToListAsync(ct);
         var pagamentos = await PagamentosQ()
             .Where(x => x.Pg.Estado == EstadoPagamentoIndemnizacao.AAutorizar || x.Pg.Estado == EstadoPagamentoIndemnizacao.Excepcao)
             .OrderBy(x => x.Pg.CreatedAt).Take(limitePorFonte).ToListAsync(ct);
@@ -405,7 +412,8 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
             pagamentos.Select(Linha).ToList(),
             casos.Select(x => (x.c, x.Nome)).ToList(),
             eventos.Select(Linha).ToList(),
-            relatorios.Select(x => (x.m, x.Nome)).ToList());
+            relatorios.Select(x => (x.m, x.Nome)).ToList(),
+            porVistoriar.Select(x => new LinhaProposta(x.Pr, Ctx(x.C), x.Nome, true, false)).ToList());
     }
 
     public async Task<(string Tipo, Guid Id)?> ResolverReferenciaAsync(string referencia, CancellationToken ct)

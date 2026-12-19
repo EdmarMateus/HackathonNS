@@ -33,11 +33,15 @@ public record MissaoResponse(
     public string? Referencia { get; init; }
     // B1: missão v2 (campos novos, todos opcionais para o front antigo).
     public Guid? CasoId { get; init; }
+    /// <summary>Proposta a validar presencialmente; o relatório não pede danos nem causa.</summary>
+    public Guid? PropostaId { get; init; }
     public string? Objectivo { get; init; }
     public DateTime? DataProposta { get; init; }
     public EstadoVisita? EstadoVisita { get; init; }
     public string? MotivoVisita { get; init; }
     public DateTime? PreparadaEm { get; init; }
+    public PreparacaoVisitaResponse? Preparacao { get; init; }
+    public ImpedimentoVisitaResponse? Impedimento { get; init; }
     public CheckInResponse? CheckIn { get; init; }
     public EstadoRelatorioMissao? EstadoRelatorio { get; init; }
     public int Evidencias { get; init; }

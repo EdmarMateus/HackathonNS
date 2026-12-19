@@ -67,6 +67,11 @@ const caminhos = {
   parametros: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',
   balanca: 'M12 4v16M5 20h14M6 8h12M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z',
   servidor: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
+  nuvem: 'M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 9.5a4 4 0 0 1 0 8.5M12 20v-8M8.5 15.5 12 12l3.5 3.5',
+  ligacao: 'M2.5 9.5a14 14 0 0 1 19 0M5.5 13a9.5 9.5 0 0 1 13 0M8.8 16.3a4.8 4.8 0 0 1 6.4 0M12 20h.01',
+  actualizar: 'M20 11a8 8 0 0 0-14.5-3.5L3 10M3 4.5V10h5.5M4 13a8 8 0 0 0 14.5 3.5L21 14M21 19.5V14h-5.5',
+  telefone: 'M5 3h4l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z',
+  navegar: 'M21 3 3 10.5l7.5 3L13.5 21z',
 } as const
 
 export type NomeIcone = keyof typeof caminhos

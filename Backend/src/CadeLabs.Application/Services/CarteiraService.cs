@@ -46,7 +46,8 @@ public class CarteiraService(
     IActorContext actor,
     IClock clock,
     IUnitOfWork unitOfWork,
-    OpcoesPaineis? opcoes = null) : ICarteiraService
+    OpcoesPaineis? opcoes = null,
+    IMissaoRepository? missoes = null) : ICarteiraService
 {
     private int Maximo => opcoes?.TamanhoMaximoPagina ?? 100;
     /// <summary>Cliente: só os seus (sem agricultor no token, nenhum); staff: todos.</summary>
@@ -121,20 +122,27 @@ public class CarteiraService(
     {
         var (pg, tm) = Paginacao.Normalizar(pagina, tamanho, Maximo);
         var (itens, total) = await consultas.PropostasAsync(new FiltroLista(pg, tm, q, provincia), estado, produtoId, DoCliente(), ct);
+        var vistorias = missoes is null ? [] : (await missoes.ListPorPropostasAsync(itens.Select(i => i.Proposta.Id).ToList(), ct))
+            .ToDictionary(m => m.PropostaId!.Value);
         return new(itens.Select(l =>
         {
             var p = l.Proposta;
             var emitida = p.Estado == EstadoProposta.Emitida;
+            var vistoria = VistoriaPropostaService.Estado(p, vistorias.GetValueOrDefault(p.Id));
+            // Propostas pagas antes de haver vistoria não têm missão: a etapa conta como feita.
+            var vistoriada = vistoria == EstadoVistoria.Aprovada || l.PremioConfirmado;
             IReadOnlyList<EtapaResponse> etapas =
             [
                 new("PropostaAceite", "Proposta aceite", l.CondicoesAceites ? "Concluida" : p.Estado == EstadoProposta.Cotada ? "Actual" : "Pendente", null),
-                new("PremioConfirmado", "Prémio confirmado", l.PremioConfirmado ? "Concluida" : l.CondicoesAceites ? "Actual" : "Pendente", null),
+                new("Vistoria", "Vistoria à fazenda", vistoriada ? "Concluida" : l.CondicoesAceites ? "Actual" : "Pendente", null),
+                new("PremioConfirmado", "Prémio confirmado", l.PremioConfirmado ? "Concluida" : vistoriada ? "Actual" : "Pendente", null),
                 new("Cobertura", "Cobertura", emitida ? "Concluida" : l.PremioConfirmado ? "Actual" : "Pendente", null)
             ];
             return new PropostaListaItemResponse(p.Id, p.Referencia, new RefResponse(l.Contexto.AgricultorId, l.Contexto.AgricultorNome),
                 new RefResponse(l.Contexto.FazendaId, l.Contexto.FazendaNome), new RefResponse(l.Contexto.ParcelaId, l.Contexto.ParcelaNome),
                 l.Contexto.Provincia.ToString(), new ProdutoRefResponse(p.ProdutoId, l.ProdutoNome, p.ProdutoVersao), p.Capital, p.PremioTotal,
-                Vigencia(p.PeriodoInicio, p.PeriodoFim, p.DataSementeira), p.Estado, p.Estado.GetDescription(), etapas, p.CreatedAt);
+                Vigencia(p.PeriodoInicio, p.PeriodoFim, p.DataSementeira), p.Estado, p.Estado.GetDescription(), etapas, p.CreatedAt,
+                EstadoVistoria: vistoria, EstadoVistoriaNome: vistoria?.GetDescription());
         }).ToList(), pg, tm, total);
     }
 

@@ -4,13 +4,14 @@ import { Link, useParams } from 'react-router'
 import { agricultor } from '../../api/servicos'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
 import { ApiErro } from '../../api/erros'
-import type { ApoliceListaItemResponse, CondicoesApolice, MetodoPagamento, PropostaListaItemResponse, TipoContaPagamento } from '../../api/openapi-tipos'
+import type { ApoliceListaItemResponse, CondicoesApolice, EstadoVistoria, MetodoPagamento, PropostaListaItemResponse, PropostaResponse, TipoContaPagamento, VistoriaPropostaResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { dadosMudaram } from '../../estado/dados'
 import { aoa, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, ListaPaginada, mensagemDeErro, mm, numero, plural, MarcaEstacao } from '../kit'
 import { avisoLegivel } from './Lavra'
+import { ResponderVisita } from './Apoio'
 import { DecomposicaoDoPremio, TabelaLimites } from '../../componentes/Premio'
 import { IndiceCampanha } from '../../componentes/IndiceCampanha'
 
@@ -106,9 +107,10 @@ function PropostaLinha({ id, resumo, onMudou }: { id: string; resumo: PropostaLi
     <Conteudo pedido={p}>{(d) => {
       const accoes = new Set((d.proximasAccoes ?? []).map((a) => a.accao))
       const podeAceitar = accoes.has('aceitar')
+      const emVistoria = d.estado === 'Aceite'
       return <div className="revisao-proposta-grelha">
         <article className="bloco revisao-proposta">
-          <div className="revisao-titulo"><div><span className="agricultor-mini-kicker">PROPOSTA {d.referencia ?? resumo.referencia ?? ''}</span><h2>Reveja antes de aceitar</h2></div><Etiqueta estado={d.estado} nome={d.estadoNome} /></div>
+          <div className="revisao-titulo"><div><span className="agricultor-mini-kicker">PROPOSTA {d.referencia ?? resumo.referencia ?? ''}</span><h2>{podeAceitar ? 'Reveja antes de aceitar' : 'A sua proposta'}</h2></div><Etiqueta estado={emVistoria ? d.vistoria?.estado ?? 'EmAnalise' : d.estado} nome={emVistoria ? d.vistoria?.estadoNome ?? 'À espera de validação' : d.estadoNome} /></div>
           <dl className="revisao-campos">
             <div><dt>Fazenda e parcela</dt><dd>{resumo.fazenda?.nome ?? '—'} · {resumo.parcela?.nome ?? '—'}</dd></div>
             <div><dt>Cultura e campanha</dt><dd>{d.cultura ?? '—'} · {d.campanha ?? '—'}</dd></div>
@@ -126,15 +128,18 @@ function PropostaLinha({ id, resumo, onMudou }: { id: string; resumo: PropostaLi
             <label><input type="checkbox" checked={compreendeRisco} onChange={(e) => setCompreendeRisco(e.target.checked)} /><span>Compreendo que pode haver perda sem activação do índice.</span></label>
             <label><input type="checkbox" checked={aceitaCondicoes} onChange={(e) => setAceitaCondicoes(e.target.checked)} /><span>Li e aceito as condições desta proposta.</span></label>
           </div>}
+          {d.motivoRecusa && <p className="estado estado-erro">Proposta recusada: {d.motivoRecusa}</p>}
+          {d.estado === 'Aceite' && d.vistoria && <VistoriaAgricultor v={d.vistoria} onMudou={() => { p.recarregar(); onMudou() }} />}
           {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
           <div className="revisao-accoes">
-            {podeAceitar && <button className="botao revisao-aceitar" disabled={ocupado || !compreendeRisco || !aceitaCondicoes} onClick={() => fazer(() => agricultor.aceitarProposta(id))}>{ocupado ? 'A registar aceitação…' : 'Aceitar e escolher pagamento'} <Icone nome="avancar" tamanho={16} /></button>}
-            {accoes.has('pagamento') && <Link className="botao revisao-aceitar" to={`/agricultor/pagamento?proposta=${id}`}>Pagar o prémio <Icone nome="avancar" tamanho={16} /></Link>}
+            {podeAceitar && <button className="botao revisao-aceitar" disabled={ocupado || !compreendeRisco || !aceitaCondicoes} onClick={() => fazer(() => agricultor.aceitarProposta(id))}>{ocupado ? 'A confirmar…' : 'Confirmar proposta'} <Icone nome="avancar" tamanho={16} /></button>}
+            {accoes.has('pagamento') && podePagar(d) && <Link className="botao revisao-aceitar" to={`/agricultor/pagamento?proposta=${id}`}>Pagar o prémio <Icone nome="avancar" tamanho={16} /></Link>}
+            {emVistoria && !podePagar(d) && <p className="secundario pequeno">O pagamento do prémio fica disponível depois de o inspector validar os dados na fazenda.</p>}
             {accoes.has('emitir') && <button className="botao revisao-aceitar" disabled={ocupado} onClick={() => fazer(() => agricultor.emitirProposta(id))}>Emitir a apólice <Icone nome="avancar" tamanho={16} /></button>}
             {d.apoliceId && <Link className="botao botao-sec" to={`/agricultor/apolices/${d.apoliceId}`}>Ver apólice</Link>}
           </div>
         </article>
-        <aside className="bloco revisao-informacao"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h3>{podeAceitar ? 'Aceitação informada' : 'Estado da contratação'}</h3><p>{podeAceitar ? 'Aceitar as condições não confirma o pagamento. A cobertura depende da cobrança do prémio e da data de início.' : d.estadoNome ?? 'Acompanhe aqui os próximos passos da proposta.'}</p>
+        <aside className="bloco revisao-informacao"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h3>{podeAceitar ? 'Aceitação informada' : 'Estado da contratação'}</h3><p>{podeAceitar ? 'Ao confirmar, a NOSSA é avisada e envia um inspector à sua fazenda. O pagamento do prémio só fica disponível depois de ele validar os dados.' : d.estado === 'Aceite' && d.vistoria ? d.vistoria.estadoNome : d.estadoNome ?? 'Acompanhe aqui os próximos passos da proposta.'}</p>
           {d.expiraEm && <div className="revisao-expira"><span>Válida até</span><strong>{dataHora(d.expiraEm)}</strong></div>}
           {d.apoliceId && <Link to={`/agricultor/apolices/${d.apoliceId}`}>Consultar apólice <Icone nome="avancar" tamanho={15} /></Link>}
         </aside>
@@ -143,19 +148,42 @@ function PropostaLinha({ id, resumo, onMudou }: { id: string; resumo: PropostaLi
   )
 }
 
+/** Uma proposta aceite só se paga depois de o inspector validar os dados; sem essa informação do servidor, não se paga. */
+const podePagar = (d: PropostaResponse) => d.estado !== 'Aceite' || d.vistoria?.estado === 'Aprovada'
+
+const TEXTO_VISTORIA: Record<EstadoVistoria, string> = {
+  PorAtribuir: 'A NOSSA foi avisada e vai enviar um inspector à sua fazenda para validar os dados.',
+  PorMarcar: 'O inspector já foi escolhido e vai marcar a data da visita.',
+  DataProposta: 'O inspector propôs uma data para visitar a fazenda.',
+  Marcada: 'A visita está marcada. Esteja na fazenda nessa data.',
+  EmCurso: 'O inspector está a validar os dados da fazenda.',
+  EmAnalise: 'A visita foi feita. A NOSSA está a analisar o relatório.',
+  Aprovada: 'O inspector validou os dados da fazenda. Já pode pagar o prémio.',
+}
+
+/** A06: em que ponto está a vistoria e, quando há uma data proposta, a resposta do agricultor. */
+function VistoriaAgricultor({ v, onMudou }: { v: VistoriaPropostaResponse; onMudou: () => void }) {
+  return <section className="pilha vistoria-agricultor" aria-label="Vistoria à fazenda">
+    <div className="linha"><strong>Vistoria à fazenda</strong><Etiqueta estado={v.estado} nome={v.estadoNome} /></div>
+    <p>{v.estadoVisita === 'Reagendada' ? 'Pediu outra data. O inspector vai confirmá-la.' : v.estado ? TEXTO_VISTORIA[v.estado] : ''}</p>
+    {v.dataVisita && v.estado !== 'Aprovada' && v.estado !== 'EmAnalise' && <p><strong>Data da visita:</strong> {dataHora(v.dataVisita)}</p>}
+    {v.podeResponder && v.missaoId && <ResponderVisita key={v.dataVisita} missaoId={v.missaoId} onFeito={onMudou} />}
+  </section>
+}
+
 // ---------- A07 ----------
 export function Pagamento() {
   const q = new URLSearchParams(window.location.search).get('proposta')
   const lista = usePedido((s) => agricultor.propostas(1, 100, { signal: s }), [])
-  const pendentes = (lista.dados?.itens ?? []).filter((p) => p.estado === 'Aceite' || p.estado === 'PremioPendente' || p.estado === 'ProntaAEmitir')
+  const pendentes = (lista.dados?.itens ?? []).filter((p) => (p.estado === 'Aceite' && p.estadoVistoria === 'Aprovada') || p.estado === 'PremioPendente' || p.estado === 'ProntaAEmitir')
   const [selecao, setSeleccao] = useState(q ?? '')
   const id = q ?? (selecao || pendentes[0]?.id || '')
   return (
     <div className="pilha-g pagamento-pagina">
-      <Conteudo pedido={lista} vazio={() => !id ? <Vazio titulo="Nenhum prémio por pagar">Quando aceitar uma proposta, o pagamento do prémio aparece aqui.</Vazio> : null}>
+      <Conteudo pedido={lista} vazio={() => !id ? <Vazio titulo="Nenhum prémio por pagar">Depois de o inspector validar os dados da sua fazenda, o pagamento do prémio aparece aqui.</Vazio> : null}>
         {() => <>
           {!q && pendentes.length > 1 && <label className="campo pagamento-seleccao"><span>Proposta</span><select value={id} onChange={(e) => setSeleccao(e.target.value)}>{pendentes.map((item) => <option key={item.id} value={item.id}>{item.referencia ?? 'Proposta'} · {aoa(item.premio ?? 0)}</option>)}</select></label>}
-          <PagarProposta id={id} />
+          <PagarProposta key={id} id={id} />
         </>}
       </Conteudo>
     </div>
@@ -164,19 +192,51 @@ export function Pagamento() {
 
 function PagarProposta({ id }: { id: string }) {
   const p = usePedido((s) => agricultor.pagamentoProposta(id, { signal: s }), [id])
+  const proposta = usePedido((s) => agricultor.proposta(id, { signal: s }), [id])
   const [metodo, setMetodo] = useState<MetodoPagamento | ''>('')
   // Uma chave por acção de pagamento; reutilizada se o utilizador repetir depois de uma falha de rede.
-  const chave = useMemo(() => novaChaveIdempotencia('premio'), [])
+  const chave = useMemo(() => novaChaveIdempotencia('premio'), [id])
   const [erro, setErro] = useState('')
+  const [erroEmissao, setErroEmissao] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState(false)
+  const [apoliceEmitidaId, setApoliceEmitidaId] = useState('')
+  const [dataActivacao, setDataActivacao] = useState('')
+  const [pagamentoConfirmadoLocal, setPagamentoConfirmadoLocal] = useState(false)
+  const apoliceId = apoliceEmitidaId || proposta.dados?.apoliceId || ''
+  const apolice = usePedido(apoliceId ? (s) => agricultor.ecraApolice(apoliceId, { signal: s }) : null, [apoliceId])
   async function iniciar() {
     setErro(''); setOcupado(true)
     try { await agricultor.iniciarPagamento(id); p.recarregar() } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
   }
+  async function emitirApolice() {
+    setErroEmissao('')
+    try {
+      const emitida = await agricultor.emitirProposta(id)
+      setApoliceEmitidaId(emitida.id ?? '')
+      setDataActivacao(emitida.dataActivacao ?? '')
+      proposta.recarregar()
+      dadosMudaram()
+    } catch (x) { setErroEmissao(mensagemDeErro(x)) }
+  }
+  async function tentarEmitirApolice() {
+    setOcupado(true)
+    try { await emitirApolice() } finally { setOcupado(false) }
+  }
   async function simular(metodoSeleccionado: MetodoPagamento) {
-    setErro(''); setOcupado(true)
-    try { await agricultor.simularPagamento(id, { metodo: metodoSeleccionado }, chave); p.recarregar(); dadosMudaram() } catch (x) {
+    setErro(''); setErroEmissao(''); setOcupado(true)
+    try {
+      const resultado = await agricultor.simularPagamento(id, { metodo: metodoSeleccionado }, chave)
+      // O POST só resolve com sucesso depois de a simulação ser aceite; reflectir já a confirmação
+      // enquanto as leituras de pagamento e de proposta actualizam os dados persistidos.
+      setPagamentoConfirmadoLocal(true)
+      p.recarregar(); dadosMudaram()
+      try {
+        const propostaActualizada = await agricultor.proposta(id)
+        if (propostaActualizada.apoliceId) setApoliceEmitidaId(propostaActualizada.apoliceId)
+        else if (resultado.estado === 'Paga' || propostaActualizada.proximasAccoes?.some((a) => a.accao === 'emitir')) await emitirApolice()
+      } catch (x) { setErroEmissao(mensagemDeErro(x)) }
+    } catch (x) {
       setErro(x instanceof ApiErro && x.naoDisponivel ? 'A simulação do pagamento não está disponível neste ambiente (produção). Use a referência para pagar pelos canais da NOSSA.' : mensagemDeErro(x))
     } finally { setOcupado(false) }
   }
@@ -184,25 +244,31 @@ function PagarProposta({ id }: { id: string }) {
     try { await navigator.clipboard.writeText(referencia); setCopiado(true); window.setTimeout(() => setCopiado(false), 1800) }
     catch { setErro('Não foi possível copiar a referência. Seleccione e copie o número apresentado.') }
   }
+  // O botão só aparece quando a proposta já carregou e está validada, mesmo que se abra esta página por ligação directa.
+  if (!proposta.dados) return <Conteudo pedido={proposta}>{() => null}</Conteudo>
+  if (!podePagar(proposta.dados)) {
+    const v = proposta.dados.vistoria
+    return <section className="bloco"><Vazio titulo="Ainda não pode pagar o prémio" accao={<Link className="botao" to="/agricultor/propostas">Acompanhar a proposta</Link>}>{v?.estado ? TEXTO_VISTORIA[v.estado] : ''} O pagamento fica disponível depois de o inspector validar os dados na fazenda.</Vazio></section>
+  }
   return (
     <Conteudo pedido={p}>{(d) => {
-      const confirmado = d.estado === 'Paga'
+      const confirmado = pagamentoConfirmadoLocal || d.estado === 'Paga'
       const metodos = d.metodosDisponiveis ?? ['MulticaixaExpress', 'ReferenciaBancaria']
       const metodoActual = metodos.includes(metodo as MetodoPagamento) ? metodo as MetodoPagamento : metodos[0]
+      const activacao = dataActivacao || apolice.dados?.apolice?.dataActivacao
       return <section className="pagamento-grelha">
         <article className="bloco pagamento-cartao">
           <span className="pagamento-kicker">PAGAMENTO SIMULADO</span>
           <div className="pagamento-valor"><strong>{d.valor != null ? aoa(d.valor) : '—'}</strong><span>Prémio · Proposta {d.propostaReferencia ?? '—'}</span></div>
           {d.referenciaPagamento ? <div className="pagamento-referencia"><div><span>Referência</span><strong>{d.referenciaPagamento}</strong></div><button type="button" onClick={() => copiarReferencia(d.referenciaPagamento!)}>{copiado ? 'Copiado' : 'Copiar'}</button></div> : <div className="pagamento-referencia pendente"><div><span>Referência</span><strong>Ainda não gerada</strong></div></div>}
+          {confirmado && <div className="pagamento-sucesso"><span className="pagamento-sucesso-selo"><Icone nome="certo" tamanho={24} /></span><strong>Pagamento confirmado</strong><p>{apoliceId ? `A cobertura está activa${activacao ? ` desde ${data(activacao)}` : ''}.` : 'O prémio foi confirmado. A apólice está pronta para emissão.'}</p>{erroEmissao && <p className="pagamento-emissao-erro" role="alert">{erroEmissao}</p>}{apoliceId ? <Link className="botao pagamento-sucesso-link" to={`/agricultor/apolices/${apoliceId}`}>Ver apólice emitida <Icone nome="avancar" tamanho={16} /></Link> : <button className="botao pagamento-sucesso-link" disabled={ocupado} onClick={() => void tentarEmitirApolice()}>{ocupado ? 'A emitir apólice…' : 'Emitir apólice'} <Icone nome="avancar" tamanho={16} /></button>}</div>}
           {!d.pagamentoId && !confirmado && <button className="botao pagamento-principal" disabled={ocupado} onClick={iniciar}>{ocupado ? 'A gerar referência…' : 'Gerar referência de pagamento'} <Icone nome="avancar" tamanho={16} /></button>}
           {d.pagamentoId && !confirmado && <><h2 className="pagamento-titulo-metodo">Escolha o método</h2><div className="pagamento-metodos" role="radiogroup" aria-label="Método de pagamento">{metodos.map((m) => <label className={`pagamento-metodo${metodoActual === m ? ' seleccionado' : ''}`} key={m}><input type="radio" name={`metodo-${id}`} value={m} checked={metodoActual === m} onChange={() => setMetodo(m)} /><span className="pagamento-metodo-icone"><Icone nome={m === 'MulticaixaExpress' ? 'carteira' : 'edificio'} tamanho={19} /></span><strong>{METODOS[m]}</strong>{metodoActual === m && <Icone nome="certo" tamanho={18} />}</label>)}</div><button className="botao pagamento-principal" disabled={ocupado || !metodoActual} onClick={() => metodoActual && simular(metodoActual)}>{ocupado ? 'A confirmar…' : 'Confirmar pagamento simulado'} <Icone nome="avancar" tamanho={16} /></button></>}
-          {confirmado && <div className="pagamento-confirmado"><Icone nome="certo" tamanho={19} /><div><strong>Prémio confirmado</strong><span>{dataHora(d.pagoEm)} · {d.metodo ? METODOS[d.metodo] : 'Pagamento registado'}</span></div></div>}
           {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
         </article>
-        <aside className="bloco pagamento-seguranca"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h2>{confirmado ? 'Pagamento registado' : 'Pagamento protegido'}</h2><p>Este protótipo não executa operações financeiras reais.</p>
+        <aside className="bloco pagamento-seguranca"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h2>Pagamento protegido</h2><p>Este protótipo não executa operações financeiras reais.</p>
           <div className="pagamento-seguranca-linha"><Icone nome="certo" tamanho={17} /><div><strong>Valor e referência visíveis</strong><span>Confirme os dados antes de continuar.</span></div></div>
-          <div className="pagamento-seguranca-linha"><Icone nome="certo" tamanho={17} /><div><strong>Estado da operação</strong><span>A confirmação aparece quando o serviço regista o pagamento.</span></div></div>
-          {confirmado && <Link to="/agricultor/propostas">Voltar às propostas <Icone nome="avancar" tamanho={15} /></Link>}
+          <div className="pagamento-seguranca-linha"><Icone nome="certo" tamanho={17} /><div><strong>Sem cobranças duplicadas</strong><span>Um estado desconhecido é verificado antes de nova tentativa.</span></div></div>
         </aside>
       </section>
     }}</Conteudo>
