@@ -557,6 +557,71 @@
   .fazenda-area-campo { grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; }
 }
 
+/* Nossa / produtos: lista operacional no padrão de N04. */
+.produtos-pagina { gap: 16px; }
+.produtos-ferramentas { display: grid; grid-template-columns: minmax(220px, 1fr) auto auto auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid #e0e8e1; border-radius: 12px; background: #fff; }
+.produtos-pesquisa { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 13px; border: 1px solid #dce5dd; border-radius: 10px; color: #3e8060; background: #fff; }
+.produtos-pesquisa input { width: 100%; min-width: 0; border: 0; outline: 0; color: #18231c; background: transparent; font: inherit; font-size: .78rem; }
+.produtos-ferramentas > .botao { min-height: 42px; padding-inline: 14px; font-size: .74rem; }
+.produtos-ferramentas > .produtos-regras { border-color: #105d43; color: #fff; background: #105d43; }
+.produtos-ferramentas > .produtos-regras:hover { background: #084c36; }
+.produtos-filtros { flex-wrap: wrap; }
+.produtos-lista-bloco { display: grid; gap: 15px; padding: 20px; border: 1px solid #e0e8e1; border-radius: 17px; background: #fff; }
+.produtos-tabela { min-width: 1000px; }
+.produtos-tabela th { color: #738177; background: #f4f7f4; font-size: .63rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.produtos-tabela td { color: #243229; font-size: .74rem; vertical-align: middle; }
+.produtos-tabela td > strong { display: block; color: #173b2a; font-size: .74rem; }
+.produtos-tabela td > small { display: block; margin-top: 4px; }
+.produto-referencia { color: #345e48 !important; font-size: .67rem !important; font-variant-numeric: tabular-nums; }
+.produtos-ver { display: inline-grid; place-items: center; width: 31px; height: 31px; padding: 0; border: 1px solid #dce7de; border-radius: 10px; color: #557462; background: #fff; cursor: pointer; }
+.produtos-ver:hover { border-color: #a9cbb5; color: #087441; background: #f2f8f3; }
+.produtos-ver:focus-visible { outline: 2px solid #078548; outline-offset: 2px; }
+.produto-fases { display: grid; gap: 9px; }
+.produto-fases h3 { margin: 0; color: #294536; font-size: .82rem; }
+.produto-fases article { display: grid; gap: 4px; padding: 11px 12px; border: 1px solid #e7ede8; border-radius: 10px; background: #f8faf8; }
+.produto-fases article strong { color: #254431; font-size: .74rem; }
+.produto-fases article span, .produto-fases article small { color: #728077; font-size: .68rem; }
+.produtos-pagina .nossa-permissoes-aviso { border-color: #f0d7a8; color: #bd7114; background: #fffaf0; }
+.produtos-pagina .nossa-permissoes-aviso strong { color: #55390f; }
+.produtos-pagina .nossa-permissoes-aviso small { color: #826744; }
+.produtos-pagina .nossa-permissoes-aviso > a { margin-left: auto; color: #087441; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+@media (max-width: 760px) { .produtos-lista-bloco { padding: 15px; } }
+@media (max-width: 480px) { .produtos-ferramentas { grid-template-columns: 1fr 1fr; padding: 8px; } .produtos-pesquisa { grid-column: 1 / -1; } .produtos-ferramentas > .botao { justify-content: center; padding-inline: 8px; } .produtos-ferramentas > .produtos-regras { grid-column: 1 / -1; } .produtos-filtros { align-items: stretch; flex-direction: column; } .produtos-filtros > label, .produtos-filtros select { width: 100%; } .produtos-pagina .nossa-permissoes-aviso { flex-wrap: wrap; } }
+
+/* Nossa / agricultores: carteira no padrão da referência N02. */
+.agricultores-pagina { gap: 16px; }
+.agricultores-ferramentas { display: grid; grid-template-columns: minmax(220px, 1fr) auto auto auto; gap: 10px; align-items: center; }
+.agricultores-pesquisa { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 13px; border: 1px solid #e0e8e1; border-radius: 10px; color: #718077; background: #fff; }
+.agricultores-pesquisa input { width: 100%; min-width: 0; border: 0; outline: 0; color: #18231c; background: transparent; font: inherit; font-size: .78rem; }
+.agricultores-ferramentas > .botao { min-height: 44px; padding-inline: 14px; font-size: .75rem; }
+.agricultores-ferramentas > .agricultores-novo { border-color: #078548; color: #fff; background: #078548; }
+.agricultores-ferramentas > .agricultores-novo:hover { background: #056d3b; }
+.agricultores-filtros { flex-wrap: wrap; }
+.agricultores-lista-bloco { display: grid; gap: 16px; padding: 20px; border: 1px solid #e5ece6; border-radius: 15px; background: #fff; }
+.agricultores-lista-bloco > .nossa-tabela-cabeca { align-items: center; }
+.agricultores-atualizado { display: inline-flex; align-items: center; gap: 7px; color: #52635a; font-size: .7rem; }
+.agricultores-atualizado i { width: 7px; height: 7px; border-radius: 50%; background: #0a9855; }
+.agricultores-tabela { min-width: 900px; }
+.agricultores-tabela th { color: #77847b; font-size: .64rem; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
+.agricultores-tabela td { color: #243229; font-size: .75rem; vertical-align: middle; }
+.agricultores-tabela td > strong { display: block; color: #1c2b21; font-size: .75rem; }
+.agricultores-tabela td > small { display: block; margin-top: 4px; color: #78847c; font-size: .67rem; }
+.agricultor-referencia { color: #627369 !important; font-size: .68rem !important; font-variant-numeric: tabular-nums; }
+.agricultores-ver { display: inline-grid; place-items: center; padding: 5px; border: 0; border-radius: 0; color: #4b6755; background: transparent; cursor: pointer; }
+.agricultores-ver:hover { color: #078548; background: transparent; }
+.agricultores-ver:focus-visible { outline: 2px solid #078548; outline-offset: 2px; }
+.agricultores-nota { margin: 0; color: #7b887f; font-size: .67rem; }
+.nossa-permissoes-aviso { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 16px; border: 1px solid #e7ede8; border-radius: 12px; color: #498060; background: #f8faf8; }
+.nossa-permissoes-aviso > span { display: grid; gap: 4px; }
+.nossa-permissoes-aviso strong { color: #36493b; font-size: .72rem; }
+.nossa-permissoes-aviso small { color: #79867d; font-size: .68rem; line-height: 1.45; }
+.nossa-modal .dialogo-fazenda-form { width: min(100%, 520px); max-height: min(90vh, 720px); overflow: auto; padding: 28px; border: 1px solid #dce9df; border-radius: 20px; background: #fff; box-shadow: 0 22px 70px rgb(7 26 20 / .2); }
+.nossa-modal .dialogo-fazenda-form .nossa-modal-duas-colunas label { display: grid; gap: 6px; color: #151b17; font-size: .84rem; font-weight: 700; }
+.nossa-modal .dialogo-fazenda-form .nossa-modal-duas-colunas input { min-height: 36px; padding: 7px 12px; border: 1.5px solid #128849; border-radius: 12px; color: #272d29; background: #f8f9f8; font: inherit; font-size: .76rem; }
+.nossa-modal .dialogo-fazenda-form .dialogo-accoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 2px; }
+@media (max-width: 760px) { .agricultores-ferramentas { grid-template-columns: 1fr 1fr; } .agricultores-pesquisa { grid-column: 1 / -1; } .agricultores-lista-bloco { padding: 15px; } }
+@media (max-width: 480px) { .agricultores-ferramentas { grid-template-columns: 1fr 1fr; } .agricultores-ferramentas > .botao { justify-content: center; padding-inline: 8px; } .agricultores-filtros { align-items: stretch; flex-direction: column; } .agricultores-filtros > label, .agricultores-filtros select { width: 100%; } .nossa-modal .dialogo-fazenda-form { padding: 22px 18px; } .nossa-modal-duas-colunas { grid-template-columns: 1fr; } }
+
 /* Pedidos e visitas: agenda de campo, acompanhamento e mensagens do agricultor. */
 .pedidos-visitas-pagina { gap: 18px; }
 .visitas-seccao, .pedidos-seccao { display: grid; gap: 18px; }

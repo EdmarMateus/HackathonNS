@@ -91,6 +91,8 @@ export const staff = {
   contagemFila: (o: O = {}) => http.get<T.ContagemFilaResponse>(rota('/api/v1/fila-trabalho/contagem'), o),
   referencia: (r: string, o: O = {}) => http.get<T.ReferenciaResolvidaResponse>(rota('/api/v1/referencias/{referencia}', { referencia: r }), o),
   agricultores: (p = 1, tamanho = 20, f: Filtros = {}, o: O = {}) => pagina<T.AgricultorListaItemResponse>(rota('/api/v1/agricultores'), p, tamanho, f, o),
+  agricultor: (id: string, o: O = {}) => http.get<T.AgricultorResponse>(rota('/api/v1/agricultores/{id}', { id }), o),
+  criarAgricultor: (b: T.CreateAgricultorRequest) => http.post<T.AgricultorResponse>(rota('/api/v1/agricultores'), b, { semRepeticao: true }),
   fazendas: (agricultorId: string, o: O = {}) => http.get<T.FazendaResponse[]>(rota('/api/v1/fazendas'), { ...o, query: { agricultorId } }),
   parcelas: (fazendaId: string, o: O = {}) => http.get<T.ParcelaResponse[]>(rota('/api/v1/parcelas'), { ...o, query: { fazendaId } }),
   inspectores: (o: O = {}) => http.get<T.InspectorOpcaoResponse[]>(rota('/api/v1/missoes/inspectores'), o),

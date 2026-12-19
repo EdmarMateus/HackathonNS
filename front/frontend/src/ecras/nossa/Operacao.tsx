@@ -1,10 +1,10 @@
 /** N02 agricultores, N04 produtos, N06 propostas e apólices, N07 cobranças, N09 eventos, N10 casos, N11 pagamentos, N13 missões, N14 relatórios e equipa. */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { casos, regras, staff } from '../../api/servicos'
+import { casos, catalogos, regras, staff } from '../../api/servicos'
 import { ApiErro } from '../../api/erros'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
-import type { PerfilUtilizador, PrioridadeCaso, TipoMissao } from '../../api/openapi-tipos'
+import type { CreateAgricultorRequest, PerfilUtilizador, PrioridadeCaso, ProdutoResponse, TipoMissao } from '../../api/openapi-tipos'
 import { ehCulturaMvp, nomeCulturaMvp } from '../../dominio/mvp'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, SemEndpoint, Vazio } from '../../componentes/Estados'
@@ -26,32 +26,147 @@ const Erro = ({ texto }: { texto: string }) => (texto ? <p className="estado est
 
 // ---------- N02 ----------
 export function Agricultores() {
+  const [pesquisa, setPesquisa] = useState('')
   const [q, setQ] = useState('')
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
+  const [provincia, setProvincia] = useState('')
+  const [estado, setEstado] = useState('')
+  const [novoAberto, setNovoAberto] = useState(false)
+  const [novo, setNovo] = useState<CreateAgricultorRequest>({ nome: '', email: '', nif: '', telefone: '' })
+  const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [detalheId, setDetalheId] = useState('')
+  const provincias = usePedido(filtrosAbertos ? (s) => catalogos.provincias({ signal: s }) : null, [filtrosAbertos])
+  useEffect(() => {
+    const t = window.setTimeout(() => setQ(pesquisa.trim()), 280)
+    return () => window.clearTimeout(t)
+  }, [pesquisa])
+
+  async function criar(e: FormEvent<HTMLFormElement>, recarregar: () => void) {
+    e.preventDefault(); setErro('')
+    const nome = novo.nome?.trim() ?? ''
+    const email = novo.email?.trim() ?? ''
+    const nif = novo.nif?.trim().toUpperCase() ?? ''
+    const telefone = novo.telefone?.trim() ?? ''
+    if (nome.length < 2) { setErro('Indique o nome completo do agricultor.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErro('Indique um endereço de email válido.'); return }
+    if (!nif || nif.length > 20 || !/^[\p{L}\p{N}]+$/u.test(nif)) { setErro('O NIF deve ter até 20 letras ou números, sem espaços.'); return }
+    setOcupado(true)
+    try {
+      await staff.criarAgricultor({ nome, email, nif, telefone: telefone || null })
+      setNovo({ nome: '', email: '', nif: '', telefone: '' }); setNovoAberto(false)
+      setPesquisa(''); setQ(''); setProvincia(''); setEstado(''); setFiltrosAbertos(false)
+      recarregar(); dadosMudaram()
+    } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
+  }
+
   return (
-    <Bloco>
-      <Cabecalho kicker="CARTEIRA" titulo="Agricultores" accoes={<label className="campo"><span>Procurar</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome" /></label>} />
-      <ListaPaginada carregar={(p, t, s) => staff.agricultores(p, t, { q: q || undefined }, { signal: s })} deps={[q]} singular="agricultor" pluralNome="agricultores" vazio={{ titulo: 'Nenhum agricultor encontrado' }}>
-        {(itens) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Agricultor</th><th>Contacto</th><th>Província</th><th className="num">Fazendas</th><th className="num">Área</th><th className="num">Apólices activas</th><th>Última actividade</th></tr></thead><tbody>
-          {itens.map((a) => <tr key={a.id}><td><strong>{a.nome}</strong></td><td>{a.contacto ?? '—'}</td><td>{a.provinciaNome ?? a.provincia}{a.municipio && ` · ${a.municipio}`}</td><td className="num">{numero(a.fazendas ?? 0)}</td><td className="num">{numero(a.areaHa ?? 0)} ha</td><td className="num">{numero(a.apolicesActivas ?? 0)}</td><td>{dataHora(a.ultimaActividade)}</td></tr>)}
-        </tbody></table></div>}
-      </ListaPaginada>
-      <p className="secundario pequeno">Contactos mascarados. Exportação CSV: em breve.</p>
-    </Bloco>
+    <div className="pilha-g agricultores-pagina">
+      <div className="agricultores-ferramentas">
+        <label className="agricultores-pesquisa"><Icone nome="lupa" tamanho={18} /><span className="sr-only">Pesquisar agricultores</span><input type="search" value={pesquisa} onChange={(e) => setPesquisa(e.target.value)} placeholder="Pesquisar em agricultores…" /></label>
+        <button className={`botao botao-sec ${filtrosAbertos ? 'activo' : ''}`} onClick={() => setFiltrosAbertos((x) => !x)} aria-expanded={filtrosAbertos}><Icone nome="parametros" tamanho={16} /> Filtros</button>
+        <button className="botao botao-sec agricultores-exportar" onClick={async () => {
+          try {
+            const pagina = await staff.agricultores(1, 100, { q: q || undefined, provincia: provincia || undefined, estado: estado || undefined })
+            const linhas = [['ID', 'Nome', 'Contacto', 'Província', 'Fazendas', 'Área (ha)', 'Apólices activas', 'Estado'], ...pagina.itens.map((a) => [a.id, a.nome, a.contacto, a.provinciaNome ?? a.provincia, a.fazendas, a.areaHa, a.apolicesActivas, a.estado])]
+            const csv = linhas.map((linha) => linha.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')
+            const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
+            const link = document.createElement('a'); link.href = url; link.download = 'agricultores.csv'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+          } catch (x) { setErro(mensagemDeErro(x)) }
+        }} title="Exporta até 100 agricultores, conforme o limite da API"><Icone nome="documento" tamanho={16} /> Exportar</button>
+      </div>
+      {filtrosAbertos && <div className="nossa-filtro-expandido agricultores-filtros"><label><span>Província</span><select value={provincia} onChange={(e) => setProvincia(e.target.value)}><option value="">Todas as províncias</option>{(provincias.dados ?? []).map((p) => <option key={p.codigo} value={p.codigo}>{p.nome}</option>)}</select></label><label><span>Estado da carteira</span><select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="">Todos</option><option value="Activo">Com apólices activas</option><option value="Inactivo">Sem apólices activas</option></select></label><button className="botao-texto" onClick={() => { setProvincia(''); setEstado('') }}>Limpar filtros</button></div>}
+      {!novoAberto && <Erro texto={erro} />}
+      <Bloco className="agricultores-lista-bloco">
+        <Cabecalho kicker="N02 · LISTA OPERACIONAL" titulo="Agricultores" accoes={<span className="agricultores-atualizado"><i /> Contactos mascarados</span>} />
+        <ListaPaginada key={`${q}|${provincia}|${estado}`} carregar={(p, t, s) => staff.agricultores(p, t, { q: q || undefined, provincia: provincia || undefined, estado: estado || undefined }, { signal: s })} deps={[q, provincia, estado]} singular="agricultor" pluralNome="agricultores" vazio={{ titulo: 'Nenhum agricultor encontrado' }}>
+          {(itens, recarregar) => <>
+            <div className="tabela-rolar agricultores-tabela-wrap"><table className="tabela agricultores-tabela"><thead><tr><th>Referência</th><th>Cliente / âmbito</th><th>Contacto</th><th>Fazendas / área</th><th>Apólices activas</th><th>Última actividade</th><th>Estado</th><th><span className="sr-only">Acções</span></th></tr></thead><tbody>
+              {itens.map((a) => <tr key={a.id}><td><strong className="agricultor-referencia" title={a.id ?? undefined}>{a.id ? a.id.slice(0, 8).toUpperCase() : '—'}</strong></td><td><strong>{a.nome ?? '—'}</strong><small>{[a.municipio, a.provinciaNome ?? a.provincia].filter(Boolean).join(' · ') || 'Localização por confirmar'}</small></td><td>{a.contacto ?? '—'}</td><td><strong>{numero(a.fazendas ?? 0)} fazendas</strong><small>{numero(a.areaHa ?? 0)} ha registados</small></td><td>{numero(a.apolicesActivas ?? 0)}</td><td>{dataHora(a.ultimaActividade)}</td><td><Etiqueta estado={a.estado} /></td><td><button className="agricultores-ver" aria-label={`Ver ficha de ${a.nome ?? 'agricultor'}`} title="Ver ficha" onClick={() => setDetalheId(a.id ?? '')}><Icone nome="avancar" tamanho={16} /></button></td></tr>)}
+            </tbody></table></div>
+            {itens.length > 0 && <p className="agricultores-nota">Os contactos apresentados estão mascarados conforme as permissões da carteira.</p>}
+            {novoAberto && <RegistarAgricultor nome={novo.nome ?? ''} email={novo.email ?? ''} nif={novo.nif ?? ''} telefone={novo.telefone ?? ''} erro={erro} ocupado={ocupado} onMudar={setNovo} onFechar={() => { if (!ocupado) setNovoAberto(false) }} onSubmeter={(e) => void criar(e, recarregar)} />}
+            {detalheId && <DetalheAgricultor id={detalheId} onFechar={() => setDetalheId('')} />}
+          </>}
+        </ListaPaginada>
+      </Bloco>
+      <p className="nossa-permissoes-aviso"><Icone nome="escudo" tamanho={17} /><span><strong>Âmbito e permissões aplicados</strong><small>A lista respeita a equipa e a região autorizadas. Dados de contacto completos dependem das permissões atribuídas.</small></span></p>
+    </div>
   )
+}
+
+function RegistarAgricultor({ nome, email, nif, telefone, erro, ocupado, onMudar, onFechar, onSubmeter }: {
+  nome: string; email: string; nif: string; telefone: string; erro: string; ocupado: boolean
+  onMudar: (valor: CreateAgricultorRequest) => void; onFechar: () => void; onSubmeter: (e: FormEvent<HTMLFormElement>) => void
+}) {
+  const campo = (chave: keyof CreateAgricultorRequest, valor: string) => onMudar({ nome, email, nif, telefone, [chave]: valor })
+  return <div className="nossa-modal" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar() }}><form className="dialogo-fazenda-form" role="dialog" aria-modal="true" aria-labelledby="novo-agricultor-titulo" onSubmit={onSubmeter}>
+    <header><p className="agricultor-mini-kicker">N02 · NOVO REGISTO</p><h2 id="novo-agricultor-titulo">Registar agricultor</h2><p className="secundario">Preencha os dados de identificação do cliente.</p></header>
+    <label className="campo"><span>Nome completo</span><input required minLength={2} autoFocus autoComplete="name" value={nome} onChange={(e) => campo('nome', e.target.value)} /></label>
+    <label className="campo"><span>Email</span><input required type="email" autoComplete="email" value={email} onChange={(e) => campo('email', e.target.value)} /></label>
+    <div className="nossa-modal-duas-colunas"><label><span>NIF</span><input required maxLength={20} value={nif} onChange={(e) => campo('nif', e.target.value)} /></label><label><span>Telefone (opcional)</span><input type="tel" autoComplete="tel" value={telefone} onChange={(e) => campo('telefone', e.target.value)} /></label></div>
+    <Erro texto={erro} /><div className="dialogo-accoes"><button type="button" className="botao botao-sec" disabled={ocupado} onClick={onFechar}>Cancelar</button><button className="botao" disabled={ocupado}>{ocupado ? 'A registar…' : 'Registar agricultor'}</button></div>
+  </form></div>
+}
+
+function DetalheAgricultor({ id, onFechar }: { id: string; onFechar: () => void }) {
+  const pedido = usePedido((s) => staff.agricultor(id, { signal: s }), [id])
+  return <div className="nossa-modal" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar() }}><section className="dialogo-fazenda-form" role="dialog" aria-modal="true" aria-labelledby="ficha-agricultor-titulo">
+    <header><p className="agricultor-mini-kicker">N02 · FICHA DO CLIENTE</p><h2 id="ficha-agricultor-titulo">{pedido.dados?.nome ?? 'Agricultor'}</h2><p className="secundario">Dados fornecidos pelo serviço de carteira.</p></header>
+    {pedido.erro ? <Erro texto={pedido.erro} /> : pedido.aCarregar ? <p className="estado">A carregar ficha…</p> : pedido.dados && <div className="nossa-detalhes-grelha"><article><span>Email</span><strong>{pedido.dados.email ?? '—'}</strong></article><article><span>NIF</span><strong>{pedido.dados.nif ?? '—'}</strong></article><article><span>Telefone</span><strong>{pedido.dados.telefone ?? '—'}</strong></article><article><span>Fazendas</span><strong>{pedido.dados.fazendas?.length ?? 0}</strong></article></div>}
+    <div className="dialogo-accoes"><button className="botao botao-sec" onClick={onFechar}>Fechar</button></div>
+  </section></div>
 }
 
 // ---------- N04 ----------
 export function Produtos() {
   const p = usePedido((s) => regras.produtos(true, { signal: s }), [])
+  const [pesquisa, setPesquisa] = useState('')
+  const [estado, setEstado] = useState('')
+  const [cultura, setCultura] = useState('')
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
+  const [seleccionado, setSeleccionado] = useState<ProdutoResponse | null>(null)
+  const produtosMvp = useMemo(() => (p.dados ?? []).filter((x) => ehCulturaMvp(x.cultura)), [p.dados])
+  const produtos = useMemo(() => produtosMvp.filter((x) => {
+    const q = pesquisa.trim().toLocaleLowerCase('pt-PT')
+    const culturaNome = nomeCulturaMvp(x.cultura, x.culturaNome)
+    const texto = [x.nome, culturaNome, x.regiaoNome, x.regiaoCodigo, x.id].filter(Boolean).join(' ').toLocaleLowerCase('pt-PT')
+    return (!q || texto.includes(q)) && (!estado || (estado === 'Activo' ? x.activo : !x.activo)) && (!cultura || culturaNome === cultura)
+  }), [produtosMvp, pesquisa, estado, cultura])
+  const culturas = useMemo(() => [...new Set(produtosMvp.map((x) => nomeCulturaMvp(x.cultura, x.culturaNome)))].sort((a, b) => a.localeCompare(b, 'pt-PT')), [produtosMvp])
+  function exportar() {
+    const linhas = [['Referência', 'Produto', 'Cultura', 'Região', 'Versão', 'Taxa de prémio', 'Capital por hectare (AOA)', 'Apólices em vigor', 'Estado'], ...produtos.map((x) => [x.id, x.nome, nomeCulturaMvp(x.cultura, x.culturaNome), x.regiaoNome, x.versao, x.taxaPremio, x.capitalPorHectare, x.apolicesEmVigor, x.activo ? 'Activo' : 'Inactivo'])]
+    const csv = linhas.map((linha) => linha.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a'); link.href = url; link.download = 'produtos.csv'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   return (
-    <Bloco>
-      <Cabecalho kicker="PRODUTO" titulo="Produtos de seguro" accoes={<Link className="botao botao-sec" to="/nossa/parametros">Regras e aprovações</Link>} />
-      <Conteudo pedido={p} vazio={(l) => !l.some((x) => ehCulturaMvp(x.cultura)) ? <Vazio titulo="Sem produtos" /> : null}>
-        {(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Produto</th><th>Cultura</th><th>Região</th><th className="num">Versão</th><th className="num">Taxa</th><th className="num">Capital/ha</th><th className="num">Em vigor</th><th>Estado</th></tr></thead><tbody>
-          {l.filter((x) => ehCulturaMvp(x.cultura)).map((x) => <tr key={x.id}><td><strong>{x.nome}</strong>{x.demo && <> <EtiquetaIlustrativa estado="Ilustrativo" /></>}</td><td>{nomeCulturaMvp(x.cultura, x.culturaNome)}</td><td>{x.regiaoNome ?? '—'}</td><td className="num">v{x.versao}</td><td className="num">{percentagem(x.taxaPremio ?? 0)}</td><td className="num">{aoa(x.capitalPorHectare ?? 0, { casas: false })}</td><td className="num">{numero(x.apolicesEmVigor ?? 0)}</td><td><Etiqueta estado={x.activo ? 'Activo' : 'Inactivo'} /></td></tr>)}
-        </tbody></table></div>}
-      </Conteudo>
-    </Bloco>
+    <div className="pilha-g produtos-pagina">
+      <div className="produtos-ferramentas">
+        <label className="produtos-pesquisa"><Icone nome="lupa" tamanho={18} /><span className="sr-only">Pesquisar produtos</span><input type="search" value={pesquisa} onChange={(e) => setPesquisa(e.target.value)} placeholder="Pesquisar em produtos…" /></label>
+        <button className={`botao botao-sec ${filtrosAbertos ? 'activo' : ''}`} onClick={() => setFiltrosAbertos((x) => !x)} aria-expanded={filtrosAbertos}><Icone nome="parametros" tamanho={16} /> Filtros</button>
+        <button className="botao botao-sec" onClick={exportar}><Icone nome="documento" tamanho={16} /> Exportar</button>
+        <Link className="botao produtos-regras" to="/nossa/parametros"><Icone nome="mais" tamanho={16} /> Regras e aprovações</Link>
+
+      </div>
+      {filtrosAbertos && <div className="nossa-filtro-expandido produtos-filtros"><label><span>Estado</span><select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="">Todos os estados</option><option value="Activo">Activo</option><option value="Inactivo">Inactivo</option></select></label><label><span>Cultura</span><select value={cultura} onChange={(e) => setCultura(e.target.value)}><option value="">Todas as culturas</option>{culturas.map((x) => <option key={x}>{x}</option>)}</select></label><button className="botao-texto" onClick={() => { setEstado(''); setCultura('') }}>Limpar filtros</button></div>}
+      <Bloco className="produtos-lista-bloco">
+        <Cabecalho kicker="N04 · LISTA OPERACIONAL" titulo="Produtos" accoes={<span className="agricultores-atualizado"><i /> Dados actualizados</span>} />
+        <Conteudo pedido={p} vazio={() => produtosMvp.length === 0 ? <Vazio titulo="Sem produtos disponíveis para as culturas suportadas" /> : produtos.length === 0 ? <Vazio titulo="Nenhum produto corresponde aos filtros" /> : null}>
+          {() => <div className="tabela-rolar"><table className="tabela produtos-tabela"><thead><tr><th>Referência</th><th>Produto / cobertura</th><th>Cultura</th><th>Região</th><th>Versão</th><th className="num">Taxa</th><th className="num">Capital/ha</th><th className="num">Apólices</th><th>Estado</th><th><span className="sr-only">Acções</span></th></tr></thead><tbody>
+            {produtos.map((x) => <tr key={x.id}><td><strong className="produto-referencia" title={x.id ?? undefined}>{x.id ? x.id.slice(0, 8).toUpperCase() : '—'}</strong></td><td><strong>{x.nome ?? 'Produto sem nome'}</strong>{x.demo && <small><EtiquetaIlustrativa estado="Ilustrativo" /></small>}</td><td>{nomeCulturaMvp(x.cultura, x.culturaNome)}</td><td>{x.regiaoNome ?? x.regiaoCodigo ?? 'Todas'}</td><td>v{numero(x.versao ?? 0)}</td><td className="num">{percentagem(x.taxaPremio ?? 0)}</td><td className="num">{aoa(x.capitalPorHectare ?? 0, { casas: false })}</td><td className="num">{numero(x.apolicesEmVigor ?? 0)}</td><td><Etiqueta estado={x.activo ? 'Activo' : 'Inactivo'} /></td><td><button className="produtos-ver" aria-label={`Ver produto ${x.nome ?? ''}`} title="Ver produto" onClick={() => setSeleccionado(x)}><Icone nome="avancar" tamanho={16} /></button></td></tr>)}
+          </tbody></table></div>}
+        </Conteudo>
+      </Bloco>
+      <p className="nossa-permissoes-aviso"><Icone nome="escudo" tamanho={17} /><span><strong>Âmbito e permissões aplicados</strong><small>Os produtos e as regiões apresentados seguem as regras da carteira. Alterações de parâmetros e publicação de versões exigem as permissões correspondentes.</small></span></p>
+      {seleccionado && <div className="nossa-modal" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSeleccionado(null) }}><section className="dialogo-fazenda-form produto-ficha" role="dialog" aria-modal="true" aria-labelledby="produto-ficha-titulo">
+        <header><p className="agricultor-mini-kicker">N04 · FICHA DO PRODUTO · V{seleccionado.versao ?? 0}</p><h2 id="produto-ficha-titulo">{seleccionado.nome ?? 'Produto'}</h2><p className="secundario">{nomeCulturaMvp(seleccionado.cultura, seleccionado.culturaNome)} · {seleccionado.regiaoNome ?? seleccionado.regiaoCodigo ?? 'Todas as regiões'}</p></header>
+        <div className="nossa-detalhes-grelha"><article><span>Taxa de prémio</span><strong>{percentagem(seleccionado.taxaPremio ?? 0)}</strong></article><article><span>Capital por hectare</span><strong>{aoa(seleccionado.capitalPorHectare ?? 0, { casas: false })}</strong></article><article><span>Apólices em vigor</span><strong>{numero(seleccionado.apolicesEmVigor ?? 0)}</strong></article><article><span>Raio máximo da estação</span><strong>{seleccionado.raioMaximoEstacaoKm ? `${numero(seleccionado.raioMaximoEstacaoKm)} km` : '—'}</strong></article></div>
+        {!!seleccionado.fases?.length && <section className="produto-fases"><h3>Fases de cobertura</h3>{seleccionado.fases.map((fase, i) => <article key={fase.id ?? fase.indice ?? i}><strong>{fase.nome ?? `Fase ${i + 1}`}</strong><span>Dias {fase.diaInicio ?? '—'}–{fase.diaFim ?? '—'} · Peso {percentagem(fase.pesoCapital ?? 0)}</span><small>{fase.indiceNome ?? fase.indice ?? 'Índice'} · gatilho {numero(fase.gatilhoMm ?? 0)} mm · saída {numero(fase.saidaMm ?? 0)} mm</small></article>)}</section>}
+        {seleccionado.avisos?.length ? <div className="pilha">{seleccionado.avisos.map((x) => <p key={x} className="estado estado-aviso">{x}</p>)}</div> : null}
+        <div className="dialogo-accoes"><Link className="botao botao-sec" to="/nossa/parametros">Regras e versões</Link><button className="botao botao-sec" onClick={() => setSeleccionado(null)}>Fechar</button></div>
+      </section></div>}
+    </div>
   )
 }
 
