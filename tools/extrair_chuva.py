@@ -5,6 +5,8 @@ extrair_chuva.py: extrai séries de chuva acumulada para pontos de Angola e escr
 Fontes (mapeamento em tools/extrair_chuva.json; o código não conhece nomes de fontes fora desse ficheiro):
   - CHIRPS v3.0, pêntadas, subconjunto África (Climate Hazards Center, UCSB).
     Licença: CC BY 4.0. Citar https://doi.org/10.15780/G2JQ0P e Funk et al. (2026), https://doi.org/10.1038/s41597-026-07096-4
+  - CHIRPS v2.0, diário, 0,05° (CHC). Lê só a zona configurada dos .nc anuais, por pedidos HTTP parciais.
+    Licença: CC0. Citar Funk et al. (2015), https://doi.org/10.1038/sdata.2015.66
   - ERA5-Land hourly time-series (Copernicus C3S). Chuva desacumulada: o valor vem acumulado desde as 00 UTC.
     Licença: CC BY 4.0 (licença CC-BY do Climate Data Store). Citar https://doi.org/10.24381/ee82e357
   - TAMSAT v3.1, diário (Universidade de Reading). Opcional.
@@ -20,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -29,6 +32,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -543,8 +547,164 @@ def extrair_tamsat(ctx: Contexto, f: dict) -> Extraccao:
     return Extraccao(obs, origens, [f"Dias sem ficheiro publicado (404): {nao_publicados}, sem linha no CSV."])
 
 
+class _FicheiroHttp(io.RawIOBase):
+    """Ficheiro remoto só de leitura, por pedidos parciais (Range): o leitor HDF5 só traz os blocos da zona pedida."""
+    BLOCO = 1 << 18
+    MAX_BLOCOS = 64
+
+    def __init__(self, url: str, user_agent: str):
+        self.url, self.ua, self.pos, self.lidos = url, user_agent, 0, 0
+        self.blocos: dict[int, bytes] = {}
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": user_agent})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            self.tamanho = int(r.headers["Content-Length"])
+            self.modificado = r.headers.get("Last-Modified")
+
+    def _pedir(self, inicio: int, fim: int) -> bytes:
+        for i in range(6):
+            try:
+                req = urllib.request.Request(self.url, headers={"User-Agent": self.ua, "Range": f"bytes={inicio}-{fim - 1}"})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    dados = r.read()
+                    if r.status != 206 or len(dados) != fim - inicio:
+                        raise ErroExtracao("LEITURA_PARCIAL", f"{self.url}: o servidor não respeitou o intervalo pedido.")
+                self.lidos += len(dados)
+                return dados
+            except urllib.error.HTTPError as e:
+                if e.code not in (429, 500, 502, 503, 504) or i == 5:
+                    raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead):
+                if i == 5:
+                    raise
+            time.sleep(5 * (i + 1))
+        raise RuntimeError("inalcançável")
+
+    def readinto(self, destino) -> int:
+        n = min(len(destino), self.tamanho - self.pos)
+        if n <= 0:
+            return 0
+        fim = self.pos + n
+        if n >= self.BLOCO:  # bloco de dados comprimido: um só pedido, sem cache
+            dados = self._pedir(self.pos, fim)
+        else:
+            partes = []
+            for b in range(self.pos // self.BLOCO, (fim - 1) // self.BLOCO + 1):
+                if b not in self.blocos:
+                    if len(self.blocos) >= self.MAX_BLOCOS:
+                        self.blocos.pop(next(iter(self.blocos)))
+                    self.blocos[b] = self._pedir(b * self.BLOCO, min((b + 1) * self.BLOCO, self.tamanho))
+                partes.append(self.blocos[b])
+            base = self.pos // self.BLOCO * self.BLOCO
+            dados = b"".join(partes)[self.pos - base:fim - base]
+        destino[:n] = dados
+        self.pos = fim
+        return n
+
+    def seek(self, pos: int, whence: int = 0) -> int:
+        self.pos = pos + (0, self.pos, self.tamanho)[whence]
+        return self.pos
+
+    def tell(self) -> int:
+        return self.pos
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+
+def _indices(eixo, minimo: float, maximo: float) -> tuple[int, int]:
+    """Índices [i0, i1) das células cujo centro está entre minimo e maximo (eixo crescente)."""
+    dentro = [i for i, v in enumerate(eixo) if minimo <= v <= maximo]
+    if not dentro:
+        raise ErroExtracao("ZONA_VAZIA", f"Nenhuma célula entre {minimo} e {maximo}.")
+    return dentro[0], dentro[-1] + 1
+
+
+def _ler_ano_chirps_v2(url: str, f: dict, ua: str, destino: str) -> dict:
+    """Recorta um .nc anual à zona e guarda-o em cache (.npz + .json). Corre num processo próprio."""
+    import h5py
+    import numpy as np
+    z = f["zona"]
+    remoto = _FicheiroHttp(url, ua)
+    with h5py.File(remoto, "r") as h:
+        var = h[f["variavel"]]
+        unidade = var.attrs["units"].decode()
+        if unidade != f["unidade"]:
+            raise ErroExtracao("UNIDADE_INESPERADA", f"{url}: {unidade!r}, esperava {f['unidade']!r}.")
+        lats, lons = h["latitude"][:], h["longitude"][:]
+        y0, y1 = _indices(lats, z["lat_min"], z["lat_max"])
+        x0, x1 = _indices(lons, z["lon_min"], z["lon_max"])
+        base = h["time"].attrs["units"].decode()  # "days since 1980-1-1 0:0:0"
+        a, m, d = (int(v) for v in base.split("since ")[1].split()[0].split("-"))
+        datas = [(date(a, m, d) + timedelta(days=int(t))).isoformat() for t in h["time"][:]]
+        chuva = var[:, y0:y1, x0:x1].astype("<f4")
+        meta = {"url": url, "tamanho": remoto.tamanho, "last_modified": remoto.modificado, "bytes_lidos": remoto.lidos,
+                "sha256_zona": hashlib.sha256(chuva.tobytes()).hexdigest(), "zona": z,
+                "lido_em": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    caminho = Path(destino)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    tmp = caminho.with_suffix(".tmp.npz")
+    np.savez_compressed(tmp, chuva=chuva, lat=lats[y0:y1], lon=lons[x0:x1], datas=np.array(datas))
+    tmp.replace(caminho)
+    caminho.with_suffix(".json").write_text(json.dumps(meta), encoding="utf-8")
+    return meta
+
+
+def extrair_chirps_v2(ctx: Contexto, f: dict) -> Extraccao:
+    """
+    CHIRPS v2.0 diário. Cada .nc anual (~1 GB) é lido por pedidos parciais: só vêm os blocos da zona (as três províncias do
+    piloto). O recorte fica em cache, por isso uma célula nova dentro da zona não volta a precisar de rede.
+    """
+    inicio = max(ctx.inicio, date.fromisoformat(f["inicio_dados"]))
+    anos = list(range(inicio.year, ctx.fim.year + 1))
+    pasta = ctx.cache / "chirps_v2"
+    z = f["zona"]
+    for p in ctx.pontos:
+        if not (z["lat_min"] <= p.lat <= z["lat_max"] and z["lon_min"] <= p.lon <= z["lon_max"]):
+            raise ErroExtracao("PONTO_FORA_DA_ZONA", f"{p.id} ({p.lat}, {p.lon}) está fora da zona configurada.")
+
+    def recorte(ano: int) -> Path:
+        return pasta / f"{ano}.npz"
+
+    def em_cache(ano: int) -> bool:
+        meta = _cache_json(recorte(ano).with_suffix(".json"))
+        return meta is not None and meta["zona"] == z and recorte(ano).is_file()
+
+    por_ler = [a for a in anos if not em_cache(a)]
+    mb = len(por_ler) * f["mb_por_ano_estimado"]
+    ctx.log(f"CHIRPS v2: {len(anos)} anos, {len(por_ler)} por ler (~{mb:,.0f} MB estimados).")
+    _confirmar_volume(ctx, mb, "CHIRPS v2")
+    if ctx.plano:
+        return Extraccao([], [], [])
+    if por_ler:
+        with ProcessPoolExecutor(max_workers=f["processos"]) as ex:
+            tarefas = {ex.submit(_ler_ano_chirps_v2, f["url_base"] + f["padrao_ficheiro"].format(ano=a), f,
+                                 ctx.cfg["user_agent"], str(recorte(a))): a for a in por_ler}
+            for t in as_completed(tarefas):
+                ctx.log(f"CHIRPS v2: {tarefas[t]} lido ({t.result()['bytes_lidos'] / 1e6:.1f} MB)")
+
+    import numpy as np
+    obs: list[Observacao] = []
+    origens: list[Origem] = []
+    for ano in anos:
+        meta = _cache_json(recorte(ano).with_suffix(".json")) or {}
+        origens.append(Origem(meta["url"], {k: v for k, v in meta.items() if k != "url"}))
+        with np.load(recorte(ano)) as r:
+            chuva, lat, lon, datas = r["chuva"], r["lat"], r["lon"], [date.fromisoformat(str(d)) for d in r["datas"]]
+        for p in ctx.pontos:
+            i, j = int(abs(lat - p.lat).argmin()), int(abs(lon - p.lon).argmin())
+            for d, bruto in zip(datas, chuva[:, i, j]):
+                if inicio <= d <= ctx.fim:
+                    v = valor_valido(float(bruto), f["codigos_em_falta"], f["valor_minimo_valido"])
+                    obs.append(Observacao(f["codigo"], p.local, d, d, para_decimal(v), f["versao"]))
+    return Extraccao(obs, origens, ["Leitura parcial dos .nc anuais: sha256_zona é o hash do recorte (float32), não do ficheiro inteiro."])
+
+
 EXTRACTORES: dict[str, Callable[[Contexto, dict], Extraccao]] = {
     "chirps": extrair_chirps,
+    "chirps_v2": extrair_chirps_v2,
     "era5land": extrair_era5,
     "tamsat": extrair_tamsat,
 }

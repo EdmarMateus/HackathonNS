@@ -32,6 +32,26 @@
       "pausa_entre_ficheiros_s": 0.3,
       "kb_lidos_por_ficheiro_estimado": 60
     },
+    "chirps_v2": {
+      "codigo": "CHIRPS",
+      "papel_recomendado": "Confirmacao",
+      "nome": "CHIRPS v2.0 (diário, 0,05°)",
+      "granularidade": "diaria",
+      "licenca": "Creative Commons CC0 / domínio público (CHC, UCSB); a citação é pedida. Compatível com CC BY 4.0",
+      "citacao": "Funk, C. et al. (2015), The climate hazards infrared precipitation with stations, Sci Data 2, 150066, https://doi.org/10.1038/sdata.2015.66",
+      "pagina_oficial": "https://www.chc.ucsb.edu/data/chirps",
+      "url_base": "https://data.chc.ucsb.edu/products/CHIRPS/v2.0/global_daily/netcdf/p05/",
+      "padrao_ficheiro": "chirps-v2.0.{ano}.days_p05.nc",
+      "variavel": "precip",
+      "versao": "v2.0-final",
+      "unidade": "mm/day",
+      "codigos_em_falta": [-9999.0],
+      "valor_minimo_valido": 0.0,
+      "inicio_dados": "1981-01-01",
+      "zona": {"lat_min": -16.5, "lat_max": -8.7, "lon_min": 13.0, "lon_max": 16.9},
+      "processos": 3,
+      "mb_por_ano_estimado": 25
+    },
     "era5land": {
       "codigo": "ERA5LAND",
       "nome": "ERA5-Land hourly time-series (Copernicus C3S)",

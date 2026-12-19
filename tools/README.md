@@ -84,6 +84,21 @@ A extracção pode ser retomada. Cada ficheiro lido fica em `.cache/` e uma nova
 
 Esta ferramenta só extrai. Não afirma nenhuma precisão das fontes: viés, erro absoluto médio, RMSE e correlação por fonte e região medem-se contra estações (INAMET) quando houver séries, e o risco de base estima-se no backtest.
 
+## inamet_prep.py e chirps_cog.py (séries do piloto, Anexo A)
+
+```bash
+# 1. Normaliza as 13 estações (DATA_DIR, por defeito ./data) e escreve out/qualidade.md; não toca na BD
+.venv/bin/python inamet_prep.py
+# 2. CHIRPS v2.0 mensal 1991–2025, 1 píxel por estação (COG da Digital Earth Africa, ~5 min) → out/chirps_mensal.csv
+.venv/bin/python chirps_cog.py mensal
+# 3. Semeia as estações e importa as duas séries. Idempotente. Recusa BD não local sem --permitir-remoto
+DATABASE_URL=postgresql://... .venv/bin/python inamet_prep.py --importar
+# Preencher uma falha (A.7): só os dias pedidos (máx. 31), só o píxel do ponto
+.venv/bin/python chirps_cog.py diario --ponto INAMET-CELA-BAMBUCA --lat -11.116667 --lon 15.016667 --dias 2020-01-15
+```
+
+As leituras ficam em `observacoes_precipitacao`; a vista `leituras_precipitacao` mostra-as com fonte, versão, flag, SHA-256 e data de ingestão.
+
 ## extrair_para_canonico.py
 
 Converte formatos que o backend .NET não lê para o CSV canónico `observacao_v1`, que se envia com `POST /api/v1/lotes` (ver [`docs/fonte-no-dia.md`](../docs/fonte-no-dia.md)). O backend só ingere o canónico.
@@ -106,6 +121,16 @@ python3 -m unittest -v test_extrair_para_canonico.py   # funções puras, só bi
 ```
 
 Regras: falta fica vazia com qualidade `EmFalta` (nunca zero); um negativo que não seja código de falta, um texto que não seja número, uma estação sem ponto ou o mesmo dia com dois valores param a extracção com um código (`VALOR_NEGATIVO`, `VALOR_ILEGIVEL`, `ESTACAO_EM_FALTA`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`). O `hashBruto` de cada linha é o sha256 do ficheiro original; o CSV traz em `#` a origem e a configuração usada.
+
+## chirps_celulas.py e ggpen_prep.py
+
+Preparam os ficheiros que a API lê em `Backend/dados/` (Anexo A.1 e A.4). Só se correm quando os dados de origem mudam.
+
+```bash
+python3 tools/chirps_celulas.py   # CHIRPS mensal 1991–2025 das células de 0,05° das 3 províncias (lê só a janela; ~4 min)
+python3 tools/ggpen_prep.py       # máscara agrícola, aptidão, limites e relevo, a partir de DATA_DIR/GGPEN
+python3 -m unittest -v tools/test_camadas.py
+```
 
 ## verificar_segredos.py
 

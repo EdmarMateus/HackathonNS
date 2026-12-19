@@ -7,3 +7,13 @@ TestResults/
 # Capturas da revisão visual (Playwright)
 front/qa/
 **/node_modules/
+
+# Dados brutos (caminho em DATA_DIR, por defeito ./data) e saídas/ambiente dos scripts
+/data/
+tools/.venv/
+tools/.cache/
+tools/out/*
+!tools/out/qualidade.md
+__pycache__/
+
+
