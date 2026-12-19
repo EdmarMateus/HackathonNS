@@ -210,5 +210,12 @@ export const campo = {
 export const demo = {
   fluxo: (c: string) => http.post<T.DemoFluxoResponse>(rota('/api/v1/demo/fluxo/{cenario}', { cenario: c }), undefined, { semRepeticao: true }),
   carteira: () => http.post<T.DemoCarteiraResponse>(rota('/api/v1/demo/carteira'), undefined, { semRepeticao: true }),
+  sessao: (o: O = {}) => http.get<T.DemoSessaoResponse>(rota('/api/v1/demo/sessao'), o),
+  repor: () => http.delete<T.DemoReporResponse>(rota('/api/v1/demo/sessao'), { semRepeticao: true }),
+  criarApolice: (parcelaId: string) => http.post<T.DemoApoliceResponse>(rota('/api/v1/demo/sessao/parcelas/{parcelaId}/apolice', { parcelaId }), undefined, { semRepeticao: true }),
+  injectar: (id: string, cenario: string) => http.post<T.DemoApoliceResponse>(rota('/api/v1/demo/sessao/apolices/{id}/chuva/{cenario}', { id, cenario }), undefined, { semRepeticao: true }),
+  avancar: (id: string) => http.post<T.DemoApoliceResponse>(rota('/api/v1/demo/sessao/apolices/{id}/avancar', { id }), undefined, { semRepeticao: true }),
+  reenviar: (id: string) => http.post<T.DemoApoliceResponse>(rota('/api/v1/demo/sessao/apolices/{id}/reenviar', { id }), undefined, { semRepeticao: true }),
+  falhar: (id: string) => http.post<T.DemoApoliceResponse>(rota('/api/v1/demo/sessao/apolices/{id}/falha', { id }), undefined, { semRepeticao: true }),
   apagar: () => http.delete<T.DemoRemocaoResponse>(rota('/api/v1/demo'), { semRepeticao: true }),
 }

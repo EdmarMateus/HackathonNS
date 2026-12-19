@@ -11,8 +11,9 @@ namespace CadeLabs.Application.Services;
 
 /// <summary>Só para os cenários [DEMO]: o dia em que se avalia e, se preciso, a série em vez da gravada. Nunca vem de um pedido da API.</summary>
 /// <param name="Principal">Chuva diária da fonte principal; nulo: a série real.</param>
+/// <param name="Fonte">Fonte a gravar na evidência em vez da principal (DEMO, na chuva injectada).</param>
 /// <param name="ConfirmacaoRazao">Fonte de confirmação ÷ principal, quando o cenário a fornece (1 = iguais); nulo: o CHIRPS real.</param>
-public record SimulacaoEvento(DateOnly Hoje, IReadOnlyDictionary<DateOnly, decimal>? Principal = null, decimal? ConfirmacaoRazao = null, string? Nota = null);
+public record SimulacaoEvento(DateOnly Hoje, IReadOnlyDictionary<DateOnly, decimal>? Principal = null, decimal? ConfirmacaoRazao = null, string? Nota = null, string? Fonte = null);
 
 /// <summary>Evidência de um evento (A.6): o conjunto de dados que o produziu.</summary>
 public record EvidenciaIndice(string Fonte, string Versao, DateTime ExtraidoEm, decimal NormalMm, string? FonteConfirmacao, decimal? NormalConfirmacaoMm,
@@ -117,7 +118,7 @@ public class SerieIndiceService(IRiscoRepository series, IObservacaoChuvaReposit
         }
         dias = dias.Select(d => d with { ConfirmacaoMm = d.ConfirmacaoMm is { } v ? Arredondamento.MmGuardado(v) : null }).ToList();
         if (normalConfirmacao is not null) versao.Add($"{Chirps} {(simulacao?.ConfirmacaoRazao is null ? camadas.VersaoChirps : "demonstração")}");
-        return new(c.FontePrincipal, string.Join("; ", versao.Distinct()), clock.AgoraUtc, c.NormalMm, confirma ? Chirps : null, normalConfirmacao, factor, simulada, simulacao?.Nota, dias);
+        return new(simulacao?.Fonte ?? c.FontePrincipal, string.Join("; ", versao.Distinct()), clock.AgoraUtc, c.NormalMm, confirma ? Chirps : null, normalConfirmacao, factor, simulada, simulacao?.Nota, dias);
     }
 
     /// <summary>CHIRPS diário gravado no local da estação, se houver.</summary>

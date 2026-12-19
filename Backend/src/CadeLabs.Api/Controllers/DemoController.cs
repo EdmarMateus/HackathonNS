@@ -7,8 +7,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CadeLabs.Api.Controllers;
 
-/// <summary>Cenários de demonstração. Tudo o que criam fica num agricultor "[DEMO] ...".</summary>
+/// <summary>
+/// Demonstração: só o Gestor e só com DEMO_ENABLED=true. A carteira e os fluxos criam agricultores "[DEMO] …"; a sessão cria apólices DEMO-…
+/// em parcelas marcadas, com chuva da fonte DEMO.
+/// </summary>
 [Authorize(Policy = Politicas.PodeConfigurar)]
+[TypeFilter(typeof(DemoActivoFilter))]
 [ApiController]
 [Route("api/v1/demo")]
 public class DemoController(IDemoService service) : ControllerBase
@@ -27,4 +31,34 @@ public class DemoController(IDemoService service) : ControllerBase
     [HttpPost("fluxo/{cenario}")]
     public async Task<ActionResult<DemoFluxoResponse>> Fluxo(CenarioFluxo cenario, [FromServices] IDemoFluxoService fluxo, CancellationToken ct) =>
         Ok(await fluxo.CorrerAsync(cenario, ct));
+
+    /// <summary>Parcelas marcadas, cenários de chuva e apólices DEMO com o seu estado.</summary>
+    [HttpGet("sessao")]
+    public async Task<ActionResult<DemoSessaoResponse>> Sessao([FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.ObterAsync(ct));
+
+    /// <summary>Repõe a demonstração: apaga só as apólices e propostas DEMO, o que depende delas e a chuva injectada.</summary>
+    [HttpDelete("sessao")]
+    public async Task<ActionResult<DemoReporResponse>> Repor([FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.ReporAsync(ct));
+
+    /// <summary>Apólice DEMO da campanha actual numa parcela marcada. Pode passar a janela de vendas; fica na auditoria.</summary>
+    [HttpPost("sessao/parcelas/{parcelaId:guid}/apolice")]
+    public async Task<ActionResult<DemoApoliceResponse>> CriarApolice(Guid parcelaId, [FromServices] IDemoSessaoService sessao, CancellationToken ct) =>
+        Ok(await sessao.CriarApoliceAsync(parcelaId, ct));
+
+    /// <summary>Injecta a chuva do período (fonte DEMO), com a distribuição diária da climatologia da estação.</summary>
+    [HttpPost("sessao/apolices/{id:guid}/chuva/{cenario}")]
+    public async Task<ActionResult<DemoApoliceResponse>> Injectar(Guid id, CenarioChuva cenario, [FromServices] IDemoSessaoService sessao, CancellationToken ct) =>
+        Ok(await sessao.InjectarAsync(id, cenario, ct));
+
+    /// <summary>Avança o relógio para o fim do período mais a consolidação e corre o motor A.5 a A.7.</summary>
+    [HttpPost("sessao/apolices/{id:guid}/avancar")]
+    public async Task<ActionResult<DemoApoliceResponse>> Avancar(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.AvancarAsync(id, ct));
+
+    /// <summary>Envia outra vez o mesmo evento: é rejeitado e registado como duplicado.</summary>
+    [HttpPost("sessao/apolices/{id:guid}/reenviar")]
+    public async Task<ActionResult<DemoApoliceResponse>> Reenviar(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.ReenviarAsync(id, ct));
+
+    /// <summary>Apaga 8 dias seguidos da chuva injectada e volta a avaliar: vai ao Operador.</summary>
+    [HttpPost("sessao/apolices/{id:guid}/falha")]
+    public async Task<ActionResult<DemoApoliceResponse>> Falhar(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.FalharAsync(id, ct));
 }

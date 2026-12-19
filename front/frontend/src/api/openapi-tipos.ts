@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 422 schemas · 281 caminhos */
+/* CadeLabs.Api 1.0 · 430 schemas · 287 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -503,6 +503,9 @@ export interface CatalogosResponse {
     [chave: string]: Array<ItemCatalogoResponse>
   } | null
 }
+
+/** SecaSevera = Seca severa · SecaModerada = Seca moderada · SecaLigeira = Seca ligeira · Normal · ExcessoLigeiro = Excesso ligeiro · ExcessoModerado = Excesso moderado */
+export type CenarioChuva = "SecaSevera" | "SecaModerada" | "SecaLigeira" | "Normal" | "ExcessoLigeiro" | "ExcessoModerado"
 
 export type CenarioFluxo = "Seca" | "ExcessoChuva" | "Divergencia" | "SemActivacao" | "EventoDuplicado" | "FalhaDeDados"
 
@@ -1076,6 +1079,30 @@ export interface DefinirGeometriaRequest {
   geometria?: unknown
 }
 
+export interface DemoApoliceResponse {
+  id?: string
+  numero?: string | null
+  parcelaId?: string
+  parcela?: string | null
+  agricultor?: string | null
+  cultura?: Cultura
+  campanha?: string | null
+  inicio?: string
+  fim?: string
+  normalMm?: number
+  estacao?: string | null
+  capital?: number
+  premio?: number
+  avaliadaEm?: string
+  chuva?: DemoChuvaResponse | null
+  evento?: EventoSinistroResponse | null
+  decisao?: string | null
+  porque?: Array<string> | null
+  notificacao?: DemoNotificacaoResponse | null
+  duplicado?: boolean
+  mensagem?: string | null
+}
+
 export interface DemoCarteiraItemResponse {
   codigo?: string | null
   agricultor?: string | null
@@ -1095,6 +1122,21 @@ export interface DemoCarteiraResponse {
   itens?: Array<DemoCarteiraItemResponse> | null
 }
 
+export interface DemoCenarioResponse {
+  codigo?: CenarioChuva
+  nome?: string | null
+  pct?: number
+}
+
+export interface DemoChuvaResponse {
+  fonte?: string | null
+  cenario?: string | null
+  totalMm?: number
+  pctNormal?: number
+  dias?: number
+  diasEmFalta?: number
+}
+
 export interface DemoFluxoResponse {
   cenario?: string | null
   proposta?: PropostaResponse | null
@@ -1104,8 +1146,33 @@ export interface DemoFluxoResponse {
   eventos?: Array<EventoSinistroResponse> | null
 }
 
+export interface DemoNotificacaoResponse {
+  titulo?: string | null
+  mensagem?: string | null
+}
+
+export interface DemoParcelaResponse {
+  id?: string
+  nome?: string | null
+  agricultor?: string | null
+  fazenda?: string | null
+  provincia?: Provincia
+  cultura?: Cultura
+  areaHectares?: number
+}
+
 export interface DemoRemocaoResponse {
   agricultoresRemovidos?: number
+}
+
+export interface DemoReporResponse {
+  apolicesRemovidas?: number
+}
+
+export interface DemoSessaoResponse {
+  parcelas?: Array<DemoParcelaResponse> | null
+  cenarios?: Array<DemoCenarioResponse> | null
+  apolices?: Array<DemoApoliceResponse> | null
 }
 
 export interface DistribuicaoCulturaResponse {
@@ -3843,6 +3910,12 @@ export const CAMINHOS_API = [
   "/api/v1/demo",
   "/api/v1/demo/carteira",
   "/api/v1/demo/fluxo/{cenario}",
+  "/api/v1/demo/sessao",
+  "/api/v1/demo/sessao/apolices/{id}/avancar",
+  "/api/v1/demo/sessao/apolices/{id}/chuva/{cenario}",
+  "/api/v1/demo/sessao/apolices/{id}/falha",
+  "/api/v1/demo/sessao/apolices/{id}/reenviar",
+  "/api/v1/demo/sessao/parcelas/{parcelaId}/apolice",
   "/api/v1/donoanexo",
   "/api/v1/ecras/apolice/{id}",
   "/api/v1/ecras/inicio-agricultor",
@@ -4130,6 +4203,12 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/demo": ['DELETE'],
   "/api/v1/demo/carteira": ['POST'],
   "/api/v1/demo/fluxo/{cenario}": ['POST'],
+  "/api/v1/demo/sessao": ['GET', 'DELETE'],
+  "/api/v1/demo/sessao/apolices/{id}/avancar": ['POST'],
+  "/api/v1/demo/sessao/apolices/{id}/chuva/{cenario}": ['POST'],
+  "/api/v1/demo/sessao/apolices/{id}/falha": ['POST'],
+  "/api/v1/demo/sessao/apolices/{id}/reenviar": ['POST'],
+  "/api/v1/demo/sessao/parcelas/{parcelaId}/apolice": ['POST'],
   "/api/v1/donoanexo": ['GET'],
   "/api/v1/ecras/apolice/{id}": ['GET'],
   "/api/v1/ecras/inicio-agricultor": ['GET'],

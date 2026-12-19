@@ -15,6 +15,7 @@ using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Services;
 
@@ -39,7 +40,8 @@ public class PropostaService(
     IAccoesDisponiveis? accoes = null,
     IGeradorReferencias? gerador = null,
     IVistoriaPropostaService? vistorias = null,
-    IAgenteSistema? agente = null) : IPropostaService
+    IAgenteSistema? agente = null,
+    IDataSubscricao? data = null) : IPropostaService
 {
     public const string NaoElegivel = "PROPOSTA_NAO_ELEGIVEL";
     public const string CondicoesPorCumprir = "CONDICOES_DE_SUBSCRICAO";
@@ -86,6 +88,7 @@ public class PropostaService(
         var usados = interna.Parametros;
         var proposta = new Proposta
         {
+            Referencia = data?.Demonstracao == true ? MarcaDemo.Proposta + MarcaDemo.NovoCodigo() : null,
             ParcelaId = c.ParcelaId,
             ParcelaCulturaId = interna.Cultura.ParcelaCulturaId,
             Cultura = interna.Cultura.Cultura,
@@ -234,7 +237,8 @@ public class PropostaService(
         var ano = clock.Hoje.Year;
         var apolice = new Apolice
         {
-            Numero = $"NS-{ano}-{await repository.UltimoNumeroSequencialAsync(ano, ct) + 1:D6}",
+            Numero = MarcaDemo.EhProposta(proposta.Referencia) ? $"{MarcaDemo.Apolice}{ano}-{MarcaDemo.NovoCodigo()}"
+                : $"NS-{ano}-{await repository.UltimoNumeroSequencialAsync(ano, ct) + 1:D6}",
             PropostaId = proposta.Id,
             ParcelaId = proposta.ParcelaId,
             ProdutoId = proposta.ProdutoId,
@@ -262,6 +266,7 @@ public class PropostaService(
             ProvinciaRisco = proposta.ProvinciaRisco,
             CondicoesJson = proposta.CondicoesJson
         };
+        if (MarcaDemo.EhApolice(apolice.Numero)) apolice.Referencia = $"AGP-{apolice.Numero}";
         await repository.AddApoliceAsync(apolice, ct);
         if (parametrosActuariais is not null)
         {

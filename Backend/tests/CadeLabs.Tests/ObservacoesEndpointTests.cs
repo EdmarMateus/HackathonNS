@@ -43,6 +43,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", "Host=nao-usado;Database=nao-usado");
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
         builder.UseSetting("Database:ArranqueEmSegundoPlano", "false"); // base pronta antes do 1.º pedido, em qualquer ambiente
+        builder.UseSetting("DEMO_ENABLED", "true");
         builder.UseSetting("Trabalhos:WorkerActivo", "false");     // os testes do motor conduzem-no à mão
         builder.UseSetting("Uploads:PedidosPorMinuto", "100000");  // a limitação de pedidos tem teste próprio
         builder.UseSetting("Logging:Formato", "simples");

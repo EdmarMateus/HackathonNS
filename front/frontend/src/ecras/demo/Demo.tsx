@@ -4,6 +4,7 @@ import { demo } from '../../api/servicos'
 import { dadosMudaram } from '../../estado/dados'
 import { Bloco, Cabecalho, mensagemDeErro } from '../kit'
 import { DEMO_ACTIVA } from './flag'
+import { SessaoDemo } from './Sessao'
 
 const FLUXOS: [string, string][] = [['SemActivacao', 'Campanha sem evento'], ['Seca', 'Seca moderada (ano real) → pago'], ['ExcessoChuva', 'Excesso ligeiro que sobe a moderado → paga a diferença'], ['EventoDuplicado', 'Pedido duplicado → rejeitado'], ['FalhaDeDados', 'Falha de dados de 8 dias → Operador'], ['Divergencia', 'Fontes divergentes → Operador']]
 
@@ -17,8 +18,9 @@ export function Demo() {
   }
   return (
     <div className="pilha-g">
+      <SessaoDemo />
       <Bloco>
-        <Cabecalho kicker="DEMONSTRAÇÃO" titulo="Cenários de demonstração">Cria dados marcados [DEMO], todos na Huíla e na mesma estação. Os pagamentos são simulados. Não aparece na build de produção (VITE_DEMO desligado).</Cabecalho>
+        <Cabecalho kicker="DEMONSTRAÇÃO" titulo="Cenários de ponta a ponta">Cria dados marcados [DEMO], todos na Huíla e na mesma estação. Os pagamentos são simulados. Não aparece na build de produção (VITE_DEMO desligado).</Cabecalho>
         <div className="grade-botoes">{FLUXOS.map(([c, r]) => <button key={c} className="botao botao-sec" disabled={ocupado} onClick={() => correr(async () => (await demo.fluxo(c)).mensagem ?? `Fluxo ${c} concluído.`)}>{r}</button>)}</div>
         <div className="linha">
           <button className="botao botao-sec" disabled={ocupado} onClick={() => correr(async () => (await demo.carteira()).mensagem ?? 'Carteira criada.')}>Carteira de demonstração</button>

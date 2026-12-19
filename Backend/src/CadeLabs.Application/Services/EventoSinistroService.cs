@@ -68,6 +68,10 @@ public class EventoSinistroService(
         var existentes = await repository.ListAsync(apolice.Id, null, 100, ct);
         // Seca e "sem evento" só se determinam no fim: depois disso a campanha está fechada, mesmo que os dados sejam revistos.
         if (existentes.FirstOrDefault(e => e.Tipo != TipoEventoIndice.Excesso) is { } fechado) return await DuplicadoAsync(fechado, automatico, ct);
+        // Uma apólice DEMO só se decide com a chuva injectada: nem o ciclo automático nem um pedido avulso a avaliam com dados reais.
+        if (simulacao is null && MarcaDemo.EhApolice(apolice.Numero))
+            return existentes.MaxBy(e => e.Nivel) is { } registado ? await DuplicadoAsync(registado, automatico, ct)
+                : throw new ConflitoException(PorDeterminar, $"A apólice {apolice.Numero} é de demonstração: só se avalia no modo demonstração.");
 
         var hoje = simulacao?.Hoje ?? clock.Hoje;
         var regras = await series.RegrasAsync(ct);
@@ -110,6 +114,7 @@ public class EventoSinistroService(
             PassosJson = JsonSerializer.Serialize(Passos(det, evidencia).Concat(res.Passos), Json), MotivosJson = JsonSerializer.Serialize(res.Motivos, Json),
             AlertaRiscoBase = sinal is { Estado: EstadoSinalGgpn.NaoConcorda } ? $"Sinal GGPN: {sinal.Texto}" : await RiscoBaseAsync(apolice, c, det.Nivel, p[CodigosParametros.VegetacaoAnomaliaLimiar].Valor, ct), CreatedAt = clock.AgoraUtc
         };
+        if (MarcaDemo.EhApolice(apolice.Numero)) evento.Referencia = $"EVT-{MarcaDemo.Apolice}{MarcaDemo.NovoCodigo()}";
         await repository.AddAsync(evento, ct);
         if (pagamentos is not null)
             using (agente?.Activar()) // aprovação automática: o pagamento nasce em nome do Sistema, peça quem pedir a avaliação

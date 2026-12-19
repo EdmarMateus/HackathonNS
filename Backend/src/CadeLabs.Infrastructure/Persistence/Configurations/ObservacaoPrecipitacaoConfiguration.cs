@@ -10,6 +10,8 @@ public class ObservacaoPrecipitacaoConfiguration : IEntityTypeConfiguration<Obse
     {
         builder.ToTable("observacoes_precipitacao");
         builder.HasKey(x => x.Id);
+        // A chuva injectada na demonstração nunca aparece nas leituras: nem na normal, nem no prémio, nem nos totais das fontes.
+        builder.HasQueryFilter(x => x.OrigemDados != Domain.Regras.MarcaDemo.OrigemObservacao);
         // 4 casas: guarda o valor como veio (sem arredondar na entrada). Nulo = em falta.
         builder.Property(x => x.Milimetros).HasPrecision(12, 4);
         builder.Property(x => x.Granularidade).HasConversion<string>().HasMaxLength(20).IsRequired();

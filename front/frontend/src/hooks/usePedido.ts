@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { ApiErro } from '../api'
 import { useVersaoDados } from '../estado/dados'
+import { EcraPrincipal, mostrarSimulado, temMarcaDemo } from '../estado/simulado'
 
 export type Pedido<T> = { dados: T | undefined; erro: string; aCarregar: boolean; recarregar: () => void }
 
@@ -30,6 +31,11 @@ export function usePedido<T>(carregar: ((signal: AbortSignal) => Promise<T>) | n
       .catch((e: unknown) => { if (!c.signal.aborted) setEstado((s) => ({ chave, dados: s.dados, erro: mensagemErro(e) })) })
     return () => c.abort()
   }, [chave])
+
+  // Dados DEMO à vista: o topo do ecrã mostra a faixa SIMULADO enquanto este componente os tiver.
+  const noEcra = useContext(EcraPrincipal)
+  const { dados } = estado
+  useEffect(() => (noEcra && temMarcaDemo(dados) ? mostrarSimulado() : undefined), [noEcra, dados])
 
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
   return { dados: estado.dados, erro: estado.chave === chave ? estado.erro : '', aCarregar: !!chave && estado.chave !== chave, recarregar }

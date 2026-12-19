@@ -34,7 +34,7 @@ public class PropostaRepository(AppDbContext context) : IPropostaRepository
     public async Task<bool> ExisteApoliceSobrepostaAsync(Guid parcelaId, string campanha, Cultura cultura, CancellationToken ct)
     {
         var datas = await context.Apolices.AsNoTracking()
-            .Where(a => a.ParcelaId == parcelaId && (a.Cultura == null || a.Cultura == cultura)
+            .Where(a => !a.Numero.StartsWith(Domain.Regras.MarcaDemo.Apolice) && a.ParcelaId == parcelaId && (a.Cultura == null || a.Cultura == cultura)
                         && a.Estado != EstadoApolice.Recusada && a.Estado != EstadoApolice.Encerrada && a.Estado != EstadoApolice.Arquivada)
             .Select(a => a.DataSementeira).ToListAsync(ct);
         return datas.Any(d => Domain.Regras.Campanha.De(d) == campanha);

@@ -41,6 +41,7 @@ public class NotificacaoService(
         var fazenda = await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct)
             ?? throw new NotFoundException("Fazenda não encontrada.");
 
+        if (Domain.Regras.MarcaDemo.EhApolice(apolice.Numero)) titulo = $"{Domain.Regras.MarcaDemo.Aviso} {titulo}";
         if (await repository.ExistsAsync(fazenda.AgricultorId, apolice.Id, tipo, titulo, ct))
             return false;
 

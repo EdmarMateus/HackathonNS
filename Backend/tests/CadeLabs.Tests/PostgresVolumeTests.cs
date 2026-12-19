@@ -48,6 +48,7 @@ public class PgApiFactory(string connectionString) : WebApplicationFactory<Progr
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "true");
         builder.UseSetting("Database:ArranqueEmSegundoPlano", "false"); // base pronta antes do 1.º pedido, em qualquer ambiente
         builder.UseSetting("Importacao:EmMassaActiva", "true"); // F1: entrada em massa desligada por omissão
+        builder.UseSetting("DEMO_ENABLED", "true");
         builder.UseSetting("Trabalhos:WorkerActivo", "false");
         builder.UseSetting("Uploads:PedidosPorMinuto", "100000");
         builder.UseSetting("Logging:Formato", "simples");

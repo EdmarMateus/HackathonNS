@@ -35,6 +35,7 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
                 from pr in prs.DefaultIfEmpty()
                 join prod in db.ProdutosSeguro on ap.ProdutoId equals (Guid?)prod.Id into prods
                 from prod in prods.DefaultIfEmpty()
+                where !ap.Numero.StartsWith(Domain.Regras.MarcaDemo.Apolice) // a demonstração não conta nos totais
                 select new ApoliceFiltrada
                 {
                     Ap = ap, Provincia = fz.Localizacao.Provincia, Cultura = ap.Cultura ?? p.Cultura,

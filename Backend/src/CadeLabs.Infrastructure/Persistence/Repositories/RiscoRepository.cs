@@ -2,6 +2,7 @@ using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.Regras;
 using Microsoft.EntityFrameworkCore;
 
 namespace CadeLabs.Infrastructure.Persistence.Repositories;
@@ -55,11 +56,11 @@ public class RiscoRepository(AppDbContext db) : IRiscoRepository
     public async Task<IReadOnlyList<LinhaAcumulacao>> AcumulacaoAsync(DateOnly periodoInicio, Guid? excepto, CancellationToken ct)
     {
         var apolices = await db.Apolices.AsNoTracking()
-            .Where(a => a.PeriodoInicio == periodoInicio && a.CelulaCodigo != null && a.ProvinciaRisco != null
+            .Where(a => !a.Numero.StartsWith(MarcaDemo.Apolice) && a.PeriodoInicio == periodoInicio && a.CelulaCodigo != null && a.ProvinciaRisco != null
                         && (a.Estado == EstadoApolice.Activa || a.Estado == EstadoApolice.AguardaPagamento))
             .Select(a => new { a.CelulaCodigo, a.ProvinciaRisco, a.Capital }).ToListAsync(ct);
         var propostas = await db.Propostas.AsNoTracking()
-            .Where(p => p.PeriodoInicio == periodoInicio && p.CelulaCodigo != null && p.ProvinciaRisco != null && p.Id != excepto
+            .Where(p => (p.Referencia == null || !p.Referencia.StartsWith(MarcaDemo.Proposta)) && p.PeriodoInicio == periodoInicio && p.CelulaCodigo != null && p.ProvinciaRisco != null && p.Id != excepto
                         && (p.Estado == EstadoProposta.PremioPendente || p.Estado == EstadoProposta.ProntaAEmitir))
             .Select(p => new { p.CelulaCodigo, p.ProvinciaRisco, p.Capital }).ToListAsync(ct);
         return apolices.Concat(propostas).GroupBy(x => (Celula: x.CelulaCodigo!, Provincia: x.ProvinciaRisco!.Value))

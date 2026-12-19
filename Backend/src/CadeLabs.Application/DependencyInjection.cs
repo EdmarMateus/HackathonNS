@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<Trabalhos.IExecutorTrabalho, CalibracaoExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.AvaliarQualidadeExecutor>();
         services.AddScoped<Demo.IDemoFluxoService, Demo.DemoFluxoService>();
+        services.AddScoped<Demo.IDemoSessaoService, Demo.DemoSessaoService>();
         services.AddScoped<INotificacaoService, NotificacaoService>();
         services.AddScoped<IAuditoriaService, AuditoriaService>();
         services.AddScoped<IAuditoriaSegurancaService, AuditoriaSegurancaService>();
