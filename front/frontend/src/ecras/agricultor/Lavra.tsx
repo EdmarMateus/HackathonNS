@@ -217,39 +217,55 @@ export function Fazendas() {
   )
 }
 
-/** A03: zona de cobertura, se pode contratar e a fonte principal (GET /parcelas/{id}/zona). */
+/** A03: selecionar fazenda e centrar o mapa nas coordenadas da própria fazenda. */
 export function Localizacao() {
   const parcelas = usePedido((s) => agricultor.parcelas(undefined, { signal: s }), [])
   const fazendas = usePedido((s) => agricultor.fazendas({ signal: s }), [])
-  const inicial = new URLSearchParams(window.location.search).get('parcela') ?? ''
-  const [id, setId] = useState(inicial)
-  const escolhida = id || parcelas.dados?.[0]?.id || ''
-  const zona = usePedido(escolhida ? (s) => agricultor.zonaParcela(escolhida, { signal: s }) : null, [escolhida])
-  const parcelaActual = parcelas.dados?.find((p) => p.id === escolhida)
+  const params = new URLSearchParams(window.location.search)
+  const parcelaInicial = params.get('parcela') ?? ''
+  const [idFazenda, setIdFazenda] = useState(params.get('fazenda') ?? '')
+  const parcelaInicialRegistada = parcelas.dados?.find((p) => p.id === parcelaInicial)
+  const listaFazendas = fazendas.dados ?? []
+  const fazendaActual = listaFazendas.find((f) => f.id === idFazenda)
+    ?? listaFazendas.find((f) => f.id === parcelaInicialRegistada?.fazendaId)
+    ?? listaFazendas[0]
+  const parcelaZona = parcelas.dados?.find((p) => p.fazendaId === fazendaActual?.id)
+  const zona = usePedido(parcelaZona?.id ? (s) => agricultor.zonaParcela(parcelaZona.id!, { signal: s }) : null, [parcelaZona?.id])
   return (
     <div className="pilha-g localizacao-pagina">
-      {escolhida && <Conteudo pedido={zona}>{(z) => {
-        const fazenda = fazendas.dados?.find((f) => f.id === (z.fazendaId ?? parcelaActual?.fazendaId))
-        const local = fazenda?.localizacao
-        const coordenadas = local?.latitude != null && local.longitude != null ? `${local.latitude},${local.longitude}` : ''
-        const mapaGoogle = coordenadas ? `https://www.google.com/maps?q=${encodeURIComponent(coordenadas)}&z=15&output=embed` : ''
-        return <div className="localizacao-grelha">
-        <Bloco className="mapa-fazendas">{mapaGoogle ? <iframe className="mapa-google" src={mapaGoogle} title={`Mapa Google da fazenda ${z.fazendaNome ?? ''}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : <div className="mapa-sem-coordenadas" role="status"><Icone nome="localizacao" tamanho={28} /><strong>Esta fazenda ainda não tem coordenadas GPS.</strong><span>Adicione latitude e longitude no cadastro para visualizar a localização no mapa.</span><Link to="/agricultor/fazendas">Ver cadastro da fazenda</Link></div>}<p className="secundario pequeno">{mapaGoogle ? 'Mapa centrado nas coordenadas registadas para a fazenda.' : 'A zona abaixo continua disponível pela província enquanto não houver coordenadas.'}</p>
-          <div className="mapa-seleccao" role="group" aria-label="Selecionar parcela">{(parcelas.dados ?? []).map((p) => <button key={p.id} type="button" className={p.id === escolhida ? 'seleccionada' : ''} onClick={() => setId(p.id ?? '')} aria-pressed={p.id === escolhida}><Icone nome="planta" tamanho={16} />{p.nome}</button>)}</div>
-        </Bloco>
-        <Bloco className="fazenda-seleccionada"><p className="agricultor-mini-kicker">ZONA DA PARCELA</p><h2>{z.fazendaNome ?? 'Fazenda'} · {z.parcelaNome ?? 'Parcela'}</h2><p className="secundario">{[z.municipio, z.provinciaNome].filter(Boolean).join(' · ') || 'Localização por confirmar'}</p><div className="localizacao-detalhes">
-          <div className="localizacao-linha"><Icone nome="planta" /><span><strong>Elegibilidade</strong><small>{z.podeContratar ? 'Pode avançar para simular um seguro' : z.estadoCoberturaNome ?? 'Consulte os requisitos da zona'}</small></span></div>
-          <div className="localizacao-linha"><Icone nome="chuva" /><span><strong>Fonte de chuva</strong><small>{z.fontePrincipal ? `${z.fontePrincipal.nome} · ${z.fontePrincipal.papel}` : 'Sem fonte principal atribuída'}</small></span></div>
-          <div className="localizacao-linha"><Icone nome="localizacao" /><span><strong>Estação mais próxima</strong><small>{z.distanciaEstacaoKm != null ? `${numero(z.distanciaEstacaoKm)} km` : 'Distância indisponível'}</small></span></div>
-          <div className="localizacao-linha"><Icone nome="escudo" /><span><strong>Estado da cobertura</strong><small>{z.estadoCoberturaNome ?? z.estadoCobertura ?? 'Por determinar'}</small></span></div>
-        </div>
-        {z.mensagem && <p className="localizacao-mensagem">{z.mensagem}</p>}
-        {(z.oQueFalta?.length ?? 0) > 0 && <div className="localizacao-falta"><strong>Para completar</strong><ul>{z.oQueFalta!.map((f) => <li key={f}>{f}</li>)}</ul></div>}
-        {(z.avisos ?? []).map((a) => <p key={a} className="secundario pequeno"><Icone nome="info" tamanho={14} /> {avisoLegivel(a)}</p>)}
-        {!z.temCoordenadas && <Link className="botao localizacao-adicionar" to="/agricultor/fazendas">Adicionar dados da fazenda <Icone nome="avancar" /></Link>}
-        <p className="secundario pequeno">CHIRPS é uma fonte de apoio e não decide pagamentos.</p>
-      </Bloco></div>
-      }}</Conteudo>}
+      <Conteudo pedido={fazendas} vazio={(l) => l.length === 0 ? <Vazio titulo="Ainda não tem fazendas registadas" accao={<Link className="botao" to="/agricultor/fazendas">Registar fazenda</Link>} /> : null}>
+        {(lista) => {
+          const fazenda = (lista.find((f) => f.id === fazendaActual?.id) ?? lista[0])!
+          const local = fazenda.localizacao
+          const coordenadas = local?.latitude != null && local.longitude != null ? `${local.latitude},${local.longitude}` : ''
+          const mapaGoogle = coordenadas ? `https://www.google.com/maps?q=${encodeURIComponent(coordenadas)}&z=15&output=embed` : ''
+          return <div className="localizacao-grelha">
+            <Bloco className="mapa-fazendas">
+              <div className="localizacao-selector-fazenda"><strong>Selecionar fazenda</strong><div className="mapa-seleccao" role="group" aria-label="Selecionar fazenda para ver a localização">{lista.map((f) => <button key={f.id} type="button" className={f.id === fazenda.id ? 'seleccionada' : ''} onClick={() => setIdFazenda(f.id ?? '')} aria-pressed={f.id === fazenda.id}><Icone nome="mapa" tamanho={16} />{f.nome ?? 'Fazenda sem nome'}</button>)}</div></div>
+              {mapaGoogle ? <iframe className="mapa-google" src={mapaGoogle} title={`Mapa da fazenda ${fazenda.nome ?? ''}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : <div className="mapa-sem-coordenadas" role="status"><Icone nome="localizacao" tamanho={28} /><strong>Esta fazenda ainda não tem coordenadas GPS.</strong><span>Adicione latitude e longitude no cadastro para visualizar a localização no mapa.</span><Link to="/agricultor/fazendas">Editar localização da fazenda</Link></div>}
+              <p className="secundario pequeno">{mapaGoogle ? `Mapa centrado nas coordenadas da fazenda ${fazenda.nome ?? ''}.` : 'A seleção e os dados de zona continuam disponíveis enquanto não houver coordenadas.'}</p>
+              {coordenadas && <p className="localizacao-coordenadas">Coordenadas da fazenda: {coordenadas}</p>}
+            </Bloco>
+            <Bloco className="fazenda-seleccionada"><p className="agricultor-mini-kicker">ZONA E LOCALIZAÇÃO</p><h2>{fazenda.nome ?? 'Fazenda'}</h2><p className="secundario">{[local?.municipio, local?.provinciaNome ?? local?.provincia].filter(Boolean).join(' · ') || 'Localização por confirmar'}</p>
+              <div className="localizacao-detalhes">
+                <div className="localizacao-linha"><Icone nome="localizacao" /><span><strong>Coordenadas GPS</strong><small>{coordenadas || 'Ainda não registadas'}</small></span></div>
+                {parcelaZona ? zona.dados ? <>
+                  <div className="localizacao-linha"><Icone nome="planta" /><span><strong>Elegibilidade da zona</strong><small>{zona.dados.podeContratar ? 'Pode avançar para simular um seguro' : zona.dados.estadoCoberturaNome ?? 'Consulte os requisitos da zona'}</small></span></div>
+                  <div className="localizacao-linha"><Icone nome="chuva" /><span><strong>Fonte de chuva</strong><small>{zona.dados.fontePrincipal ? `${zona.dados.fontePrincipal.nome} · ${zona.dados.fontePrincipal.papel}` : 'Sem fonte principal atribuída'}</small></span></div>
+                  <div className="localizacao-linha"><Icone nome="localizacao" /><span><strong>Estação mais próxima</strong><small>{zona.dados.distanciaEstacaoKm != null ? `${numero(zona.dados.distanciaEstacaoKm)} km` : 'Distância indisponível'}</small></span></div>
+                  <div className="localizacao-linha"><Icone nome="escudo" /><span><strong>Estado da cobertura</strong><small>{zona.dados.estadoCoberturaNome ?? zona.dados.estadoCobertura ?? 'Por determinar'}</small></span></div>
+                  <p className="secundario pequeno">Dados de cobertura consultados pela parcela {parcelaZona.nome ?? 'registada nesta fazenda'}.</p>
+                  {zona.dados.mensagem && <p className="localizacao-mensagem">{zona.dados.mensagem}</p>}
+                  {(zona.dados.oQueFalta?.length ?? 0) > 0 && <div className="localizacao-falta"><strong>Para completar</strong><ul>{zona.dados.oQueFalta!.map((f) => <li key={f}>{f}</li>)}</ul></div>}
+                  {(zona.dados.avisos ?? []).map((a) => <p key={a} className="secundario pequeno"><Icone nome="info" tamanho={14} /> {avisoLegivel(a)}</p>)}
+                </> : zona.erro ? <p className="estado estado-erro" role="alert">{zona.erro}</p> : <p className="estado">A carregar dados da zona…</p> : parcelas.aCarregar && parcelas.dados === undefined ? <p className="estado">A carregar dados de cobertura…</p> : parcelas.erro ? <p className="estado estado-erro" role="alert">{parcelas.erro}</p> : <p className="secundario">Esta fazenda ainda não tem parcelas para consultar dados de cobertura.</p>}
+                {!coordenadas && <Link className="botao localizacao-adicionar" to="/agricultor/fazendas">Adicionar coordenadas da fazenda <Icone nome="avancar" /></Link>}
+                <p className="secundario pequeno">CHIRPS é uma fonte de apoio e não decide pagamentos.</p>
+              </div>
+            </Bloco>
+          </div>
+        }}
+      </Conteudo>
     </div>
   )
 }
