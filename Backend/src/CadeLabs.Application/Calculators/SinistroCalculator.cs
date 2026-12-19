@@ -7,7 +7,11 @@ namespace CadeLabs.Application.Calculators;
 
 /// <summary>O que o serviço verificou fora do cálculo, para as condições de A.6.</summary>
 /// <param name="ProblemaFonte">Porque a fonte principal não serve para pagar sem Operador; nulo se está consolidada e com qualidade.</param>
-public record VerificacoesPagamento(bool ApolicePaga, bool ParcelaCoincide, string? ProblemaFonte, bool EventoNovo, bool ContaValidada);
+public record VerificacoesPagamento(bool ApolicePaga, bool ParcelaCoincide, string? ProblemaFonte, bool EventoNovo, bool ContaValidada)
+{
+    /// <summary>O que o GGPN diz do evento (A.5). Nulo nos eventos anteriores: não entra nas condições.</summary>
+    public SinalGgpn? Sinal { get; init; }
+}
 
 /// <summary>Entradas do cálculo de um evento: tudo o que decide fica guardado (EntradasJson) para o recálculo dar o mesmo valor.</summary>
 /// <param name="JaPagoSeca">Indemnizações de seca já aprovadas nesta campanha.</param>
@@ -51,6 +55,7 @@ public static class SinistroCalculator
         public const string Parcela = "PARCELA_COINCIDE_COM_REFERENCIA";
         public const string FontePrincipal = "FONTE_PRINCIPAL_CONSOLIDADA";
         public const string Confirmacao = "FONTE_DE_CONFIRMACAO";
+        public const string Sinal = "SINAL_GGPN";
         public const string EventoNovo = "EVENTO_NOVO";
         public const string Montante = "MONTANTE_ABAIXO_DO_LIMITE";
         public const string Conta = "CONTA_DE_PAGAMENTO_VALIDADA";
@@ -89,8 +94,8 @@ public static class SinistroCalculator
             new(Codigos.Parcela, "Parcela coincide com a localização de referência", v.ParcelaCoincide,
                 v.ParcelaCoincide ? "A parcela continua na zona da referência." : "A parcela já não coincide com a localização de referência da apólice."),
             new(Codigos.FontePrincipal, "Fonte principal consolidada e com qualidade", v.ProblemaFonte is null, v.ProblemaFonte ?? "Dados consolidados e dentro dos limites de qualidade."),
-            new(Codigos.Confirmacao, "Fonte de confirmação concordante", concorda, dif is null
-                ? "Não há fonte de confirmação para este período."
+            new(Codigos.Confirmacao, "Comparação com o CHIRPS (diferença entre fontes)", concorda, dif is null
+                ? "Não há segunda fonte de chuva para comparar neste período."
                 : T($"{e.FonteConfirmacao}: {e.ConfirmacaoIndicePct:0.0} % ({nivelConf?.Nome ?? "sem evento"}), a {dif:0.0} pontos da fonte principal{(concorda ? "." : T($" (máximo {e.DiferencaMaxPp:0.##}, com outro nível)."))}")),
             new(Codigos.EventoNovo, "Evento ainda não registado", v.EventoNovo, v.EventoNovo ? "Primeiro registo deste nível na campanha." : "Este nível já está registado na campanha."),
             new(Codigos.Montante, "Montante abaixo do limite de aprovação automática", valor < e.LimiteAutomaticoAoa,
@@ -98,12 +103,17 @@ public static class SinistroCalculator
             new(Codigos.Conta, "Conta de pagamento validada", v.ContaValidada, v.ContaValidada ? "IBAN ou pagamento móvel validado." : "O cliente ainda não tem uma conta de pagamento validada.")
         };
 
+        // Só um "não concorda" pede o Operador; sem dados do GGPN nada se contradiz.
+        if (v.Sinal is { } s)
+            condicoes.Insert(4, new(Codigos.Sinal, "Sinal GGPN (confirmação do evento)", s.Estado != EstadoSinalGgpn.NaoConcorda, $"{s.EstadoNome}. {s.Texto}"));
+
         EstadoEventoSinistro estado;
         List<string> motivos;
         if (nivel is null)
         {
             // Sem evento não há pagamento: só precisa do Operador se os dados não chegam para o afirmar ou se a outra fonte diz que houve evento.
-            motivos = [.. new[] { v.ProblemaFonte, consenso == EstadoConsensoJanela.Divergente ? condicoes.First(x => x.Codigo == Codigos.Confirmacao).Detalhe : null }.OfType<string>()];
+            motivos = [.. new[] { v.ProblemaFonte, consenso == EstadoConsensoJanela.Divergente ? condicoes.First(x => x.Codigo == Codigos.Confirmacao).Detalhe : null,
+                condicoes.FirstOrDefault(x => x.Codigo == Codigos.Sinal && !x.Cumprida)?.Detalhe }.OfType<string>()];
             estado = motivos.Count > 0 ? EstadoEventoSinistro.EmRevisao : EstadoEventoSinistro.Rejeitado;
             if (motivos.Count == 0) motivos.Add("A chuva ficou dentro do normal: nenhum limite foi passado.");
         }

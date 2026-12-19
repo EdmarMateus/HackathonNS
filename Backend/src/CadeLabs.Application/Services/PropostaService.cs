@@ -328,7 +328,7 @@ public class PropostaService(
         if (CondicoesApolice.Ler(p.CondicoesJson) is { } c)
             resumo += $"Cobertura de {c.PeriodoInicio.ToData()} a {c.PeriodoFim.ToData()}. Chuva medida em: {c.Referencia.Nome}. Normal do período: {c.NormalMm.ToMm()}. " +
                       string.Join(" ", c.Limites.Select(l => $"{l.Nome}: {(l.Tipo == Domain.Regras.TipoEventoIndice.Seca ? "menos" : "mais")} de {l.LimiteMm.ToMm()} ({l.LimitePct:0.##} % da normal) paga {l.IndemnizacaoPct:0.##} % do capital.")) +
-                      $" Confirmação: {c.FonteConfirmacao}. {string.Join(" ", c.Contingencia)} ";
+                      $" Confirmação: {c.FonteConfirmacao}. {(c.FonteComparacao is { } fc ? $"Comparação histórica: {fc}. " : "")}{string.Join(" ", c.Contingencia)} ";
         return resumo + "O seguro paga conforme a chuva medida na referência indicada, e não a chuva na sua lavra (risco de base). " +
                "Depois de aceitar, um inspector da NOSSA visita a fazenda para validar os dados. " +
                "Aceitar estas condições não é um pagamento: a apólice só é emitida depois de a vistoria ser aprovada e o prémio recebido.";

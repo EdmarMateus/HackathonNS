@@ -18,7 +18,7 @@ public interface IIndiceApoliceService
     Task<IndiceApoliceResponse> ObterAsync(Guid apoliceId, CancellationToken ct);
 }
 
-public class IndiceApoliceService(IApoliceService apolices, IApoliceRepository repository, IEventoSinistroRepository eventos, ISerieIndiceService series, IClock clock) : IIndiceApoliceService
+public class IndiceApoliceService(IApoliceService apolices, IApoliceRepository repository, IEventoSinistroRepository eventos, ISerieIndiceService series, IClock clock, ISinalGgpnService? sinais = null) : IIndiceApoliceService
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -58,6 +58,11 @@ public class IndiceApoliceService(IApoliceService apolices, IApoliceRepository r
             : fechado ? $"Resultado final: {indice:0}% da normal, {oque}"
             : $"Estado provisório: {indice:0}% da normal, {oque}";
         return new(a.Id, c.Campanha, c.PeriodoInicio, c.PeriodoFim, fase, fase.GetDescription(), !fechado, frase, indice is { } x ? Arredondamento.Mm(x) : null, nivel?.Nome,
-            Arredondamento.Mm(c.NormalMm), c.Limites, serie, ev.Fonte, ev.FonteConfirmacao, serie.LastOrDefault()?.ConfirmacaoPct, SerieIndice.Qualidade(ev.Dias, regras), determinacao, demo, ev.Nota);
+            Arredondamento.Mm(c.NormalMm), c.Limites, serie, ev.Fonte, ev.FonteConfirmacao, serie.LastOrDefault()?.ConfirmacaoPct, SerieIndice.Qualidade(ev.Dias, regras), determinacao, demo, ev.Nota)
+        {
+            // Depois do evento vale o sinal que ficou gravado com ele; antes, o do estado provisório.
+            SinalGgpn = evento is not null ? LimiteEvento.Entradas(evento)?.Verificacoes?.Sinal
+                : sinais is null ? null : nivel is null && clock.Hoje <= c.PeriodoFim || indice is null ? sinais.PorDeterminar(c) : await sinais.AvaliarAsync(c, clock.Hoje < c.PeriodoFim ? clock.Hoje : c.PeriodoFim, nivel?.Tipo, ct)
+        };
     }
 }

@@ -1,6 +1,7 @@
 /** Índice de chuva da campanha (Anexo A.5): frase do estado, gráfico com as faixas dos níveis e tabela dos dias. Cliente e NOSSA. */
 import { useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { IndiceApoliceResponse, OrigemDia, PontoIndiceResponse } from '../api/openapi-tipos'
+import { SinalGgpn } from './SinalGgpn'
 import { data, mm, plural } from '../dominio/formato'
 import { faixasDoIndice, posicao } from '../dominio/indice'
 
@@ -19,7 +20,8 @@ export function IndiceCampanha({ d }: { d: IndiceApoliceResponse }) {
         A linha é a chuva somada desde {data(d.inicio)}, em % da chuva normal de todo o período ({mm(d.normalMm ?? 0)}). Começa em zero e sobe com a chuva: as faixas de seca só contam no fim.
         {d.provisorio && ` A seca decide-se a ${data(d.determinacaoEm)}. O estado provisório não dá direito a pagamento.`}
       </p>
-      <p className="secundario pequeno">Fonte: {d.fonte}. Confirmação: {d.fonteConfirmacao}{d.confirmacaoPct != null && ` (${pct(d.confirmacaoPct)})`}.{naoMedidos.length > 0 && ` ${plural(naoMedidos.length, 'dia', 'dias')} sem medição da fonte principal, marcados na base do gráfico.`}</p>
+      <p className="secundario pequeno">Fonte: {d.fonte}. Comparação: {d.fonteConfirmacao}{d.confirmacaoPct != null && ` (${pct(d.confirmacaoPct)})`}.{naoMedidos.length > 0 && ` ${plural(naoMedidos.length, 'dia', 'dias')} sem medição da fonte principal, marcados na base do gráfico.`}</p>
+      {d.sinalGgpn && <p className="indice-sinal"><strong>Sinal GGPN:</strong> <SinalGgpn s={d.sinalGgpn} /></p>}
       {serie.length > 0 && <details className="apolice-condicoes"><summary>Ver os dias em tabela</summary><div className="tabela-rolar indice-tabela"><table className="tabela"><thead><tr><th>Dia</th><th className="num">Chuva</th><th className="num">Índice</th><th>Origem</th></tr></thead><tbody>
         {serie.map((p) => <tr key={p.data}><td>{data(p.data)}</td><td className="num">{p.mm == null ? '—' : mm(p.mm)}</td><td className="num">{pct(p.indicePct)}</td><td>{ORIGEM[p.origem ?? 'Principal']}</td></tr>)}
       </tbody></table></div></details>}

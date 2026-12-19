@@ -19,7 +19,7 @@ public enum PapelFonte
 {
     [Description("Principal")] Principal = 1,
     [Description("Confirmação")] Confirmacao = 2,
-    [Description("Contingência")] Contingencia = 3,
+    [Description("Comparação/contingência")] Contingencia = 3,
     [Description("Sombra")] Sombra = 4,
     [Description("Desactivada")] Desactivada = 5
 }

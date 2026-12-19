@@ -8,8 +8,8 @@ namespace CadeLabs.Infrastructure.Persistence.Seed;
 
 /// <summary>
 /// Fontes de chuva, locais de observação e atribuições por província. Idempotente: só insere o que falta (por código).
-/// Trocar a fonte principal é mudar dados: activar o INAMET (PUT /api/v1/fontes/{id}/estado) passa-o à frente do CHIRPS,
-/// porque tem prioridade 1 como Principal em todas as províncias.
+/// Papéis (Anexo A): o INAMET é a única Principal (índice e pagamento); o GGPN confirma o evento e o terreno; o CHIRPS compara o histórico
+/// e substitui o INAMET quando falha (contingência).
 /// </summary>
 public static class FontesObservacoesSeed
 {
@@ -27,6 +27,9 @@ public static class FontesObservacoesSeed
     public const string NasaPower = "NASA_POWER";
     public const string ChirpsPentadas = "CHIRPS_PENTADAS";
 
+    private const string JustificacaoChirps = "Comparação histórica (consistência da perda esperada, A.2; diferença de 10 pontos, A.6) e substituto do INAMET " +
+                                              "quando este falha (A.7). Provisória: falta medir o erro contra estações por região.";
+
     public static IReadOnlyList<FonteDados> Fontes =>
     [
         new()
@@ -39,11 +42,10 @@ public static class FontesObservacoesSeed
         },
         new()
         {
-            Codigo = Chirps, Nome = "CHIRPS v3", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Principal,
+            Codigo = Chirps, Nome = "CHIRPS v3", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Contingencia,
             Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "Dados abertos do Climate Hazards Center (UCSB); confirmar os termos de citação.", CustoNota = "Sem custo de licença.",
-            Justificacao = "Principal de trabalho enquanto não há séries INAMET: cobre todo o país (grelha de 0,05°). " +
-                           "Provisória: falta medir o erro contra estações por região."
+            Justificacao = JustificacaoChirps
         },
         new()
         {
@@ -117,7 +119,7 @@ public static class FontesObservacoesSeed
             Codigo = ChirpsPentadas, Nome = "CHIRPS v3.0 (pêntadas, extraídas offline)", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Sombra,
             Estado = EstadoFonte.Sombra, Activa = true, ResolucaoTemporal = Granularidade.Pentada, TipoAdapter = "ImportadorFicheiro",
             Licenca = "CC BY 4.0. Citar https://doi.org/10.15780/G2JQ0P e Funk et al. (2026).", CustoNota = "Sem custo de licença.",
-            Justificacao = "Papel recomendado pela NOSSA para o CHIRPS: sombra (nunca decide pagamentos). Recebe o CSV de " +
+            Justificacao = "Papel recomendado pela NOSSA para o CHIRPS: sombra (só para comparar). Recebe o CSV de " +
                            "tools/extrair_chuva.py por POST /fontes/chirps/importar; serve para lacunas, comparação e calibração."
         }
     ];
@@ -126,7 +128,7 @@ public static class FontesObservacoesSeed
     public static readonly (string Fonte, PapelFonte Papel, int Prioridade)[] AtribuicoesPorProvincia =
     [
         (Inamet, PapelFonte.Principal, 1),
-        (Chirps, PapelFonte.Principal, 2),
+        (Chirps, PapelFonte.Contingencia, 0),
         (Era5Land, PapelFonte.Confirmacao, 1),
         (Imerg, PapelFonte.Confirmacao, 2),
         (Tamsat, PapelFonte.Confirmacao, 3),
@@ -151,6 +153,27 @@ public static class FontesObservacoesSeed
     /// <summary>Região R1–R7 do catálogo de províncias ([A CONFIRMAR] com o INAMET).</summary>
     public static RegiaoClimatica Regiao(Provincia p) => CatalogoProvincias.RegiaoClimatica(p);
 
+    /// <summary>
+    /// Bases anteriores tinham o CHIRPS como Principal. Só o INAMET o é (A.1): passa a comparação/contingência, com registo na auditoria.
+    /// </summary>
+    private static async Task CorrigirPapelDoChirpsAsync(AppDbContext context, CancellationToken ct)
+    {
+        var chirps = await context.FontesDados.FirstAsync(f => f.Codigo == Chirps, ct);
+        var atribuicoes = await context.AtribuicoesFonte.Where(a => a.FonteDadosId == chirps.Id).ToListAsync(ct);
+        var principais = atribuicoes.Where(a => a.Papel == PapelFonte.Principal).ToList();
+        if (chirps.Papel != PapelFonte.Principal && principais.Count == 0) return;
+        if (chirps.Papel == PapelFonte.Principal) (chirps.Papel, chirps.Justificacao) = (PapelFonte.Contingencia, JustificacaoChirps);
+        foreach (var a in principais)
+            if (atribuicoes.Any(o => o.Provincia == a.Provincia && o.Papel == PapelFonte.Contingencia)) context.AtribuicoesFonte.Remove(a);
+            else (a.Papel, a.Prioridade) = (PapelFonte.Contingencia, 0);
+        context.RegistosAuditoria.Add(new RegistoAuditoria
+        {
+            Actor = Application.Services.AuditoriaService.NomeSistema, Accao = Application.Auditoria.AccoesAuditoria.AlterarPapelAtribuicao, Entidade = "FonteDados", EntidadeId = chirps.Id,
+            Detalhe = $"Papel do CHIRPS: Principal → Contingencia em {principais.Count} províncias. Anexo A: só o INAMET decide o índice e o pagamento."
+        });
+        await context.SaveChangesAsync(ct);
+    }
+
     public static async Task SeedAsync(AppDbContext context, double resolucaoGrelhaGraus, CancellationToken ct)
     {
         var codigos = await context.FontesDados.Select(f => f.Codigo).ToListAsync(ct);
@@ -161,6 +184,8 @@ public static class FontesObservacoesSeed
         foreach (var f in semAdapter)
             f.TipoAdapter = Fontes.FirstOrDefault(x => x.Codigo == f.Codigo)?.TipoAdapter ?? "ImportadorFicheiro";
         await context.SaveChangesAsync(ct);
+
+        await CorrigirPapelDoChirpsAsync(context, ct);
 
         var fontes = await context.FontesDados.ToDictionaryAsync(f => f.Codigo, f => f.Id, ct);
         var existentes = await context.AtribuicoesFonte.Select(a => new { a.Provincia, a.FonteDadosId, a.Papel }).ToListAsync(ct);

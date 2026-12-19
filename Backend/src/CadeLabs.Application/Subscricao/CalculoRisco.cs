@@ -77,7 +77,7 @@ public class CalculoRisco(IRiscoRepository repositorio, ICamadasPiloto camadas, 
             faltas = serie.Count == 0 ? 100m : 100m * (serie.Count - completos) / serie.Count;
         }
 
-        var fontePrincipal = r.LocalId is null ? "CHIRPS (satélite)" : $"{r.Codigo} (estação {(r.Virtual ? "virtual" : "medida")})";
+        var fontePrincipal = r.LocalId is null ? "CHIRPS (satélite), por não haver estação INAMET" : $"{r.Codigo} (estação {(r.Virtual ? "virtual" : "medida")})";
         var usados = serie.Count(a => a.Mm is not null);
         var (lambda, motivo) = regras.Lambda(usados, r.LocalId is null || completada || r.Virtual);
         var ind = usados < regras.AnosMin ? null : RiscoCalculator.Calcular(serie, regras.Tabela, regras.NormalInicio, regras.NormalFim);
@@ -99,12 +99,12 @@ public class CalculoRisco(IRiscoRepository repositorio, ICamadasPiloto camadas, 
     private static ConfirmacaoRisco Confirmar(ReferenciaClima r, IndicadoresRisco principal, IReadOnlyList<AcumuladoAno> celula, RegrasSeguro regras)
     {
         if (r.LocalId is null)
-            return new(EstadoConfirmacao.Indisponivel, null, null, null, "Sem segunda fonte: se houver um evento, um Operador confirma antes de pagar.");
+            return new(EstadoConfirmacao.Indisponivel, null, null, null, "Sem estação INAMET não há duas séries para comparar. Se houver um evento, um Operador confirma antes de pagar.");
         var outra = celula.Count(a => a.Mm is not null) < regras.AnosMin ? null : RiscoCalculator.Calcular(celula, regras.Tabela, regras.NormalInicio, regras.NormalFim);
-        if (outra is null) return new(EstadoConfirmacao.Indisponivel, CatalogoFontes.Chirps, null, null, "O CHIRPS não tem anos suficientes para confirmar.");
+        if (outra is null) return new(EstadoConfirmacao.Indisponivel, CatalogoFontes.Chirps, null, null, "O CHIRPS não tem anos suficientes para comparar.");
         var dif = Math.Round(RiscoCalculator.DiferencaPct(principal, outra), 1);
         var divergente = dif > regras.DiferencaPeMaxPct;
         return new(divergente ? EstadoConfirmacao.Divergente : EstadoConfirmacao.Confirmada, CatalogoFontes.Chirps, outra.PerdaEsperada, dif,
-            $"CHIRPS (satélite), no mesmo sítio: a perda esperada difere {dif:0.#} % (máximo {regras.DiferencaPeMaxPct:0.##} %).");
+            $"CHIRPS (diferença de PE {dif:0.#} %; máximo {regras.DiferencaPeMaxPct:0.##} %).");
     }
 }

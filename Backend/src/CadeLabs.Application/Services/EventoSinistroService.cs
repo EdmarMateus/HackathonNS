@@ -39,7 +39,8 @@ public class EventoSinistroService(
     IEventoRecebidoRepository? eventosRecebidos = null,
     IAccoesDisponiveis? accoes = null,
     IPagamentoIndemnizacaoRegisto? pagamentos = null,
-    IAgenteSistema? agente = null) : IEventoSinistroService
+    IAgenteSistema? agente = null,
+    ISinalGgpnService? sinais = null) : IEventoSinistroService
 {
     public const string EstadoInvalido = "EVENTO_ESTADO_INVALIDO";
     public const string MotivoObrigatorio = "DECISAO_SEM_MOTIVO";
@@ -91,11 +92,12 @@ public class EventoSinistroService(
         evidencia = evidencia with { Dias = dias };
         var origem = simulacao?.Principal is null ? OrigensDadosEvento.Serie : OrigensDadosEvento.Demonstracao;
         var pago = await repository.JaPagoAsync(apolice.Id, ct);
+        var sinal = sinais is null ? null : await sinais.AvaliarAsync(c, det.Ate, det.Nivel?.Tipo, ct);
         var entradas = new EntradasSinistro(apolice.Capital, pago.Seca, pago.Excesso, det.ChuvaMm, c.NormalMm, tabela.Niveis,
             det.ConfirmacaoIndicePct is { } ci ? Arredondamento.MmGuardado(ci) : null, evidencia.FonteConfirmacao, p[CodigosParametros.IndiceDiferencaFontesPp].Valor,
             p[CodigosParametros.MargemErroFonteMm].Valor, p[CodigosParametros.AprovacaoAutomaticaLimiarAoa].Valor,
             new VerificacoesPagamento(apolice.DataActivacao is not null, await ParcelaCoincideAsync(apolice, c, ct), ProblemaFonte(det, evidencia, origem, regras), true,
-                (await AgricultorAsync(apolice, ct))?.ContaValidadaEm is not null));
+                (await AgricultorAsync(apolice, ct))?.ContaValidadaEm is not null) { Sinal = sinal });
         var res = SinistroCalculator.Avaliar(entradas);
 
         var evento = new EventoSinistro
@@ -106,7 +108,7 @@ public class EventoSinistroService(
             Limitrofe = res.Limitrofe, Consenso = res.Consenso, ExtraidoEm = evidencia.ExtraidoEm, HashDados = evidencia.Hash(),
             EvidenciaJson = JsonSerializer.Serialize(evidencia, Json), EntradasJson = JsonSerializer.Serialize(entradas, Json),
             PassosJson = JsonSerializer.Serialize(Passos(det, evidencia).Concat(res.Passos), Json), MotivosJson = JsonSerializer.Serialize(res.Motivos, Json),
-            AlertaRiscoBase = await RiscoBaseAsync(apolice, c, det.Nivel, p[CodigosParametros.VegetacaoAnomaliaLimiar].Valor, ct), CreatedAt = clock.AgoraUtc
+            AlertaRiscoBase = sinal is { Estado: EstadoSinalGgpn.NaoConcorda } ? $"Sinal GGPN: {sinal.Texto}" : await RiscoBaseAsync(apolice, c, det.Nivel, p[CodigosParametros.VegetacaoAnomaliaLimiar].Valor, ct), CreatedAt = clock.AgoraUtc
         };
         await repository.AddAsync(evento, ct);
         if (pagamentos is not null)
@@ -150,7 +152,7 @@ public class EventoSinistroService(
     }
 
     private static string? ProblemaFonte(DeterminacaoIndice det, EvidenciaIndice ev, string origem, RegrasIndice r) =>
-        det.Fase == FaseIndice.Contingencia ? $"A fonte principal não chegou até {r.EsperaMaxDias} dias depois do fim: usou-se a fonte de confirmação, com validação do Operador."
+        det.Fase == FaseIndice.Contingencia ? $"A fonte principal não chegou até {r.EsperaMaxDias} dias depois do fim: usou-se o CHIRPS em substituição, com validação do Operador."
         : ev.Simulada && origem != OrigensDadosEvento.Demonstracao ? "Há leituras simuladas na série: nunca se paga com elas sem Operador."
         : det.Qualidade.Problemas.Count > 0 ? string.Join(" ", det.Qualidade.Problemas) : null;
 
@@ -397,10 +399,10 @@ public class EventoSinistroService(
             OrdemPagamentoEm = e.OrdemPagamentoEm, OrigemDados = e.OrigemDados, Referencia = e.Referencia,
             Campanha = e.Campanha, Tipo = e.Tipo, NivelNome = res?.NivelNome, Consenso = e.Consenso, Condicoes = res?.Condicoes ?? [], JaPago = res?.JaPago ?? 0m,
             Fontes = res is null ? [] : [new("Principal", e.Fonte, res.IndicePct, res.NivelNome),
-                new("Confirmação", entradas!.FonteConfirmacao ?? "Indisponível", entradas.ConfirmacaoIndicePct is { } c ? Arredondamento.Mm(c) : null,
+                new("Comparação", entradas!.FonteConfirmacao ?? "Indisponível", entradas.ConfirmacaoIndicePct is { } c ? Arredondamento.Mm(c) : null,
                     entradas.ConfirmacaoIndicePct is { } c2 ? new TabelaIndice(entradas.Niveis).Avaliar(c2)?.Nome : null)],
             Qualidade = evidencia is null ? null : SerieIndice.Qualidade(evidencia.Dias, await series.RegrasAsync(ct)),
-            HashDados = e.HashDados, ExtraidoEm = e.ExtraidoEm, AlertaRiscoBase = e.AlertaRiscoBase,
+            HashDados = e.HashDados, ExtraidoEm = e.ExtraidoEm, AlertaRiscoBase = e.AlertaRiscoBase, SinalGgpn = entradas?.Verificacoes?.Sinal,
             PrazoPagamento = pagamentos is null ? null : await pagamentos.PrazoAsync(e.Id, ct),
             IndicePct = e.NormalMm > 0 ? Arredondamento.Mm(e.ChuvaMm / e.NormalMm * 100m) : null, Regra = LimiteEvento.Calcular(e).Regra,
             ProximasAccoes = accoes?.DoEventoSinistro(e.Id, e.Estado, e.OrdemPagamentoEm is not null) ?? []

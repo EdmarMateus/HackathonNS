@@ -5,6 +5,7 @@ import { casos, catalogos, regras, staff } from '../../api/servicos'
 import { ApiErro } from '../../api/erros'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
 import type { CreateAgricultorRequest, PerfilUtilizador, PrioridadeCaso, ProdutoResponse, TipoMissao } from '../../api/openapi-tipos'
+import { SinalGgpn } from '../../componentes/SinalGgpn'
 import { ehCulturaMvp, nomeCulturaMvp } from '../../dominio/mvp'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, SemEndpoint, Vazio } from '../../componentes/Estados'
@@ -310,7 +311,7 @@ export function Eventos() {
         </tbody></table></div>}</Conteudo>
       </Bloco>}
       {aba === 'risco' && <Bloco>
-        <Cabecalho kicker="CLIMA" titulo="Alertas de risco de base">O NDVI ou um alerta do GGPEN contradiz a chuva. Serve para confirmar o evento e medir o risco de base: não muda o valor.</Cabecalho>
+        <Cabecalho kicker="CLIMA" titulo="Alertas de risco de base">O sinal do GGPN não concorda com a chuva medida pelo INAMET. Serve para confirmar o evento e medir o risco de base: não muda o valor.</Cabecalho>
         <Conteudo pedido={risco} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem alertas" /> : null}>{(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Evento</th><th>Apólice</th><th>Campanha</th><th className="num">Índice</th><th>Alerta</th></tr></thead><tbody>
           {l.map((x) => <tr key={x.eventoId}><td><strong>{x.eventoReferencia}</strong></td><td>{x.apoliceNumero}</td><td>{x.campanha}</td><td className="num">{pontos(x.indicePct)}</td><td>{x.alerta}</td></tr>)}
         </tbody></table></div>}</Conteudo>
@@ -362,6 +363,7 @@ function EventoDetalhe({ id, onMudou }: { id: string; onMudou: () => void }) {
       </ul></section>}
       <Campos itens={[
         ['Valor a pagar', aoa(e.valorCalculado ?? 0)],
+        ['Sinal GGPN', e.sinalGgpn ? <SinalGgpn s={e.sinalGgpn} /> : 'sem dados'],
         ...((e.jaPago ?? 0) > 0 ? [['Já pago nesta campanha', aoa(e.jaPago!)] as [string, string]] : []),
         ...(q ? [['Dados', `${q.emFalta} de ${q.dias} dias em falta, maior falha ${plural(q.maiorFalhaDias ?? 0, 'dia', 'dias')}, ${numero(q.preenchidosPct ?? 0)}% preenchidos com satélite`] as [string, string]] : []),
         ['Regra', e.regra ?? '—'],

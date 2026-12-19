@@ -144,7 +144,7 @@ public class InametSeederPostgresTests : IAsyncLifetime
         Assert.Equal(13 * 12_784, ao.Sum(x => x.Values.Sum()));
         Assert.All((await Importar()).Values, n => Assert.Equal(0, n));
 
-        // Simular junto à Mapunda (Lubango): estação medida, com o CHIRPS como segunda fonte.
+        // Simular junto à Mapunda (Lubango): estação medida, com o CHIRPS como comparação histórica.
         var local = new LocalDemo(Provincia.Huila, "Mapunda", -14.92, 13.47);
         var gestor = _factory!.CreateClient();
         gestor.DefaultRequestHeaders.Add("X-Demo-Perfil", "Gestor");
@@ -161,7 +161,8 @@ public class InametSeederPostgresTests : IAsyncLifetime
         var r = (await Ler<CotacaoResponse>(await http.PostAsJsonAsync("/api/v1/cotacoes", new { parcelaId = pc.Id }))).Referencia!;
         Assert.Equal(("INAMET-MAPUNDA", TipoFonteChuva.Estacao, false, "INAMET-MAPUNDA (estação medida)"), (r.Codigo, r.Tipo, r.Virtual, r.FontePrincipal));
         Assert.NotEqual(EstadoConfirmacao.Indisponivel, r.EstadoConfirmacao);
-        Assert.StartsWith("CHIRPS (satélite)", r.Confirmacao);
+        Assert.StartsWith("GGPN", r.Confirmacao);
+        Assert.StartsWith("CHIRPS (diferença de PE", r.ComparacaoHistorica);
         var zona = await Ler<ZonaParcelaResponse>(await http.GetAsync($"/api/v1/parcelas/{pc.Id}/zona"));
         Assert.Equal(("INAMET-MAPUNDA", false), (zona.Referencia!.Codigo, zona.Referencia.Virtual));
 

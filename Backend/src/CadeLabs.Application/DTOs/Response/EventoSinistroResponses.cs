@@ -49,7 +49,9 @@ public record EventoSinistroResponse(
     public EstadoConsensoJanela? Consenso { get; init; }
     /// <summary>As condições da aprovação automática (A.6), com o resultado de cada uma. Vazia nos eventos antigos.</summary>
     public IReadOnlyList<CondicaoPagamento> Condicoes { get; init; } = [];
-    /// <summary>As fontes lado a lado: principal e confirmação.</summary>
+    /// <summary>O GGPN concorda com o nível do INAMET? Se não, o caso vai ao Operador. Nunca muda o valor.</summary>
+    public SinalGgpn? SinalGgpn { get; init; }
+    /// <summary>As fontes de chuva lado a lado: principal e comparação (CHIRPS).</summary>
     public IReadOnlyList<FonteComparadaResponse> Fontes { get; init; } = [];
     public QualidadeIndice? Qualidade { get; init; }
     /// <summary>Já pago nesta campanha pelo mesmo tipo de evento: foi descontado.</summary>
@@ -90,4 +92,7 @@ public record PontoIndiceResponse(DateOnly Data, decimal? Mm, decimal IndicePct,
 /// <summary>Índice da campanha de uma apólice (A.5): provisório até haver um evento; não gera pagamento.</summary>
 public record IndiceApoliceResponse(Guid ApoliceId, string Campanha, DateOnly Inicio, DateOnly Fim, FaseIndice Fase, string FaseNome, bool Provisorio, string Frase,
     decimal? IndicePct, string? Nivel, decimal NormalMm, IReadOnlyList<LimiteApolice> Limites, IReadOnlyList<PontoIndiceResponse> Serie, string Fonte,
-    string? FonteConfirmacao, decimal? ConfirmacaoPct, QualidadeIndice Qualidade, DateOnly DeterminacaoEm, bool Demonstracao, string? Nota);
+    string? FonteConfirmacao, decimal? ConfirmacaoPct, QualidadeIndice Qualidade, DateOnly DeterminacaoEm, bool Demonstracao, string? Nota)
+{
+    public SinalGgpn? SinalGgpn { get; init; }
+}

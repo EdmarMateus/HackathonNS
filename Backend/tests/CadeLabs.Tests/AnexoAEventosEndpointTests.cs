@@ -47,7 +47,7 @@ public class AnexoAEventosEndpointTests : IAsyncLifetime
         Assert.NotNull(f.Evento.PrazoPagamento);
         Assert.Contains("NDVI da parcela está normal", f.Evento.AlertaRiscoBase);
         Assert.Contains(await Ler<List<RiscoBaseResponse>>(await Como("Gestor").GetAsync("/api/v1/eventos/risco-base")), x => x.EventoId == f.Evento.Id);
-        Assert.Equal(["Principal", "Confirmação"], f.Evento.Fontes.Select(x => x.Papel));
+        Assert.Equal(["Principal", "Comparação"], f.Evento.Fontes.Select(x => x.Papel));
 
         var i = await Ler<IndiceApoliceResponse>(await Como("Cliente", agricultor).GetAsync($"/api/v1/apolices/{f.Apolice.Id}/indice"));
         Assert.Equal("Resultado final: 55% da normal, seca moderada", i.Frase);
