@@ -121,6 +121,56 @@ public static class ParametrosActuariaisSeed
         ValorMax = max
     };
 
+    private const string Aproximacao = " O anexo pede uma máscara agrícola, que o GGPEN não tem: aproximação descrita em docs/PRESSUPOSTOS.md.";
+
+    /// <summary>Dias de sementeira que o período cobre: com o ciclo de 140 dias do milho dá o período do anexo (1 de Novembro a 31 de Março).</summary>
+    private const int JanelaSementeira = 10;
+
+    /// <summary>Durações e Kc por fase (FAO-56) e, para o feijão e a batata-doce, o período (chuvas + sementeira + ciclo) e o custo, a confirmar pela NOSSA.</summary>
+    private static IReadOnlyList<ParametroActuarial> CulturasPiloto
+    {
+        get
+        {
+            var l = new List<ParametroActuarial>();
+            void Prov(string codigo, string descricao, decimal valor, string unidade, decimal? min, decimal? max, string origem, string nota)
+            {
+                var p = Ilustrativo(codigo, descricao, valor, unidade, min, max);
+                (p.Estado, p.Origem, p.Justificacao) = (EstadoParametro.Provisorio, origem, nota);
+                l.Add(p);
+            }
+            Prov(CodigosParametros.JanelaSementeiraDias, "Dias de sementeira, a contar do início típico das chuvas, que o período cobre.", JanelaSementeira, "dias", 0m, 60m,
+                "Anexo A (A.1)", "Deduzido do período do milho no anexo: 151 dias, menos 140 de ciclo e o próprio dia de início. A confirmar pela NOSSA.");
+            foreach (var (c, nome, dias, kc, custo, porque) in new (Cultura, string, int[], decimal[], decimal?, string)[]
+            {
+                (Cultura.Milho, "Milho", [25, 40, 40, 35], [0.40m, 0.80m, 1.20m, 0.55m], null, ""),
+                (Cultura.Feijao, "Feijão", [20, 30, 40, 20], [0.40m, 0.75m, 1.15m, 0.35m], 200_000m,
+                    "Estimado em 80 % do custo do milho (250 000 Kz/ha, Anexo A.8): a mesma preparação da terra, menos adubo azotado e ciclo mais curto, semente mais cara."),
+                (Cultura.BatataDoce, "Batata-doce", [20, 30, 60, 40], [0.50m, 0.80m, 1.15m, 0.65m], 300_000m,
+                    "Estimado em 120 % do custo do milho (250 000 Kz/ha, Anexo A.8): mais mão-de-obra nos camalhões, na plantação de rama e na colheita, menos adubo.")
+            })
+            {
+                for (var i = 0; i < dias.Length; i++)
+                {
+                    var fase = CodigosParametros.Fases[i];
+                    Prov(CodigosParametros.FaseDias(c, fase), $"{nome}: duração da fase {fase.ToLowerInvariant()}.", dias[i], "dias", 1m, 200m, "FAO-56", "Duração típica da FAO-56. A calibrar com os serviços agrícolas.");
+                    Prov(CodigosParametros.FaseKc(c, fase), $"{nome}: coeficiente cultural (Kc) da fase {fase.ToLowerInvariant()}.", kc[i], "adimensional", 0m, 2m, "FAO-56", "Kc típico da FAO-56. A calibrar com os serviços agrícolas.");
+                }
+                if (custo is not { } valor) continue; // o milho traz o período e o custo do anexo
+                Prov(CodigosParametros.CustoProducaoHa(c), $"{nome}: custo de produção por hectare (dá o capital seguro). A confirmar pela NOSSA.", valor, "AOA/ha", 1m, null,
+                    "Estimativa CADE Labs, a confirmar pela NOSSA", porque + " A confirmar pela NOSSA.");
+                foreach (var (prov, nomeProv) in new[] { (Provincia.Huila, "Huíla"), (Provincia.CuanzaSul, "Cuanza-Sul") })
+                {
+                    var inicio = new DateOnly(2025, 11, 1); // início típico das chuvas, o mesmo do milho (A.1)
+                    var fim = inicio.AddDays(JanelaSementeira + dias.Sum());
+                    var nota = $"Início típico das chuvas (o mesmo do milho) + {JanelaSementeira} dias de sementeira + {dias.Sum()} dias de ciclo. A confirmar pela NOSSA e pelos serviços agrícolas.";
+                    Prov(CodigosParametros.PeriodoInicio(c, prov), $"{nome}, {nomeProv}: primeiro dia do período de cobertura (MMDD).", inicio.Month * 100 + inicio.Day, "MMDD", 101m, 1231m, "Anexo A (A.1)", nota);
+                    Prov(CodigosParametros.PeriodoFim(c, prov), $"{nome}, {nomeProv}: último dia do período de cobertura (MMDD).", fim.Month * 100 + fim.Day, "MMDD", 101m, 1231m, "Anexo A (A.1)", nota);
+                }
+            }
+            return l;
+        }
+    }
+
     /// <summary>Parâmetros do Anexo A (A.1 a A.5). Valores do anexo, estado Provisório até a NOSSA os validar.</summary>
     public static IReadOnlyList<ParametroActuarial> AnexoA
     {
@@ -145,6 +195,19 @@ public static class ParametrosActuariaisSeed
             Periodo(Provincia.CuanzaSul, "Cuanza-Sul", 1101m, 331m, calibrar);
             Periodo(Provincia.IcoloEBengo, "Icolo e Bengo", 1115m, 415m, calibrar);
             P(CodigosParametros.CustoProducaoHa(Cultura.Milho), "Milho: custo de produção por hectare (dá o capital seguro).", 250_000m, "AOA/ha", 1m, null, "A.3");
+            l.AddRange(CulturasPiloto);
+
+            P(CodigosParametros.AptidaoParcelaMinPct, "Parte mínima da parcela em solo apto para a cultura, segundo o GGPN.", 50m, "%", 0m, 100m, "A.4", Aproximacao);
+            P(CodigosParametros.AptidaoProvinciaMinPct, "Solo apto mínimo para a cultura se oferecer numa província.", 1m, "%", 0m, 100m, "A.4",
+                " Deixa de fora os restos de polígono, como os 0,4 % de feijão em Icolo e Bengo." + Aproximacao);
+            P(CodigosParametros.NdviTerrenoMinimo, "NDVI anual mediano abaixo do qual o terreno não parece de cultivo.", 0.15m, "adimensional", -1m, 1m, "A.4",
+                " Abaixo de 0,15 costuma haver área construída, água ou solo nu." + Aproximacao);
+            const string sinal = " O anexo pede a confirmação mas não dá o limite: valor de partida, a calibrar com o GGPEN.";
+            P(CodigosParametros.SinalSpiSeca, "SPI-3 abaixo do qual o GGPN confirma a seca.", -1m, "adimensional", -4m, 0m, "A.5", " Seca moderada na escala da OMM." + sinal);
+            P(CodigosParametros.SinalSpiExcesso, "SPI-3 acima do qual o GGPN confirma o excesso de chuva.", 1m, "adimensional", 0m, 4m, "A.5", " Moderadamente húmido na escala da OMM." + sinal);
+            P(CodigosParametros.SinalPctSeca, "Chuva de 3 meses, em % do normal, abaixo da qual o GGPN confirma a seca.", 75m, "%", 0m, 100m, "A.5", " Igual ao limite da seca ligeira." + sinal);
+            P(CodigosParametros.SinalPctExcesso, "Chuva de 3 meses, em % do normal, acima da qual o GGPN confirma o excesso.", 140m, "%", 100m, 500m, "A.5", " Igual ao limite do excesso ligeiro." + sinal);
+            P(CodigosParametros.SinalNdviBaixo, "NDVI do mês abaixo do qual a vegetação está fraca e confirma a seca.", 0.30m, "adimensional", -1m, 1m, "A.5", sinal);
 
             P(CodigosParametros.LambdaPadrao, "λ: peso do desvio-padrão no prémio de risco.", 0.30m, "adimensional", 0m, 2m, "A.3");
             P(CodigosParametros.LambdaPrudente, "λ com série curta ou completada por satélite.", 0.40m, "adimensional", 0m, 2m, "A.2 e A.3");

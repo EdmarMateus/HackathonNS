@@ -192,7 +192,8 @@ public class AnexoATests
 
     private static readonly FactosSubscricao Tudo = new()
     {
-        ClienteIdentificado = true, TemLocalizacao = true, TemPoligono = true, Provincia = Provincia.Huila, NaMascaraAgricola = true, TemParametros = true,
+        ClienteIdentificado = true, TemLocalizacao = true, TemPoligono = true, Provincia = Provincia.Huila, TemParametros = true,
+        CulturaNome = "Milho", CulturaActiva = true, ProvinciaComCulturas = true, Terreno = new("Boa", 50m, 0.15m, 2026), AptidaoMinPct = 50m, NdviMinimo = 0.15m, TemSegundaFonte = true,
         AreaDeclaradaHa = 2.4m, AreaMedidaHa = 2m, ToleranciaAreaPct = 20m, EstadoRisco = EstadoLocalizacao.Vendavel,
         Hoje = new(2026, 10, 17), PeriodoInicio = new(2026, 11, 1), FechoDias = 15, Capital = 500_000m, AcumuladoCelula = 49_500_000m, LimiteCelula = 50_000_000m,
         AcumuladoRegiao = 499_500_000m, LimiteRegiao = 500_000_000m, TaxaComercialPct = 12m, TaxaMaximaPct = 12m, CondicoesAceites = true, PremioPago = true
@@ -211,7 +212,20 @@ public class AnexoATests
     [Fact] public void ClienteSemNif() => SoFalha(Tudo with { ClienteIdentificado = false }, CondicoesSubscricao.Cliente, "NIF");
     [Fact] public void ParcelaSemLocalizacao() => SoFalha(Tudo with { TemLocalizacao = false }, CondicoesSubscricao.Localizacao, "no mapa");
     [Fact] public void ForaDasTresProvincias() => SoFalha(Tudo with { Provincia = null }, CondicoesSubscricao.Provincia, "ainda não chega");
-    [Fact] public void ForaDaMascaraAgricola() => SoFalha(Tudo with { NaMascaraAgricola = false }, CondicoesSubscricao.Mascara, "GGPEN");
+    [Fact] public void CulturaForaDoPiloto() => SoFalha(Tudo with { CulturaNome = "Ginguba", CulturaActiva = false }, CondicoesSubscricao.Cultura, "Ginguba");
+    [Fact] public void SoloNaoApto() => SoFalha(Tudo with { Terreno = new("Nao satisfatorio", 49.9m, 0.4m, 2026) }, CondicoesSubscricao.Aptidao, "O solo desta zona não é apto para milho segundo o GGPN");
+    [Fact] public void ProvinciaSemCulturasAptas() => SoFalha(Tudo with { ProvinciaComCulturas = false }, CondicoesSubscricao.Aptidao, "a chuva continua a ser monitorizada");
+    [Fact] public void TerrenoSemVegetacao() => SoFalha(Tudo with { Terreno = new("Boa", 100m, 0.14m, 2026) }, CondicoesSubscricao.Vegetacao, "área construída, água ou solo nu");
+    [Fact] public void SoUmPonto_NaoFalhaPelaArea() => Assert.Empty(CondicoesSubscricao.Falhas(CondicoesSubscricao.Avaliar(Tudo with { TemPoligono = false, AreaMedidaHa = null })));
+
+    [Fact]
+    public void SemSegundaFonte_OuSemNdvi_NaoEVerificavel_ENaoBloqueia()
+    {
+        var l = CondicoesSubscricao.Avaliar(Tudo with { TemSegundaFonte = false, Terreno = new("Boa", 100m, null, null) });
+        Assert.Empty(CondicoesSubscricao.Falhas(l));
+        Assert.Equal((null, "Não verificável (sem segunda fonte)."), (l.Single(c => c.Codigo == CondicoesSubscricao.Revisao).Cumprida, l.Single(c => c.Codigo == CondicoesSubscricao.Revisao).Mensagem));
+        Assert.Null(l.Single(c => c.Codigo == CondicoesSubscricao.Vegetacao).Cumprida);
+    }
     [Fact] public void CulturaSemParametros() => SoFalha(Tudo with { TemParametros = false }, CondicoesSubscricao.Parametros, "período");
     [Fact] public void AreaDeclaradaAcimaDe120PorCento() => SoFalha(Tudo with { AreaDeclaradaHa = 2.41m }, CondicoesSubscricao.Area, "mede 2 ha");
     [Fact] public void DadosInsuficientes() => SoFalha(Tudo with { EstadoRisco = EstadoLocalizacao.DadosInsuficientes }, CondicoesSubscricao.Dados, "chuva");

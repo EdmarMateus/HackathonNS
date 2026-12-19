@@ -11,13 +11,22 @@ public record FactosSubscricao
     public bool TemPoligono { get; init; }
     /// <summary>Província do piloto onde está o ponto; nula fora delas.</summary>
     public Provincia? Provincia { get; init; }
-    public bool NaMascaraAgricola { get; init; }
-    public bool MascaraSoProvincia { get; init; }
+    public string CulturaNome { get; init; } = string.Empty;
+    /// <summary>A cultura está entre as do piloto.</summary>
+    public bool CulturaActiva { get; init; }
+    /// <summary>Há pelo menos uma cultura do piloto com solo apto na província.</summary>
+    public bool ProvinciaComCulturas { get; init; }
+    /// <summary>% da parcela em solo apto para a cultura, e o NDVI onde o há (A.4).</summary>
+    public TerrenoParcela? Terreno { get; init; }
+    public decimal AptidaoMinPct { get; init; }
+    public decimal NdviMinimo { get; init; }
     public bool TemParametros { get; init; }
     public decimal AreaDeclaradaHa { get; init; }
-    /// <summary>Área do polígono desenhado; num ponto, a do polígono da máscara onde caiu.</summary>
+    /// <summary>Área do polígono desenhado; nula quando só há um ponto.</summary>
     public decimal? AreaMedidaHa { get; init; }
     public decimal ToleranciaAreaPct { get; init; }
+    /// <summary>Há uma segunda fonte (CHIRPS ao lado de uma estação) para comparar com a principal.</summary>
+    public bool TemSegundaFonte { get; init; }
     public EstadoLocalizacao EstadoRisco { get; init; }
     public string NotaRisco { get; init; } = string.Empty;
     public DateOnly Hoje { get; init; }
@@ -44,7 +53,9 @@ public static class CondicoesSubscricao
     public const string Cliente = "CLIENTE_NAO_IDENTIFICADO";
     public const string Localizacao = "PARCELA_SEM_LOCALIZACAO";
     public const string Provincia = "FORA_DAS_PROVINCIAS";
-    public const string Mascara = "FORA_DA_AREA_AGRICOLA";
+    public const string Cultura = "CULTURA_NAO_ACTIVA";
+    public const string Aptidao = "SOLO_NAO_APTO";
+    public const string Vegetacao = "TERRENO_SEM_VEGETACAO";
     public const string Parametros = "CULTURA_SEM_PARAMETROS";
     public const string Area = "AREA_ACIMA_DA_MEDIDA";
     public const string Dados = "DADOS_INSUFICIENTES";
@@ -55,6 +66,8 @@ public static class CondicoesSubscricao
     public const string Taxa = "TAXA_ACIMA_DO_MAXIMO";
     public const string Aceitacao = "CONDICOES_NAO_ACEITES";
     public const string Pagamento = "PREMIO_NAO_CONFIRMADO";
+
+    public const string SemCulturas = "Nenhuma das culturas do piloto tem solo apto nesta província segundo o GGPN; a chuva continua a ser monitorizada.";
 
     public static IReadOnlyList<CondicaoSubscricao> Avaliar(FactosSubscricao f)
     {
@@ -68,21 +81,30 @@ public static class CondicoesSubscricao
         C(Provincia, "Dentro das províncias do piloto", f.Provincia is not null, $"A lavra fica em {f.Provincia?.GetDescription()}.",
             "A lavra fica fora da Huíla, do Cuanza-Sul e do Icolo e Bengo: o seguro ainda não chega aí.");
         if (f.Provincia is null) return Fechar();
-        C(Mascara, "Dentro da área agrícola (GGPEN)", f.NaMascaraAgricola,
-            f.MascaraSoProvincia ? "Dentro da camada do GGPEN. Essa camada só tem o contorno da província: não confirma que o terreno é cultivado." : "Dentro de uma área cultivada do GGPEN.",
-            "O ponto não está em nenhuma área agrícola do mapa do GGPEN.");
+        C(Cultura, "Cultura do piloto", f.CulturaActiva, $"{f.CulturaNome} faz parte do piloto.", $"{f.CulturaNome} não faz parte do piloto: não se segura.");
+        if (!f.CulturaActiva) return Fechar();
+        var t = f.Terreno ?? new(null, 0m, null, null);
+        C(Aptidao, $"Aptidão do solo para {f.CulturaNome.ToLowerInvariant()} (GGPN)", t.PctApta >= f.AptidaoMinPct && f.ProvinciaComCulturas,
+            f.TemPoligono ? $"{t.PctApta:0} % da parcela está em solo apto ({t.ClasseSolo?.ToLowerInvariant()}) para {f.CulturaNome.ToLowerInvariant()}." : $"O ponto está em solo apto ({t.ClasseSolo?.ToLowerInvariant()}) para {f.CulturaNome.ToLowerInvariant()}.",
+            !f.ProvinciaComCulturas ? SemCulturas
+                : $"O solo desta zona não é apto para {f.CulturaNome.ToLowerInvariant()} segundo o GGPN" + (f.TemPoligono ? $" ({t.PctApta:0} % da parcela é apta; é preciso pelo menos {f.AptidaoMinPct:0.##} %)." : "."));
+        C(Vegetacao, "Vigor da vegetação (NDVI)", t.Ndvi is null ? null : t.Ndvi >= f.NdviMinimo,
+            t.Ndvi is null ? "Não verificável: o GGPN não entregou NDVI para esta zona." : $"NDVI {t.Ndvi:0.00} em {t.NdviAno} (mínimo {f.NdviMinimo:0.00}).",
+            $"Não parece terreno de cultivo (área construída, água ou solo nu): NDVI {t.Ndvi:0.00}, abaixo de {f.NdviMinimo:0.00}.");
+        if (Falhas(l).Count(c => c.Codigo is Aptidao or Vegetacao) > 0) return Fechar();
         C(Parametros, "Cultura e região com condições definidas", f.TemParametros, "Período e custo de produção definidos.",
             "Ainda não há período de cobertura ou custo de produção para esta cultura nesta província.");
         if (!f.TemParametros) return Fechar();
         var maxima = (f.AreaMedidaHa ?? 0m) * (1m + f.ToleranciaAreaPct / 100m);
-        C(Area, "Área declarada compatível com a medida", f.AreaMedidaHa is not null && f.AreaDeclaradaHa <= maxima,
+        C(Area, "Área declarada compatível com a medida", !f.TemPoligono || f.AreaMedidaHa is not null && f.AreaDeclaradaHa <= maxima,
             f.TemPoligono ? $"Declarada {f.AreaDeclaradaHa.ToArea()} ha, medida {f.AreaMedidaHa?.ToArea()} ha."
                 : $"Declarada {f.AreaDeclaradaHa.ToArea()} ha. Só há um ponto: desenhe o contorno para confirmar a área.",
             $"Declarou {f.AreaDeclaradaHa.ToArea()} ha, mas o mapa mede {(f.AreaMedidaHa ?? 0m).ToArea()} ha (aceita-se até {maxima.ToArea()} ha). Corrija a área ou o desenho.");
         C(Dados, "Dados de chuva suficientes", f.EstadoRisco != EstadoLocalizacao.DadosInsuficientes, "Série histórica suficiente.",
             $"Não há dados de chuva suficientes para esta zona. {f.NotaRisco}".TrimEnd());
         if (f.EstadoRisco == EstadoLocalizacao.DadosInsuficientes) return Fechar();
-        C(Revisao, "Localização sem revisão técnica", f.EstadoRisco != EstadoLocalizacao.RevisaoTecnica, "As fontes de chuva são consistentes.",
+        C(Revisao, "Localização sem revisão técnica", f.EstadoRisco == EstadoLocalizacao.RevisaoTecnica ? false : f.TemSegundaFonte ? true : null,
+            f.TemSegundaFonte ? "As fontes de chuva são consistentes." : "Não verificável (sem segunda fonte).",
             $"Esta zona está em revisão técnica: as fontes de chuva não concordam e a venda está bloqueada. {f.NotaRisco}".TrimEnd());
         var fecho = f.PeriodoInicio.AddDays(-f.FechoDias);
         C(Venda, "Dentro da janela de vendas", !f.VendaSuspensa && f.Hoje <= fecho, $"Pode aderir até {fecho.ToData()}.",

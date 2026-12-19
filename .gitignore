@@ -9,9 +9,12 @@ front/qa/
 **/node_modules/
 
 # Dados brutos (caminho em DATA_DIR, por defeito ./data) e saídas/ambiente dos scripts.
-# Só o INAMET (~10 MB) entra no git: a API importa-o no arranque. O GGPN fica de fora.
+# Entram no git o INAMET (a API importa-o no arranque) e o GGPN (só para reproduzir tools/ggpen_prep.py; a API lê apenas Backend/dados).
+# O NDVI original (3,3 GB) fica de fora: as estatísticas já estão em Backend/dados.
 /data/*
 !/data/INAMET/
+!/data/GGPN/
+/data/GGPN/ndvi/
 tools/.venv/
 tools/.cache/
 tools/out/*

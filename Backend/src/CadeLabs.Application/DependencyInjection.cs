@@ -25,6 +25,8 @@ public static class DependencyInjection
         services.AddScoped<Subscricao.IDataSubscricao, Subscricao.DataSubscricao>();
         services.AddScoped<Subscricao.IReferenciaService, Subscricao.ReferenciaService>();
         services.AddScoped<Subscricao.ICalculoRisco, Subscricao.CalculoRisco>();
+        services.AddScoped<Subscricao.ICulturasProvinciaService, Subscricao.CulturasDaProvincia>();
+        services.AddScoped<Subscricao.ISinalGgpnService, Subscricao.SinalGgpnService>();
         services.AddScoped<IRiscoService, RiscoService>();
         services.AddScoped<IApoliceService, ApoliceService>();
         services.AddScoped<IPropostaService, PropostaService>();

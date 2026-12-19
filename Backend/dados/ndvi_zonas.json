@@ -1,0 +1,671 @@
+{
+ "fonte": "GGPEN, NDVI anual (Sentinel-2, mediana)",
+ "ano": 2026,
+ "zonas": [
+  {
+   "provincia": "Huila",
+   "municipio": "Caconda",
+   "todo": {
+    "celulas": 188465,
+    "p10": 0.278,
+    "mediana": 0.352,
+    "p90": 0.526
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 188403,
+     "p10": 0.278,
+     "mediana": 0.352,
+     "p90": 0.526
+    },
+    "Feijao": {
+     "celulas": 113145,
+     "p10": 0.288,
+     "mediana": 0.359,
+     "p90": 0.545
+    },
+    "BatataDoce": {
+     "celulas": 188406,
+     "p10": 0.278,
+     "mediana": 0.352,
+     "p90": 0.526
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Cacula",
+   "todo": {
+    "celulas": 54861,
+    "p10": 0.244,
+    "mediana": 0.313,
+    "p90": 0.498
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 54861,
+     "p10": 0.244,
+     "mediana": 0.313,
+     "p90": 0.498
+    },
+    "Feijao": {
+     "celulas": 54861,
+     "p10": 0.244,
+     "mediana": 0.313,
+     "p90": 0.498
+    },
+    "BatataDoce": {
+     "celulas": 54861,
+     "p10": 0.244,
+     "mediana": 0.313,
+     "p90": 0.498
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Caluquembe",
+   "todo": {
+    "celulas": 124031,
+    "p10": 0.25,
+    "mediana": 0.323,
+    "p90": 0.485
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 124004,
+     "p10": 0.25,
+     "mediana": 0.323,
+     "p90": 0.485
+    },
+    "Feijao": {
+     "celulas": 99519,
+     "p10": 0.251,
+     "mediana": 0.323,
+     "p90": 0.489
+    },
+    "BatataDoce": {
+     "celulas": 124004,
+     "p10": 0.25,
+     "mediana": 0.323,
+     "p90": 0.485
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Capelongo",
+   "todo": {
+    "celulas": 307555,
+    "p10": 0.322,
+    "mediana": 0.491,
+    "p90": 0.644
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 21603,
+     "p10": 0.288,
+     "mediana": 0.369,
+     "p90": 0.51
+    },
+    "Feijao": {
+     "celulas": 52392,
+     "p10": 0.274,
+     "mediana": 0.348,
+     "p90": 0.499
+    },
+    "BatataDoce": null
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Capunda Cavilongo",
+   "todo": {
+    "celulas": 97212,
+    "p10": 0.235,
+    "mediana": 0.34,
+    "p90": 0.504
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 97212,
+     "p10": 0.235,
+     "mediana": 0.34,
+     "p90": 0.504
+    },
+    "Feijao": {
+     "celulas": 61879,
+     "p10": 0.225,
+     "mediana": 0.295,
+     "p90": 0.474
+    },
+    "BatataDoce": {
+     "celulas": 48019,
+     "p10": 0.223,
+     "mediana": 0.282,
+     "p90": 0.44
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Chibia",
+   "todo": {
+    "celulas": 102168,
+    "p10": 0.269,
+    "mediana": 0.38,
+    "p90": 0.521
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 76191,
+     "p10": 0.265,
+     "mediana": 0.355,
+     "p90": 0.51
+    },
+    "Feijao": {
+     "celulas": 41210,
+     "p10": 0.259,
+     "mediana": 0.324,
+     "p90": 0.468
+    },
+    "BatataDoce": {
+     "celulas": 46717,
+     "p10": 0.263,
+     "mediana": 0.335,
+     "p90": 0.505
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Chicomba",
+   "todo": {
+    "celulas": 170318,
+    "p10": 0.283,
+    "mediana": 0.346,
+    "p90": 0.5
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 170318,
+     "p10": 0.283,
+     "mediana": 0.346,
+     "p90": 0.5
+    },
+    "Feijao": {
+     "celulas": 170318,
+     "p10": 0.283,
+     "mediana": 0.346,
+     "p90": 0.5
+    },
+    "BatataDoce": {
+     "celulas": 170318,
+     "p10": 0.283,
+     "mediana": 0.346,
+     "p90": 0.5
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Chicungo",
+   "todo": {
+    "celulas": 219915,
+    "p10": 0.275,
+    "mediana": 0.484,
+    "p90": 0.659
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 107227,
+     "p10": 0.242,
+     "mediana": 0.36,
+     "p90": 0.578
+    },
+    "Feijao": {
+     "celulas": 55696,
+     "p10": 0.238,
+     "mediana": 0.31,
+     "p90": 0.425
+    },
+    "BatataDoce": {
+     "celulas": 48158,
+     "p10": 0.247,
+     "mediana": 0.317,
+     "p90": 0.432
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Chipindo",
+   "todo": {
+    "celulas": 163812,
+    "p10": 0.332,
+    "mediana": 0.447,
+    "p90": 0.587
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 163773,
+     "p10": 0.332,
+     "mediana": 0.447,
+     "p90": 0.587
+    },
+    "Feijao": {
+     "celulas": 103029,
+     "p10": 0.335,
+     "mediana": 0.456,
+     "p90": 0.6
+    },
+    "BatataDoce": {
+     "celulas": 163773,
+     "p10": 0.332,
+     "mediana": 0.447,
+     "p90": 0.587
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Chituto",
+   "todo": {
+    "celulas": 41968,
+    "p10": 0.246,
+    "mediana": 0.311,
+    "p90": 0.483
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 41968,
+     "p10": 0.246,
+     "mediana": 0.311,
+     "p90": 0.483
+    },
+    "Feijao": {
+     "celulas": 41968,
+     "p10": 0.246,
+     "mediana": 0.311,
+     "p90": 0.483
+    },
+    "BatataDoce": {
+     "celulas": 41968,
+     "p10": 0.246,
+     "mediana": 0.311,
+     "p90": 0.483
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Cuvango",
+   "todo": {
+    "celulas": 187048,
+    "p10": 0.346,
+    "mediana": 0.479,
+    "p90": 0.592
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 181756,
+     "p10": 0.345,
+     "mediana": 0.479,
+     "p90": 0.593
+    },
+    "Feijao": {
+     "celulas": 164539,
+     "p10": 0.342,
+     "mediana": 0.474,
+     "p90": 0.594
+    },
+    "BatataDoce": {
+     "celulas": 75060,
+     "p10": 0.333,
+     "mediana": 0.462,
+     "p90": 0.615
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Dongo",
+   "todo": {
+    "celulas": 189487,
+    "p10": 0.313,
+    "mediana": 0.408,
+    "p90": 0.582
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 189487,
+     "p10": 0.313,
+     "mediana": 0.408,
+     "p90": 0.582
+    },
+    "Feijao": {
+     "celulas": 189487,
+     "p10": 0.313,
+     "mediana": 0.408,
+     "p90": 0.582
+    },
+    "BatataDoce": {
+     "celulas": 168132,
+     "p10": 0.317,
+     "mediana": 0.414,
+     "p90": 0.589
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Galangue",
+   "todo": {
+    "celulas": 201749,
+    "p10": 0.337,
+    "mediana": 0.476,
+    "p90": 0.589
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 201681,
+     "p10": 0.337,
+     "mediana": 0.476,
+     "p90": 0.589
+    },
+    "Feijao": {
+     "celulas": 89563,
+     "p10": 0.327,
+     "mediana": 0.478,
+     "p90": 0.604
+    },
+    "BatataDoce": {
+     "celulas": 201682,
+     "p10": 0.337,
+     "mediana": 0.476,
+     "p90": 0.589
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Gambos",
+   "todo": {
+    "celulas": 330118,
+    "p10": 0.299,
+    "mediana": 0.418,
+    "p90": 0.545
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 118764,
+     "p10": 0.296,
+     "mediana": 0.42,
+     "p90": 0.554
+    },
+    "Feijao": null,
+    "BatataDoce": null
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Hoque",
+   "todo": {
+    "celulas": 69769,
+    "p10": 0.22,
+    "mediana": 0.319,
+    "p90": 0.574
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 69767,
+     "p10": 0.22,
+     "mediana": 0.319,
+     "p90": 0.574
+    },
+    "Feijao": {
+     "celulas": 56307,
+     "p10": 0.215,
+     "mediana": 0.282,
+     "p90": 0.549
+    },
+    "BatataDoce": {
+     "celulas": 64548,
+     "p10": 0.218,
+     "mediana": 0.302,
+     "p90": 0.563
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Humpata",
+   "todo": {
+    "celulas": 41862,
+    "p10": 0.226,
+    "mediana": 0.371,
+    "p90": 0.55
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 29310,
+     "p10": 0.215,
+     "mediana": 0.341,
+     "p90": 0.496
+    },
+    "Feijao": null,
+    "BatataDoce": {
+     "celulas": 36298,
+     "p10": 0.24,
+     "mediana": 0.378,
+     "p90": 0.548
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Jamba Mineira",
+   "todo": {
+    "celulas": 267110,
+    "p10": 0.324,
+    "mediana": 0.432,
+    "p90": 0.55
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 233843,
+     "p10": 0.327,
+     "mediana": 0.437,
+     "p90": 0.553
+    },
+    "Feijao": {
+     "celulas": 138664,
+     "p10": 0.328,
+     "mediana": 0.446,
+     "p90": 0.563
+    },
+    "BatataDoce": {
+     "celulas": 45711,
+     "p10": 0.314,
+     "mediana": 0.419,
+     "p90": 0.548
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Lubango",
+   "todo": {
+    "celulas": 60463,
+    "p10": 0.229,
+    "mediana": 0.322,
+    "p90": 0.48
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 60450,
+     "p10": 0.229,
+     "mediana": 0.322,
+     "p90": 0.48
+    },
+    "Feijao": {
+     "celulas": 35518,
+     "p10": 0.242,
+     "mediana": 0.317,
+     "p90": 0.47
+    },
+    "BatataDoce": {
+     "celulas": 58546,
+     "p10": 0.231,
+     "mediana": 0.322,
+     "p90": 0.48
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Matala",
+   "todo": {
+    "celulas": 63299,
+    "p10": 0.257,
+    "mediana": 0.345,
+    "p90": 0.478
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 57394,
+     "p10": 0.254,
+     "mediana": 0.343,
+     "p90": 0.479
+    },
+    "Feijao": {
+     "celulas": 63299,
+     "p10": 0.257,
+     "mediana": 0.345,
+     "p90": 0.478
+    },
+    "BatataDoce": {
+     "celulas": 31757,
+     "p10": 0.262,
+     "mediana": 0.34,
+     "p90": 0.478
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Palanca",
+   "todo": {
+    "celulas": 8826,
+    "p10": 0.246,
+    "mediana": 0.317,
+    "p90": 0.43
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 8826,
+     "p10": 0.246,
+     "mediana": 0.317,
+     "p90": 0.43
+    },
+    "Feijao": null,
+    "BatataDoce": {
+     "celulas": 8826,
+     "p10": 0.246,
+     "mediana": 0.317,
+     "p90": 0.43
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Quilengues",
+   "todo": {
+    "celulas": 172254,
+    "p10": 0.315,
+    "mediana": 0.448,
+    "p90": 0.608
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 167465,
+     "p10": 0.316,
+     "mediana": 0.449,
+     "p90": 0.609
+    },
+    "Feijao": {
+     "celulas": 96637,
+     "p10": 0.327,
+     "mediana": 0.467,
+     "p90": 0.633
+    },
+    "BatataDoce": {
+     "celulas": 77097,
+     "p10": 0.334,
+     "mediana": 0.486,
+     "p90": 0.642
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Quipungo",
+   "todo": {
+    "celulas": 112033,
+    "p10": 0.254,
+    "mediana": 0.342,
+    "p90": 0.537
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 82510,
+     "p10": 0.249,
+     "mediana": 0.321,
+     "p90": 0.431
+    },
+    "Feijao": {
+     "celulas": 92707,
+     "p10": 0.249,
+     "mediana": 0.324,
+     "p90": 0.475
+    },
+    "BatataDoce": {
+     "celulas": 64340,
+     "p10": 0.256,
+     "mediana": 0.324,
+     "p90": 0.413
+    }
+   }
+  },
+  {
+   "provincia": "Huila",
+   "municipio": "Viti Vivali",
+   "todo": {
+    "celulas": 32550,
+    "p10": 0.319,
+    "mediana": 0.449,
+    "p90": 0.633
+   },
+   "zonaApta": {
+    "Milho": {
+     "celulas": 32550,
+     "p10": 0.319,
+     "mediana": 0.449,
+     "p90": 0.633
+    },
+    "Feijao": {
+     "celulas": 32550,
+     "p10": 0.319,
+     "mediana": 0.449,
+     "p90": 0.633
+    },
+    "BatataDoce": {
+     "celulas": 32550,
+     "p10": 0.319,
+     "mediana": 0.449,
+     "p90": 0.633
+    }
+   }
+  }
+ ]
+}

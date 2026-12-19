@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
 """
-Camadas do GGPEN recortadas e simplificadas para a subscrição (Anexo A.4). Os originais ficam em DATA_DIR/GGPN, fora do git;
-a API só lê as camadas processadas e nunca DATA_DIR/GGPN.
+Camadas do GGPEN recortadas e simplificadas para a subscrição (Anexo A.4) e para o Sinal GGPN (A.5). Os originais ficam em
+DATA_DIR/GGPN; a API só lê as camadas processadas de Backend/dados e nunca DATA_DIR/GGPN. Classes e regras: docs/DADOS_GGPN.md.
 
-Entrada: DATA_DIR/GGPN (o nome com que a pasta veio) e Backend/dados/angola-provincias.geojson. Saída, em Backend/dados/:
-  mascara_agricola.geojson   polígonos cultivados do ano mais recente, por província piloto (props: provincia, areaHa, ano)
-  aptidao_milho.geojson      aptidão do milho recortada (props: classe)
+Entrada: DATA_DIR/GGPN (aptidao_culturas, limites, agroclima, ndvi) e Backend/dados/angola-provincias.geojson. Saída, em Backend/dados/:
   limites_piloto.geojson     as 3 províncias (Huíla e Icolo e Bengo: GGPEN; Cuanza-Sul: geoBoundaries, o GGPEN não o enviou)
-  relevo_piloto.bin.gz       altitude média SRTM a 0,01° (lida por janela, com resolução reduzida)
+  aptidao_<cultura>.geojson  aptidão do solo por cultura (props: classe, apto) e a % de solo apto por província
+  agroclima_ggpn.json        SPI-3, % da chuva normal e NDVI do mês, em grelha
+  ndvi_huila.bin.gz          mediana do NDVI anual em células de 16 × 16 pixels (cerca de 160 m)
+  ndvi_zonas.json            NDVI por município e por zona apta de cada cultura
+  relevo_piloto.bin.gz       altitude média SRTM a 0,01° (lida por janela, com resolução reduzida; precisa de rede)
 
-  python tools/ggpen_prep.py
+  python tools/ggpen_prep.py                       # tudo
+  python tools/ggpen_prep.py aptidao agroclima     # só estas partes (limites, aptidao, agroclima, ndvi, relevo)
+  python tools/ggpen_prep.py aptidao --origem Feijao=/caminho/Feijoeiro.geojson
 """
 from __future__ import annotations
 
+import argparse
 import gzip
 import json
 import os
+import re
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +38,9 @@ DADOS = Path(os.environ.get("DATA_DIR", RAIZ / "data"))
 SAIDA = RAIZ / "Backend" / "dados"
 TOLERANCIA_M, AREA_MIN_HA = 60.0, 2.0
 SRTM = "https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif"
+# Culturas do piloto: nome na API e ficheiro em aptidao_culturas/.
+CULTURAS = {"Milho": "Milho.geojson", "Feijao": "Feijoeiro.geojson", "BatataDoce": "Batata-doce.geojson"}
+BLOCO_NDVI, MAX_KB = 16, 5 * 1024
 PARA_WGS = Transformer.from_crs(32733, 4326, always_xy=True).transform
 PARA_UTM = Transformer.from_crs(4326, 32733, always_xy=True).transform
 
@@ -53,6 +63,30 @@ def escrever(nome: str, features: list[dict], **extra) -> None:
     destino = SAIDA / nome
     destino.write_text(json.dumps({"type": "FeatureCollection", **extra, "features": features}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{nome}: {len(features)} features, {destino.stat().st_size // 1024} KB", flush=True)
+
+
+def normalizar(classe: str | None) -> str:
+    """As camadas não escrevem as classes da mesma maneira ("Muito Boa", "Muito boa"): compara-se sem maiúsculas nem acentos."""
+    sem = unicodedata.normalize("NFD", classe or "")
+    return " ".join("".join(c for c in sem if not unicodedata.combining(c)).lower().split())
+
+
+def classes_aptas(classes) -> set[str]:
+    """"Boa" e "Muito boa" são aptas. Uma camada que não as tem (feijão) usa a sua melhor classe: "Satisfatório"."""
+    c = {normalizar(x) for x in classes}
+    return c & {"boa", "muito boa"} or c & {"satisfatorio"}
+
+
+def mediana_blocos(a: np.ndarray, n: int) -> np.ndarray:
+    """Mediana em blocos de n × n pixels; os que não têm nenhum pixel com dados ficam NaN."""
+    nl, nc = -(-a.shape[0] // n), -(-a.shape[1] // n)
+    cheio = np.full((nl * n, nc * n), np.nan, dtype="f4")
+    cheio[:a.shape[0], :a.shape[1]] = a
+    b = cheio.reshape(nl, n, nc, n).swapaxes(1, 2).reshape(nl, nc, n * n)
+    r = np.full((nl, nc), np.nan, dtype="f4")
+    tem = ~np.isnan(b).all(axis=2)
+    r[tem] = np.nanmedian(b[tem], axis=1) if tem.any() else r[tem]
+    return r
 
 
 def para_wgs(g):
@@ -95,36 +129,140 @@ def relevo(norte=-8.70, sul=-16.60, oeste=13.00, leste=17.00, passo=0.01) -> Non
     print(f"relevo_piloto.bin.gz: {nl} × {nc}, {dados[dados > -32768].min()} a {dados.max()} m", flush=True)
 
 
-def main() -> int:
-    t0, ggpen = time.monotonic(), pasta_ggpen()
-    lim = limites(ggpen)
-    escrever("limites_piloto.geojson", [feature(para_wgs(g.simplify(TOLERANCIA_M)), provincia=p, areaKm2=round(g.area / 1e6)) for p, g in lim.items()],
-             fonte="GGPEN (Huíla, Icolo e Bengo); geoBoundaries gbOpen AGO ADM1, CC BY 4.0 (Cuanza-Sul)")
+def ler_limites() -> dict:
+    """Os limites já gerados, em UTM (evita repetir a união dos municípios quando só se corre uma parte)."""
+    with (SAIDA / "limites_piloto.geojson").open(encoding="utf-8") as f:
+        return {x["properties"]["provincia"]: make_valid(transform(PARA_UTM, shape(x["geometry"]))) for x in json.load(f)["features"]}
 
-    # Icolo e Bengo (2024) está, na camada de 2018–2021, dentro das antigas Luanda e Bengo: conta o recorte, não o nome.
-    areas = ler(next((ggpen / "areas_cultivadas").glob("*.geojson")))
-    nomes = {"Huila": ("Huíla",), "CuanzaSul": ("Cuanza Sul",), "IcoloEBengo": ("Luanda", "Bengo")}
-    ano = max(f["properties"]["Ano"] for f in areas)
-    saida, so_provincia = [], []
-    for prov, antigos in nomes.items():
-        g = unary_union([make_valid(shape(f["geometry"])) for f in areas if f["properties"]["Ano"] == ano and f["properties"]["Nome_Prov"] in antigos])
-        g = make_valid(g.intersection(lim[prov]))
-        partes = [p for p in poligonos(make_valid(g.simplify(TOLERANCIA_M))) if p.area >= AREA_MIN_HA * 1e4]
-        print(f"  {prov}: {g.area / 1e4:,.0f} ha originais, {sum(p.area for p in partes) / 1e4:,.0f} ha depois de simplificar", flush=True)
-        if g.area > 0.95 * lim[prov].area:  # a camada traz a província inteira com um total de hectares, não os campos
-            so_provincia.append(prov)
-        saida += [feature(q, provincia=prov, areaHa=round(p.area / 1e4, 1), ano=ano) for p in partes for q in poligonos(para_wgs(p))]
-    escrever("mascara_agricola.geojson", saida, fonte=f"GGPEN, áreas cultivadas {ano}", toleranciaM=TOLERANCIA_M, areaMinHa=AREA_MIN_HA, soProvincia=so_provincia)
-    if so_provincia:
-        print(f"AVISO: em {so_provincia} o polígono do GGPEN cobre a província inteira: a camada não distingue lavras do resto do território.", flush=True)
 
+def aptidao(ggpen: Path, lim: dict, origens: dict[str, str]) -> None:
     piloto = unary_union(list(lim.values()))
-    apt = []
-    for f in ler(ggpen / "milho" / "Milho.geojson"):
-        for p in poligonos(make_valid(make_valid(shape(f["geometry"])).intersection(piloto).simplify(TOLERANCIA_M))):
-            apt += [feature(q, classe=f["properties"]["SUITABILIT"]) for q in poligonos(para_wgs(p))]
-    escrever("aptidao_milho.geojson", apt, fonte="GGPEN, aptidão do milho")
-    relevo()
+    for cultura, ficheiro in CULTURAS.items():
+        origem = Path(origens.get(cultura, ggpen / "aptidao_culturas" / ficheiro))
+        if not origem.is_file():
+            sys.exit(f"ERRO: falta a camada de aptidão {origem}.")
+        camada = ler(origem)
+        aptas = classes_aptas(f["properties"].get("SUITABILIT") for f in camada)
+        if not aptas:
+            sys.exit(f"ERRO: {origem.name} não tem nenhuma classe de aptidão conhecida no campo SUITABILIT.")
+        saida, area = [], dict.fromkeys(lim, 0.0)
+        for f in camada:
+            classe = normalizar(f["properties"].get("SUITABILIT"))
+            g = make_valid(make_valid(shape(f["geometry"])).intersection(piloto))
+            if classe in aptas:
+                for p, l in lim.items():
+                    area[p] += g.intersection(l).area
+            for p in poligonos(make_valid(g.simplify(TOLERANCIA_M))):
+                if p.area >= AREA_MIN_HA * 1e4:
+                    saida += [feature(q, classe=classe.capitalize(), apto=classe in aptas) for q in poligonos(para_wgs(p))]
+        escrever(f"aptidao_{cultura.lower()}.geojson", saida, fonte=f"GGPEN, {origem.name}", cultura=cultura, classesAptas=sorted(aptas),
+                 toleranciaM=TOLERANCIA_M, pctAptaPorProvincia={p: round(100 * area[p] / l.area, 1) for p, l in lim.items()})
+
+
+def agroclima(ggpen: Path) -> None:
+    """Uma entrada por raster <indicador>_<ano>_<mês>_<província>.tif. Acrescentar um mês é só pôr o ficheiro na pasta e voltar a correr."""
+    import rasterio
+    nomes = {"SPI3": "Spi3", "Chuva_pct_normal_SPI3": "PctNormal", "NDVI": "Ndvi"}
+    camadas = []
+    for f in sorted((ggpen / "agroclima").glob("*.tif")):
+        m = re.fullmatch(r"(.+)_(\d{4})_(\d{2})_(.+)", f.stem)
+        if not m or m[1] not in nomes:
+            print(f"  {f.name}: não é usado")
+            continue
+        with rasterio.open(f) as r:
+            a, passo, t = r.read(1).astype("f4"), r.res[0], r.transform
+        if passo < 0.01:  # o NDVI mensal vem a 250 m; aqui basta a zona
+            a, passo = mediana_blocos(a, 8), passo * 8
+        camadas.append(dict(indicador=nomes[m[1]], provincia={"Huila": "Huila", "Icolo_e_Bengo": "IcoloEBengo"}[m[4]], ano=int(m[2]), mes=int(m[3]),
+                            norte=t.f, oeste=t.c, passo=passo, linhas=a.shape[0], colunas=a.shape[1],
+                            valores=[None if np.isnan(v) else round(float(v), 2) for v in a.ravel()]))
+        print(f"  {f.name}: {a.shape[0]} × {a.shape[1]}, {int((~np.isnan(a)).sum())} células com dados")
+    destino = SAIDA / "agroclima_ggpn.json"
+    destino.write_text(json.dumps({"fonte": "GGPEN, agroclima", "camadas": camadas}, separators=(",", ":")), encoding="utf-8")
+    print(f"{destino.name}: {len(camadas)} camadas, {destino.stat().st_size // 1024} KB", flush=True)
+
+
+def ndvi(ggpen: Path) -> None:
+    """Lê um mosaico de cada vez, às faixas: nunca há mais do que uma faixa em memória."""
+    import rasterio
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+    from rasterio.windows import Window
+    tiles = sorted((ggpen / "ndvi").glob("NDVI_Anual_*_Huila-*.tif"))
+    if not tiles:
+        sys.exit(f"ERRO: não há NDVI em {ggpen / 'ndvi'}.")
+    ano = int(tiles[0].name.split("_")[2])
+    partes = []
+    for t in tiles:
+        linha0, coluna0 = (int(x) for x in t.stem.split("-")[1:])
+        with rasterio.open(t) as r:
+            passo_px = r.res[0]
+            if (linha0, coluna0) == (0, 0):
+                oeste, norte = r.transform.c, r.transform.f
+            faixa = 512
+            blocos = np.vstack([mediana_blocos(r.read(1, window=Window(0, y, r.width, min(faixa, r.height - y))), BLOCO_NDVI) for y in range(0, r.height, faixa)])
+        partes.append((linha0 // BLOCO_NDVI, coluna0 // BLOCO_NDVI, blocos))
+        print(f"  {t.name}: {blocos.shape[0]} × {blocos.shape[1]} células", flush=True)
+    grelha = np.full((max(y + b.shape[0] for y, _, b in partes), max(x + b.shape[1] for _, x, b in partes)), np.nan, dtype="f4")
+    for y, x, b in partes:
+        grelha[y:y + b.shape[0], x:x + b.shape[1]] = b
+    passo = passo_px * BLOCO_NDVI
+
+    dados = np.where(np.isnan(grelha), -32768, np.round(np.nan_to_num(grelha) / 0.02)).astype("<i2")
+    cab = dict(versao=f"ggpen-ndvi-anual-{ano}", fonte="GGPEN, NDVI anual (Sentinel-2, mediana)", norte=norte, oeste=oeste, passo=passo, linhas=grelha.shape[0],
+               colunas=grelha.shape[1], escala=0.02, falta=-32768, anoInicio=ano, anoFim=ano)
+    destino = SAIDA / "ndvi_huila.bin.gz"
+    with destino.open("wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z:
+        z.write(json.dumps(cab, ensure_ascii=False).encode() + b"\n" + dados.tobytes())
+    kb = destino.stat().st_size // 1024
+    print(f"{destino.name}: {grelha.shape[0]} × {grelha.shape[1]}, {kb} KB{' (ACIMA DE 5 MB)' if kb > MAX_KB else ''}", flush=True)
+
+    # Estatísticas por zona, sobre as mesmas células que a API consulta.
+    tr = from_origin(oeste, norte, passo, passo)
+    def mascara(geoms):
+        return rasterize([(g, 1) for g in geoms], out_shape=grelha.shape, transform=tr, dtype="uint8").astype(bool) if geoms else np.zeros(grelha.shape, bool)
+    def resumo(m):
+        v = grelha[m & ~np.isnan(grelha)]
+        return None if v.size == 0 else dict(celulas=int(v.size), p10=round(float(np.percentile(v, 10)), 3), mediana=round(float(np.median(v)), 3), p90=round(float(np.percentile(v, 90)), 3))
+    aptas = {}
+    for cultura in CULTURAS:
+        with (SAIDA / f"aptidao_{cultura.lower()}.geojson").open(encoding="utf-8") as f:
+            aptas[cultura] = mascara([shape(x["geometry"]) for x in json.load(f)["features"] if x["properties"]["apto"]])
+    zonas = []
+    for f in sorted(ler(ggpen / "limites" / "Municipios_do_Huila.geojson"), key=lambda x: x["properties"]["AUMU_INAP"]):
+        m = mascara([transform(PARA_WGS, make_valid(shape(f["geometry"])))])
+        zonas.append(dict(provincia="Huila", municipio=f["properties"]["AUMU_INAP"], todo=resumo(m), zonaApta={c: resumo(m & a) for c, a in aptas.items()}))
+    (SAIDA / "ndvi_zonas.json").write_text(json.dumps(dict(fonte=cab["fonte"], ano=ano, zonas=zonas), ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"ndvi_zonas.json: {len(zonas)} municípios", flush=True)
+
+
+PARTES = ("limites", "aptidao", "agroclima", "ndvi", "relevo")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Prepara as camadas do GGPEN para Backend/dados.")
+    ap.add_argument("partes", nargs="*", help=f"partes a gerar ({', '.join(PARTES)}); sem nada, todas")
+    ap.add_argument("--origem", action="append", default=[], metavar="CULTURA=FICHEIRO", help="outro ficheiro de aptidão para uma cultura")
+    a = ap.parse_args()
+    if desconhecidas := set(a.partes) - set(PARTES):
+        ap.error(f"partes desconhecidas: {', '.join(sorted(desconhecidas))}")
+    origens = dict(o.split("=", 1) for o in a.origem)
+    if desconhecidas := set(origens) - set(CULTURAS):
+        ap.error(f"culturas desconhecidas em --origem: {', '.join(sorted(desconhecidas))}")
+    partes = a.partes or PARTES
+    t0, ggpen = time.monotonic(), pasta_ggpen()
+    if "limites" in partes:
+        lim = limites(ggpen)
+        escrever("limites_piloto.geojson", [feature(para_wgs(g.simplify(TOLERANCIA_M)), provincia=p, areaKm2=round(g.area / 1e6)) for p, g in lim.items()],
+                 fonte="GGPEN (Huíla, Icolo e Bengo); geoBoundaries gbOpen AGO ADM1, CC BY 4.0 (Cuanza-Sul)")
+    if "aptidao" in partes:
+        aptidao(ggpen, ler_limites(), origens)
+    if "agroclima" in partes:
+        agroclima(ggpen)
+    if "ndvi" in partes:
+        ndvi(ggpen)
+    if "relevo" in partes:
+        relevo()
     print(f"OK em {time.monotonic() - t0:.0f} s")
     return 0
 

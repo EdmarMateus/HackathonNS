@@ -57,7 +57,7 @@ public class ReferenciaService(IRiscoRepository repositorio, ICamadasPiloto cama
         altitudeParcela is { } a && (e.Altitude ?? camadas.Altitude(e.Latitude, e.Longitude)) is { } b ? Math.Abs(a - b) : null;
 
     /// <summary>"INAMET-CELA-BAMBUCA" → "INAMET Cela Bambuca"; as virtuais dizem-no.</summary>
-    private static string Nome(LocalObservacao e)
+    internal static string Nome(LocalObservacao e)
     {
         var partes = e.Codigo.Split('-', StringSplitOptions.RemoveEmptyEntries).Where(p => p != "VS")
             .Select((p, i) => i == 0 || p.Length <= 1 ? p : p[0] + p[1..].ToLowerInvariant());

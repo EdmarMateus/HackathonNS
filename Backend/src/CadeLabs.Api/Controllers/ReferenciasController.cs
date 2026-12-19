@@ -15,7 +15,7 @@ namespace CadeLabs.Api.Controllers;
 [ApiController]
 [Route("api/v1")]
 [CadeLabs.Api.Infra.CacheCurta(CadeLabs.Application.Interfaces.IVersoesRecursos.Catalogos)]
-public class ReferenciasController(IProdutoService produtoService) : ControllerBase
+public class ReferenciasController(IProdutoService produtoService, CadeLabs.Application.Subscricao.ICulturasProvinciaService culturas) : ControllerBase
 {
     [HttpGet("provincias")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> Provincias() =>
@@ -99,6 +99,11 @@ public class ReferenciasController(IProdutoService produtoService) : ControllerB
             produtos = produtos.Where(p => p.Cultura == c).Select(p => new { p.Id, p.Nome, p.RegiaoCodigo, p.RegiaoNome, p.Demo })
         }));
     }
+
+    /// <summary>Culturas à venda em cada província, segundo a aptidão do solo do GGPN. Sem nenhuma, o aviso diz porquê.</summary>
+    [HttpGet("catalogos/culturas-por-provincia")]
+    public async Task<ActionResult<IReadOnlyList<CadeLabs.Application.Subscricao.CulturasProvinciaResponse>>> CulturasPorProvincia(CancellationToken ct) =>
+        Ok(await culturas.ListAsync(ct));
 
     [HttpGet("catalogos/unidades-area")]
     public IActionResult UnidadesArea() => Ok(Enum.GetValues<UnidadeArea>().Select(u => new

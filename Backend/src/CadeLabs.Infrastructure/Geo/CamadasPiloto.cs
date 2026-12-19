@@ -3,6 +3,7 @@ using System.Text.Json;
 using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Models;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Infrastructure.Persistence.Seed;
 
@@ -13,9 +14,14 @@ public sealed class CamadasPiloto(OpcoesCobertura opcoes, IGeoService geo) : ICa
 {
     private readonly Lazy<Grelha> _chirps = new(() => Grelha.Ler(Ficheiro(opcoes, "chirps_mensal_celulas.bin.gz")));
     private readonly Lazy<Grelha> _relevo = new(() => Grelha.Ler(Ficheiro(opcoes, "relevo_piloto.bin.gz")));
-    private readonly Lazy<(IReadOnlyList<FeatureGeo> Features, HashSet<string> SoProvincia)> _limites = new(() => Camada(opcoes, geo, "limites_piloto.geojson"));
-    private readonly Lazy<(IReadOnlyList<FeatureGeo> Features, HashSet<string> SoProvincia)> _mascara = new(() => Camada(opcoes, geo, "mascara_agricola.geojson"));
-    private readonly Lazy<(IReadOnlyList<FeatureGeo> Features, HashSet<string> SoProvincia)> _aptidao = new(() => Camada(opcoes, geo, "aptidao_milho.geojson"));
+    private readonly Lazy<Grelha> _ndvi = new(() => Grelha.Ler(Ficheiro(opcoes, "ndvi_huila.bin.gz")));
+    private readonly Lazy<IReadOnlyList<FeatureGeo>> _limites = new(() => Camada(opcoes, geo, "limites_piloto.geojson").Features);
+    private readonly IReadOnlyDictionary<Cultura, Lazy<(IReadOnlyList<FeatureGeo> Features, IReadOnlyDictionary<string, decimal> Pct)>> _aptidao =
+        CatalogoCulturas.Suportadas.ToDictionary(c => c, c => new Lazy<(IReadOnlyList<FeatureGeo>, IReadOnlyDictionary<string, decimal>)>(
+            () => Camada(opcoes, geo, $"aptidao_{c.ToString().ToLowerInvariant()}.geojson")));
+    private readonly Lazy<IReadOnlyList<CamadaAgroclima>> _agroclima = new(() => JsonSerializer.Deserialize<FicheiroAgroclima>(
+        File.ReadAllText(Ficheiro(opcoes, "agroclima_ggpn.json")), Json)!.Camadas);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     public string VersaoChirps => _chirps.Value.Cabecalho.Versao;
 
@@ -27,23 +33,23 @@ public sealed class CamadasPiloto(OpcoesCobertura opcoes, IGeoService geo) : ICa
 
     public double? Altitude(double latitude, double longitude) => (double?)_relevo.Value.Valor(0, latitude, longitude);
 
-    public Provincia? ProvinciaEm(double latitude, double longitude) => Provincia(geo.Encontrar(_limites.Value.Features, latitude, longitude));
+    public Provincia? ProvinciaEm(double latitude, double longitude) => Provincia(geo.Encontrar(_limites.Value, latitude, longitude));
 
-    public PoligonoMascara? AreaAgricola(double latitude, double longitude)
-    {
-        // A província vem do limite: perto da fronteira os polígonos da máscara podem sobrepor-se.
-        var f = geo.Encontrar(_mascara.Value.Features, latitude, longitude);
-        return Provincia(f) is not { } p ? null
-            : new PoligonoMascara(p, Numero(f!, "areaHa"), (int)Numero(f!, "ano"), _mascara.Value.SoProvincia.Contains(p.ToString()));
-    }
+    public AptidaoSolo? Aptidao(Cultura cultura, double latitude, double longitude) =>
+        _aptidao.TryGetValue(cultura, out var camada) && geo.Encontrar(camada.Value.Features, latitude, longitude)?.Propriedades is { } p
+            ? new AptidaoSolo(p.GetValueOrDefault("classe") ?? "", p.GetValueOrDefault("apto") == "true") : null;
 
-    public string? AptidaoMilho(double latitude, double longitude) =>
-        geo.Encontrar(_aptidao.Value.Features, latitude, longitude)?.Propriedades.GetValueOrDefault("classe");
+    public decimal PctSoloApto(Cultura cultura, Provincia provincia) =>
+        _aptidao.TryGetValue(cultura, out var camada) ? camada.Value.Pct.GetValueOrDefault(provincia.ToString()) : 0m;
+
+    public (decimal Valor, int Ano)? NdviAnual(double latitude, double longitude) =>
+        _ndvi.Value.Valor(0, latitude, longitude) is { } v ? (v, _ndvi.Value.Cabecalho.AnoInicio) : null;
+
+    public IReadOnlyList<LeituraGgpn> Agroclima(double latitude, double longitude) =>
+        _agroclima.Value.Select(c => (c, v: c.Valor(latitude, longitude))).Where(x => x.v is not null)
+            .Select(x => new LeituraGgpn(x.c.Indicador, x.c.Ano, x.c.Mes, x.v!.Value)).ToList();
 
     private static Provincia? Provincia(FeatureGeo? f) => Enum.TryParse<Provincia>(f?.Propriedades.GetValueOrDefault("provincia"), out var p) ? p : null;
-
-    private static decimal Numero(FeatureGeo f, string campo) =>
-        decimal.TryParse(f.Propriedades.GetValueOrDefault(campo), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0m;
 
     private static string Ficheiro(OpcoesCobertura opcoes, string nome)
     {
@@ -52,14 +58,25 @@ public sealed class CamadasPiloto(OpcoesCobertura opcoes, IGeoService geo) : ICa
         return File.Exists(f) ? f : throw new FileNotFoundException($"Falta {nome} em dados/. Gere-o com os scripts de tools/ (ver tools/README.md).");
     }
 
-    private static (IReadOnlyList<FeatureGeo>, HashSet<string>) Camada(OpcoesCobertura opcoes, IGeoService geo, string nome)
+    private static (IReadOnlyList<FeatureGeo> Features, IReadOnlyDictionary<string, decimal> Pct) Camada(OpcoesCobertura opcoes, IGeoService geo, string nome)
     {
         var texto = File.ReadAllText(Ficheiro(opcoes, nome));
         var lido = geo.LerGeoJson(texto);
         if (lido.Erros.Count > 0) throw new InvalidDataException($"{nome}: {string.Join(" ", lido.Erros.SelectMany(e => e.Value))}");
         using var d = JsonDocument.Parse(texto);
-        var so = d.RootElement.TryGetProperty("soProvincia", out var s) ? s.EnumerateArray().Select(x => x.GetString()!).ToHashSet() : [];
-        return (lido.Features, so);
+        var pct = d.RootElement.TryGetProperty("pctAptaPorProvincia", out var s) ? s.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetDecimal()) : [];
+        return (lido.Features, pct);
+    }
+
+    private sealed record FicheiroAgroclima(IReadOnlyList<CamadaAgroclima> Camadas);
+
+    private sealed record CamadaAgroclima(IndicadorGgpn Indicador, int Ano, int Mes, double Norte, double Oeste, double Passo, int Linhas, int Colunas, decimal?[] Valores)
+    {
+        public decimal? Valor(double latitude, double longitude)
+        {
+            int linha = (int)Math.Floor((Norte - latitude) / Passo + 1e-9), coluna = (int)Math.Floor((longitude - Oeste) / Passo + 1e-9);
+            return linha < 0 || coluna < 0 || linha >= Linhas || coluna >= Colunas ? null : Valores[linha * Colunas + coluna];
+        }
     }
 
     public sealed record Cabecalho(string Versao, double Norte, double Oeste, double Passo, int Linhas, int Colunas, decimal Escala, short Falta, int AnoInicio = 0, int AnoFim = 0);

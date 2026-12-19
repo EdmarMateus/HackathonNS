@@ -51,6 +51,10 @@ public sealed class RegrasSeguro
 
     public decimal? CustoPorHa(Cultura cultura) => _p.TryGetValue(CodigosParametros.CustoProducaoHa(cultura), out var c) ? c.Valor : null;
 
+    public decimal AptidaoParcelaMinPct => V(CodigosParametros.AptidaoParcelaMinPct);
+    public decimal AptidaoProvinciaMinPct => V(CodigosParametros.AptidaoProvinciaMinPct);
+    public decimal NdviMinimo => V(CodigosParametros.NdviTerrenoMinimo);
+
     /// <summary>λ 0,40 com menos de 30 anos ou com satélite; 0,30 nos outros casos (A.3).</summary>
     public (decimal Valor, string Motivo) Lambda(int anos, bool comSatelite) =>
         comSatelite ? (V(CodigosParametros.LambdaPrudente), "a série depende de satélite")

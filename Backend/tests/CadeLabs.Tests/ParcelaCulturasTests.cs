@@ -38,10 +38,10 @@ public class ParcelaCulturasTests
     }
 
     [Fact]
-    public async Task PorOmissao_SoMilho_CulturaInactivaRecusa()
+    public async Task PorOmissao_AsCulturasDoPiloto_CulturaInactivaRecusa()
     {
         _opcoes.CulturasActivas = new OpcoesCobertura().CulturasActivas;
-        Assert.Contains("use Milho", (await Assert.ThrowsAsync<DomainException>(() => Criar(new CulturaParcelaRequest(Cultura.Mandioca, 100m)))).Message);
+        Assert.Contains("use Milho, Feijão, Batata-doce", (await Assert.ThrowsAsync<DomainException>(() => Criar(new CulturaParcelaRequest(Cultura.Mandioca, 100m)))).Message);
         Assert.Equal(Cultura.Milho, (await Criar(new CulturaParcelaRequest(Cultura.Milho, 100m))).Cultura);
     }
 

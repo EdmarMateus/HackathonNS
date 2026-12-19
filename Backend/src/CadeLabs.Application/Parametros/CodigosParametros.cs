@@ -37,6 +37,28 @@ public static class CodigosParametros
     public static string PeriodoFim(Cultura c, Provincia p) => $"PERIODO_{c}_{p}_FIM".ToUpperInvariant();
     public static string CustoProducaoHa(Cultura c) => $"CUSTO_PRODUCAO_{c}_HA".ToUpperInvariant();
 
+    /// <summary>Fases da cultura (FAO-56): duração em dias e coeficiente cultural. A soma das durações é o ciclo, que fixa o fim do período (A.1).</summary>
+    public static readonly IReadOnlyList<string> Fases = ["INICIAL", "DESENVOLVIMENTO", "MEDIA", "FINAL"];
+    public static string FaseDias(Cultura c, string fase) => $"FASE_{c}_{fase}_DIAS".ToUpperInvariant();
+    public static string FaseKc(Cultura c, string fase) => $"KC_{c}_{fase}".ToUpperInvariant();
+    /// <summary>Dias entre o início típico das chuvas e a última sementeira que o período ainda cobre.</summary>
+    public const string JanelaSementeiraDias = "JANELA_SEMENTEIRA_DIAS";
+
+    /// <summary>A.4: % mínima da parcela em solo apto para a cultura (camadas do GGPN).</summary>
+    public const string AptidaoParcelaMinPct = "APTIDAO_PARCELA_MIN_PCT";
+    /// <summary>% de solo apto abaixo da qual a cultura não se oferece na província.</summary>
+    public const string AptidaoProvinciaMinPct = "APTIDAO_PROVINCIA_MIN_PCT";
+    /// <summary>NDVI anual mediano abaixo do qual o terreno não parece de cultivo.</summary>
+    public const string NdviTerrenoMinimo = "NDVI_TERRENO_MINIMO";
+
+    // Sinal GGPN (A.5): quando é que o GGPN confirma o evento do INAMET.
+    public const string SinalSpiSeca = "SINAL_GGPN_SPI_SECA";
+    public const string SinalSpiExcesso = "SINAL_GGPN_SPI_EXCESSO";
+    public const string SinalPctSeca = "SINAL_GGPN_PCT_NORMAL_SECA";
+    public const string SinalPctExcesso = "SINAL_GGPN_PCT_NORMAL_EXCESSO";
+    public const string SinalNdviBaixo = "SINAL_GGPN_NDVI_BAIXO";
+    public static IReadOnlyList<string> Sinal => [SinalSpiSeca, SinalSpiExcesso, SinalPctSeca, SinalPctExcesso, SinalNdviBaixo];
+
     /// <summary>λ do agravamento de risco (A.3): o normal e o prudente (série curta ou com satélite).</summary>
     public const string LambdaPadrao = "LAMBDA_PADRAO";
     public const string LambdaPrudente = "LAMBDA_PRUDENTE";
@@ -93,7 +115,8 @@ public static class CodigosParametros
          TaxaComercialMaxPct, PremioMinimoAoa, ImpostosPct, ReferenciaRaioKm, ReferenciaDifAltitudeM, SerieAnoInicio, SerieAnoFim,
          RiscoAnosMin, RiscoFaltasMaxPct, RiscoDiferencaPeMaxPct, NormalAnoInicio, NormalAnoFim, AreaToleranciaPct, VendaFechoDias,
          VendaSuspensa, AcumulacaoCelulaAoa, AcumulacaoRegiaoAoa, AjusteAguaActivo, AjusteAguaFactor, AjusteAptidaoActivo,
-         AjusteAptidaoFactor, AjusteNdviActivo, AjusteNdviFactor, AjusteNdviMinimo];
+         AjusteAptidaoFactor, AjusteNdviActivo, AjusteNdviFactor, AjusteNdviMinimo, AptidaoParcelaMinPct, AptidaoProvinciaMinPct,
+         NdviTerrenoMinimo];
 
     /// <summary>Códigos dos motores antigos (níveis próprios, carregamento, gatilho e saída do excesso). Já não se lêem: o seed retira-os de vigor.</summary>
     public static IReadOnlyList<string> Retirados =>
@@ -169,5 +192,5 @@ public static class CodigosParametros
     /// <summary>Parâmetros que entram na decisão de um evento (sinistro).</summary>
     public static IReadOnlyList<string> Evento =>
         [.. Tabela, EventoConsolidacaoDias, EventoEsperaMaxDias, IndiceFaltasMaxPct, IndiceFalhaMaxDias, IndicePreenchimentoMaxPct,
-         IndiceDiferencaFontesPp, PagamentoPrazoDiasUteis, MargemErroFonteMm, AprovacaoAutomaticaLimiarAoa];
+         IndiceDiferencaFontesPp, PagamentoPrazoDiasUteis, MargemErroFonteMm, AprovacaoAutomaticaLimiarAoa, .. Sinal];
 }

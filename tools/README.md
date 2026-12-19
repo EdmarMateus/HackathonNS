@@ -130,7 +130,7 @@ Preparam os ficheiros que a API lê em `Backend/dados/` (Anexo A.1 e A.4). Só s
 
 ```bash
 python3 tools/chirps_celulas.py   # CHIRPS mensal 1991–2025 das células de 0,05° das 3 províncias (lê só a janela; ~4 min)
-python3 tools/ggpen_prep.py       # máscara agrícola, aptidão, limites e relevo, a partir de DATA_DIR/GGPN
+python3 tools/ggpen_prep.py       # limites, aptidão por cultura, agroclima, NDVI e relevo, a partir de DATA_DIR/GGPN (NDVI: ~3 min)
 python3 -m unittest -v tools/test_camadas.py
 ```
 

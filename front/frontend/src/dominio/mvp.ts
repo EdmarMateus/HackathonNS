@@ -1,5 +1,5 @@
 /**
- * Âmbito do MVP: 3 províncias, respectivos municípios/regiões e 1 cultura activa (Milho).
+ * Âmbito do MVP: 3 províncias, respectivos municípios/regiões e 3 culturas activas (as que têm aptidão do solo do GGPN).
  * Serve apenas para tipagem e salvaguarda dos seletores; a fonte de verdade é a API (/api/v1/catalogos/provincias e /api/v1/culturas).
  */
 import type { Cultura, Provincia } from '../api/openapi-tipos'
@@ -27,6 +27,8 @@ export const MUNICIPIOS_POR_PROVINCIA: Partial<Record<Provincia, string[]>> = {
 
 export const CULTURAS_MVP: { codigo: Cultura; nome: string }[] = [
   { codigo: 'Milho', nome: 'Milho' },
+  { codigo: 'Feijao', nome: 'Feijão' },
+  { codigo: 'BatataDoce', nome: 'Batata-doce' },
 ]
 
 export function ehProvinciaMvp(codigo?: string | null): codigo is Provincia {

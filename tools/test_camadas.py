@@ -62,6 +62,19 @@ class Ggpen(unittest.TestCase):
         self.assertEqual(len(g.poligonos(mistura)), 2)
         self.assertEqual(g.poligonos(GeometryCollection()), [])
 
+    def test_classes_sem_maiusculas_nem_acentos(self):
+        self.assertEqual(g.normalizar("  Muito  Boa "), g.normalizar("muito boa"))
+        self.assertEqual(g.classes_aptas(["Muito Boa", "Boa", "Satisfatório", "Não satisfatório"]), {"muito boa", "boa"})
+        self.assertEqual(g.classes_aptas(["Satisfatório", "Nao satisfatorio", None]), {"satisfatorio"})
+        self.assertEqual(g.classes_aptas([None]), set())
+
+    def test_mediana_dos_blocos_ignora_os_pixels_sem_dados(self):
+        a = np.array([[0.1, 0.3, np.nan], [np.nan, 0.5, np.nan]], dtype="f4")
+        r = g.mediana_blocos(a, 2)
+        self.assertEqual(r.shape, (1, 2))
+        self.assertAlmostEqual(float(r[0, 0]), 0.3, places=5)
+        self.assertTrue(np.isnan(r[0, 1]))
+
     def test_utm_33s_cai_em_angola(self):
         from shapely.geometry import box
         p = g.para_wgs(box(500_000, 8_400_000, 501_000, 8_401_000)).centroid
