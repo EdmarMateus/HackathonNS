@@ -63,6 +63,7 @@ public static class IndemnizacaoCalculator
     {
         TipoIndice.Cdd => AvaliarFaseCdd(fase, capital, dataSementeira, leituras.ToList(), hoje, nomeEstacao, coberturaMinima),
         TipoIndice.Spi => AvaliarFaseIndisponivel(fase, capital, dataSementeira, leituras.ToList(), nomeEstacao),
+        TipoIndice.ExcessoMm => AvaliarFaseExcesso(fase, capital, dataSementeira, leituras, hoje, nomeEstacao, coberturaMinima),
         _ => AvaliarFaseAcumulada(fase, capital, dataSementeira, leituras, hoje, nomeEstacao, coberturaMinima)
     };
 
@@ -224,6 +225,68 @@ public static class IndemnizacaoCalculator
             MensagemSimples(estado, p, g, s, diasComDados, diasJanela, fechada ? valor : null),
             PassoResumo(fase, estado, p, capital, severidade, valor, diasComDados, diasJanela, coberturaMinima),
             passos, TipoIndice.AcumuladaMm, p, "mm");
+    }
+
+    private static ResultadoFase AvaliarFaseExcesso(
+        FaseCobertura fase,
+        decimal capital,
+        DateOnly dataSementeira,
+        IEnumerable<(DateOnly Data, decimal Milimetros)> leituras,
+        DateOnly hoje,
+        string nomeEstacao,
+        decimal coberturaMinima)
+    {
+        var ind = CatalogoIndicadores.ExcessoMm;
+        var lista = leituras.ToList();
+        var (inicio, fim, diasJanela, diasComDados, estado, p) = Janela(fase, dataSementeira, lista, hoje, coberturaMinima);
+        var (g, s) = (fase.GatilhoMm, fase.SaidaMm);
+        var severidade = ind.Severidade(p, g, s);
+        var maximo = Arredondar(capital * fase.PesoCapital);
+        var valor = Arredondar(capital * fase.PesoCapital * severidade);
+        var fechada = estado == EstadoAvaliacaoFase.Fechada;
+        var suspensa = estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes;
+        var local = LocalFonte(nomeEstacao);
+
+        var passos = new List<string>
+        {
+            $"Janela: {inicio.ToData()} a {fim.ToData()} ({diasJanela} dias). Dias com dados: {diasComDados} de {diasJanela}.",
+            $"Chuva acumulada na {local}: {p.ToMm()} = {p.ToLitros()} litros por metro quadrado.",
+            $"Gatilho de excesso {g.ToMm()} (acima disto começa a pagar); saída {s.ToMm()} (igual ou acima disto paga o máximo).",
+            p <= g
+                ? $"{p.ToLitros()} ≤ {g.ToLitros()} → severidade 0%"
+                : p >= s
+                    ? $"{p.ToLitros()} ≥ {s.ToLitros()} → severidade 100%"
+                    : $"Severidade = ({p.ToLitros()} − {g.ToLitros()}) ÷ ({s.ToLitros()} − {g.ToLitros()}) = {severidade.ToPercentagem()}",
+            suspensa
+                ? $"Menos de {coberturaMinima.ToPercentagem()} dos dias com dados → decisão suspensa, sem valor."
+                : $"Valor = capital {capital.ToValor()} × peso {fase.PesoCapital.ToPercentagem()} × severidade {severidade.ToPercentagem()} = {valor.ToValor()} AOA" +
+                  (fechada ? "" : " (provisório: a fase ainda não fechou)"),
+            PassoIndice(ind, g, s)
+        };
+
+        var explicacao = estado switch
+        {
+            EstadoAvaliacaoFase.Fechada when p <= g => $"Choveu {p.ToMm()}, dentro do limite máximo de {g.ToMm()}: sem perda por excesso.",
+            EstadoAvaliacaoFase.Fechada when p >= s => $"Choveu {p.ToMm()}, igual ou acima de {s.ToMm()}: excesso grave. Recebe o máximo da fase: {maximo.ToValor()} AOA.",
+            EstadoAvaliacaoFase.Fechada => $"Choveu {p.ToMm()}, acima do gatilho de excesso de {g.ToMm()}. Recebe {valor.ToValor()} AOA.",
+            EstadoAvaliacaoFase.SuspensaDadosInsuficientes => $"Decisão suspensa: só há dados de {diasComDados} de {diasJanela} dias da {local} (mínimo {coberturaMinima.ToPercentagem()}).",
+            _ => $"Em observação: até agora choveu {p.ToMm()} em {diasComDados} de {diasJanela} dias. Paga se ultrapassar {g.ToMm()}."
+        };
+        var simples = estado switch
+        {
+            EstadoAvaliacaoFase.Fechada when p <= g => $"Nesta fase a chuva ({p.ToMm()}) não ultrapassou o limite de excesso ({g.ToMm()}). Por isso não paga.",
+            EstadoAvaliacaoFase.Fechada => $"Choveu em excesso ({p.ToMm()}, acima do gatilho de {g.ToMm()}). Por isso recebe {valor.ToValor()} AOA desta fase.",
+            EstadoAvaliacaoFase.SuspensaDadosInsuficientes => $"Só recebemos a chuva de {diasComDados} dos {diasJanela} dias desta fase. Sem dados suficientes a decisão fica suspensa.",
+            _ => $"Até agora choveu {p.ToMm()}. Esta fase paga por excesso se passar {g.ToMm()}."
+        };
+        var resumo = suspensa
+            ? $"{fase.Nome}: só {diasComDados} de {diasJanela} dias com dados (< {coberturaMinima.ToPercentagem()}) → decisão suspensa, sem valor"
+            : $"{fase.Nome}: {p.ToMm()} acumulados (excesso); gatilho {g.ToMm()}, saída {s.ToMm()} → severidade {severidade.ToFraccao()} → " +
+              $"{capital.ToValor()} × {fase.PesoCapital.ToPercentagem()} × {severidade.ToFraccao()} = {valor.ToValor()} AOA" + (fechada ? "" : " (provisório)");
+
+        return new ResultadoFase(inicio, fim, estado, p, diasComDados, diasJanela,
+            suspensa ? null : Math.Round(severidade, 4, MidpointRounding.AwayFromZero),
+            maximo, fechada ? valor : null, explicacao, simples, resumo, passos, TipoIndice.ExcessoMm, p, "mm");
     }
 
     public static decimal Severidade(decimal p, decimal gatilho, decimal saida) =>

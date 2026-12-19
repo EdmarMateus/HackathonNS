@@ -22,6 +22,8 @@ public static class FontesObservacoesSeed
     // Fecho dos dados (D1): modelo de fontes recomendado pela NOSSA. Acrescentadas sem mexer nas fontes já configuradas.
     public const string Ggpen = "GGPEN";
     public const string Era5 = "ERA5";
+    public const string Copernicus = "COPERNICUS";
+    public const string Ecmwf = "ECMWF";
     public const string NasaPower = "NASA_POWER";
     public const string ChirpsPentadas = "CHIRPS_PENTADAS";
 
@@ -91,6 +93,20 @@ public static class FontesObservacoesSeed
         },
         new()
         {
+            Codigo = Copernicus, Nome = "Copernicus C3S (CDS)", Tipo = TipoFonteDados.Reanalise, Papel = PapelFonte.Confirmacao,
+            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
+            Licenca = "Copernicus Climate Change Service (C3S), CC BY 4.0.", CustoNota = "Dados abertos mediante registo CDS.",
+            Justificacao = "Fonte Copernicus para confirmação independente de seca ou excesso de chuva por grelha/reanálise."
+        },
+        new()
+        {
+            Codigo = Ecmwf, Nome = "ECMWF (IFS / Reanálise)", Tipo = TipoFonteDados.Reanalise, Papel = PapelFonte.Confirmacao,
+            Estado = EstadoFonte.Provisoria, Activa = true, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
+            Licenca = "ECMWF Open Data / CC BY 4.0.", CustoNota = "Conforme termos ECMWF Open Data.",
+            Justificacao = "Previsão e reanálise ECMWF para confirmação cruzada de eventos extremos (ausência ou excesso de chuva)."
+        },
+        new()
+        {
             Codigo = NasaPower, Nome = "NASA POWER (opcional)", Tipo = TipoFonteDados.Reanalise, Papel = PapelFonte.Sombra,
             Estado = EstadoFonte.Sombra, Activa = false, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "NASA, dados abertos.", CustoNota = "Sem custo de licença.",
@@ -117,6 +133,8 @@ public static class FontesObservacoesSeed
         (Era5Land, PapelFonte.Contingencia, 1),
         // Fecho dos dados (D1): o GGPEN confirma primeiro; o ERA5 da Open-Meteo é a contingência a seguir ao ERA5-Land.
         (Ggpen, PapelFonte.Confirmacao, 0),
+        (Copernicus, PapelFonte.Confirmacao, 4),
+        (Ecmwf, PapelFonte.Confirmacao, 5),
         (Era5, PapelFonte.Contingencia, 2)
     ];
 

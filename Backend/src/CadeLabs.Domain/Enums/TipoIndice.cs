@@ -10,5 +10,7 @@ public enum TipoIndice
     /// <summary>Consecutive Dry Days: maior sequência de dias seguidos com menos de 1 mm. Paga quando fica ACIMA do gatilho.</summary>
     [Description("Dias secos seguidos (CDD)")] Cdd = 2,
     /// <summary>Standardized Precipitation Index. Ainda não disponível: falta a série histórica.</summary>
-    [Description("Índice padronizado de precipitação (SPI)")] Spi = 3
+    [Description("Índice padronizado de precipitação (SPI)")] Spi = 3,
+    /// <summary>Chuva acumulada em excesso na fase (mm). Paga quando fica ACIMA do gatilho.</summary>
+    [Description("Excesso de chuva acumulada")] ExcessoMm = 4
 }

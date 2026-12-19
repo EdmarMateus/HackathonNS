@@ -33,11 +33,13 @@ public static class CatalogoIndicadores
     public static readonly IIndicador AcumuladaMm = new IndicadorAcumuladaMm();
     public static readonly IIndicador Cdd = new IndicadorCdd();
     public static readonly IIndicador Spi = new IndicadorSpi();
+    public static readonly IIndicador ExcessoMm = new IndicadorExcessoMm();
 
     public static IIndicador Para(TipoIndice tipo) => tipo switch
     {
         TipoIndice.Cdd => Cdd,
         TipoIndice.Spi => Spi,
+        TipoIndice.ExcessoMm => ExcessoMm,
         _ => AcumuladaMm
     };
 }
@@ -108,4 +110,20 @@ public sealed class IndicadorSpi : IIndicador
         new(false, 0m, MotivoIndisponivel);
 
     public decimal Severidade(decimal valor, decimal gatilho, decimal saida) => 0m;
+}
+
+/// <summary>Excesso de chuva acumulada na janela: paga quando a chuva ultrapassa o gatilho e atinge 100% na saída.</summary>
+public sealed class IndicadorExcessoMm : IIndicador
+{
+    public TipoIndice Tipo => TipoIndice.ExcessoMm;
+    public string Nome => "excesso de chuva acumulada";
+    public string Unidade => "mm";
+    public bool MaiorEPior => true;
+    public string Porque => "mede se choveu em excesso na fase; água a mais encharca o solo, apodrece raízes e estraga a colheita.";
+
+    public ResultadoIndicador Calcular(IReadOnlyCollection<(DateOnly Data, decimal Milimetros)> leituras, DateOnly inicio, DateOnly fim) =>
+        new(true, leituras.Where(l => l.Data >= inicio && l.Data <= fim).Sum(l => l.Milimetros));
+
+    public decimal Severidade(decimal p, decimal gatilho, decimal saida) =>
+        p <= gatilho ? 0m : p >= saida ? 1m : (p - gatilho) / (saida - gatilho);
 }

@@ -75,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<IObservacaoService, ObservacaoService>();
         services.AddScoped<IFonteDadosService, FonteDadosService>();
         services.AddScoped<IConsensoService, ConsensoService>();
+        services.AddScoped<IGatilhoMultiFonteService, GatilhoMultiFonteService>();
         services.AddSingleton<OpcoesOnboarding>();    // a API substitui pelos valores da secção "Onboarding"
         services.AddScoped<IOnboardingFonteService, OnboardingFonteService>();
         services.AddSingleton<OpcoesPacotes>();       // a API substitui pelos valores da secção "Pacotes"

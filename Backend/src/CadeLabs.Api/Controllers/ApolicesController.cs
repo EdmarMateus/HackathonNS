@@ -64,4 +64,18 @@ public class ApolicesController(IApoliceService service) : ControllerBase
     [HttpGet("{id:guid}/clima")]
     public async Task<ActionResult<ClimaApoliceResponse>> Clima(Guid id, [FromServices] IClimaApoliceService clima, CancellationToken ct,
         [FromQuery] int dias = 30) => Ok(await clima.ClimaAsync(id, dias, ct));
+
+    /// <summary>Avalia os gatilhos (ausência ou excesso de chuva) cruzando todas as fontes disponíveis (CHIRPS, COPERNICUS, ECMWF, ERA5, INAMET, GGPEN). Só dispara com ≥ 2 fontes.</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpGet("{id:guid}/avaliacao-fontes")]
+    public async Task<ActionResult<AvaliacaoMultiFonteApoliceResponse>> AvaliacaoFontes(
+        Guid id, [FromServices] IGatilhoMultiFonteService multiFonte, CancellationToken ct) =>
+        Ok(await multiFonte.AvaliarAsync(id, ct));
+
+    /// <summary>Simula ou persiste a avaliação multi-fonte (≥ 2 fontes) para testar fluxos de seca ou excesso de chuva.</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpPost("{id:guid}/avaliacao-fontes/simular")]
+    public async Task<ActionResult<AvaliacaoMultiFonteApoliceResponse>> SimularAvaliacaoFontes(
+        Guid id, SimularGatilhoMultiFonteRequest request, [FromServices] IGatilhoMultiFonteService multiFonte, CancellationToken ct) =>
+        Ok(await multiFonte.SimularAsync(id, request, ct));
 }

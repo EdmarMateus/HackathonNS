@@ -80,7 +80,12 @@ public static class ParametrosProdutoValidator
                 case TipoIndice.Spi:
                     erros.Add($"{nome}: {Calculators.Indicadores.IndicadorSpi.MotivoIndisponivel}");
                     break;
-                case not (TipoIndice.AcumuladaMm or TipoIndice.Cdd or TipoIndice.Spi):
+                case TipoIndice.ExcessoMm when f.SaidaMm <= f.GatilhoMm || f.GatilhoMm < 0:
+                    erros.Add($"{nome}: no índice de excesso de chuva a saída ({f.SaidaMm.ToMm()}) tem de ser maior que o gatilho ({f.GatilhoMm.ToMm()}).");
+                    break;
+                case TipoIndice.ExcessoMm:
+                    break;
+                case not (TipoIndice.AcumuladaMm or TipoIndice.Cdd or TipoIndice.Spi or TipoIndice.ExcessoMm):
                     erros.Add($"{nome}: índice desconhecido.");
                     break;
             }
