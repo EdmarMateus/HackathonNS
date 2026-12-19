@@ -4,7 +4,7 @@ import { regras } from '../../api/servicos'
 import type { AcumulacaoLinhaResponse, EstadoLocalizacao } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
-import { aoa, Bloco, Cabecalho, Etiqueta, Metricas, mm, numero, percentagem } from '../kit'
+import { aoa, Bloco, Cabecalho, Etiqueta, Metricas, mm, numero, percentagem, MarcaEstacao } from '../kit'
 
 const ESTADOS: [EstadoLocalizacao, string][] = [['Vendavel', 'Vendável'], ['AcimaTaxaMaxima', 'Acima do máximo'], ['RevisaoTecnica', 'Revisão técnica'], ['DadosInsuficientes', 'Dados insuficientes']]
 /** Códigos que a Etiqueta já sabe colorir. */
@@ -16,7 +16,7 @@ export function Risco() {
   const [estado, setEstado] = useState<EstadoLocalizacao | ''>('')
   return (
     <div className="pilha-g">
-      <Conteudo pedido={r} vazio={(x) => !x.localizacoes?.length ? <Vazio titulo="Sem localizações avaliadas">Importe as séries das estações ou simule um seguro numa célula.</Vazio> : null}>{(x) => {
+      <Conteudo pedido={r} vazio={(x) => !x.localizacoes?.length ? <Vazio titulo="Sem localizações avaliadas">As séries do INAMET importam-se no arranque da API. Também pode simular um seguro numa célula.</Vazio> : null}>{(x) => {
         const todas = x.localizacoes ?? []
         const linhas = todas.filter((l) => !estado || l.estado === estado)
         return <>
@@ -26,7 +26,7 @@ export function Risco() {
               Milho. Taxa comercial máxima: {x.taxaMaximaPct} % do capital. Em revisão técnica a venda está bloqueada.
             </Cabecalho>
             <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Localização</th><th>Província</th><th className="num">Normal</th><th className="num" title="Perda esperada">PE</th><th className="num" title="Desvio-padrão">σ</th><th className="num">Frequência</th><th className="num">Anos</th><th className="num">Pior ano</th><th className="num">λ</th><th className="num">Taxa comercial</th><th>Estado</th></tr></thead><tbody>
-              {linhas.map((l) => <tr key={l.codigo}><td><strong>{l.nome ?? l.codigo}</strong>{l.nota && <><br /><small className="secundario">{l.nota}</small></>}</td><td>{l.provinciaNome}</td><td className="num">{l.normalMm != null ? mm(l.normalMm) : '—'}</td><td className="num">{l.perdaEsperada != null ? percentagem(l.perdaEsperada) : '—'}</td><td className="num">{l.desvioPadrao != null ? percentagem(l.desvioPadrao) : '—'}</td><td className="num">{l.frequencia != null ? percentagem(l.frequencia) : '—'}</td><td className="num">{l.anos}</td><td className="num">{l.piorAno ?? '—'}</td><td className="num">{(l.lambda ?? 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</td><td className="num">{l.taxaComercialPct != null ? `${l.taxaComercialPct.toLocaleString('pt-PT', { maximumFractionDigits: 1 })} %` : '—'}</td><td><Etiqueta estado={l.estado && TOM[l.estado]} nome={l.estadoNome} /></td></tr>)}
+              {linhas.map((l) => <tr key={l.codigo}><td><strong>{l.nome ?? l.codigo}</strong> {l.tipo === 'Estacao' && <MarcaEstacao virtual={l.virtual} />}{l.nota && <><br /><small className="secundario">{l.nota}</small></>}</td><td>{l.provinciaNome}</td><td className="num">{l.normalMm != null ? mm(l.normalMm) : '—'}</td><td className="num">{l.perdaEsperada != null ? percentagem(l.perdaEsperada) : '—'}</td><td className="num">{l.desvioPadrao != null ? percentagem(l.desvioPadrao) : '—'}</td><td className="num">{l.frequencia != null ? percentagem(l.frequencia) : '—'}</td><td className="num">{l.anos}</td><td className="num">{l.piorAno ?? '—'}</td><td className="num">{(l.lambda ?? 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</td><td className="num">{l.taxaComercialPct != null ? `${l.taxaComercialPct.toLocaleString('pt-PT', { maximumFractionDigits: 1 })} %` : '—'}</td><td><Etiqueta estado={l.estado && TOM[l.estado]} nome={l.estadoNome} /></td></tr>)}
             </tbody></table></div>
           </Bloco>
         </>

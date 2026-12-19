@@ -8,7 +8,7 @@ import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
-import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, ListaPaginada, mensagemDeErro, mm, Metricas, numero, percentagem, plural, Separadores } from '../kit'
+import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, ListaPaginada, mensagemDeErro, mm, Metricas, numero, percentagem, plural, Separadores, MarcaEstacao, MarcaLocal } from '../kit'
 
 type Aba = 'estado' | 'cobertura' | 'qualidade' | 'ficheiros' | 'backtest' | 'calibracao'
 const ABAS: [Aba, string][] = [['estado', 'Fontes'], ['cobertura', 'Cobertura'], ['qualidade', 'Qualidade'], ['ficheiros', 'Ficheiros'], ['backtest', 'Backtest'], ['calibracao', 'Calibração']]
@@ -43,7 +43,7 @@ function Estado() {
       { rotulo: 'Última calibração', valor: d.ultimaCalibracao ? data(d.ultimaCalibracao) : 'Nunca' },
     ]} />
     <Bloco>
-      <Cabecalho kicker="FONTES" titulo="Estado das fontes de chuva">Só a fonte Principal decide; CHIRPS (satélite) é apoio e nunca decide.</Cabecalho>
+      <Cabecalho kicker="FONTES" titulo="Estado das fontes de chuva">A referência de cada parcela é a estação INAMET a menos de 20 km, na mesma província e com menos de 300 m de diferença de altitude. O CHIRPS (satélite) só entra sem estação, ou como segunda fonte de confirmação. O GGPEN dá a máscara agrícola, a aptidão e o NDVI: confirma e mede o risco de base, sem alterar o valor.</Cabecalho>
       {(d.fontes?.length ?? 0) === 0 ? <Vazio titulo="Sem fontes registadas" /> : <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Fonte</th><th>Papel</th><th>Saúde</th><th className="num">Completude</th><th className="num">Locais</th><th>Última ingestão</th><th>Calibração</th></tr></thead><tbody>
         {d.fontes!.map((f) => <tr key={f.fonteDadosId}><td><strong>{f.nome}</strong><br /><small className="secundario">{f.codigo}{!f.activa && ' · inactiva'}</small></td><td>{f.papelNome ?? f.papel}</td><td><Etiqueta estado={f.saude} nome={f.saudeNome} /></td><td className="num">{percentagem((f.completudePct ?? 0) / 100)}</td><td className="num">{numero(f.locaisComDados ?? 0)}</td><td>{dataHora(f.ultimaIngestao)}{f.diasSemDados != null && <><br /><small className="secundario">{plural(f.diasSemDados, 'dia', 'dias')} sem dados</small></>}</td><td>{f.estadoCalibracao ?? '—'}</td></tr>)}
       </tbody></table></div>}
@@ -82,7 +82,7 @@ function Qualidade() {
       <label className="campo"><span>Motivo (obrigatório para resolver)</span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
       <Conteudo pedido={c} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem conflitos pendentes" /> : null}>
         {(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Fonte · local</th><th>Período</th><th className="num">Gravado</th><th className="num">Novo</th><th /></tr></thead><tbody>
-          {l.map((x) => <tr key={x.id}><td>{x.fonteCodigo} · {x.localCodigo}</td><td>{data(x.inicio)} a {data(x.fim)}</td><td className="num">{x.milimetrosGravado == null ? '—' : mm(x.milimetrosGravado)}</td><td className="num">{x.milimetrosNovo == null ? '—' : mm(x.milimetrosNovo)}</td>
+          {l.map((x) => <tr key={x.id}><td>{x.fonteCodigo} · {x.localCodigo} <MarcaLocal codigo={x.localCodigo} /></td><td>{data(x.inicio)} a {data(x.fim)}</td><td className="num">{x.milimetrosGravado == null ? '—' : mm(x.milimetrosGravado)}</td><td className="num">{x.milimetrosNovo == null ? '—' : mm(x.milimetrosNovo)}</td>
             <td>{temPermissao(s, 'PodeCarregarDados') && <div className="linha"><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => resolver(x.id!, 'gravado')}>Manter gravado</button><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => resolver(x.id!, 'novo')}>Usar novo</button></div>}</td></tr>)}
         </tbody></table></div>}
       </Conteudo>
@@ -108,7 +108,7 @@ function Quarentena() {
     <Conteudo pedido={l} vazio={(x) => x.length === 0 ? <Vazio titulo="Nenhuma leitura em quarentena" /> : null}>{(x) => <>
       {pode && <label className="campo"><span>Motivo (obrigatório para decidir)</span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>}
       <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Estação</th><th>Dia</th><th className="num">Valor</th><th /></tr></thead><tbody>
-        {x.map((r) => <tr key={r.id}><td>{r.estacaoNome}</td><td>{data(r.data)}</td><td className="num">{mm(r.milimetros ?? 0)}</td><td>{pode && <div className="linha"><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => decidir(r.id!, true)}>Confirmar valor</button><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => decidir(r.id!, false)}>Apagar leitura</button></div>}</td></tr>)}
+        {x.map((r) => <tr key={r.id}><td>{r.estacaoNome} <MarcaEstacao virtual={r.estacaoVirtual} /></td><td>{data(r.data)}</td><td className="num">{mm(r.milimetros ?? 0)}</td><td>{pode && <div className="linha"><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => decidir(r.id!, true)}>Confirmar valor</button><button className="botao-texto" disabled={motivo.trim().length < 5} onClick={() => decidir(r.id!, false)}>Apagar leitura</button></div>}</td></tr>)}
       </tbody></table></div>
     </>}</Conteudo>
     {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
@@ -204,7 +204,7 @@ function Trabalhos({ tipo }: { tipo: 'backtest' | 'calibracao' }) {
     {temPermissao(s, 'PodeCarregarDados') && <Bloco>
       <Cabecalho titulo={tipo === 'backtest' ? 'Lançar backtest' : 'Lançar calibração'}>{tipo === 'backtest' ? 'Recalcula as apólices passadas com a série histórica de uma estação (Nov., 120 dias).' : 'Compara as fontes com a de referência no período.'}</Cabecalho>
       <div className="pilha">
-        {tipo === 'backtest' && <label className="campo"><span>Estação</span><select value={bt.localObservacaoId} onChange={(e) => setBt({ ...bt, localObservacaoId: e.target.value })}><option value="">Escolha…</option>{(estacoes.dados ?? []).filter((x) => ehProvinciaMvp(x.provincia)).map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.provinciaNome}</option>)}</select></label>}
+        {tipo === 'backtest' && <label className="campo"><span>Estação</span><select value={bt.localObservacaoId} onChange={(e) => setBt({ ...bt, localObservacaoId: e.target.value })}><option value="">Escolha…</option>{(estacoes.dados ?? []).filter((x) => ehProvinciaMvp(x.provincia)).map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.virtual ? 'virtual' : 'medida'} · {x.provinciaNome}</option>)}</select></label>}
         <label className="campo"><span>{tipo === 'backtest' ? 'Fonte' : 'Fonte de referência'}</span><select value={bt.fonteDadosId} onChange={(e) => setBt({ ...bt, fonteDadosId: e.target.value })}><option value="">Escolha…</option>{candidatas.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
         <div className="duas-colunas"><label className="campo"><span>Desde (ano)</span><input inputMode="numeric" value={bt.anoInicio} onChange={(e) => setBt({ ...bt, anoInicio: e.target.value })} /></label><label className="campo"><span>Até (ano)</span><input inputMode="numeric" value={bt.anoFim} onChange={(e) => setBt({ ...bt, anoFim: e.target.value })} /></label></div>
         <button className="botao" disabled={!bt.fonteDadosId || (tipo === 'backtest' && !bt.localObservacaoId)} onClick={lancar}>Lançar</button>
@@ -233,7 +233,7 @@ function Trabalhos({ tipo }: { tipo: 'backtest' | 'calibracao' }) {
         ]} />
         <p className="secundario pequeno">{comparacao.metodo}</p>
         {(comparacao.linhas?.length ?? 0) > 0 ? <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Local</th><th>Período</th><th className="num">{comparacao.fonteA}</th><th className="num">{comparacao.fonteB}</th><th className="num">Diferença</th></tr></thead><tbody>
-          {comparacao.linhas!.map((l, i) => <tr key={`${l.localCodigo}-${l.inicio}-${i}`}><td>{l.localCodigo}</td><td>{l.inicio} a {l.fim}</td><td className="num">{l.milimetrosA == null ? '—' : mm(l.milimetrosA)}</td><td className="num">{l.milimetrosB == null ? '—' : mm(l.milimetrosB)}</td><td className="num">{l.diferenca == null ? '—' : mm(l.diferenca)}</td></tr>)}
+          {comparacao.linhas!.map((l, i) => <tr key={`${l.localCodigo}-${l.inicio}-${i}`}><td>{l.localCodigo} <MarcaLocal codigo={l.localCodigo} /></td><td>{l.inicio} a {l.fim}</td><td className="num">{l.milimetrosA == null ? '—' : mm(l.milimetrosA)}</td><td className="num">{l.milimetrosB == null ? '—' : mm(l.milimetrosB)}</td><td className="num">{l.diferenca == null ? '—' : mm(l.diferenca)}</td></tr>)}
         </tbody></table></div> : <Vazio titulo="Sem períodos com dados nas duas fontes" />}
       </div>}
     </Bloco>}

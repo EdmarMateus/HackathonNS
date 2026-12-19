@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 401 schemas · 268 caminhos */
+/* CadeLabs.Api 1.0 · 402 schemas · 268 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -561,6 +561,8 @@ export interface ClimaApoliceResponse {
   fonte?: FonteClimaResponse | null
   ultimaActualizacao?: string | null
   aviso?: string | null
+  estacaoNome?: string | null
+  estacaoVirtual?: boolean
 }
 
 export interface ClimaIndicadoresResponse {
@@ -1202,6 +1204,7 @@ export interface EstacaoResponse {
   simulada?: boolean
   regiaoCodigo?: string | null
   regiaoNome?: string | null
+  virtual?: boolean
 }
 
 export interface EstacaoZonaResponse {
@@ -1959,6 +1962,7 @@ export interface LeituraQuarentenaResponse {
   data?: string
   milimetros?: number
   recebidoEm?: string
+  estacaoVirtual?: boolean
 }
 
 export interface LeituraResponse {
@@ -3019,6 +3023,15 @@ export interface ReferenciaResponse {
   estadoConfirmacao?: EstadoConfirmacao
 }
 
+export interface ReferenciaZonaResponse {
+  codigo?: string | null
+  nome?: string | null
+  tipo?: TipoFonteChuva
+  virtual?: boolean
+  distanciaKm?: number
+  motivo?: string | null
+}
+
 /** Noroeste = R1 · Noroeste · Nordeste = R2 · Nordeste · CentroOeste = R3 · Centro-Oeste · CentroLeste = R4 · Centro-Leste · Sudoeste = R5 · Sudoeste · CentroSul = R6 · Centro-Sul · Sudeste = R7 · Sudeste */
 export type RegiaoClimatica = "Noroeste" | "Nordeste" | "CentroOeste" | "CentroLeste" | "Sudoeste" | "CentroSul" | "Sudeste"
 
@@ -3601,6 +3614,7 @@ export interface ZonaParcelaResponse {
   distanciaEstacaoKm?: number | null
   fontePrincipal?: FonteClimaResponse | null
   avisos?: Array<string> | null
+  referencia?: ReferenciaZonaResponse | null
 }
 
 /** Todos os caminhos publicados pela API. O cliente só chama estes (ver api/caminhos.ts). */

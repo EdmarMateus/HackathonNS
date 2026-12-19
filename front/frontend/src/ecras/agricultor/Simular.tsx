@@ -10,7 +10,7 @@ import { MapaParcela } from '../../componentes/MapaParcela'
 import { DecomposicaoDoPremio, fraseLimite, HistoricoRisco, TabelaLimites } from '../../componentes/Premio'
 import { dadosMudaram } from '../../estado/dados'
 import { areaHa, deGeoJson, paraGeoJson, type Vertice } from '../../dominio/geometria'
-import { aoa, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero } from '../kit'
+import { aoa, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero, MarcaEstacao } from '../kit'
 import { avisoLegivel } from './Lavra'
 
 const ETAPAS = ['Parcela', 'Mapa', 'Simulação']
@@ -150,7 +150,7 @@ function Resultado({ c, ocupado, capital, onCapital, onCotar }: { c: CotacaoResp
     {c.referencia && c.periodo && <section>
       <h3>Escolhido pelo sistema</h3>
       <Campos itens={[
-        ['Onde se mede a chuva', <>{c.referencia.nome} <em className="sugerido">{c.referencia.sugestao}</em></>],
+        ['Onde se mede a chuva', <>{c.referencia.nome} {c.referencia.tipo === 'Estacao' && <MarcaEstacao virtual={c.referencia.virtual} />} <em className="sugerido">{c.referencia.sugestao}</em></>],
         ['Porquê', c.referencia.motivo],
         ['Período de cobertura', `${data(c.periodo.inicio)} a ${data(c.periodo.fim)}, igual para toda a província. ${c.periodo.nota ?? ''}`],
         ['Pode aderir até', data(c.periodo.vendaAte)],

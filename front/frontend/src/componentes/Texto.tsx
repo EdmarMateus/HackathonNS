@@ -41,7 +41,7 @@ export function Formula({ titulo, formula, passos }: { titulo: string; formula?:
 export function AvisoRiscoBase({ texto }: { texto: string }) {
   return (
     <aside className="aviso-risco" role="note" aria-labelledby="titulo-risco-base">
-      <h3 id="titulo-risco-base"><Icone nome="aviso" tamanho={22} /> A chuva da estação não é a chuva da sua lavra</h3>
+      <h3 id="titulo-risco-base"><Icone nome="aviso" tamanho={22} /> A chuva da referência não é a chuva da sua lavra</h3>
       <p>{texto}</p>
     </aside>
   )

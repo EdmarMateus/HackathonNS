@@ -39,6 +39,19 @@ export function Etiqueta({ estado, nome }: { estado?: string | null; nome?: stri
   return <span className={`badge badge-${tom}`}><Icone nome={icone} tamanho={16} />{nome || e || '—'}</span>
 }
 
+/** Estação medida ou virtual (série estimada, não medida). Mostra-se sempre que se nomeia uma estação. */
+export function MarcaEstacao({ virtual }: { virtual?: boolean }) {
+  return virtual
+    ? <span className="badge badge-milho" title="Série estimada para este ponto, não medida por um aparelho"><Icone nome="info" tamanho={16} />virtual</span>
+    : <span className="badge badge-folha" title="Chuva medida por um aparelho do INAMET"><Icone nome="certo" tamanho={16} />medida</span>
+}
+
+/** Para as listas que só trazem o código do local: sufixo VS (ou "VIRTUAL") é virtual; uma célula de satélite não leva marca. */
+export function MarcaLocal({ codigo }: { codigo?: string | null }) {
+  if (!codigo || codigo.startsWith('CHIRPS:')) return null
+  return <MarcaEstacao virtual={/-VS$|VIRTUAL/i.test(codigo)} />
+}
+
 export function FaixaSimulado({ texto }: { texto?: string }) {
   return <div className="faixa faixa-pagamento" role="note"><Icone nome="moeda" tamanho={18} /> PAGAMENTO SIMULADO · {texto ?? 'nenhum dinheiro real é movimentado nesta demonstração'}</div>
 }

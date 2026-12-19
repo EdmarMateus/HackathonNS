@@ -10,7 +10,7 @@ import { useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
 import { erroArea, UNIDADES } from '../../dominio/area'
 import type { UnidadeArea } from '../../api/tipos'
-import { aoa, Bloco, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero, plural } from '../kit'
+import { aoa, Bloco, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero, plural, MarcaEstacao } from '../kit'
 
 /** Série diária: barras por dia; dia sem valor = traço (em falta não é zero). */
 export function SerieChuva({ serie, limite }: { serie: SerieDiariaPontoResponse[]; limite?: number | null }) {
@@ -239,15 +239,15 @@ export function Localizacao() {
         </Bloco>
         <Bloco className="fazenda-seleccionada"><p className="agricultor-mini-kicker">ZONA DA PARCELA</p><h2>{z.fazendaNome ?? 'Fazenda'} · {z.parcelaNome ?? 'Parcela'}</h2><p className="secundario">{[z.municipio, z.provinciaNome].filter(Boolean).join(' · ') || 'Localização por confirmar'}</p><div className="localizacao-detalhes">
           <div className="localizacao-linha"><Icone nome="planta" /><span><strong>Elegibilidade</strong><small>{z.podeContratar ? 'Pode avançar para simular um seguro' : z.estadoCoberturaNome ?? 'Consulte os requisitos da zona'}</small></span></div>
-          <div className="localizacao-linha"><Icone nome="chuva" /><span><strong>Fonte de chuva</strong><small>{z.fontePrincipal ? `${z.fontePrincipal.nome} · ${z.fontePrincipal.papel}` : 'Sem fonte principal atribuída'}</small></span></div>
-          <div className="localizacao-linha"><Icone nome="localizacao" /><span><strong>Estação mais próxima</strong><small>{z.distanciaEstacaoKm != null ? `${numero(z.distanciaEstacaoKm)} km` : 'Distância indisponível'}</small></span></div>
+          <div className="localizacao-linha"><Icone nome="chuva" /><span><strong>Onde se mede a chuva</strong><small>{z.referencia ? <>{z.referencia.nome} {z.referencia.tipo === 'Estacao' && <MarcaEstacao virtual={z.referencia.virtual} />}</> : 'Marque a parcela no mapa para o sistema escolher'}</small></span></div>
+          <div className="localizacao-linha"><Icone nome="localizacao" /><span><strong>Porquê</strong><small>{z.referencia?.motivo ?? (z.distanciaEstacaoKm != null ? `Estação mais próxima a ${numero(z.distanciaEstacaoKm)} km` : 'Distância indisponível')}</small></span></div>
           <div className="localizacao-linha"><Icone nome="escudo" /><span><strong>Estado da cobertura</strong><small>{z.estadoCoberturaNome ?? z.estadoCobertura ?? 'Por determinar'}</small></span></div>
         </div>
         {z.mensagem && <p className="localizacao-mensagem">{z.mensagem}</p>}
         {(z.oQueFalta?.length ?? 0) > 0 && <div className="localizacao-falta"><strong>Para completar</strong><ul>{z.oQueFalta!.map((f) => <li key={f}>{f}</li>)}</ul></div>}
         {(z.avisos ?? []).map((a) => <p key={a} className="secundario pequeno"><Icone nome="info" tamanho={14} /> {avisoLegivel(a)}</p>)}
         {!z.temCoordenadas && <Link className="botao localizacao-adicionar" to="/agricultor/fazendas">Adicionar dados da fazenda <Icone nome="avancar" /></Link>}
-        <p className="secundario pequeno">CHIRPS é uma fonte de apoio e não decide pagamentos.</p>
+        <p className="secundario pequeno">A referência é a estação INAMET a menos de 20 km, na mesma província e com menos de 300 m de diferença de altitude. O satélite CHIRPS só é a referência se não houver estação; havendo, serve de segunda fonte.</p>
       </Bloco></div>
       }}</Conteudo>}
     </div>

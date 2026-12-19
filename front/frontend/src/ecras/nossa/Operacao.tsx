@@ -305,7 +305,7 @@ export function Eventos() {
         </tbody></table></div>}</Conteudo>
       </Bloco>}
       {aba === 'risco' && <Bloco>
-        <Cabecalho kicker="CLIMA" titulo="Alertas de risco de base">O satélite da vegetação contradiz a chuva. Serve para rever o produto: não muda o valor do evento.</Cabecalho>
+        <Cabecalho kicker="CLIMA" titulo="Alertas de risco de base">O NDVI ou um alerta do GGPEN contradiz a chuva. Serve para confirmar o evento e medir o risco de base: não muda o valor.</Cabecalho>
         <Conteudo pedido={risco} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem alertas" /> : null}>{(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Evento</th><th>Apólice</th><th>Campanha</th><th className="num">Índice</th><th>Alerta</th></tr></thead><tbody>
           {l.map((x) => <tr key={x.eventoId}><td><strong>{x.eventoReferencia}</strong></td><td>{x.apoliceNumero}</td><td>{x.campanha}</td><td className="num">{pontos(x.indicePct)}</td><td>{x.alerta}</td></tr>)}
         </tbody></table></div>}</Conteudo>

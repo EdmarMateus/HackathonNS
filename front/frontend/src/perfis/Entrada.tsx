@@ -32,7 +32,7 @@ function PainelMarca() {
       </div>
       <ul className="auth-beneficios">
         <li><Icone nome="escudo" tamanho={18} /> Regras transparentes</li>
-        <li><Icone nome="chuva" tamanho={18} /> Chuva medida em estação</li>
+        <li><Icone nome="chuva" tamanho={18} /> Chuva da estação INAMET ou, sem estação, de satélite</li>
         <li><Icone nome="mapa" tamanho={18} /> Feito para Angola</li>
       </ul>
     </header>

@@ -54,7 +54,7 @@ export function Publica() {
           <p className="pagina-kicker">TRANSPARÊNCIA</p>
           <h2 id="t-transp">O que decide e o que é demonstração</h2>
           <ul className="publica-factos">
-            <li><Icone nome="chuva" tamanho={22} /><div><strong>A chuva que conta é medida em estação.</strong><p>A decisão usa a fonte principal da sua zona (estação meteorológica terrestre). Os dados de satélite (CHIRPS) servem só de apoio e nunca decidem um pagamento.</p></div></li>
+            <li><Icone nome="chuva" tamanho={22} /><div><strong>A chuva que conta é a da estação mais próxima.</strong><p>Usa-se a estação INAMET a menos de 20 km, na mesma província e a uma altitude parecida. O satélite CHIRPS só entra se não houver estação, ou como segunda fonte para confirmar. Os mapas e a vegetação do GGPEN ajudam a confirmar, mas não mudam o valor.</p></div></li>
             <li><Icone nome="balanca" tamanho={22} /><div><strong>O valor é calculado, não negociado.</strong><p>A regra está na apólice: limite de chuva, janela de cada fase da cultura e percentagem do capital por nível. Pode ver o cálculo passo a passo.</p></div></li>
             <li><Icone nome="moeda" tamanho={22} /><div><strong>Nesta demonstração o pagamento é simulado.</strong><p>Nenhum dinheiro real é movimentado: o prémio e as indemnizações seguem o percurso completo, mas em simulação.</p></div></li>
             <li><Icone nome="parametros" tamanho={22} /><div><strong>Alguns valores são ilustrativos.</strong><p>Parâmetros ainda não calibrados nem aprovados pela NOSSA aparecem com a etiqueta “valores ilustrativos”.</p></div></li>

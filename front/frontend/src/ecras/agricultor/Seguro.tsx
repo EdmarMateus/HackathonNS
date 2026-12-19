@@ -9,7 +9,7 @@ import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { dadosMudaram } from '../../estado/dados'
-import { aoa, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, ListaPaginada, mensagemDeErro, mm, numero, plural } from '../kit'
+import { aoa, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, ListaPaginada, mensagemDeErro, mm, numero, plural, MarcaEstacao } from '../kit'
 import { avisoLegivel } from './Lavra'
 import { DecomposicaoDoPremio, TabelaLimites } from '../../componentes/Premio'
 import { IndiceCampanha } from '../../componentes/IndiceCampanha'
@@ -67,6 +67,7 @@ export function Clima() {
             </article>
             <aside className="bloco clima-fonte-card"><span className="clima-eyebrow">FONTE E ACTUALIZAÇÃO</span><h2>O que estes dados significam</h2>
               <div className="clima-fonte-linha"><span>Fonte</span><strong>{c.fonte?.nome ?? 'Não indicada'}</strong><small>{c.fonte?.resolucao ?? 'Fonte de precipitação da apólice'}</small></div>
+              {c.estacaoNome && <div className="clima-fonte-linha"><span>Estação</span><strong>{c.estacaoNome}</strong><MarcaEstacao virtual={c.estacaoVirtual} /></div>}
               <div className="clima-fonte-linha"><span>Última actualização</span><strong>{dataHora(c.ultimaActualizacao)}</strong></div>
               <div className="clima-fonte-linha"><span>Apólice</span><strong>{apolice?.referencia ?? apolice?.numero ?? '—'}</strong><small>{apolice?.parcela?.nome ?? 'Parcela segurada'}</small></div>
               {(c.aviso || emFalta > 0) && <p className="clima-aviso"><Icone nome="info" tamanho={16} /> {c.aviso ? avisoLegivel(c.aviso) : `${emFalta} ${plural(emFalta, 'dia sem observação', 'dias sem observação')} nesta janela.`}</p>}
@@ -317,7 +318,7 @@ function CondicoesDigitais({ c }: { c: CondicoesApolice }) {
     <TabelaLimites limites={c.limites ?? []} normalMm={c.normalMm ?? 0} />
     {c.premio && <DecomposicaoDoPremio p={c.premio} capitalReduzido={c.alternativa === 'CapitalReduzido'} />}
     <Campos itens={[
-      ['Onde se mede a chuva', c.referencia?.nome],
+      ['Onde se mede a chuva', <>{c.referencia?.nome ?? '—'} {c.referencia?.tipo === 'Estacao' && <MarcaEstacao virtual={c.referencia.virtual} />}</>],
       ['Período de cobertura', `${data(c.periodoInicio)} a ${data(c.periodoFim)}`],
       ['Chuva normal', `${mm(c.normalMm ?? 0)} (${c.normalPeriodo})`],
       ['Capital', c.capitalExplicacao],
