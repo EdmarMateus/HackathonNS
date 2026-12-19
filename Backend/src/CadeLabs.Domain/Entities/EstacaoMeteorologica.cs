@@ -9,6 +9,8 @@ public class EstacaoMeteorologica : BaseEntity
     public Provincia Provincia { get; set; }
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+    /// <summary>Metros acima do nível do mar; nulo se desconhecida.</summary>
+    public double? Altitude { get; set; }
     public OrigemDados Fonte { get; set; } = OrigemDados.Inamet;
     /// <summary>Código externo (INAMET, ou "CHIRPS:-14.925:13.475" para uma célula da grelha). Único quando existe.</summary>
     public string? Codigo { get; set; }

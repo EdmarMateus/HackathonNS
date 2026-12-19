@@ -13,13 +13,14 @@ namespace CadeLabs.Tests;
 public class ParametrosJustificadosTests
 {
     private const string Cab = "codigo,valor,unidade,estado,origem,justificacao,referencia";
-    private static readonly string Limite1 = CodigosParametros.NivelLimitePctNormal(1);
+    private static readonly string Limite1 = CodigosParametros.SecaLimitePct(1);
 
     private static (ParametroActuarialService S, FontesObservacoesFalsos Repo, AuditoriaFalsa Aud, UnitOfWorkFalso Uow) Novo()
     {
         var repo = new FontesObservacoesFalsos();
         repo.Parametros.AddRange(ParametrosActuariaisSeed.Iniciais);
         repo.Parametros.AddRange(ParametrosActuariaisSeed.Catalogo);
+        repo.Parametros.AddRange(ParametrosActuariaisSeed.AnexoA);
         var aud = new AuditoriaFalsa();
         var uow = new UnitOfWorkFalso();
         return (new ParametroActuarialService(repo, aud, new ActorFalso(), uow), repo, aud, uow);
@@ -32,10 +33,10 @@ public class ParametrosJustificadosTests
         Assert.All(c, p => Assert.Equal((EstadoParametro.Ilustrativo, OrigemParametro.EquipaCadeLabs, 1), (p.Estado, p.OrigemTipo, p.Versao)));
         Assert.All(c, p => Assert.StartsWith("Por escrever", p.Justificacao));
         Assert.All(c, p => Assert.Empty(RegrasParametro.Validar(p)));
-        var todos = c.Concat(ParametrosActuariaisSeed.Iniciais).Select(p => p.Codigo).ToList();
+        var todos = c.Concat(ParametrosActuariaisSeed.Iniciais).Concat(ParametrosActuariaisSeed.AnexoA).Select(p => p.Codigo).ToList();
         Assert.Equal(todos.Count, todos.Distinct().Count());
-        Assert.Contains(CodigosParametros.CarregamentoResseguroPct, todos);
-        Assert.Contains(CodigosParametros.NivelProbabilidadePct(3), todos);
+        Assert.Contains(CodigosParametros.TaxaComercialMaxPct, todos);
+        Assert.Contains(CodigosParametros.SecaLimitePct(3), todos);
     }
 
     [Fact]
@@ -51,10 +52,10 @@ public class ParametrosJustificadosTests
 
         Assert.Equal((60m, 2), (p.Valor, p.Versao));
         var usado = Assert.Single(await s.UsadosAsync(TipoEntidadeParametro.Simulacao, simulacao, CancellationToken.None));
-        Assert.Equal((70m, 1), (usado.Valor, usado.Versao));
+        Assert.Equal((75m, 1), (usado.Valor, usado.Versao));
         var versoes = await s.ListVersoesAsync(Limite1, CancellationToken.None);
         Assert.Equal([2, 1], versoes.Select(v => v.Versao));
-        Assert.Equal([60m, 70m], versoes.Select(v => v.Valor));
+        Assert.Equal([60m, 75m], versoes.Select(v => v.Valor));
     }
 
     [Fact]
@@ -109,10 +110,10 @@ public class ParametrosJustificadosTests
         var r = await s.ImportarCsvAsync($"{Cab}\n{Limite1},65,% da normal,Provisorio,NOSSA,Proposta da NOSSA,Ref 1", false, CancellationToken.None);
         var l = r.Resultado.Single();
         Assert.Equal((false, true, true), (r.Gravado, r.Valida, l.Alterada));
-        Assert.Equal((true, 70m, 65m, "previa"), (l.Ok, l.ValorActual, l.ValorNovo, r.Modo));
-        Assert.StartsWith("70 % da normal, ilustrativo", l.Antes);
+        Assert.Equal((true, 75m, 65m, "previa"), (l.Ok, l.ValorActual, l.ValorNovo, r.Modo));
+        Assert.StartsWith("75 % da normal, provis", l.Antes);
         Assert.StartsWith("65 % da normal, provis", l.Depois);
-        Assert.Equal(70m, repo.Parametros.Single(x => x.Codigo == Limite1).Valor);
+        Assert.Equal(75m, repo.Parametros.Single(x => x.Codigo == Limite1).Valor);
         Assert.Empty(repo.VersoesParametros);
         Assert.Empty(aud.Registos);
         Assert.Equal(0, uow.Gravacoes);
@@ -123,7 +124,7 @@ public class ParametrosJustificadosTests
     {
         var (s, repo, _, _) = Novo();
         var csv = $"{Cab}\nNAO_EXISTE,1,%,Provisorio,NOSSA,J,Ref\n{Limite1},65,mm,Provisorio,NOSSA,J,Ref\n" +
-                  $"{CodigosParametros.NivelCapitalPct(1)},150,% do capital,Provisorio,NOSSA,J,Ref\n{CodigosParametros.CotacaoValidadeDias},20,dias,Provisorio,NOSSA,J,Ref";
+                  $"{CodigosParametros.SecaIndemnizacaoPct(1)},150,% do capital,Provisorio,NOSSA,J,Ref\n{CodigosParametros.CotacaoValidadeDias},20,dias,Provisorio,NOSSA,J,Ref";
         var r = await s.ImportarCsvAsync(csv, false, CancellationToken.None);
         Assert.False(r.Valida);
         Assert.Contains(r.Resultado[0].Erros, x => x.StartsWith("PARAMETRO_DESCONHECIDO"));
@@ -152,7 +153,7 @@ public class ParametrosJustificadosTests
             new Dictionary<string, string> { [Limite1] = "Demonstração ao júri; a NOSSA ainda não enviou a tabela." }, CancellationToken.None);
         Assert.Single(avisos, a => a.StartsWith("PARAMETRO_ILUSTRATIVO:"));
         var l = Assert.Single(repo.Ligacoes);
-        Assert.Equal((Limite1, 1, EstadoParametro.Ilustrativo), (l.ParametroCodigo, l.VersaoParametro, l.EstadoNaAltura));
+        Assert.Equal((Limite1, 1, EstadoParametro.Provisorio), (l.ParametroCodigo, l.VersaoParametro, l.EstadoNaAltura));
         Assert.NotNull(l.MotivoNaoOficial);
     }
 
@@ -190,7 +191,7 @@ public class ParametrosJustificadosTests
     public void Csv_PontoEVirgula_VirgulaDecimal_AspasEEstadoComAcento()
     {
         var l = CsvParametros.Ler("﻿codigo;valor;unidade;estado;origem;justificacao;referencia\r\n" +
-                                  "nivel_1_limite_pct_normal;62,5;% da normal;Provisório;Equipa CadeLabs;\"Diz \"\"a\"\"; b\";\n\n");
+                                  "seca_1_limite_pct;62,5;% da normal;Provisório;Equipa CadeLabs;\"Diz \"\"a\"\"; b\";\n\n");
         var x = Assert.Single(l);
         Assert.Empty(x.Erros);
         Assert.Equal((Limite1, 62.5m, EstadoParametro.Provisorio, OrigemParametro.EquipaCadeLabs, "Diz \"a\"; b", (string?)null),
@@ -211,7 +212,7 @@ public class ParametrosJustificadosTests
     {
         var (s, _, _, _) = Novo();
         var r = await s.PendentesAsync(CancellationToken.None);
-        Assert.Equal(ParametrosActuariaisSeed.Catalogo.Count + ParametrosActuariaisSeed.Iniciais.Count, r.Count);
+        Assert.Equal(ParametrosActuariaisSeed.Catalogo.Count + ParametrosActuariaisSeed.Iniciais.Count + ParametrosActuariaisSeed.AnexoA.Count, r.Count);
         Assert.Equal(EstadoParametro.Ilustrativo, r[0].Estado);
         Assert.All(r, p => Assert.Contains("Qual é o valor oficial", p.Pergunta));
 

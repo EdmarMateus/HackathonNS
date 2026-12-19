@@ -65,9 +65,11 @@ public class AreaAgricultorService(
             LimiteEvento.Resultado? l = null;
             try { l = LimiteEvento.Calcular(e); } catch (Exception ex) when (ex is ValidacaoException or InvalidOperationException) { }
             var p = pagamentos.GetValueOrDefault(e.Id);
+            var res = LimiteEvento.Entradas(e) is { Verificacoes: not null } x ? SinistroCalculator.Avaliar(x) : null;
             return new EventoAgricultorResponse(e.Id, e.Referencia, e.JanelaInicio, e.JanelaFim, e.Estado, e.Estado.GetDescription(),
                 e.ChuvaMm, l?.LimiteMm, l?.Direccao, e.Nivel, e.ValorCalculado, Moeda, e.Fonte, e.MedidoEm,
-                p is null ? null : Pagamento(p, e.Referencia));
+                p is null ? null : Pagamento(p, e.Referencia))
+                { Campanha = e.Campanha, IndicePct = e.IndicePct, NivelNome = res?.NivelNome, JaPago = res?.JaPago ?? 0m };
         }).ToList();
         return new PaginaNumeradaResponse<EventoAgricultorResponse>(itens, pg, tm, total);
     }

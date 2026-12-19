@@ -15,115 +15,49 @@ namespace CadeLabs.Application.Services;
 
 public class ApoliceService(
     IApoliceRepository repository,
-    IProdutoSeguroRepository produtoRepository,
-    IEstacaoMeteorologicaRepository estacaoRepository,
     IIndemnizacaoRepository indemnizacaoRepository,
     IIndemnizacaoService indemnizacaoService,
-    INotificacaoService notificacaoService,
+    IRiscoRepository riscos,
     IAuditoriaService auditoria,
-    ICotacaoService cotacaoService,
-    IFonteChuvaService fonteChuvaService,
+    IActorContext actor,
     IClock clock,
     IUnitOfWork unitOfWork,
     IAcessoDadosService acesso,
-    IParametroActuarialService? parametrosActuariais = null,
     IAccoesDisponiveis? accoes = null) : IApoliceService
 {
-    public async Task<ApoliceResponse> CreateAsync(CreateApoliceRequest request, CancellationToken ct)
+    public const string EndossoInvalido = "ENDOSSO_INVALIDO";
+
+    public async Task<IReadOnlyList<EndossoResponse>> ListEndossosAsync(Guid id, CancellationToken ct)
     {
-        var interna = await cotacaoService.CotarAsync(
-            new CreateCotacaoRequest(request.ParcelaId, request.DataSementeira, request.Capital, request.ParcelaCulturaId, request.Cultura), ct);
-        var cotacao = interna.Resposta;
+        await acesso.ExigirAsync(RecursoProtegido.Apolice, id, ct);
+        return (await riscos.ListEndossosAsync(id, ct)).Select(ToResponse).ToList();
+    }
 
-        // A célula da grelha só passa a existir na BD quando alguém contrata (a cotação não grava nada).
-        var fonte = interna.Fonte is not null && cotacao.Elegivel ? await fonteChuvaService.GarantirAsync(interna.Fonte, ct) : null;
-
-        var apolice = new Apolice
+    /// <summary>Uma apólice emitida não muda (A.4): a alteração fica registada num endosso, com motivo e na auditoria.</summary>
+    public async Task<EndossoResponse> CriarEndossoAsync(Guid id, CriarEndossoRequest request, CancellationToken ct)
+    {
+        var apolice = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Apólice não encontrada.");
+        var motivo = request.Motivo?.Trim() ?? "";
+        if (motivo.Length is < 5 or > 1000)
+            throw new ValidacaoException(EndossoInvalido, "motivo", "Explique o motivo do endosso (5 a 1000 caracteres).");
+        if (request.Alteracoes is not { Count: > 0 } || request.Alteracoes.Any(a => string.IsNullOrWhiteSpace(a.Campo) || string.IsNullOrWhiteSpace(a.Depois)))
+            throw new ValidacaoException(EndossoInvalido, "alteracoes", "Indique pelo menos uma alteração, com o campo e o valor novo.");
+        var endosso = new Endosso
         {
-            Numero = NumeroApolice.Gerar(clock),
-            ParcelaId = cotacao.ParcelaId,
-            ProdutoId = cotacao.Produto?.Id,
-            EstacaoId = fonte?.Id ?? cotacao.Estacao?.Id,
-            ParcelaCulturaId = interna.Cultura.ParcelaCulturaId,
-            Cultura = interna.Cultura.Cultura,
-            FonteTipo = interna.Fonte?.Tipo,
-            DistanciaFonteKm = interna.Fonte?.DistanciaKm,
-            LocalizacaoAproximada = interna.Fonte?.LocalizacaoAproximada ?? false,
-            RegiaoCodigo = interna.Fonte?.RegiaoCodigo,
-            Capital = cotacao.Capital,
-            DataSementeira = cotacao.DataSementeira,
-            DataAdesao = clock.AgoraUtc
+            ApoliceId = apolice.Id, Numero = (await riscos.ListEndossosAsync(id, ct)).Count + 1, Motivo = motivo,
+            AlteracoesJson = System.Text.Json.JsonSerializer.Serialize(request.Alteracoes.Select(a => new AlteracaoEndossoResponse(a.Campo.Trim(), a.Antes?.Trim(), a.Depois.Trim()))),
+            RegistadoPor = actor.Nome, RegistadoEm = clock.AgoraUtc
         };
-
-        if (cotacao.Elegivel)
-        {
-            apolice.Estado = EstadoApolice.AguardaPagamento;
-            apolice.PremioPuro = cotacao.Premio!.Puro;
-            apolice.Margem = cotacao.Premio.Margem;
-            apolice.Imposto = cotacao.Premio.Imposto;
-            apolice.PremioTotal = cotacao.Premio.Total;
-        }
-        else
-        {
-            apolice.Estado = EstadoApolice.Recusada;
-            apolice.MotivoRecusa = string.Join(" ", cotacao.MotivosRecusa);
-        }
-
-        await repository.AddAsync(apolice, ct);
-        if (apolice.Estado != EstadoApolice.Recusada)
-            await FotografarRegrasAsync(apolice, interna.Produto, ct);
-
-        if (apolice.Estado == EstadoApolice.Recusada)
-            await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceRecusada, "Pedido de seguro recusado",
-                $"Não foi possível aceitar o pedido {apolice.Numero}. {apolice.MotivoRecusa}", ct);
-
-        await auditoria.RegistarAsync(
-            apolice.Estado == EstadoApolice.Recusada ? AccoesAuditoria.RecusarApolice : AccoesAuditoria.CriarApolice,
-            EntidadesAuditoria.Apolice, apolice.Id,
-            apolice.Estado == EstadoApolice.Recusada
-                ? $"Pedido {apolice.Numero} recusado: {apolice.MotivoRecusa}"
-                : $"Apólice {apolice.Numero} criada: {interna.Cultura.Cultura.GetDescription()} ({interna.Cultura.PercentagemArea:0.##}% da parcela, " +
-                  $"{cotacao.AreaSeguradaHa.ToArea()} ha), capital {apolice.Capital.ToValor()} AOA, prémio {apolice.PremioTotal.ToValor()} AOA. " +
-                  $"Fonte de chuva: {(interna.Fonte is null ? "—" : $"{FonteChuvaMapper.Codigo(interna.Fonte.Tipo)} {interna.Fonte.Descricao()}")}.", ct);
-
+        await riscos.AddEndossoAsync(endosso, ct);
+        await auditoria.RegistarAsync(AccoesAuditoria.RegistarEndosso, EntidadesAuditoria.Apolice, apolice.Id,
+            $"Endosso {endosso.Numero} à apólice {apolice.Numero}. Motivo: {motivo}. " +
+            string.Join("; ", request.Alteracoes.Select(a => $"{a.Campo}: {a.Antes ?? "—"} → {a.Depois}")), ct);
         await unitOfWork.SaveChangesAsync(ct);
-        return ApoliceMapper.ToResponse(apolice, clock);
+        return ToResponse(endosso);
     }
 
-    /// <summary>Guarda no SnapshotRegras as versões dos parâmetros do prémio e liga-as à apólice (LigacaoParametro).</summary>
-    internal async Task FotografarRegrasAsync(Apolice apolice, ProdutoSeguro? produto, CancellationToken ct)
-    {
-        if (parametrosActuariais is null) return;
-        var usados = await parametrosActuariais.EmVigorAsync(Parametros.CodigosParametros.Premio, ct);
-        apolice.SnapshotRegrasJson = Parametros.SnapshotRegras.Criar(produto, usados, clock.AgoraUtc).ToJson();
-        await parametrosActuariais.RegistarUsoAsync(TipoEntidadeParametro.Apolice, apolice.Id, usados, null, ct);
-    }
-
-    public async Task<ApoliceResponse> PagarSimuladoAsync(Guid id, CancellationToken ct)
-    {
-        var apolice = await repository.GetByIdAsync(id, ct)
-            ?? throw new NotFoundException("Apólice não encontrada.");
-
-        if (apolice.Estado != EstadoApolice.AguardaPagamento)
-            throw new DomainException(
-                $"Só é possível pagar uma apólice a aguardar pagamento. Estado actual: {apolice.Estado.GetDescription()}.");
-
-        var produto = await produtoRepository.GetByIdAsync(apolice.ProdutoId!.Value, ct)
-            ?? throw new NotFoundException("Produto não encontrado.");
-        var estacao = await estacaoRepository.GetByIdAsync(apolice.EstacaoId!.Value, ct)
-            ?? throw new NotFoundException("Estação não encontrada.");
-
-        apolice.Estado = EstadoApolice.Activa;
-        apolice.DataActivacao = clock.AgoraUtc;
-        await auditoria.RegistarAsync(AccoesAuditoria.PagarPremioSimulado, EntidadesAuditoria.Apolice, apolice.Id,
-            $"Prémio de {apolice.PremioTotal.ToValor()} AOA pago (simulação). Apólice {apolice.Numero} activa.", ct);
-
-        await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceActiva,
-            MensagensNotificacao.TituloApoliceActiva, MensagensNotificacao.ApoliceActiva(apolice, produto, estacao), ct);
-
-        await unitOfWork.SaveChangesAsync(ct);
-        return ApoliceMapper.ToResponse(apolice, clock);
-    }
+    private static EndossoResponse ToResponse(Endosso e) => new(e.Id, e.ApoliceId, e.Numero, e.Motivo,
+        System.Text.Json.JsonSerializer.Deserialize<List<AlteracaoEndossoResponse>>(e.AlteracoesJson) ?? [], e.RegistadoPor, e.RegistadoEm);
 
     /// <summary>Atalho por apólice para POST /indemnizacoes/{id}/confirmar-pagamento-simulado (mesmas regras: só de Autorizada).</summary>
     public async Task<IndemnizacaoResponse> PagarIndemnizacaoSimuladaAsync(Guid id, CancellationToken ct)

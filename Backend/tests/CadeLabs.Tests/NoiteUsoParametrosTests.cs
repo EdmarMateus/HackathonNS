@@ -14,6 +14,7 @@ public class NoiteUsoParametrosTests
         var repo = new FontesObservacoesFalsos();
         repo.Parametros.AddRange(ParametrosActuariaisSeed.Iniciais);
         repo.Parametros.AddRange(ParametrosActuariaisSeed.Catalogo);
+        repo.Parametros.AddRange(ParametrosActuariaisSeed.AnexoA);
         return (new ParametroActuarialService(repo, new AuditoriaFalsa(), new ActorFalso(), new UnitOfWorkFalso(), new RelogioFixo(new DateOnly(2026, 12, 16))), repo);
     }
 

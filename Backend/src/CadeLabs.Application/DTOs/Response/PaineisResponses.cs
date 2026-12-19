@@ -1,4 +1,5 @@
 using CadeLabs.Domain.Enums;
+using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.DTOs.Response;
 
@@ -91,7 +92,15 @@ public record PagamentoPropostaResponse(Guid PropostaId, string? PropostaReferen
 
 public record PagamentoListaItemResponse(Guid Id, string? Referencia, RefResponse Agricultor, string Provincia, Guid ApoliceId,
     string? ApoliceReferencia, Guid EventoId, string? EventoReferencia, decimal Valor, EstadoPagamentoIndemnizacao Estado, string EstadoNome,
-    string CriadoPor, DateTime CriadoEm, string Moeda = "AOA");
+    string CriadoPor, DateTime CriadoEm, string Moeda = "AOA")
+{
+    /// <summary>Prazo-alvo (A.6): dias úteis desde a aprovação.</summary>
+    public DateOnly? Prazo { get; init; }
+    public DateTime? EnviadoEm { get; init; }
+    public DateTime? RecebidoEm { get; init; }
+    /// <summary>Conta do cliente, mascarada.</summary>
+    public string? ContaDestino { get; init; }
+}
 
 public record CalculoPagamentoResponse(decimal ValorObservado, decimal Limite, string Unidade, decimal ValorCalculado, string RegraAplicada,
     int VersaoProduto, string Moeda = "AOA");
@@ -105,7 +114,15 @@ public record PagamentoDetalheResponse(Guid Id, string? Referencia, RefResponse 
 
 public record EventoListaItemResponse(Guid Id, string? Referencia, Guid ApoliceId, string? ApoliceReferencia, string ApoliceNumero, RefResponse Agricultor,
     string Provincia, ProdutoRefResponse? Produto, DateOnly JanelaInicio, DateOnly JanelaFim, decimal ChuvaMm, decimal NormalMm, int? Nivel,
-    decimal ValorCalculado, EstadoEventoSinistro Estado, string EstadoNome, EstadoConsensoJanela? Consenso, DateTime CriadoEm, string Moeda = "AOA");
+    decimal ValorCalculado, EstadoEventoSinistro Estado, string EstadoNome, EstadoConsensoJanela? Consenso, DateTime CriadoEm, string Moeda = "AOA")
+{
+    public decimal? IndicePct { get; init; }
+    public string? Campanha { get; init; }
+    public TipoEventoIndice? Tipo { get; init; }
+    public string? AlertaRiscoBase { get; init; }
+    /// <summary>Primeiro motivo do estado (o que levou o caso ao Operador).</summary>
+    public string? Motivo { get; init; }
+}
 
 public record SerieDiariaPontoResponse(DateOnly Data, decimal? Mm);
 

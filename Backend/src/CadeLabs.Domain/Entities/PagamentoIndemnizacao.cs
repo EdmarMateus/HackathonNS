@@ -30,6 +30,10 @@ public class PagamentoIndemnizacao : BaseEntity, IComReferencia
     public string? AutorizadoPorSub { get; set; }
     public DateTime? AutorizadoEm { get; set; }
     public DateTime? EnviadoEm { get; set; }
+    /// <summary>Prazo-alvo do pagamento (Anexo A.6), em dias úteis desde a aprovação.</summary>
+    public DateOnly? PrazoEm { get; set; }
+    /// <summary>Conta para onde foi a ordem, mascarada.</summary>
+    public string? ContaDestino { get; set; }
     public DateTime? RecebidoEm { get; set; }
     public string? RejeitadoPor { get; set; }
     public DateTime? RejeitadoEm { get; set; }

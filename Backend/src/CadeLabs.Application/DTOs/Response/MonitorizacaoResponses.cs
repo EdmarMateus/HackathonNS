@@ -13,4 +13,8 @@ public record MonitorizacaoResponse(
     IReadOnlyList<EventoSinistroResponse> Pendentes);
 
 /// <summary>Resultado de um cenário de demonstração do fluxo novo (proposta → apólice → evento).</summary>
-public record DemoFluxoResponse(string Cenario, PropostaResponse Proposta, ApoliceResponse Apolice, EventoSinistroResponse Evento, string Mensagem);
+public record DemoFluxoResponse(string Cenario, PropostaResponse Proposta, ApoliceResponse Apolice, EventoSinistroResponse Evento, string Mensagem)
+{
+    /// <summary>Todos os eventos do cenário, por ordem (o excesso que sobe de nível tem dois).</summary>
+    public IReadOnlyList<EventoSinistroResponse> Eventos { get; init; } = [];
+}

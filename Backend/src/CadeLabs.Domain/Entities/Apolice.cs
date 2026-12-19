@@ -41,4 +41,16 @@ public class Apolice : BaseEntity, IComReferencia
     public string SnapshotRegrasJson { get; set; } = "{}";
     /// <summary>Proposta que deu origem à apólice (P4). Nulo nas apólices criadas pelo fluxo antigo. Único: emitir duas vezes é impossível.</summary>
     public Guid? PropostaId { get; set; }
+
+    // Anexo A: condições fixadas na cotação e gravadas na apólice.
+    public DateOnly? PeriodoInicio { get; set; }
+    public DateOnly? PeriodoFim { get; set; }
+    /// <summary>Normal do período (mm), a que decide os eventos desta apólice.</summary>
+    public decimal? NormalMm { get; set; }
+    /// <summary>Célula de 0,05° onde está a parcela (limite de acumulação).</summary>
+    public string? CelulaCodigo { get; set; }
+    /// <summary>Província onde está a parcela, pelas coordenadas (limite de acumulação).</summary>
+    public Provincia? ProvinciaRisco { get; set; }
+    /// <summary>Conteúdo de A.4 (CondicoesApolice em JSON). "{}" nos registos anteriores ao Anexo A.</summary>
+    public string CondicoesJson { get; set; } = "{}";
 }

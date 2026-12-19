@@ -287,3 +287,64 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .campo-caixa input, .campo-caixa select { width: 100%; }
 .campo-adorno { flex: none; }
 .grelha-campos { align-items: end; }
+
+/* ---------- Anexo A: mapa da lavra, histórico de risco, condições e acumulação ---------- */
+.simulador-etapas.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mapa-parcela { height: clamp(300px, 52vh, 460px); border-radius: 12px; overflow: hidden; border: 1px solid #dfe8df; isolation: isolate; }
+.mapa-accoes { flex-wrap: wrap; margin-bottom: 12px; }
+.mapa-estado { margin: 10px 0; font-weight: 700; }
+.mapa-coordenadas { flex-wrap: wrap; align-items: end; margin: 12px 0; }
+.mapa-coordenadas .campo { flex: 1 1 240px; }
+.simulador-recusa { margin: 10px 0 0; padding-left: 20px; }
+.simulador-recusa li { margin-top: 6px; }
+.sugerido { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #e5f2e9; color: #1d6a43; font-size: .75rem; font-style: normal; }
+.premio-camadas tfoot td { border-top: 2px solid #153a2b; }
+.premio-ajuste td { background: #fff7e3; }
+.risco-frase { font-size: 1.05rem; font-weight: 700; }
+.risco-anos { display: flex; align-items: flex-end; gap: 3px; height: 90px; margin: 12px 0 8px; padding: 0; list-style: none; border-bottom: 1px solid #b9c8bd; }
+.risco-anos li { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.risco-anos i { width: 100%; border-radius: 3px 3px 0 0; background: #8fb8d0; }
+.risco-anos li.pagou i { background: #c8641f; }
+.condicoes-lista { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.condicoes-lista li { display: flex; gap: 8px; align-items: flex-start; }
+.condicoes-lista li.ok .icone { color: #278254; }
+.condicoes-lista li.falha { color: #9a3412; }
+.uso { display: inline-block; width: 90px; height: 8px; border-radius: 99px; background: #e4ece6; overflow: hidden; vertical-align: middle; }
+.uso i { display: block; height: 100%; background: #278254; }
+.uso.alto i { background: #c8641f; }
+
+/* Índice da campanha (Anexo A.5): verde normal, amarelo/laranja/vermelho seca, azuis excesso; o nome de cada faixa está sempre escrito. */
+.indice { display: grid; gap: 10px; }
+.indice-frase { margin: 0; font-family: var(--fonte-titulo); font-size: 1.3rem; font-weight: 700; color: var(--tinta); }
+.indice-grelha { display: grid; grid-template-columns: minmax(0, 1fr) 138px; column-gap: 10px; row-gap: 4px; }
+.indice-plano { position: relative; height: 380px; border-radius: 6px; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
+.indice-plano svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.indice-faixa { position: absolute; left: 0; right: 0; border-top: 2px solid var(--superficie); }
+.indice .seca-3 { background: #f0aa9c; } .indice .seca-2 { background: #f8ca94; } .indice .seca-1 { background: #f8eaa2; }
+.indice .normal { background: #cfe9d5; }
+.indice .excesso-1 { background: #cfe3f4; } .indice .excesso-2 { background: #a6cbe9; } .indice .excesso-3 { background: #7badd8; }
+.indice-linha { fill: none; stroke: var(--tinta); stroke-width: 2px; stroke-linejoin: round; }
+.indice-falha { fill: var(--laterite); }
+.indice-mira { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--tinta-2); pointer-events: none; }
+.indice-ponto { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--tinta); box-shadow: 0 0 0 2px var(--superficie); pointer-events: none; }
+.indice-dica { position: absolute; top: 8px; margin-left: 10px; padding: 8px 10px; display: grid; gap: 2px; border-radius: 8px; background: var(--superficie); box-shadow: var(--sombra); font-size: .85rem; pointer-events: none; white-space: nowrap; }
+.indice-dica.esquerda { transform: translateX(calc(-100% - 20px)); }
+.indice-dica span { color: var(--tinta-2); }
+.indice-nomes { position: relative; margin: 0; padding: 0; list-style: none; font-size: .82rem; line-height: 1.1; white-space: nowrap; }
+.indice-nomes li { position: absolute; left: 0; display: flex; align-items: center; gap: 6px; transform: translateY(50%); }
+.indice-nomes i { flex: none; width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgb(18 49 40 / .25); }
+.indice-nomes small { display: block; color: var(--tinta-2); }
+.indice-datas { display: flex; justify-content: space-between; font-size: .85rem; color: var(--tinta-2); }
+.indice-tabela { max-height: 320px; overflow: auto; }
+.historico-avisos { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.historico-avisos li { padding-left: 12px; border-left: 3px solid var(--linhas); }
+.historico-avisos p { margin: 2px 0 0; }
+.condicoes-pagamento { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.condicoes-pagamento li { display: flex; gap: 8px; align-items: flex-start; }
+.condicoes-pagamento svg { flex: none; margin-top: 2px; color: var(--folha); }
+.condicoes-pagamento li.falhou svg { color: var(--laterite); }
+.condicoes-pagamento small { display: block; color: var(--tinta-2); }
+.fontes-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.fontes-lado article { padding: 14px; border: 1px solid var(--linhas); border-radius: var(--raio-pequeno); display: grid; gap: 4px; }
+.fontes-lado strong { font-size: 1.5rem; font-family: var(--fonte-titulo); }
+@media (max-width: 560px) { .indice-grelha { grid-template-columns: minmax(0, 1fr) 112px; } .indice-nomes { font-size: .74rem; } .indice-nomes li { gap: 4px; } }

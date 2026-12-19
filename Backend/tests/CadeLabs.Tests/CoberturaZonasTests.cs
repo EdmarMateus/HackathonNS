@@ -162,7 +162,7 @@ public class CoberturaCalculatorTests
     }
 }
 
-/// <summary>Cobertura pela API: mapa (21 zonas, 17 polígonos), estado que sobe com uma estação nova, proposta bloqueada.</summary>
+/// <summary>Cobertura pela API: mapa (21 zonas, 17 polígonos), estado que sobe com uma estação nova.</summary>
 public class CoberturaZonasEndpointTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -185,7 +185,7 @@ public class CoberturaZonasEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Mapa_21Zonas_17Poligonos_4Pontos_AtribuicaoEETag()
+    public async Task Mapa_3Zonas_2Poligonos_1Ponto_AtribuicaoEETag()
     {
         var http = Cliente("Operador"); // fecho T6: leitura só Gestor e Operador (antes: qualquer autenticado)
         var r = await http.GetAsync("/api/v1/cobertura/mapa?nivel=provincia");
@@ -197,14 +197,13 @@ public class CoberturaZonasEndpointTests : IAsyncLifetime
         Assert.Equal("FeatureCollection", raiz.GetProperty("type").GetString());
         Assert.Contains("geoBoundaries", raiz.GetProperty("atribuicao").GetString());
         var features = raiz.GetProperty("features").EnumerateArray().ToList();
-        Assert.Equal(21, features.Count);
+        Assert.Equal(3, features.Count);
 
         string Tipo(JsonElement f) => f.GetProperty("geometry").GetProperty("type").GetString()!;
         string Codigo(JsonElement f) => f.GetProperty("properties").GetProperty("codigo").GetString()!;
-        Assert.Equal(17, features.Count(f => Tipo(f) is "Polygon" or "MultiPolygon"));
-        Assert.Equal(["Cuando", "Cubango", "IcoloEBengo", "MoxicoLeste"], features.Where(f => Tipo(f) == "Point").Select(Codigo).Order());
-        Assert.Equal(["Luanda", "Moxico"], features.Where(f => f.GetProperty("properties").GetProperty("limiteAnterior2024").GetBoolean())
-            .Select(Codigo).Order());
+        Assert.Equal(2, features.Count(f => Tipo(f) is "Polygon" or "MultiPolygon"));
+        Assert.Equal(["IcoloEBengo"], features.Where(f => Tipo(f) == "Point").Select(Codigo).Order());
+        Assert.DoesNotContain(features, f => f.GetProperty("properties").GetProperty("limiteAnterior2024").GetBoolean()); // só Luanda e Moxico, fora do piloto
         var huila = features.Single(f => Codigo(f) == "Huila").GetProperty("properties");
         foreach (var campo in new[] { "nome", "estado", "corToken", "numeroEstacoes", "anosDeSerie", "distanciaEstacaoMaisProximaKm", "vendavel", "ultimaActualizacao" })
             Assert.True(huila.TryGetProperty(campo, out _), campo);
@@ -223,8 +222,8 @@ public class CoberturaZonasEndpointTests : IAsyncLifetime
     {
         var http = Cliente("Operador");
         var antes = (await http.GetFromJsonAsync<CoberturaResumoResponse>("/api/v1/cobertura/resumo", Json))!;
-        Assert.Equal(21, antes.Provincias.Count);
-        Assert.Equal(21, antes.PorEstado["SoGrelha"]); // o seed tem uma célula CHIRPS por província e nenhuma estação com série
+        Assert.Equal(3, antes.Provincias.Count);
+        Assert.Equal(3, antes.PorEstado["SoGrelha"]); // o seed tem uma célula CHIRPS por província e nenhuma estação com série
         Assert.Equal(EstadoCobertura.EstacaoParcial, antes.MinimoParaVender);
         Assert.False(antes.Provincias.Single(p => p.Codigo == "Huila").Vendavel);
 
@@ -255,50 +254,6 @@ public class CoberturaZonasEndpointTests : IAsyncLifetime
         Assert.False(icolo.TemPoligono);
         Assert.Contains(icolo.Avisos, a => a.Contains("não tem polígono próprio"));
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/v1/cobertura/zonas/Atlantida")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Proposta_BloqueadaSemCobertura_ExplicaPorque_DepoisPassa()
-    {
-        var gestor = Cliente();
-        // Só grelha em Huíla: a proposta do fluxo demo é recusada com ZONA_SO_GRELHA e o que falta.
-        var r = await gestor.PostAsync("/api/v1/demo/fluxo/Seca", null);
-        var corpo = System.Text.RegularExpressions.Regex.Unescape(await r.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode); // fecho T6: 422
-        Assert.Contains(CoberturaCalculator.ZonaSoGrelha, corpo);
-        Assert.Contains("só temos dados de satélite", corpo);
-        Assert.Contains("Falta: Validar uma estação", corpo);
-
-        // Estação com série, mas a 200 km da lavra: ESTACAO_FORA_DO_RAIO, com a distância.
-        // (um cenário diferente em cada chamada: a base em memória não apaga a demo anterior do mesmo cenário)
-        await EstacaoAsync("TESTE-LONGE", Provincia.Huila, -13.735556, 15.071111, 12);
-        r = await gestor.PostAsync("/api/v1/demo/fluxo/Divergencia", null);
-        corpo = await r.Content.ReadAsStringAsync();
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
-        Assert.Contains(CoberturaCalculator.EstacaoForaDoRaio, corpo);
-        Assert.Contains("TESTE-LONGE", corpo);
-
-        // Fecho T6: a cotação responde, mas não é elegível; o código vem em motivosRecusa.
-        var cotacao = await CotarParcelaDemoAsync(gestor);
-        Assert.False(cotacao.Elegivel);
-        Assert.Null(cotacao.Premio);
-        Assert.Contains(cotacao.MotivosRecusa, a => a.StartsWith(CoberturaCalculator.EstacaoForaDoRaio));
-
-        // Estação perto: a proposta passa e o fluxo termina pago.
-        await CoberturaTeste.EstacaoHuilaAsync(_factory);
-        r = await gestor.PostAsync("/api/v1/demo/fluxo/ExcessoChuva", null);
-        Assert.True(r.StatusCode == HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
-    }
-
-    private async Task<CotacaoResponse> CotarParcelaDemoAsync(HttpClient http)
-    {
-        using var s = _factory.Services.CreateScope();
-        var db = s.ServiceProvider.GetRequiredService<AppDbContext>();
-        var parcela = await db.Parcelas.OrderByDescending(p => p.CreatedAt).FirstAsync();
-        var r = await http.PostAsJsonAsync("/api/v1/cotacoes", new { parcelaId = parcela.Id, dataSementeira = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1) });
-        var corpo = await r.Content.ReadAsStringAsync();
-        Assert.True(r.IsSuccessStatusCode, corpo);
-        return JsonSerializer.Deserialize<CotacaoResponse>(corpo, Json)!;
     }
 
     /// <summary>
@@ -368,10 +323,10 @@ public class FechoCoberturaTests : IAsyncLifetime
     [Fact]
     public async Task SemDados_ZonaSemCobertura()
     {
-        await SemCelulasAsync(Provincia.Namibe);
-        var v = await VerificarAsync(Provincia.Namibe);
+        await SemCelulasAsync(Provincia.CuanzaSul);
+        var v = await VerificarAsync(Provincia.CuanzaSul);
         Assert.Equal((false, CoberturaCalculator.ZonaSemCobertura, EstadoCobertura.SemDados), (v.Cumpre, v.Codigo, v.Estado));
-        var zona = (await Como("Operador").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/Namibe", Json))!;
+        var zona = (await Como("Operador").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/CuanzaSul", Json))!;
         Assert.Equal(EstadoCobertura.SemDados, zona.Estado);
         Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/observacoes/importar");
         Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/ficheiros-dados"); // F1: o formulário substitui o pacote
@@ -406,22 +361,20 @@ public class FechoCoberturaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AvisosDeZona_LimiteAnteriorELimitrofe_NaoBloqueiam()
+    public async Task AvisoDeZonaLimitrofe_NaoBloqueia()
     {
         await DefinirAsync(CodigosParametros.CoberturaAceitaSoGrelha, 1m);
-        var luanda = await VerificarAsync(Provincia.Luanda);
-        Assert.Contains(luanda.Avisos, a => a.StartsWith(CoberturaService.AvisoLimiteAnterior2024));
         var icolo = await VerificarAsync(Provincia.IcoloEBengo);
         Assert.Contains(icolo.Avisos, a => a.StartsWith(CoberturaService.AvisoZonaLimitrofe));
     }
 
     [Fact]
-    public async Task Mapa_21Zonas_ComNEstacoes_EPerfis()
+    public async Task Mapa_3Zonas_ComNEstacoes_EPerfis()
     {
         var mapa = await Como("Operador").GetStringAsync("/api/v1/cobertura/mapa");
         using var doc = JsonDocument.Parse(mapa);
         var features = doc.RootElement.GetProperty("features").EnumerateArray().ToList();
-        Assert.Equal(21, features.Count);
+        Assert.Equal(3, features.Count);
         Assert.All(features, f =>
         {
             var p = f.GetProperty("properties");

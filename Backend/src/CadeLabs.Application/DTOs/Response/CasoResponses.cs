@@ -64,7 +64,7 @@ public record CasoDetalheResponse(
 
 public record ContextoCasoResponse(
     ApoliceResponse? Apolice,
-    IReadOnlyList<AvaliacaoFaseResponse> Avaliacoes,
+    AcompanhamentoResponse? Acompanhamento,
     IndemnizacaoResponse? Indemnizacao,
     IReadOnlyList<EventoResponse> EventosRelacionados);
 

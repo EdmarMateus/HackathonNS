@@ -4,7 +4,7 @@ using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Mappers;
-using CadeLabs.Application.Models;
+using CadeLabs.Application.Subscricao;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
@@ -19,28 +19,23 @@ public class ExplicacaoService(
     IProdutoSeguroRepository produtoRepository,
     IEstacaoMeteorologicaRepository estacaoRepository,
     IObservacaoChuvaRepository observacaoRepository,
-    IAvaliacaoFaseRepository avaliacaoRepository,
     IIndemnizacaoRepository indemnizacaoRepository,
     IEventoRecebidoRepository eventoRepository,
     IClock clock,
     IAcessoDadosService acesso,
     IPropostaRepository? propostaRepository = null,
     IEventoSinistroRepository? eventoSinistroRepository = null,
-    ICotacaoService? cotacaoService = null,
-    IParametroActuarialService? parametrosActuariais = null) : IExplicacaoService
+    ICotacaoService? cotacaoService = null) : IExplicacaoService
 {
-    public async Task<ExplicacaoCadeiaResponse> ExplicarCotacaoAsync(Guid parcelaId, Guid? produtoId, decimal? capital, DateOnly? dataSementeira,
+    public async Task<ExplicacaoCadeiaResponse> ExplicarCotacaoAsync(Guid parcelaId, Guid? produtoId, decimal? capital,
         CancellationToken ct)
     {
         if (parcelaId == Guid.Empty)
             throw new ValidacaoException(TipoInvalido, "parcelaId", "Indique a parcela (e, opcionalmente, produtoId e capital) ou o id de uma proposta.");
         await acesso.ExigirAsync(RecursoProtegido.Parcela, parcelaId, ct);
         var interna = await (cotacaoService ?? throw new NotSupportedException()).CotarAsync(
-            new DTOs.Request.CreateCotacaoRequest(parcelaId, dataSementeira ?? clock.Hoje, capital, ProdutoId: produtoId), ct);
-        var usados = interna.Produto is null || parametrosActuariais is null
-            ? []
-            : await parametrosActuariais.EmVigorAsync(PropostaService.CodigosParaFotografar(interna.Produto), ct);
-        return Calculators.ExplicacaoCadeia.Cotacao(interna.Resposta, Parametros.SnapshotRegras.Criar(interna.Produto, usados, clock.AgoraUtc));
+            new DTOs.Request.CreateCotacaoRequest(parcelaId, capital, ProdutoId: produtoId), ct);
+        return Calculators.ExplicacaoCadeia.Cotacao(interna.Resposta, Parametros.SnapshotRegras.Criar(interna.Produto, interna.Parametros, clock.AgoraUtc));
     }
 
     public const string TipoInvalido = "EXPLICACAO_TIPO_INVALIDO";
@@ -90,38 +85,13 @@ public class ExplicacaoService(
         var estacao = apolice.EstacaoId is null ? null : await estacaoRepository.GetByIdAsync(apolice.EstacaoId.Value, ct);
         var indemnizacao = await indemnizacaoRepository.GetByApoliceAsync(apolice.Id, ct);
 
-        PremioResponse? premio = null;
-        if (produto is not null && apolice.Estado != EstadoApolice.Recusada)
-        {
-            var r = PremioCalculator.Calcular(apolice.Capital, produto);
-            premio = new PremioResponse(apolice.PremioPuro, apolice.Margem, apolice.Imposto, apolice.PremioTotal, r.Passos);
-        }
-
-        // Fases: as gravadas; as que ainda não têm avaliação são calculadas agora (sem gravar).
-        var fases = new List<AvaliacaoFaseResponse>();
-        var resultados = new List<ResultadoFase>();
-        var leituras = new List<ObservacaoChuva>();
-        var avaliacoes = new List<AvaliacaoFase>();
-        var activaOuEncerrada = apolice.Estado is EstadoApolice.Activa or EstadoApolice.Encerrada;
-        if (activaOuEncerrada && produto is not null && estacao is not null && produto.Fases.Count > 0)
-        {
-            var s = apolice.DataSementeira;
-            var ordenadas = produto.Fases.OrderBy(f => f.DiaInicio).ToList();
-            leituras = (await observacaoRepository.ListAsync(
-                estacao.Id, s.AddDays(ordenadas.Min(f => f.DiaInicio)), s.AddDays(ordenadas.Max(f => f.DiaFim)), ct)).ToList();
-            avaliacoes = (await avaliacaoRepository.ListByApoliceAsync(apolice.Id, ct)).ToList();
-            var pontos = leituras.Select(l => (l.Data, l.Milimetros)).ToList();
-
-            foreach (var fase in ordenadas)
-            {
-                var a = avaliacoes.FirstOrDefault(x => x.FaseId == fase.Id);
-                var r = a is not null
-                    ? AvaliacaoFaseMapper.ToResultado(fase, a, s, apolice.Capital, produto.MinimoCoberturaDadosPercentual, pontos, clock.Hoje, estacao.Nome)
-                    : IndemnizacaoCalculator.AvaliarFase(fase, apolice.Capital, s, pontos, clock.Hoje, estacao.Nome, produto.MinimoCoberturaDadosPercentual);
-                resultados.Add(r);
-                fases.Add(AvaliacaoFaseMapper.ToResponse(fase, r, leituras));
-            }
-        }
+        var condicoes = CondicoesApolice.Ler(apolice.CondicoesJson);
+        var premio = apolice.Estado == EstadoApolice.Recusada ? null
+            : new PremioResponse(apolice.PremioPuro, apolice.Margem, apolice.Imposto, apolice.PremioTotal, condicoes?.Premio.Passos ?? []);
+        var leituras = estacao is null || condicoes is null ? []
+            : (await observacaoRepository.ListAsync(estacao.Id, condicoes.PeriodoInicio, condicoes.PeriodoFim, ct)).ToList();
+        var acompanhamento = apolice.Estado is EstadoApolice.Activa or EstadoApolice.Encerrada ? AcompanhamentoCalculator.Calcular(apolice, leituras, clock.Hoje) : null;
+        var evento = eventoSinistroRepository is null ? null : (await eventoSinistroRepository.ListAsync(apolice.Id, null, 1, ct)).FirstOrDefault();
 
         var alertas = fazenda is null
             ? []
@@ -129,40 +99,41 @@ public class ExplicacaoService(
 
         return new ExplicacaoResponse(
             ApoliceMapper.ToResponse(apolice, clock),
-            produto is null ? null : new ProdutoResumoResponse(produto.Id, produto.Nome, produto.TaxaPremio, produto.CapitalPorHectare),
+            produto is null ? null : new ProdutoResumoResponse(produto.Id, produto.Nome, produto.Versao),
             estacao is null ? null : EstacaoService.ToResponse(estacao),
             premio,
-            fases,
-            Decisao(apolice, produto, resultados, indemnizacao),
+            acompanhamento,
+            Decisao(apolice, produto, acompanhamento, evento, indemnizacao),
             Fontes(estacao, leituras, alertas, fazenda),
-            LinhaTempo(apolice, produto, avaliacoes, leituras, alertas, indemnizacao),
+            LinhaTempo(apolice, leituras, alertas, evento, indemnizacao),
             indemnizacao is null ? null : IndemnizacaoService.ToResponse(indemnizacao));
     }
 
-    private static DecisaoResponse Decisao(Apolice apolice, ProdutoSeguro? produto, List<ResultadoFase> resultados, Indemnizacao? indemnizacao)
+    private static DecisaoResponse Decisao(Apolice apolice, ProdutoSeguro? produto, AcompanhamentoResponse? acompanhamento, EventoSinistro? evento, Indemnizacao? indemnizacao)
     {
-        var consolidado = IndemnizacaoCalculator.Consolidar(resultados, apolice.Capital);
-        var indemnizacaoResponse = indemnizacao is null ? null : IndemnizacaoService.ToResponse(indemnizacao);
-
-        return apolice.Estado switch
+        if (apolice.Estado == EstadoApolice.Recusada)
+            return new("Recusada", "Pedido recusado", null, apolice.MotivoRecusa ?? "Pedido recusado.", [], null);
+        if (apolice.Estado is EstadoApolice.Cotada or EstadoApolice.AguardaPagamento)
+            return new("PorActivar", "Apólice ainda não activa", null, "A cobertura começa depois do pagamento do prémio.", [], null);
+        if (evento is not null)
         {
-            EstadoApolice.Recusada => new DecisaoResponse("Recusada", "Pedido recusado", null,
-                apolice.MotivoRecusa ?? "Pedido recusado.", [], null),
-            EstadoApolice.Cotada or EstadoApolice.AguardaPagamento => new DecisaoResponse("PorActivar", "Apólice ainda não activa", null,
-                "A cobertura começa depois do pagamento do prémio.", [], null),
-            EstadoApolice.Encerrada when indemnizacao is not null && indemnizacao.ValorCalculado > 0 => new DecisaoResponse(
-                "ComIndemnizacao", $"Vai receber {indemnizacao.ValorCalculado.ToValor()} AOA", indemnizacao.ValorCalculado,
-                $"{indemnizacao.Explicacao} {EstadoPagamento(indemnizacao, produto)}", consolidado.Passos, indemnizacaoResponse),
-            EstadoApolice.Encerrada => new DecisaoResponse("SemIndemnizacao", "Sem indemnização", 0m,
-                indemnizacao?.Explicacao ?? "Choveu o suficiente em todas as fases.", consolidado.Passos, indemnizacaoResponse),
-            _ when resultados.Any(r => r.Estado == EstadoAvaliacaoFase.SuspensaDadosInsuficientes) => new DecisaoResponse(
-                "Suspensa", "Decisão suspensa por falta de dados", null,
-                $"Faltam leituras de chuva da estação. Sem pelo menos {(produto?.MinimoCoberturaDadosPercentual ?? IndemnizacaoCalculator.CoberturaMinima).ToPercentagem()} dos dias não decidimos (o valor não é zero, fica por decidir).",
-                consolidado.Passos, null),
-            _ => new DecisaoResponse("EmCurso", "Ainda sem decisão", null,
-                $"Estamos a medir a chuva: {resultados.Count(r => r.Estado == EstadoAvaliacaoFase.Fechada)} de {resultados.Count} fases fechadas.",
-                consolidado.Passos, null)
-        };
+            var passos = System.Text.Json.JsonSerializer.Deserialize<List<string>>(evento.PassosJson) ?? [];
+            var motivos = string.Join(" ", System.Text.Json.JsonSerializer.Deserialize<List<string>>(evento.MotivosJson) ?? []);
+            return evento.Estado switch
+            {
+                EstadoEventoSinistro.Aprovado or EstadoEventoSinistro.Pago => new("ComIndemnizacao",
+                    $"{(evento.Estado == EstadoEventoSinistro.Pago ? "Recebeu" : "Vai receber")} {evento.ValorCalculado.ToValor()} AOA", evento.ValorCalculado,
+                    LimiteEvento.Calcular(evento).Regra, passos, null),
+                EstadoEventoSinistro.Rejeitado => new("SemIndemnizacao", "Sem indemnização", 0m, motivos, passos, null),
+                EstadoEventoSinistro.Suspenso => new("Suspensa", "Decisão suspensa por falta de dados", null, motivos, passos, null),
+                _ => new("EmCurso", "Em análise", null, motivos, passos, null)
+            };
+        }
+        if (indemnizacao is not null) // apólices anteriores ao Anexo A
+            return new(indemnizacao.ValorCalculado > 0 ? "ComIndemnizacao" : "SemIndemnizacao",
+                indemnizacao.ValorCalculado > 0 ? $"Vai receber {indemnizacao.ValorCalculado.ToValor()} AOA" : "Sem indemnização", indemnizacao.ValorCalculado,
+                $"{indemnizacao.Explicacao} {EstadoPagamento(indemnizacao, produto)}".TrimEnd(), [], IndemnizacaoService.ToResponse(indemnizacao));
+        return new("EmCurso", "Ainda sem decisão", null, acompanhamento?.Mensagem ?? "Ainda sem decisão.", [], null);
     }
 
     private static string EstadoPagamento(Indemnizacao i, ProdutoSeguro? produto) => i.Estado switch
@@ -197,8 +168,8 @@ public class ExplicacaoService(
         return fontes;
     }
 
-    private static IReadOnlyList<LinhaTempoResponse> LinhaTempo(Apolice apolice, ProdutoSeguro? produto,
-        List<AvaliacaoFase> avaliacoes, List<ObservacaoChuva> leituras, IReadOnlyList<EventoRecebido> alertas, Indemnizacao? indemnizacao)
+    private static IReadOnlyList<LinhaTempoResponse> LinhaTempo(Apolice apolice, List<ObservacaoChuva> leituras,
+        IReadOnlyList<EventoRecebido> alertas, EventoSinistro? evento, Indemnizacao? indemnizacao)
     {
         var itens = new List<LinhaTempoResponse>
         {
@@ -217,18 +188,12 @@ public class ExplicacaoService(
         itens.AddRange(alertas.Select(a => new LinhaTempoResponse(a.RecebidoEm, "AlertaSeca", a.Fonte.GetDescription(),
             $"{a.Descricao} (só aviso, não paga).")));
 
-        if (produto is not null)
-            foreach (var a in avaliacoes.Where(a => a.Estado != EstadoAvaliacaoFase.EmObservacao))
-            {
-                var fase = produto.Fases.FirstOrDefault(f => f.Id == a.FaseId);
-                itens.Add(new(a.UpdatedAt ?? a.CreatedAt, a.Estado == EstadoAvaliacaoFase.Fechada ? "FaseFechada" : "FaseSuspensa",
-                    "Motor paramétrico", $"{fase?.Nome}: {a.Explicacao}"));
-            }
-
+        if (evento is not null)
+            itens.Add(new(evento.CreatedAt, "Decisao", "Motor paramétrico", $"Evento {evento.Referencia}: {evento.Estado.GetDescription().ToLowerInvariant()}. {LimiteEvento.Calcular(evento).Regra}"));
         if (indemnizacao is not null)
             itens.Add(new(indemnizacao.CalculadaEm, "Decisao", "Motor paramétrico", indemnizacao.Explicacao));
 
-        // A decisão fecha sempre a linha do tempo (é gravada no mesmo pedido que fecha a última fase).
+        // A decisão fecha sempre a linha do tempo .
         return itens.OrderBy(i => i.Tipo == "Decisao").ThenBy(i => i.Quando).ToList();
     }
 

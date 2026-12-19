@@ -60,7 +60,14 @@ public record EventoAgricultorResponse(
     string Moeda,
     string Fonte,
     DateOnly? MedidoEm,
-    PagamentoAgricultorResponse? Pagamento);
+    PagamentoAgricultorResponse? Pagamento)
+{
+    public string? Campanha { get; init; }
+    public decimal? IndicePct { get; init; }
+    public string? NivelNome { get; init; }
+    /// <summary>O que já tinha sido pago nesta campanha pelo mesmo tipo de evento, já descontado no valor.</summary>
+    public decimal JaPago { get; init; }
+}
 
 // ---------- A11: visitas nas parcelas do agricultor ----------
 

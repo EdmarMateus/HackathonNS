@@ -44,7 +44,7 @@ public static class VistoriaTeste
 
     public static async Task EnviarRelatorioAsync(HttpClient inspector, Guid missao, bool conferem = true)
     {
-        await LerAsync<CheckInResponse>(await inspector.PostAsJsonAsync($"/api/v1/missoes/{missao}/check-in", new { latitude = -14.95, longitude = 13.55 }));
+        await LerAsync<CheckInResponse>(await inspector.PostAsJsonAsync($"/api/v1/missoes/{missao}/check-in", new { latitude = -14.12, longitude = 16.43 }));
         await SoEnviarAsync(inspector, missao, conferem);
     }
 
@@ -81,13 +81,13 @@ public class VistoriaPropostaTests : IAsyncLifetime
         var fazenda = await Ler<FazendaResponse>(await _gestor.PostAsJsonAsync("/api/v1/fazendas", new
         {
             agricultorId = _agricultor, nome = "Fazenda Humpata", areaHectares = 4m,
-            localizacao = new { provincia = "Huila", municipio = "Mapunda", latitude = -14.95, longitude = 13.55, origem = "Gps" }
+            localizacao = new { provincia = "Huila", municipio = "Chipindo", latitude = -14.12, longitude = 16.43, origem = "Gps" }
         }), HttpStatusCode.Created);
         var parcela = await Ler<ParcelaResponse>(await _gestor.PostAsJsonAsync("/api/v1/parcelas",
             new { fazendaId = fazenda.Id, nome = "Milho", cultura = "Milho", areaHectares = 2m }), HttpStatusCode.Created);
         _cliente = VistoriaTeste.Como(_factory, "Cliente", _agricultor);
         _proposta = (await Ler<PropostaResponse>(await _cliente.PostAsJsonAsync("/api/v1/propostas",
-            new { parcelaId = parcela.Id, dataSementeira = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1) }), HttpStatusCode.Created)).Id;
+            new { parcelaId = parcela.Id }), HttpStatusCode.Created)).Id;
     }
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
@@ -141,7 +141,7 @@ public class VistoriaPropostaTests : IAsyncLifetime
         var rascunho = new { observacoes = "Localização, área e cultura vistas no local." };
         await Ler<JsonElement>(await inspector.PutAsJsonAsync($"/api/v1/missoes/{missao}/relatorio", rascunho));
         await RecusadoAsync(await inspector.PostAsync($"/api/v1/missoes/{missao}/relatorio/enviar", null), HttpStatusCode.Conflict, "VISITA_POR_FAZER");
-        await Ler<CheckInResponse>(await inspector.PostAsJsonAsync($"/api/v1/missoes/{missao}/check-in", new { latitude = -14.95, longitude = 13.55 }));
+        await Ler<CheckInResponse>(await inspector.PostAsJsonAsync($"/api/v1/missoes/{missao}/check-in", new { latitude = -14.12, longitude = 16.43 }));
         await RecusadoAsync(await inspector.PostAsync($"/api/v1/missoes/{missao}/relatorio/enviar", null), HttpStatusCode.BadRequest, "RELATORIO_INCOMPLETO");
 
         // Dados que não conferem: continua sem poder pagar e nem o Gestor o desbloqueia.
@@ -227,7 +227,7 @@ public class VistoriaPropostaTests : IAsyncLifetime
         Assert.Equal("Levar água", preparada.Preparacao.Notas);
 
         // Chegou, mas não conseguiu entrar: a visita deixa de contar e volta a precisar de data.
-        var posicao = new { latitude = -14.95, longitude = 13.55, precisaoM = 8 };
+        var posicao = new { latitude = -14.12, longitude = 16.43, precisaoM = 8 };
         await Ler<CheckInResponse>(await inspector.PostAsJsonAsync($"{rota}/check-in", posicao));
         await RecusadoAsync(await inspector.PostAsJsonAsync($"{rota}/impedimento", new { tipo = "Acesso", descricao = "x" }), HttpStatusCode.BadRequest, "IMPEDIMENTO_INVALIDO");
         Assert.Equal(HttpStatusCode.NotFound, (await outro.PostAsJsonAsync($"{rota}/impedimento", new { tipo = "Acesso", descricao = "Estrada cortada" })).StatusCode);

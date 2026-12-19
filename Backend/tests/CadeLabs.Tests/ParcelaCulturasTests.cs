@@ -13,7 +13,8 @@ public class ParcelaCulturasTests
     private readonly ParcelaRepositorioFalso _parcelas = new();
     private readonly ParcelaCulturaRepositorioFalso _culturas = new();
     private readonly FazendaRepositorioFalso _fazendas = new();
-    private readonly OpcoesCobertura _opcoes = new();
+    // As regras do consórcio testam-se com várias culturas activas; no piloto só o Milho está activo.
+    private readonly OpcoesCobertura _opcoes = new() { CulturasActivas = [Cultura.Milho, Cultura.BatataDoce, Cultura.Amendoim, Cultura.Mandioca] };
     private readonly Fazenda _fazenda = new() { Nome = "F", AreaHectares = 300m, Localizacao = new Localizacao { Provincia = Provincia.Huila, Municipio = "M" } };
 
     public ParcelaCulturasTests() => _fazendas.Fazendas.Add(_fazenda);
@@ -34,6 +35,14 @@ public class ParcelaCulturasTests
         Assert.Equal(Cultura.Milho, r.Cultura); // campo antigo = a maior
         Assert.Equal([150m, 100m], r.Culturas.Select(c => c.AreaHa));
         Assert.Equal(0m, r.PercentagemLivre);
+    }
+
+    [Fact]
+    public async Task PorOmissao_SoMilho_CulturaInactivaRecusa()
+    {
+        _opcoes.CulturasActivas = new OpcoesCobertura().CulturasActivas;
+        Assert.Contains("use Milho", (await Assert.ThrowsAsync<DomainException>(() => Criar(new CulturaParcelaRequest(Cultura.Mandioca, 100m)))).Message);
+        Assert.Equal(Cultura.Milho, (await Criar(new CulturaParcelaRequest(Cultura.Milho, 100m))).Cultura);
     }
 
     [Fact]

@@ -87,25 +87,8 @@ public static class ParametrosActuariaisSeed
                 Ilustrativo(CodigosParametros.NormalAnoFim, "Último ano do período de referência da normal climatológica.", 2020m, "ano", 1900m, 2100m),
                 Ilustrativo(CodigosParametros.NormalPercentil, "Estatística da normal, em percentil (50 = mediana).", 50m, "percentil", 0m, 100m),
             };
-            // [DEMO] Três níveis: limite em % da normal, percentil e frequência que o justificam, % do capital e probabilidade.
-            decimal[] limite = [70m, 50m, 30m], percentil = [30m, 15m, 5m], frequencia = [3m, 7m, 20m], capital = [25m, 50m, 100m], prob = [30m, 15m, 5m];
-            foreach (var n in CodigosParametros.Niveis)
-            {
-                var i = n - 1;
-                l.Add(Ilustrativo(CodigosParametros.NivelLimitePctNormal(n), $"Nível {n}: chuva acumulada abaixo desta percentagem da normal.", limite[i], "% da normal", 0m, 100m));
-                l.Add(Ilustrativo(CodigosParametros.NivelPercentil(n), $"Nível {n}: percentil da série histórica que justifica o limite.", percentil[i], "percentil", 0m, 100m));
-                l.Add(Ilustrativo(CodigosParametros.NivelFrequenciaAnos(n), $"Nível {n}: acontece em média uma vez em N anos.", frequencia[i], "anos", 1m, 1000m));
-                l.Add(Ilustrativo(CodigosParametros.NivelCapitalPct(n), $"Nível {n}: percentagem do capital paga.", capital[i], "% do capital", 0m, 100m));
-                l.Add(Ilustrativo(CodigosParametros.NivelProbabilidadePct(n), $"Nível {n}: probabilidade anual de chegar a este nível.", prob[i], "%", 0m, 100m));
-            }
             l.AddRange(
             [
-                Ilustrativo(CodigosParametros.CarregamentoTotalPct, "Carregamento total sobre o prémio puro (soma das parcelas).", 28m, "%", 0m, 200m),
-                Ilustrativo(CodigosParametros.CarregamentoAdministrativoPct, "Parcela do carregamento: custos administrativos.", 8m, "%", 0m, 100m),
-                Ilustrativo(CodigosParametros.CarregamentoAquisicaoPct, "Parcela do carregamento: custos de aquisição.", 7m, "%", 0m, 100m),
-                Ilustrativo(CodigosParametros.CarregamentoMargemPct, "Parcela do carregamento: margem.", 5m, "%", 0m, 100m),
-                Ilustrativo(CodigosParametros.CarregamentoReservaIncertezaPct, "Parcela do carregamento: reserva para a incerteza.", 5m, "%", 0m, 100m),
-                Ilustrativo(CodigosParametros.CarregamentoResseguroPct, "Parcela do carregamento: resseguro.", 3m, "%", 0m, 100m),
                 Ilustrativo(CodigosParametros.CapitalMinAoa, "Capital seguro mínimo por apólice.", 50_000m, "AOA", 0m, null),
                 Ilustrativo(CodigosParametros.CapitalMaxAoa, "Capital seguro máximo por apólice.", 10_000_000m, "AOA", 0m, null),
                 Ilustrativo(CodigosParametros.CotacaoValidadeDias, "Dias em que uma cotação se mantém válida.", 15m, "dias", 1m, 365m),
@@ -138,32 +121,84 @@ public static class ParametrosActuariaisSeed
         ValorMax = max
     };
 
-    /// <summary>
-    /// [DEMO] Gatilho e saída do produto de excesso de chuva (escopo Produto). Ilustrativos: 130 % e 160 % da normal são exemplos,
-    /// não medidos; a NOSSA confirma ou o backtest calibra.
-    /// </summary>
-    public static IReadOnlyList<ParametroActuarial> Excesso(Guid produtoId) =>
-    [
-        PorProduto(Ilustrativo(CodigosParametros.ExcessoGatilhoPctNormal,
-            "Excesso de chuva: acima desta percentagem da normal começa a pagar.", 130m, "% da normal", 100m, 1000m), produtoId),
-        PorProduto(Ilustrativo(CodigosParametros.ExcessoSaidaPctNormal,
-            "Excesso de chuva: a partir desta percentagem da normal paga o capital todo.", 160m, "% da normal", 100m, 1000m), produtoId)
-    ];
-
-    private static ParametroActuarial PorProduto(ParametroActuarial p, Guid produtoId)
+    /// <summary>Parâmetros do Anexo A (A.1 a A.5). Valores do anexo, estado Provisório até a NOSSA os validar.</summary>
+    public static IReadOnlyList<ParametroActuarial> AnexoA
     {
-        p.Escopo = EscopoParametro.Produto;
-        p.EscopoId = produtoId.ToString();
-        return p;
-    }
+        get
+        {
+            const string calibrar = " A calibrar com o INAMET e os serviços agrícolas da província.";
+            var l = new List<ParametroActuarial>();
+            void P(string codigo, string descricao, decimal valor, string unidade, decimal? min, decimal? max, string seccao, string nota = "")
+            {
+                var p = Ilustrativo(codigo, descricao, valor, unidade, min, max);
+                p.Estado = EstadoParametro.Provisorio;
+                p.Origem = $"Anexo A ({seccao})";
+                p.Justificacao = $"Valor do Anexo A, secção {seccao}.{nota}";
+                l.Add(p);
+            }
+            void Periodo(Provincia prov, string nome, decimal ini, decimal fim, string nota)
+            {
+                P(CodigosParametros.PeriodoInicio(Cultura.Milho, prov), $"Milho, {nome}: primeiro dia do período de cobertura (MMDD).", ini, "MMDD", 101m, 1231m, "A.1", nota);
+                P(CodigosParametros.PeriodoFim(Cultura.Milho, prov), $"Milho, {nome}: último dia do período de cobertura (MMDD).", fim, "MMDD", 101m, 1231m, "A.1", nota);
+            }
+            Periodo(Provincia.Huila, "Huíla", 1101m, 331m, "");
+            Periodo(Provincia.CuanzaSul, "Cuanza-Sul", 1101m, 331m, calibrar);
+            Periodo(Provincia.IcoloEBengo, "Icolo e Bengo", 1115m, 415m, calibrar);
+            P(CodigosParametros.CustoProducaoHa(Cultura.Milho), "Milho: custo de produção por hectare (dá o capital seguro).", 250_000m, "AOA/ha", 1m, null, "A.3");
 
-    /// <summary>Insere os parâmetros de excesso que faltam (idempotente, nunca altera um valor gravado).</summary>
-    public static async Task SeedExcessoAsync(AppDbContext context, Guid produtoId, CancellationToken ct)
-    {
-        var existentes = await context.ParametrosActuariais.Select(p => p.Codigo).ToListAsync(ct);
-        foreach (var p in Excesso(produtoId).Where(p => !existentes.Contains(p.Codigo)))
-            context.ParametrosActuariais.Add(p);
-        await context.SaveChangesAsync(ct);
+            P(CodigosParametros.LambdaPadrao, "λ: peso do desvio-padrão no prémio de risco.", 0.30m, "adimensional", 0m, 2m, "A.3");
+            P(CodigosParametros.LambdaPrudente, "λ com série curta ou completada por satélite.", 0.40m, "adimensional", 0m, 2m, "A.2 e A.3");
+            P(CodigosParametros.LambdaAnosMin, "Anos de série abaixo dos quais se usa o λ prudente.", 30m, "anos", 1m, 100m, "A.3");
+            P(CodigosParametros.EncargoGestaoPct, "Encargos de gestão, sobre o prémio comercial.", 10m, "%", 0m, 50m, "A.3");
+            P(CodigosParametros.EncargoDistribuicaoPct, "Encargos de distribuição, sobre o prémio comercial.", 10m, "%", 0m, 50m, "A.3");
+            P(CodigosParametros.EncargoMargemPct, "Margem, sobre o prémio comercial.", 5m, "%", 0m, 50m, "A.3");
+            P(CodigosParametros.TaxaComercialMaxPct, "Taxa comercial máxima (prémio comercial ÷ capital) nas condições-padrão.", 12m, "%", 0m, 100m, "A.3");
+            P(CodigosParametros.PremioMinimoAoa, "Prémio mínimo por apólice.", 5_000m, "AOA", 0m, null, "A.3", " O anexo diz \"a definir\": 5 000 Kz é um valor de partida.");
+            P(CodigosParametros.ImpostosPct, "Impostos e taxas sobre o prémio comercial.", 0m, "%", 0m, 100m, "A.3", " Conforme legislação: a NOSSA indica a percentagem.");
+
+            P(CodigosParametros.ReferenciaRaioKm, "Distância máxima entre a parcela e a estação de referência.", 20m, "km", 1m, 200m, "A.1");
+            P(CodigosParametros.ReferenciaDifAltitudeM, "Diferença máxima de altitude entre a parcela e a estação (aproxima a mesma zona agroecológica).", 300m, "m", 0m, 3000m, "A.1",
+                " Sem camada de zonas agroecológicas: ver docs/PRESSUPOSTOS.md.");
+            P(CodigosParametros.SerieAnoInicio, "Primeiro ano da série do cálculo de risco.", 1991m, "ano", 1900m, 2100m, "A.2");
+            P(CodigosParametros.SerieAnoFim, "Último ano da série do cálculo de risco.", 2025m, "ano", 1900m, 2100m, "A.2");
+            P(CodigosParametros.RiscoAnosMin, "Anos completos mínimos para calcular o risco só com a estação.", 20m, "anos", 5m, 100m, "A.2");
+            P(CodigosParametros.RiscoFaltasMaxPct, "Dias em falta acima dos quais se completa a série com satélite.", 10m, "%", 0m, 100m, "A.2");
+            P(CodigosParametros.RiscoDiferencaPeMaxPct, "Diferença de perda esperada entre fontes acima da qual a localização vai a revisão técnica.", 30m, "%", 0m, 1000m, "A.2");
+
+            P(CodigosParametros.AreaToleranciaPct, "Quanto a área declarada pode passar a área medida no mapa.", 20m, "%", 0m, 100m, "A.4");
+            P(CodigosParametros.VendaFechoDias, "Dias antes do início da cobertura em que a venda fecha.", 15m, "dias", 0m, 365m, "A.4");
+            P(CodigosParametros.VendaSuspensa, "Vendas suspensas pela NOSSA (1 = sim, 0 = não), por exemplo com previsão sazonal desfavorável.", 0m, "sim/não", 0m, 1m, "A.4");
+            P(CodigosParametros.AcumulacaoCelulaAoa, "Capital máximo por célula de 0,05° e período.", 50_000_000m, "AOA", 0m, null, "A.4");
+            P(CodigosParametros.AcumulacaoRegiaoAoa, "Capital máximo por província e período.", 500_000_000m, "AOA", 0m, null, "A.4");
+
+            decimal[] seca = [75m, 60m, 45m], excesso = [140m, 160m, 180m], paga = [25m, 50m, 100m];
+            string[] grau = ["ligeiro", "moderado", "severo"];
+            foreach (var g in CodigosParametros.Graus)
+            {
+                P(CodigosParametros.SecaLimitePct(g), $"Seca, nível {grau[g - 1]}: índice abaixo desta % da normal.", seca[g - 1], "% da normal", 1m, 100m, "A.5");
+                P(CodigosParametros.SecaIndemnizacaoPct(g), $"Seca, nível {grau[g - 1]}: % do capital pago.", paga[g - 1], "% do capital", 1m, 100m, "A.5");
+                P(CodigosParametros.ExcessoLimitePct(g), $"Excesso de chuva, nível {grau[g - 1]}: índice acima desta % da normal.", excesso[g - 1], "% da normal", 100m, 1000m, "A.5");
+                P(CodigosParametros.ExcessoIndemnizacaoPct(g), $"Excesso de chuva, nível {grau[g - 1]}: % do capital pago.", paga[g - 1], "% do capital", 1m, 100m, "A.5");
+            }
+
+            P(CodigosParametros.EventoConsolidacaoDias, "Dias até os dados de um dia se considerarem consolidados; a seca determina-se este número de dias depois do fim do período.", 10m, "dias", 0m, 60m, "A.5");
+            P(CodigosParametros.EventoEsperaMaxDias, "Dias depois do fim do período em que se espera pela fonte principal; a seguir usa-se a de confirmação, com validação do Operador.", 30m, "dias", 1m, 180m, "A.7");
+            P(CodigosParametros.IndiceFaltasMaxPct, "Dias em falta na fonte principal acima dos quais o evento vai ao Operador.", 10m, "%", 0m, 100m, "A.7");
+            P(CodigosParametros.IndiceFalhaMaxDias, "Dias seguidos em falta na fonte principal acima dos quais o evento vai ao Operador.", 5m, "dias", 0m, 60m, "A.7");
+            P(CodigosParametros.IndicePreenchimentoMaxPct, "Dias preenchidos com satélite calibrado acima dos quais o evento vai ao Operador.", 25m, "%", 0m, 100m, "A.7");
+            P(CodigosParametros.IndiceDiferencaFontesPp, "Diferença entre o índice das duas fontes a partir da qual há conflito (se o nível também for diferente).", 10m, "pontos percentuais", 0m, 100m, "A.6 e A.7");
+            P(CodigosParametros.PagamentoPrazoDiasUteis, "Prazo-alvo do pagamento depois da aprovação.", 5m, "dias úteis", 1m, 60m, "A.6");
+
+            const string ajuste = " Fora do anexo (inovação): desligado e neutro por omissão; nunca altera a indemnização.";
+            P(CodigosParametros.AjusteAguaActivo, "Ajuste por fonte de água declarada ligado (1 = sim, 0 = não).", 0m, "sim/não", 0m, 1m, "A.3", ajuste);
+            P(CodigosParametros.AjusteAguaFactor, "Factor sobre o prémio comercial quando há fonte de água declarada.", 1.00m, "factor", 0.5m, 2m, "A.3", ajuste);
+            P(CodigosParametros.AjusteAptidaoActivo, "Ajuste por aptidão do solo (GGPEN) ligado (1 = sim, 0 = não).", 0m, "sim/não", 0m, 1m, "A.3", ajuste);
+            P(CodigosParametros.AjusteAptidaoFactor, "Factor sobre o prémio comercial quando a aptidão é \"Muito boa\".", 1.00m, "factor", 0.5m, 2m, "A.3", ajuste);
+            P(CodigosParametros.AjusteNdviActivo, "Ajuste por vigor da vegetação (NDVI) ligado (1 = sim, 0 = não).", 0m, "sim/não", 0m, 1m, "A.3", ajuste);
+            P(CodigosParametros.AjusteNdviFactor, "Factor sobre o prémio comercial quando o último NDVI da parcela chega ao mínimo.", 1.00m, "factor", 0.5m, 2m, "A.3", ajuste);
+            P(CodigosParametros.AjusteNdviMinimo, "NDVI mínimo da parcela para o ajuste de vigor.", 0.50m, "adimensional", -1m, 1m, "A.3", ajuste);
+            return l;
+        }
     }
 
     /// <summary>
@@ -190,8 +225,15 @@ public static class ParametrosActuariaisSeed
     public static async Task SeedAsync(AppDbContext context, CancellationToken ct)
     {
         var existentes = await context.ParametrosActuariais.Select(p => p.Codigo).ToListAsync(ct);
-        foreach (var p in Iniciais.Concat(Catalogo).Concat(Cobertura).Concat(FechoDados).Where(p => !existentes.Contains(p.Codigo)))
+        foreach (var p in Iniciais.Concat(Catalogo).Concat(AnexoA).Concat(Cobertura).Concat(FechoDados).Where(p => !existentes.Contains(p.Codigo)))
             context.ParametrosActuariais.Add(p);
+        // Motores antigos: os códigos que já ninguém lê saem de vigor (a linha e as versões ficam, para as apólices antigas).
+        var retirados = CodigosParametros.Retirados;
+        foreach (var p in await context.ParametrosActuariais.Where(p => retirados.Contains(p.Codigo) && p.ValidoAte == null).ToListAsync(ct))
+            p.ValidoAte = p.ValidoDe > ForaDeVigor ? p.ValidoDe : ForaDeVigor;
         await context.SaveChangesAsync(ct);
     }
+
+    /// <summary>Último dia em vigor dos parâmetros dos motores antigos (a troca para o Anexo A foi a 19/12/2026).</summary>
+    private static readonly DateOnly ForaDeVigor = new(2026, 12, 18);
 }

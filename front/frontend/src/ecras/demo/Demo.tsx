@@ -5,8 +5,7 @@ import { dadosMudaram } from '../../estado/dados'
 import { Bloco, Cabecalho, mensagemDeErro } from '../kit'
 import { DEMO_ACTIVA } from './flag'
 
-const CENARIOS: [string, string][] = [['A', 'A · seca na floração, com indemnização'], ['B', 'B · chuva normal, sem indemnização'], ['B2', 'B2 · pedido recusado'], ['C', 'C · dados insuficientes, suspensa']]
-const FLUXOS: [string, string][] = [['Seca', 'Seca → pago (simulado)'], ['ExcessoChuva', 'Excesso de chuva → pago (simulado)'], ['Divergencia', 'Fontes divergentes → revisão do Operador'], ['SemActivacao', 'Sem activação'], ['EventoDuplicado', 'Evento duplicado'], ['FalhaDeDados', 'Falha de dados']]
+const FLUXOS: [string, string][] = [['SemActivacao', 'Campanha sem evento'], ['Seca', 'Seca moderada (ano real) → pago'], ['ExcessoChuva', 'Excesso ligeiro que sobe a moderado → paga a diferença'], ['EventoDuplicado', 'Pedido duplicado → rejeitado'], ['FalhaDeDados', 'Falha de dados de 8 dias → Operador'], ['Divergencia', 'Fontes divergentes → Operador']]
 
 export function Demo() {
   const [registo, setRegisto] = useState<{ ok: boolean; texto: string }[]>([])
@@ -19,12 +18,7 @@ export function Demo() {
   return (
     <div className="pilha-g">
       <Bloco>
-        <Cabecalho kicker="DEMONSTRAÇÃO" titulo="Cenários de demonstração">Cria dados marcados [DEMO]. Não aparece na build de produção (VITE_DEMO desligado).</Cabecalho>
-        <div className="grade-botoes">{CENARIOS.map(([c, r]) => <button key={c} className="botao botao-sec" disabled={ocupado} onClick={() => correr(async () => { const x = await demo.cenario(c); return `Cenário ${x.cenario}: ${x.descricao}` })}>{r}</button>)}</div>
-        <div className="grade-botoes">{['A', 'B', 'C'].map((c) => <button key={c} className="botao-texto" disabled={ocupado} onClick={() => correr(async () => (await demo.avancar(c)).mensagem ?? 'Avançado.')}>Avançar 10 dias · {c}</button>)}</div>
-      </Bloco>
-      <Bloco>
-        <Cabecalho titulo="Fluxos completos" />
+        <Cabecalho kicker="DEMONSTRAÇÃO" titulo="Cenários de demonstração">Cria dados marcados [DEMO], todos na Huíla e na mesma estação. Os pagamentos são simulados. Não aparece na build de produção (VITE_DEMO desligado).</Cabecalho>
         <div className="grade-botoes">{FLUXOS.map(([c, r]) => <button key={c} className="botao botao-sec" disabled={ocupado} onClick={() => correr(async () => (await demo.fluxo(c)).mensagem ?? `Fluxo ${c} concluído.`)}>{r}</button>)}</div>
         <div className="linha">
           <button className="botao botao-sec" disabled={ocupado} onClick={() => correr(async () => (await demo.carteira()).mensagem ?? 'Carteira criada.')}>Carteira de demonstração</button>

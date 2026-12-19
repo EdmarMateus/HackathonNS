@@ -9,13 +9,11 @@ public class ProdutoSeguroRepository(AppDbContext context) : IProdutoSeguroRepos
 {
     public async Task<IReadOnlyList<ProdutoSeguro>> ListAsync(CancellationToken ct) =>
         await context.ProdutosSeguro.AsNoTracking()
-            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
             .OrderBy(p => p.Nome)
             .ToListAsync(ct);
 
     public Task<ProdutoSeguro?> GetByIdAsync(Guid id, CancellationToken ct) =>
         context.ProdutosSeguro.AsNoTracking()
-            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
             .FirstOrDefaultAsync(p => p.Id == id, ct);
 
     public Task<ProdutoSeguro?> GetForUpdateAsync(Guid id, CancellationToken ct) =>
@@ -23,7 +21,6 @@ public class ProdutoSeguroRepository(AppDbContext context) : IProdutoSeguroRepos
 
     public async Task<IReadOnlyList<ProdutoSeguro>> ListVersoesAsync(Guid raizId, CancellationToken ct) =>
         await context.ProdutosSeguro.AsNoTracking()
-            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
             .Where(p => p.Id == raizId || p.ProdutoRaizId == raizId)
             .OrderByDescending(p => p.Versao)
             .ToListAsync(ct);
@@ -40,8 +37,7 @@ public class ProdutoSeguroRepository(AppDbContext context) : IProdutoSeguroRepos
 
     public Task<ProdutoSeguro?> GetActiveByCulturaAsync(Cultura cultura, CancellationToken ct) =>
         context.ProdutosSeguro.AsNoTracking()
-            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
-            .Where(p => p.Cultura == cultura && p.Activo && p.Risco == RiscoCoberto.Seca)
+            .Where(p => p.Cultura == cultura && p.Activo && p.Risco == RiscoCoberto.SecaEExcesso)
             .OrderBy(p => p.RegiaoCodigo).ThenBy(p => p.Nome) // "" (nacional) primeiro
             .FirstOrDefaultAsync(ct);
 
@@ -49,8 +45,7 @@ public class ProdutoSeguroRepository(AppDbContext context) : IProdutoSeguroRepos
     {
         var regiao = regiaoCodigo ?? string.Empty;
         var candidatos = await context.ProdutosSeguro.AsNoTracking()
-            .Include(p => p.Fases.OrderBy(f => f.DiaInicio))
-            .Where(p => p.Cultura == cultura && p.Activo && p.Risco == RiscoCoberto.Seca && (p.RegiaoCodigo == regiao || p.RegiaoCodigo == ""))
+            .Where(p => p.Cultura == cultura && p.Activo && p.Risco == RiscoCoberto.SecaEExcesso && (p.RegiaoCodigo == regiao || p.RegiaoCodigo == ""))
             .ToListAsync(ct);
         return candidatos.OrderByDescending(p => p.RegiaoCodigo == regiao && regiao != "").ThenBy(p => p.Nome).FirstOrDefault();
     }

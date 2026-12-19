@@ -16,7 +16,6 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
 {
     public const string NomeProdutoMilho = DadosReferencia.NomeProdutoMilho;
     public const string NomeEstacaoLubango = DadosReferencia.NomeEstacaoLubango;
-    public const string NomeProdutoExcessoMilho = DadosReferencia.NomeProdutoExcessoMilho;
 
     private static readonly (string Nome, Provincia Provincia, double Lat, double Lon)[] Estacoes =
     [
@@ -27,35 +26,6 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
         ("INAMET Malanje", Provincia.Malanje, -9.5402, 16.3410)
     ];
 
-    private static FaseCobertura F(string nome, int ini, int fim, decimal peso, decimal g, decimal s, TipoIndice indice = TipoIndice.AcumuladaMm) =>
-        new() { Nome = nome, DiaInicio = ini, DiaFim = fim, PesoCapital = peso, GatilhoMm = g, SaidaMm = s, Indice = indice };
-
-    private static ProdutoSeguro Exemplo(string nome, Cultura cultura, decimal capitalHa, params FaseCobertura[] fases) => new()
-    {
-        Nome = nome,
-        Cultura = cultura,
-        TaxaPremio = 0.045m,
-        MargemPercentual = 0.28m,
-        ImpostoPercentual = 0.03m,
-        CapitalPorHectare = capitalHa,
-        PrazoAdesaoDiasAposSementeira = 15,
-        Activo = true,
-        MotivoAlteracao = "[DEMO] Parâmetros de exemplo, a confirmar com INAMET/NOSSA.",
-        CriadoPor = "Sistema (dados de exemplo)",
-        Fases = [.. fases]
-    };
-
-    /// <summary>Produtos [DEMO] para as culturas suportadas no MVP (além do milho, criado abaixo).</summary>
-    public static IReadOnlyList<ProdutoSeguro> ProdutosExemplo =>
-    [
-        Exemplo("[DEMO] Seguro Mandioca", Cultura.Mandioca, 200_000m,
-            F("Fase 1 · Enraizamento", 0, 59, 0.50m, 100m, 40m), F("Fase 2 · Crescimento", 60, 119, 0.50m, 150m, 60m)),
-        Exemplo("[DEMO] Seguro Batata-doce", Cultura.BatataDoce, 220_000m,
-            F("Fase 1 · Estabelecimento", 0, 29, 0.50m, 60m, 20m), F("Fase 2 · Tuberização", 30, 74, 0.50m, 90m, 30m)),
-        Exemplo("[DEMO] Seguro Ginguba", Cultura.Amendoim, 200_000m,
-            F("Fase 1 · Estabelecimento", 0, 29, 0.40m, 55m, 20m), F("Fase 2 · Floração", 30, 69, 0.60m, 85m, 30m))
-    ];
-
     public async Task SeedAsync(CancellationToken ct = default)
     {
         if (!await context.ProdutosSeguro.AnyAsync(p => p.Nome == NomeProdutoMilho, ct))
@@ -64,17 +34,8 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
             {
                 Nome = NomeProdutoMilho,
                 Cultura = Cultura.Milho,
-                TaxaPremio = 0.042m,
-                MargemPercentual = 0.28m,
-                ImpostoPercentual = 0.03m,
-                CapitalPorHectare = 250_000m,
-                PrazoAdesaoDiasAposSementeira = 15,
-                Activo = true,
-                Fases =
-                [
-                    new FaseCobertura { Nome = "Fase 1 · Estabelecimento", DiaInicio = 0, DiaFim = 29, PesoCapital = 0.40m, GatilhoMm = 60m, SaidaMm = 20m },
-                    new FaseCobertura { Nome = "Fase 2 · Floração", DiaInicio = 30, DiaFim = 59, PesoCapital = 0.60m, GatilhoMm = 90m, SaidaMm = 30m }
-                ]
+                Risco = RiscoCoberto.SecaEExcesso,
+                Activo = true
             });
         }
 
@@ -113,44 +74,11 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
             });
         }
 
-        // [DEMO] Produtos de exemplo para outras culturas. Fases e limiares são EXEMPLOS (a confirmar com INAMET/NOSSA):
-        // não são calendários oficiais. Só se criam se a cultura ainda não tiver nenhuma versão activa.
-        var activas = await context.ProdutosSeguro.Where(p => p.Activo).Select(p => p.Cultura).Distinct().ToListAsync(ct);
-        var nomes = await context.ProdutosSeguro.Select(p => p.Nome).ToListAsync(ct);
-        foreach (var exemplo in ProdutosExemplo.Where(e => !activas.Contains(e.Cultura) && !nomes.Contains(e.Nome)))
-            context.ProdutosSeguro.Add(exemplo);
-
         await context.SaveChangesAsync(ct);
 
         await FontesObservacoesSeed.SeedAsync(context, opcoes.ResolucaoGrelhaGraus, ct);
         await ParametrosActuariaisSeed.SeedAsync(context, ct);
 
-        // [DEMO] Excesso de chuva, milho, Huíla (região R6), campanha 2026/2027. Sem fases: a regra do evento é o gatilho e a saída
-        // em % da normal (parâmetros EXCESSO_*, escopo Produto, Ilustrativos). Só se pede pelo id (a cotação por cultura escolhe a seca).
-        var excesso = await context.ProdutosSeguro.FirstOrDefaultAsync(p => p.Nome == NomeProdutoExcessoMilho, ct);
-        if (excesso is null)
-        {
-            excesso = new ProdutoSeguro
-            {
-                Nome = NomeProdutoExcessoMilho,
-                Cultura = Cultura.Milho,
-                Risco = RiscoCoberto.ExcessoChuva,
-                Campanha = "2026/2027",
-                RegiaoCodigo = CatalogoProvincias.Obter(Provincia.Huila).RegiaoCodigo,
-                TaxaPremio = 0.035m,
-                MargemPercentual = 0.28m,
-                ImpostoPercentual = 0.03m,
-                CapitalPorHectare = 250_000m,
-                PrazoAdesaoDiasAposSementeira = 15,
-                Activo = true,
-                MotivoAlteracao = "[DEMO] Parâmetros ilustrativos de excesso de chuva, a confirmar com INAMET/NOSSA.",
-                CriadoPor = "Sistema (dados de exemplo)"
-            };
-            context.ProdutosSeguro.Add(excesso);
-            await context.SaveChangesAsync(ct);
-        }
-        await ParametrosActuariaisSeed.SeedExcessoAsync(context, excesso.Id, ct);
-        await PremioNiveisSeed.SeedAsync(context, DateTime.UtcNow, ct);
         await PacotesSeed.SeedAsync(context, ct);
         // Zonas (províncias) e limites: ficheiros em dados/, lidos em tempo de execução.
         var pasta = ZonasGeograficasSeed.LocalizarPasta(opcoes.PastaDados);

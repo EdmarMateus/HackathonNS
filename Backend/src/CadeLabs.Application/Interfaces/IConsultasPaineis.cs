@@ -81,9 +81,6 @@ public interface IConsultasPaineis
     Task<LinhaPagamento?> PagamentoAsync(Guid id, CancellationToken ct);
     Task<(IReadOnlyList<LinhaEvento> Itens, int Total)> EventosAsync(FiltroEventos f, CancellationToken ct);
 
-    /// <summary>Primeiro e último dia de cobertura (dias desde a sementeira) por produto: menor DiaInicio e maior DiaFim das fases.</summary>
-    Task<IReadOnlyDictionary<Guid, (int Inicio, int Fim)>> VigenciaProdutosAsync(IReadOnlyCollection<Guid> produtoIds, CancellationToken ct);
-
     Task<CandidatosFila> CandidatosFilaAsync(int limitePorFonte, CancellationToken ct);
 
     /// <summary>Contexto (agricultor, fazenda, parcela) de uma parcela; null se não existir.</summary>

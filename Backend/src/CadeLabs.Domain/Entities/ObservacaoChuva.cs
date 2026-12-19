@@ -14,4 +14,6 @@ public class ObservacaoChuva : BaseEntity
     public string? IdExterno { get; set; }
     /// <summary>Quando a leitura foi feita na origem (para a frescura: atraso até RecebidoEm). Nulo se não enviado.</summary>
     public DateTime? ObservadoEm { get; set; }
+    /// <summary>Valor negativo ou acima do máximo diário (Anexo A.7): não conta para o índice até o INAMET o confirmar.</summary>
+    public bool EmQuarentena { get; set; }
 }

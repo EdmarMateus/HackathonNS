@@ -32,7 +32,7 @@ public class CampoMissaoTests : IAsyncLifetime
         var f = await gestor.PostAsJsonAsync("/api/v1/fazendas", new
         {
             agricultorId = _agricultor, nome = "Fazenda Tchivinguiro", areaHectares = 20m,
-            localizacao = new { provincia = "Huila", municipio = "Lubango", latitude = LatFazenda, longitude = LonFazenda, origem = "Gps" }
+            localizacao = new { provincia = "Huila", municipio = "Mapunda", latitude = LatFazenda, longitude = LonFazenda, origem = "Gps" }
         });
         var fazenda = (await f.Content.ReadFromJsonAsync<FazendaResponse>(Json))!.Id;
         var p = await gestor.PostAsJsonAsync("/api/v1/parcelas", new { fazendaId = fazenda, nome = "Talhão Norte", cultura = "Milho", areaHectares = 5m });

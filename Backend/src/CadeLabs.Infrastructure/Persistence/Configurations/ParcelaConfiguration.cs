@@ -17,6 +17,8 @@ public class ParcelaConfiguration : IEntityTypeConfiguration<Parcela>
         builder.Property(x => x.AreaHectares).HasPrecision(14, 4);
         builder.Property(x => x.AreaUnidade).HasConversion<string>().HasMaxLength(10).HasDefaultValue(UnidadeArea.Ha).HasSentinel((UnidadeArea)0);
         builder.Property(x => x.AreaValorOriginal).HasPrecision(18, 4);
+        builder.Property(x => x.GeometriaGeoJson).HasColumnType("text");
+        builder.Property(x => x.AreaMedidaHa).HasPrecision(14, 4);
         builder.HasOne<Fazenda>().WithMany().HasForeignKey(x => x.FazendaId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.FazendaId, x.Nome }).IsUnique();

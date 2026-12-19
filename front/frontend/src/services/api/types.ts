@@ -114,6 +114,7 @@ export type FaseCotacaoResponse = {
 }
 
 export type CotacaoResponse = {
+  cultura?: Cultura | null
   elegivel: boolean
   motivosRecusa: string[]
   parcelaId: Guid

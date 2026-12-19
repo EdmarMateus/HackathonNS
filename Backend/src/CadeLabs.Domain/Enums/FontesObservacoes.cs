@@ -57,7 +57,9 @@ public enum Granularidade
 {
     [Description("Diária")] Diaria = 1,
     [Description("Pêntada")] Pentada = 2,
-    [Description("Década")] Decada = 3
+    [Description("Década")] Decada = 3,
+    /// <summary>Mês civil. Só para o teste de consistência do risco (CHIRPS mensal); nunca decide janelas.</summary>
+    [Description("Mensal")] Mensal = 4
 }
 
 /// <summary>Qualidade de uma observação. EmFalta tem sempre Milimetros nulo (nunca zero).</summary>

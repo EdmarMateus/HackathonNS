@@ -33,6 +33,8 @@ public record PropostaResponse(
     public string? Referencia { get; init; }
     /// <summary>Vistoria presencial; null enquanto a proposta não foi aceite.</summary>
     public VistoriaPropostaResponse? Vistoria { get; init; }
+    /// <summary>Condições completas (A.4) fixadas na proposta; nulas nas propostas anteriores ao Anexo A.</summary>
+    public Subscricao.CondicoesApolice? CondicoesApolice { get; init; }
     /// <summary>Avisos PARAMETRO_ILUSTRATIVO dos parâmetros fotografados na cotação.</summary>
     public IReadOnlyList<string> Avisos { get; init; } = [];
     /// <summary>Fecho T7: o que o utilizador actual pode fazer agora (por estado, perfil e propriedade).</summary>

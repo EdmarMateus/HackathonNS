@@ -30,7 +30,7 @@ public interface ICarteiraService
     Task<PagamentoPropostaResponse> PagamentoPropostaAsync(Guid propostaId, CancellationToken ct);
     Task<PagamentoPropostaResponse> SimularPagamentoAsync(Guid propostaId, SimularPagamentoRequest request, CancellationToken ct);
     Task<PaginaNumeradaResponse<EventoListaItemResponse>> EventosAsync(FiltroEventos filtro, CancellationToken ct);
-    /// <summary>Vigência (A5) a partir da sementeira e das fases do produto (sem fases: sementeira + 180 dias).</summary>
+    /// <summary>Vigência (A5) o período de cobertura da apólice (nas antigas: sementeira + 180 dias).</summary>
     Task<VigenciaResponse> VigenciaAsync(Apolice apolice, CancellationToken ct);
 }
 
@@ -110,23 +110,18 @@ public class CarteiraService(
         };
     }
 
-    private async Task<IReadOnlyDictionary<Guid, (int Inicio, int Fim)>> FasesAsync(IEnumerable<Guid?> produtos, CancellationToken ct) =>
-        await consultas.VigenciaProdutosAsync(produtos.Where(p => p is not null).Select(p => p!.Value).Distinct().ToList(), ct);
+    /// <summary>O período de cobertura; nas apólices anteriores ao Anexo A, sementeira + 180 dias.</summary>
+    private static VigenciaResponse Vigencia(DateOnly? inicio, DateOnly? fim, DateOnly sementeira) =>
+        new(inicio ?? sementeira, fim ?? sementeira.AddDays(RegrasPaineis.DiasVigenciaSemFases));
 
-    private static VigenciaResponse Vigencia(DateOnly sementeira, Guid? produtoId, IReadOnlyDictionary<Guid, (int Inicio, int Fim)> fases) =>
-        produtoId is { } p && fases.TryGetValue(p, out var f)
-            ? new VigenciaResponse(sementeira.AddDays(f.Inicio), sementeira.AddDays(f.Fim))
-            : new VigenciaResponse(sementeira, sementeira.AddDays(RegrasPaineis.DiasVigenciaSemFases));
-
-    public async Task<VigenciaResponse> VigenciaAsync(Apolice apolice, CancellationToken ct) =>
-        Vigencia(apolice.DataSementeira, apolice.ProdutoId, await FasesAsync([apolice.ProdutoId], ct));
+    public Task<VigenciaResponse> VigenciaAsync(Apolice apolice, CancellationToken ct) =>
+        Task.FromResult(Vigencia(apolice.PeriodoInicio, apolice.PeriodoFim, apolice.DataSementeira));
 
     public async Task<PaginaNumeradaResponse<PropostaListaItemResponse>> PropostasAsync(EstadoProposta? estado, Guid? produtoId,
         Provincia? provincia, string? q, int? pagina, int? tamanho, CancellationToken ct)
     {
         var (pg, tm) = Paginacao.Normalizar(pagina, tamanho, Maximo);
         var (itens, total) = await consultas.PropostasAsync(new FiltroLista(pg, tm, q, provincia), estado, produtoId, DoCliente(), ct);
-        var fases = await FasesAsync(itens.Select(i => (Guid?)i.Proposta.ProdutoId), ct);
         var vistorias = missoes is null ? [] : (await missoes.ListPorPropostasAsync(itens.Select(i => i.Proposta.Id).ToList(), ct))
             .ToDictionary(m => m.PropostaId!.Value);
         return new(itens.Select(l =>
@@ -146,7 +141,7 @@ public class CarteiraService(
             return new PropostaListaItemResponse(p.Id, p.Referencia, new RefResponse(l.Contexto.AgricultorId, l.Contexto.AgricultorNome),
                 new RefResponse(l.Contexto.FazendaId, l.Contexto.FazendaNome), new RefResponse(l.Contexto.ParcelaId, l.Contexto.ParcelaNome),
                 l.Contexto.Provincia.ToString(), new ProdutoRefResponse(p.ProdutoId, l.ProdutoNome, p.ProdutoVersao), p.Capital, p.PremioTotal,
-                Vigencia(p.DataSementeira, p.ProdutoId, fases), p.Estado, p.Estado.GetDescription(), etapas, p.CreatedAt,
+                Vigencia(p.PeriodoInicio, p.PeriodoFim, p.DataSementeira), p.Estado, p.Estado.GetDescription(), etapas, p.CreatedAt,
                 EstadoVistoria: vistoria, EstadoVistoriaNome: vistoria?.GetDescription());
         }).ToList(), pg, tm, total);
     }
@@ -161,12 +156,11 @@ public class CarteiraService(
 
     private async Task<IReadOnlyList<ApoliceListaItemResponse>> ApolicesItensAsync(IReadOnlyList<LinhaApolice> itens, CancellationToken ct)
     {
-        var fases = await FasesAsync(itens.Select(i => i.Apolice.ProdutoId), ct);
         var hoje = clock.Hoje;
         return itens.Select(l =>
         {
             var a = l.Apolice;
-            var vig = Vigencia(a.DataSementeira, a.ProdutoId, fases);
+            var vig = Vigencia(a.PeriodoInicio, a.PeriodoFim, a.DataSementeira);
             var cobertura = RegrasPaineis.EstadoCobertura(a.Estado, vig.Inicio, vig.Fim, hoje);
             IReadOnlyList<EtapaResponse> etapas =
             [
@@ -246,5 +240,7 @@ public class CarteiraService(
             new RefResponse(l.Contexto.AgricultorId, l.Contexto.AgricultorNome), l.Contexto.Provincia.ToString(),
             l.ProdutoId is { } pid && l.ProdutoNome is not null ? new ProdutoRefResponse(pid, l.ProdutoNome, l.ProdutoVersao ?? 1) : null,
             l.Evento.JanelaInicio, l.Evento.JanelaFim, l.Evento.ChuvaMm, l.Evento.NormalMm, l.Evento.Nivel, l.Evento.ValorCalculado, l.Evento.Estado,
-            l.Evento.Estado.GetDescription(), l.Evento.Consenso, l.Evento.CreatedAt);
+            l.Evento.Estado.GetDescription(), l.Evento.Consenso, l.Evento.CreatedAt)
+            { IndicePct = l.Evento.IndicePct, Campanha = l.Evento.Campanha, Tipo = l.Evento.Tipo, AlertaRiscoBase = l.Evento.AlertaRiscoBase,
+                Motivo = System.Text.Json.JsonSerializer.Deserialize<List<string>>(l.Evento.MotivosJson)?.FirstOrDefault() };
 }

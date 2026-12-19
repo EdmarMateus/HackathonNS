@@ -1,11 +1,11 @@
+using CadeLabs.Application.Subscricao;
 using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.DTOs.Request;
 
-/// <summary>Pedido de proposta: a cotação é refeita e fica fixada até expirar.</summary>
-/// <param name="ProdutoId">Opcional: um produto activo concreto (ex.: excesso de chuva). Por omissão: o de seca da cultura e região.</param>
-public record CreatePropostaRequest(Guid ParcelaId, DateOnly DataSementeira, decimal? Capital, Guid? ParcelaCulturaId = null, Cultura? Cultura = null,
-    Guid? ProdutoId = null);
+/// <summary>Pedido de proposta: a simulação é refeita e fica fixada até expirar. Campos iguais aos da simulação.</summary>
+public record CreatePropostaRequest(Guid ParcelaId, decimal? Capital = null, Guid? ParcelaCulturaId = null, Cultura? Cultura = null,
+    Guid? ProdutoId = null, bool FonteAgua = false, AlternativaPremio Alternativa = AlternativaPremio.Nenhuma);
 
 /// <summary>Aceitar as condições mostradas. Não confirma cobrança.</summary>
 public record AceitarPropostaRequest(bool AceitoCondicoes);
@@ -15,3 +15,7 @@ public record AtribuirVistoriaRequest(Guid InspectorId, DateOnly DataLimite, str
 
 /// <summary>Recusar a proposta depois da aceitação (por exemplo, pelo que se viu na vistoria). O agricultor vê o motivo.</summary>
 public record RecusarPropostaRequest(string? Motivo);
+
+/// <summary>Uma alteração a uma apólice emitida: o campo e o valor novo (o antigo lê-se da apólice).</summary>
+public record AlteracaoEndossoRequest(string Campo, string? Antes, string Depois);
+public record CriarEndossoRequest(string Motivo, IReadOnlyList<AlteracaoEndossoRequest> Alteracoes);

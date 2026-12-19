@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 397 schemas · 273 caminhos */
+/* CadeLabs.Api 1.0 · 411 schemas · 278 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -22,13 +22,33 @@ export interface AceitarPropostaRequest {
   aceitoCondicoes?: boolean
 }
 
-export interface AcumuladoFaseResponse {
-  fase?: string | null
-  acumuladoMm?: number
+export interface AcompanhamentoResponse {
+  inicio?: string
+  fim?: string
+  estado?: string | null
+  diasPeriodo?: number
   diasComDados?: number
-  diasJanela?: number
-  estadoActual?: string | null
-  estadoProposto?: string | null
+  acumuladoMm?: number
+  normalMm?: number
+  indicePct?: number
+  nivel?: string | null
+  limites?: Array<LimiteApolice> | null
+  mensagem?: string | null
+  serieDiaria?: Array<PontoSerieResponse> | null
+}
+
+export interface AcumulacaoLinhaResponse {
+  codigo?: string | null
+  nome?: string | null
+  capital?: number
+  contratos?: number
+  limite?: number
+  usoPct?: number
+}
+
+export interface AcumulacaoResponse {
+  celulas?: Array<AcumulacaoLinhaResponse> | null
+  regioes?: Array<AcumulacaoLinhaResponse> | null
 }
 
 export interface AcumuladoJanelaResponse {
@@ -77,6 +97,12 @@ export interface AgricultorResponse {
   casos?: Array<CasoResumoResponse> | null
 }
 
+export interface AjustePremio {
+  codigo?: string | null
+  descricao?: string | null
+  factor?: number
+}
+
 export interface AlertaGgpenRequest {
   provincia?: Provincia
   descricao?: string | null
@@ -92,6 +118,18 @@ export interface AlertaResponse {
   descricao?: string | null
   apolicesNotificadas?: number
   nota?: string | null
+}
+
+export interface AlteracaoEndossoRequest {
+  campo?: string | null
+  antes?: string | null
+  depois?: string | null
+}
+
+export interface AlteracaoEndossoResponse {
+  campo?: string | null
+  antes?: string | null
+  depois?: string | null
 }
 
 export interface AlterarEstadoFonteRequest {
@@ -130,6 +168,20 @@ export interface AlterarParametroRequest {
   incertezaMax?: number | null
 }
 
+/** Nenhuma = Condições-padrão · CapitalReduzido = Capital mais baixo · LimitesReduzidos = Limites de seca mais baixos */
+export type AlternativaPremio = "Nenhuma" | "CapitalReduzido" | "LimitesReduzidos"
+
+export interface AlternativaResponse {
+  codigo?: AlternativaPremio
+  titulo?: string | null
+  descricao?: string | null
+  capital?: number
+  limites?: Array<LimiteApolice> | null
+  premioComercial?: number
+  aPagar?: number
+  taxaComercialPct?: number
+}
+
 export interface AnexoResponse {
   id?: string
   dono?: DonoAnexo
@@ -148,11 +200,20 @@ export interface AnexoResponse {
   duplicado?: boolean
 }
 
+export interface AnoRisco {
+  ano?: number
+  mm?: number
+  indicePct?: number
+  nivel?: string | null
+  taxa?: number
+  comSatelite?: boolean
+}
+
 export interface ApoliceAvaliadaResponse {
   apoliceId?: string
   numero?: string | null
   estado?: EstadoApolice
-  fases?: Array<AvaliacaoFaseResponse> | null
+  acompanhamento?: AcompanhamentoResponse | null
 }
 
 export interface ApoliceInicioResponse {
@@ -224,6 +285,7 @@ export interface ApoliceResponse {
   localizacaoAproximada?: boolean
   regiaoCodigo?: string | null
   referencia?: string | null
+  condicoes?: CondicoesApolice | null
   avisos?: Array<string> | null
   proximasAccoes?: Array<AccaoDisponivelResponse> | null
 }
@@ -305,61 +367,6 @@ export interface AtribuirVistoriaRequest {
   inspectorId?: string
   dataLimite?: string
   instrucoes?: string | null
-}
-
-export interface AvaliacaoFaseResponse {
-  faseId?: string
-  nome?: string | null
-  dataInicio?: string
-  dataFim?: string
-  pesoCapital?: number
-  valorMaximo?: number
-  gatilhoMm?: number
-  saidaMm?: number
-  acumuladoMm?: number
-  diasComDados?: number
-  diasJanela?: number
-  estado?: EstadoAvaliacaoFase
-  estadoNome?: string | null
-  severidade?: number | null
-  valorCalculado?: number | null
-  explicacao?: string | null
-  mensagemSimples?: string | null
-  passoResumo?: string | null
-  passos?: Array<string> | null
-  leituras?: Array<LeituraResponse> | null
-  serieDiaria?: Array<PontoSerieResponse> | null
-  indice?: TipoIndice
-  indiceNome?: string | null
-  valorIndice?: number | null
-  unidadeIndice?: string | null
-}
-
-export interface AvaliacaoFonteGatilho {
-  fonteCodigo?: string | null
-  fonteNome?: string | null
-  chuvaMm?: number
-  diasComDados?: number
-  coberturaSuficiente?: boolean
-  disparouSeca?: boolean
-  disparouExcesso?: boolean
-  severidadeSeca?: number
-  severidadeExcesso?: number
-  detalhe?: string | null
-}
-
-export interface AvaliacaoMultiFonteApoliceResponse {
-  apoliceId?: string
-  apoliceNumero?: string | null
-  produtoNome?: string | null
-  capitalTotal?: number
-  minimoFontesExigido?: number
-  algumGatilhoDisparado?: boolean
-  indemnizacaoTotalEstimada?: number
-  fontesConfiguradas?: Array<string> | null
-  fases?: Array<FaseGatilhoMultiFonteResponse> | null
-  eventoSinistroId?: string | null
-  mensagem?: string | null
 }
 
 export interface AvaliarQualidadeRequest {
@@ -496,8 +503,6 @@ export interface CatalogosResponse {
   } | null
 }
 
-export type CenarioDemo = "A" | "B" | "B2" | "C"
-
 export type CenarioFluxo = "Seca" | "ExcessoChuva" | "Divergencia" | "SemActivacao" | "EventoDuplicado" | "FalhaDeDados"
 
 export interface CheckInRequest {
@@ -544,6 +549,12 @@ export interface CicloGeracaoResponse {
   jaExistiam?: number
   semDados?: number
   detalhes?: Array<string> | null
+}
+
+export interface ClienteApolice {
+  agricultorId?: string
+  nome?: string | null
+  nif?: string | null
 }
 
 export interface ClimaApoliceResponse {
@@ -673,6 +684,45 @@ export interface CompletudeLocal {
   percentagem?: number
 }
 
+export interface CondicaoPagamento {
+  codigo?: string | null
+  descricao?: string | null
+  cumprida?: boolean
+  detalhe?: string | null
+}
+
+export interface CondicaoSubscricao {
+  codigo?: string | null
+  descricao?: string | null
+  cumprida?: boolean | null
+  mensagem?: string | null
+}
+
+export interface CondicoesApolice {
+  cliente?: ClienteApolice | null
+  parcela?: ParcelaApolice | null
+  cultura?: Cultura
+  campanha?: string | null
+  periodoInicio?: string
+  periodoFim?: string
+  referencia?: ReferenciaClima | null
+  normalMm?: number
+  normalPeriodo?: string | null
+  limites?: Array<LimiteApolice> | null
+  alternativa?: AlternativaPremio
+  capital?: number
+  capitalExplicacao?: string | null
+  premio?: DecomposicaoPremio | null
+  perdaEsperada?: number
+  desvioPadrao?: number
+  frequencia?: number
+  fontePrincipal?: string | null
+  fonteConfirmacao?: string | null
+  estadoConfirmacao?: EstadoConfirmacao
+  contingencia?: Array<string> | null
+  versoes?: VersoesApolice | null
+}
+
 export interface ConfigMapeamento {
   codificacao?: string | null
   separador?: string | null
@@ -732,6 +782,15 @@ export interface ConsensoResponse {
   pentadas?: Array<PentadaConsensoResponse> | null
 }
 
+export interface ContaPagamentoResponse {
+  tipo?: TipoContaPagamento | null
+  tipoNome?: string | null
+  numero?: string | null
+  validada?: boolean
+  validadaEm?: string | null
+  nota?: string | null
+}
+
 export interface ContactoMissaoResponse {
   missaoId?: string
   agricultorNome?: string | null
@@ -753,7 +812,7 @@ export interface ContagemFilaResponse {
 
 export interface ContextoCasoResponse {
   apolice?: ApoliceResponse | null
-  avaliacoes?: Array<AvaliacaoFaseResponse> | null
+  acompanhamento?: AcompanhamentoResponse | null
   indemnizacao?: IndemnizacaoResponse | null
   eventosRelacionados?: Array<EventoResponse> | null
 }
@@ -769,29 +828,29 @@ export interface CorrigirMapeamentoRequest {
 export interface CotacaoResponse {
   elegivel?: boolean
   motivosRecusa?: Array<string> | null
+  condicoes?: Array<CondicaoSubscricao> | null
   parcelaId?: string
-  dataSementeira?: string
-  dataAdesao?: string
-  prazoAdesaoAte?: string | null
-  produto?: ProdutoResumoResponse | null
-  estacao?: EstacaoResponse | null
-  distanciaEstacaoKm?: number | null
-  capital?: number
-  capitalExplicacao?: string | null
-  premio?: PremioResponse | null
-  fases?: Array<FaseCotacaoResponse> | null
-  avisoRiscoBase?: string | null
-  fonteChuva?: FonteChuvaResponse | null
-  regiao?: RegiaoResponse | null
-  cultura?: Cultura | null
+  cultura?: Cultura
   culturaNome?: string | null
   parcelaCulturaId?: string | null
   percentagemArea?: number
   areaSeguradaHa?: number
   areaSegurada?: AreaResponse | null
   campanha?: string | null
+  produto?: ProdutoResumoResponse | null
+  periodo?: PeriodoResponse | null
+  referencia?: ReferenciaResponse | null
+  risco?: RiscoResponse | null
+  normalMm?: number | null
+  limites?: Array<LimiteApolice> | null
+  capital?: number
+  capitalPadrao?: number
+  capitalExplicacao?: string | null
+  premio?: DecomposicaoPremio | null
+  alternativa?: AlternativaPremio
+  alternativas?: Array<AlternativaResponse> | null
+  avisoRiscoBase?: string | null
   avisos?: Array<string> | null
-  niveisIndemnizacao?: Array<NivelIndemnizacaoResponse> | null
 }
 
 export interface CreateAgricultorRequest {
@@ -799,14 +858,6 @@ export interface CreateAgricultorRequest {
   email?: string | null
   nif?: string | null
   telefone?: string | null
-}
-
-export interface CreateApoliceRequest {
-  parcelaId?: string
-  dataSementeira?: string
-  capital?: number | null
-  parcelaCulturaId?: string | null
-  cultura?: Cultura | null
 }
 
 export interface CreateCasoRequest {
@@ -820,11 +871,12 @@ export interface CreateCasoRequest {
 
 export interface CreateCotacaoRequest {
   parcelaId?: string
-  dataSementeira?: string
   capital?: number | null
   parcelaCulturaId?: string | null
   cultura?: Cultura | null
   produtoId?: string | null
+  fonteAgua?: boolean
+  alternativa?: AlternativaPremio
 }
 
 export interface CreateFazendaRequest {
@@ -847,11 +899,17 @@ export interface CreateParcelaRequest {
 
 export interface CreatePropostaRequest {
   parcelaId?: string
-  dataSementeira?: string
   capital?: number | null
   parcelaCulturaId?: string | null
   cultura?: Cultura | null
   produtoId?: string | null
+  fonteAgua?: boolean
+  alternativa?: AlternativaPremio
+}
+
+export interface CriarEndossoRequest {
+  motivo?: string | null
+  alteracoes?: Array<AlteracaoEndossoRequest> | null
 }
 
 export interface CriarFonteRequest {
@@ -932,6 +990,11 @@ export interface DecisaoPossivelResponse {
   exigeMotivo?: boolean
 }
 
+export interface DecisaoQuarentenaRequest {
+  confirmar?: boolean
+  motivo?: string | null
+}
+
 export interface DecisaoResponse {
   estado?: string | null
   titulo?: string | null
@@ -950,20 +1013,41 @@ export interface DecisaoResumoResponse {
   calculadaEm?: string
 }
 
+export interface DecomposicaoPremio {
+  capital?: number
+  perdaEsperada?: number
+  desvioPadrao?: number
+  lambda?: number
+  premioPuro?: number
+  premioRisco?: number
+  encargosPct?: number
+  premioComercial?: number
+  ajustes?: Array<AjustePremio> | null
+  valorAjustes?: number
+  impostosPct?: number
+  impostos?: number
+  premioTotal?: number
+  premioMinimo?: number
+  minimoAplicado?: boolean
+  aPagar?: number
+  taxaComercialPct?: number
+  taxaMaximaPct?: number
+  passos?: Array<string> | null
+  acimaDaTaxaMaxima?: boolean
+}
+
+export interface DefinirContaPagamentoRequest {
+  tipo?: TipoContaPagamento
+  numero?: string | null
+}
+
 export interface DefinirCulturasRequest {
   campanha?: string | null
   culturas?: Array<CulturaParcelaRequest> | null
 }
 
-export interface DemoAvancarResponse {
-  cenario?: string | null
-  bloco?: number
-  totalBlocos?: number
-  diaAtual?: number
-  diasNaFase?: number
-  mensagem?: string | null
-  leiturasEnviadas?: Array<LeituraEnviadaResponse> | null
-  explicacao?: ExplicacaoResponse | null
+export interface DefinirGeometriaRequest {
+  geometria?: unknown
 }
 
 export interface DemoCarteiraItemResponse {
@@ -975,7 +1059,7 @@ export interface DemoCarteiraItemResponse {
   estado?: EstadoApolice
   capital?: number
   indemnizacao?: number | null
-  estadoIndemnizacao?: EstadoIndemnizacao | null
+  estadoEvento?: EstadoEventoSinistro | null
   nota?: string | null
 }
 
@@ -985,23 +1069,13 @@ export interface DemoCarteiraResponse {
   itens?: Array<DemoCarteiraItemResponse> | null
 }
 
-export interface DemoCenarioResponse {
-  cenario?: string | null
-  descricao?: string | null
-  proximoPasso?: string | null
-  agricultorId?: string
-  fazendaId?: string
-  parcelaId?: string
-  apolice?: ApoliceResponse | null
-  explicacao?: ExplicacaoResponse | null
-}
-
 export interface DemoFluxoResponse {
   cenario?: string | null
   proposta?: PropostaResponse | null
   apolice?: ApoliceResponse | null
   evento?: EventoSinistroResponse | null
   mensagem?: string | null
+  eventos?: Array<EventoSinistroResponse> | null
 }
 
 export interface DemoRemocaoResponse {
@@ -1062,6 +1136,16 @@ export interface EcraPainelGestorResponse {
   avisosParametrosIlustrativos?: Array<string> | null
   exposicao?: ExposicaoCarteiraResponse | null
   alertas?: Array<string> | null
+}
+
+export interface EndossoResponse {
+  id?: string
+  apoliceId?: string
+  numero?: number
+  motivo?: string | null
+  alteracoes?: Array<AlteracaoEndossoResponse> | null
+  registadoPor?: string | null
+  registadoEm?: string
 }
 
 export interface EntrarRequest {
@@ -1145,9 +1229,6 @@ export interface EstacaoZonaResponse {
 /** Cotada · AguardaPagamento = A aguardar pagamento · Activa · Recusada · Encerrada */
 export type EstadoApolice = "Cotada" | "AguardaPagamento" | "Activa" | "Recusada" | "Encerrada"
 
-/** EmObservacao = Em observação · Fechada · SuspensaDadosInsuficientes = Suspensa por dados insuficientes */
-export type EstadoAvaliacaoFase = "EmObservacao" | "Fechada" | "SuspensaDadosInsuficientes"
-
 export type EstadoCalibracao = "Rascunho" | "Homologada"
 
 /** Aberto · EmAnalise = Em análise · AguardaInformacao = A aguardar informação · Decidido · Concluido = Concluído · Rascunho */
@@ -1161,6 +1242,9 @@ export type EstadoCoberturaApolice = "Activa" | "AguardaPremio" | "AguardaInicio
 
 /** Pendente · Paga · Expirada · Excepcao = Excepção */
 export type EstadoCobranca = "Pendente" | "Paga" | "Expirada" | "Excepcao"
+
+/** Confirmada · Divergente · Indisponivel = Indisponível */
+export type EstadoConfirmacao = "Confirmada" | "Divergente" | "Indisponivel"
 
 /** Pendente · FicouGravado = Ficou o valor gravado · FicouNovo = Ficou o valor novo · Rejeitado = Ambos rejeitados */
 export type EstadoConflitoObservacao = "Pendente" | "FicouGravado" | "FicouNovo" | "Rejeitado"
@@ -1197,6 +1281,9 @@ export type EstadoIndemnizacao = "Calculada" | "PagaSimulada" | "SemDireito" | "
 
 /** PorValidar = Por validar · Validado · Suspensa · Fundida */
 export type EstadoLocalObservacao = "PorValidar" | "Validado" | "Suspensa" | "Fundida"
+
+/** Vendavel = Vendável · AcimaTaxaMaxima = Acima da taxa máxima · RevisaoTecnica = Revisão técnica · DadosInsuficientes = Dados insuficientes */
+export type EstadoLocalizacao = "Vendavel" | "AcimaTaxaMaxima" | "RevisaoTecnica" | "DadosInsuficientes"
 
 /** Recebido · EmQuarentena = Em quarentena · Validado · Rejeitado · Aceite · Revertido */
 export type EstadoLote = "Recebido" | "EmQuarentena" | "Validado" | "Rejeitado" | "Aceite" | "Revertido"
@@ -1276,6 +1363,10 @@ export interface EventoAgricultorResponse {
   fonte?: string | null
   medidoEm?: string | null
   pagamento?: PagamentoAgricultorResponse | null
+  campanha?: string | null
+  indicePct?: number | null
+  nivelNome?: string | null
+  jaPago?: number
 }
 
 export interface EventoAgricultorResponsePaginaNumeradaResponse {
@@ -1305,6 +1396,11 @@ export interface EventoListaItemResponse {
   consenso?: EstadoConsensoJanela | null
   criadoEm?: string
   moeda?: string | null
+  indicePct?: number | null
+  campanha?: string | null
+  tipo?: TipoEventoIndice | null
+  alertaRiscoBase?: string | null
+  motivo?: string | null
 }
 
 export interface EventoListaItemResponsePaginaNumeradaResponse {
@@ -1362,8 +1458,22 @@ export interface EventoSinistroResponse {
   duplicado?: boolean
   referencia?: string | null
   avisos?: Array<string> | null
+  indicePct?: number | null
+  regra?: string | null
   ordemPagamentoEm?: string | null
   origemDados?: string | null
+  campanha?: string | null
+  tipo?: TipoEventoIndice | null
+  nivelNome?: string | null
+  consenso?: EstadoConsensoJanela | null
+  condicoes?: Array<CondicaoPagamento> | null
+  fontes?: Array<FonteComparadaResponse> | null
+  qualidade?: QualidadeIndice | null
+  jaPago?: number
+  hashDados?: string | null
+  extraidoEm?: string | null
+  prazoPagamento?: string | null
+  alertaRiscoBase?: string | null
   proximasAccoes?: Array<AccaoDisponivelResponse> | null
 }
 
@@ -1392,6 +1502,8 @@ export interface EvidenciaEventoResponse {
   decisoes?: Array<DecisaoOperadorResponse> | null
   auditoria?: Array<PassoAuditoriaResponse> | null
   reproduzir?: string | null
+  dados?: unknown
+  hashDados?: string | null
 }
 
 export interface EvolucaoPainelResponse {
@@ -1422,7 +1534,7 @@ export interface ExplicacaoResponse {
   produto?: ProdutoResumoResponse | null
   estacao?: EstacaoResponse | null
   premio?: PremioResponse | null
-  fases?: Array<AvaliacaoFaseResponse> | null
+  acompanhamento?: AcompanhamentoResponse | null
   decisao?: DecisaoResponse | null
   fontes?: Array<FonteDadosResponse> | null
   linhaTempo?: Array<LinhaTempoResponse> | null
@@ -1439,56 +1551,8 @@ export interface ExposicaoCarteiraResponse {
   janelasFechadasSemEvento?: number
 }
 
-export interface FaseCoberturaResponse {
-  id?: string
-  nome?: string | null
-  diaInicio?: number
-  diaFim?: number
-  pesoCapital?: number
-  gatilhoMm?: number
-  saidaMm?: number
-  indice?: TipoIndice
-  indiceNome?: string | null
-  unidadeIndice?: string | null
-}
-
-export interface FaseCotacaoResponse {
-  nome?: string | null
-  dataInicio?: string
-  dataFim?: string
-  pesoCapital?: number
-  valorMaximo?: number
-  gatilhoMm?: number
-  saidaMm?: number
-  mensagemSimples?: string | null
-  equivalenciaChuva?: string | null
-  indice?: TipoIndice
-  indiceNome?: string | null
-  unidadeIndice?: string | null
-}
-
-export interface FaseGatilhoMultiFonteResponse {
-  faseId?: string
-  faseNome?: string | null
-  dataInicio?: string
-  dataFim?: string
-  capitalFase?: number
-  gatilhoSecaMm?: number
-  saidaSecaMm?: number
-  gatilhoExcessoMm?: number
-  saidaExcessoMm?: number
-  resultado?: ResultadoGatilhoMultiFonte | null
-}
-
-export interface FaseParametroRequest {
-  nome?: string | null
-  diaInicio?: number
-  diaFim?: number
-  pesoCapital?: number
-  gatilhoMm?: number
-  saidaMm?: number
-  indice?: TipoIndice | null
-}
+/** PorIniciar = Por iniciar · EmCurso = Em curso · EmConsolidacao = À espera da consolidação · AguardaDados = À espera de dados · Final = Terminado · Contingencia = Com a fonte de confirmação */
+export type FaseIndice = "PorIniciar" | "EmCurso" | "EmConsolidacao" | "AguardaDados" | "Final" | "Contingencia"
 
 export interface FazendaFichaResponse {
   fazenda?: FazendaResponse | null
@@ -1564,24 +1628,18 @@ export interface FonteAtrasadaResponse {
   atrasoHoras?: number
 }
 
-export interface FonteChuvaResponse {
-  tipo?: string | null
-  id?: string | null
-  codigo?: string | null
-  nome?: string | null
-  distanciaKm?: number
-  precisao?: string | null
-  descricao?: string | null
-  demo?: boolean
-  regiaoCodigo?: string | null
-  regiaoNome?: string | null
-}
-
 export interface FonteClimaResponse {
   codigo?: string | null
   nome?: string | null
   papel?: string | null
   resolucao?: string | null
+}
+
+export interface FonteComparadaResponse {
+  papel?: string | null
+  fonte?: string | null
+  indicePct?: number | null
+  nivel?: string | null
 }
 
 export interface FonteDadosResponse {
@@ -1626,31 +1684,10 @@ export interface FormulasIndicadoresResponse {
 
 export interface GerarEventoRequest {
   apoliceId?: string
-  janelaInicio?: string
-  janelaFim?: string
-  chuvaMm?: number | null
-  normalMm?: number | null
-  fonte?: string | null
-  consenso?: EstadoConsensoJanela
-  chuvaConfirmacaoMm?: number | null
-  fonteVersao?: string | null
-  medidoEm?: string | null
-  motivoSuspensao?: string | null
 }
 
-/** Diaria = Diária · Pentada = Pêntada · Decada = Década */
-export type Granularidade = "Diaria" | "Pentada" | "Decada"
-
-export interface ImpactoApoliceResponse {
-  apoliceId?: string
-  numero?: string | null
-  agricultor?: string | null
-  estadoApolice?: string | null
-  acumuladoPorFase?: Array<AcumuladoFaseResponse> | null
-  valorActual?: number
-  valorProposto?: number
-  variacao?: number
-}
+/** Diaria = Diária · Pentada = Pêntada · Decada = Década · Mensal */
+export type Granularidade = "Diaria" | "Pentada" | "Decada" | "Mensal"
 
 export interface ImpedimentoVisitaRequest {
   tipo?: TipoImpedimento
@@ -1741,6 +1778,29 @@ export interface IndicadoresResponse {
   formulas?: FormulasIndicadoresResponse | null
 }
 
+export interface IndiceApoliceResponse {
+  apoliceId?: string
+  campanha?: string | null
+  inicio?: string
+  fim?: string
+  fase?: FaseIndice
+  faseNome?: string | null
+  provisorio?: boolean
+  frase?: string | null
+  indicePct?: number | null
+  nivel?: string | null
+  normalMm?: number
+  limites?: Array<LimiteApolice> | null
+  serie?: Array<PontoIndiceResponse> | null
+  fonte?: string | null
+  fonteConfirmacao?: string | null
+  confirmacaoPct?: number | null
+  qualidade?: QualidadeIndice | null
+  determinacaoEm?: string
+  demonstracao?: boolean
+  nota?: string | null
+}
+
 export interface IndiceVegetacaoItem {
   idExterno?: string | null
   indice?: string | null
@@ -1800,6 +1860,7 @@ export interface IngestaoResponse {
   duplicado?: boolean
   atrasoHoras?: number | null
   temperaturaGuardada?: boolean
+  emQuarentena?: boolean
 }
 
 export interface InicioAgricultorResponse {
@@ -1912,24 +1973,29 @@ export interface LacunasEstacaoResponse {
 
 export type LayoutTabela = "Longo" | "Largo"
 
-export interface LeituraEnviadaResponse {
-  dia?: number
+export interface LeituraQuarentenaResponse {
+  id?: string
+  estacaoId?: string
+  estacaoNome?: string | null
   data?: string
   milimetros?: number
-  eventoNovo?: boolean
-  acumuladoMudou?: boolean
-}
-
-export interface LeituraFonteSimuladaRequest {
-  fonteCodigo?: string | null
-  chuvaMm?: number
-  diasComDados?: number | null
+  recebidoEm?: string
 }
 
 export interface LeituraResponse {
   data?: string
   milimetros?: number
   fonte?: OrigemDados
+}
+
+export interface LimiteApolice {
+  tipo?: TipoEventoIndice
+  grau?: number
+  nome?: string | null
+  limitePct?: number
+  limiteMm?: number
+  indemnizacaoPct?: number
+  valorAoa?: number
 }
 
 export interface LimiteClimaResponse {
@@ -2205,15 +2271,6 @@ export interface MudarEstadoUtilizadorRequest {
   motivo?: string | null
 }
 
-export interface NivelIndemnizacaoResponse {
-  nivel?: number
-  limitePctNormal?: number
-  limiar?: string | null
-  capitalPct?: number
-  valorAoa?: number
-  probabilidadePct?: number
-}
-
 /** Provincia = Província */
 export type NivelZona = "Provincia"
 
@@ -2241,17 +2298,8 @@ export interface NotificacaoResponse {
 }
 
 export interface NovaVersaoProdutoRequest {
-  taxaPremio?: number
-  margemPercentual?: number
-  impostoPercentual?: number
-  capitalPorHectare?: number
-  prazoAdesaoDiasAposSementeira?: number
-  minimoCoberturaDadosPercentual?: number
   limiteAutorizacaoAutomatica?: number
-  fases?: Array<FaseParametroRequest> | null
   motivo?: string | null
-  raioMaximoEstacaoKm?: number | null
-  regiaoCodigo?: string | null
   motivosParametros?: {
     [chave: string]: string
   } | null
@@ -2289,6 +2337,8 @@ export type OrigemCoordenadas = "Gps" | "PontoNoMapa" | "Informada" | "Centroide
 
 /** Inamet = INAMET · Ggpen = GGPEN · Simulada */
 export type OrigemDados = "Inamet" | "Ggpen" | "Simulada"
+
+export type OrigemDia = "Principal" | "Preenchido" | "EmFalta" | "Quarentena"
 
 /** NOSSA · INAMET · Backtest · Literatura · EquipaCadeLabs = Equipa CADE Labs */
 export type OrigemParametro = "NOSSA" | "INAMET" | "Backtest" | "Literatura" | "EquipaCadeLabs"
@@ -2376,6 +2426,10 @@ export interface PagamentoListaItemResponse {
   criadoPor?: string | null
   criadoEm?: string
   moeda?: string | null
+  prazo?: string | null
+  enviadoEm?: string | null
+  recebidoEm?: string | null
+  contaDestino?: string | null
 }
 
 export interface PagamentoListaItemResponsePaginaNumeradaResponse {
@@ -2514,16 +2568,18 @@ export interface ParametrosPendentesResumoResponse {
   semFonte?: number
 }
 
-export interface ParametrosProdutoRequest {
-  taxaPremio?: number
-  margemPercentual?: number
-  impostoPercentual?: number
-  capitalPorHectare?: number
-  prazoAdesaoDiasAposSementeira?: number
-  minimoCoberturaDadosPercentual?: number
-  limiteAutorizacaoAutomatica?: number
-  fases?: Array<FaseParametroRequest> | null
-  raioMaximoEstacaoKm?: number | null
+export interface ParcelaApolice {
+  parcelaId?: string
+  nome?: string | null
+  fazenda?: string | null
+  provincia?: Provincia
+  latitude?: number
+  longitude?: number
+  geoJson?: string | null
+  areaDeclaradaHa?: number
+  areaMedidaHa?: number | null
+  areaSeguradaHa?: number
+  celulaCodigo?: string | null
 }
 
 export interface ParcelaCulturaResponse {
@@ -2558,6 +2614,10 @@ export interface ParcelaResponse {
   campanha?: string | null
   culturas?: Array<ParcelaCulturaResponse> | null
   percentagemLivre?: number
+  geometriaGeoJson?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  areaMedidaHa?: number | null
 }
 
 export interface PassoAuditoriaResponse {
@@ -2576,6 +2636,17 @@ export interface PassoMissaoResponse {
   nome?: string | null
   estado?: EstadoPasso
   estadoNome?: string | null
+}
+
+export interface PedidoDuplicadoResponse {
+  id?: string
+  eventoId?: string
+  eventoReferencia?: string | null
+  apoliceId?: string
+  apoliceNumero?: string | null
+  chave?: string | null
+  pedidoPor?: string | null
+  recebidoEm?: string
 }
 
 export interface PedidoTokenRequest {
@@ -2610,6 +2681,14 @@ export interface PeriodoPreviaResponse {
   dias?: number
 }
 
+export interface PeriodoResponse {
+  inicio?: string
+  fim?: string
+  campanha?: string | null
+  vendaAte?: string
+  nota?: string | null
+}
+
 export interface PessoaRefResponse {
   id?: string
   nome?: string | null
@@ -2619,6 +2698,14 @@ export interface PontoEvolucaoResponse {
   mes?: string | null
   premiosEmitidos?: number
   premiosRecebidos?: number
+}
+
+export interface PontoIndiceResponse {
+  data?: string
+  mm?: number | null
+  indicePct?: number
+  confirmacaoPct?: number | null
+  origem?: OrigemDia
 }
 
 export interface PontoMapaResponse {
@@ -2652,14 +2739,6 @@ export interface PontoSerieResponse {
   data?: string
   mm?: number | null
   acumuladoMm?: number
-}
-
-export interface PremioExemploResponse {
-  hectares?: number
-  capital?: number
-  actual?: ValoresPremioResponse | null
-  proposto?: ValoresPremioResponse | null
-  capitalProposto?: number
 }
 
 export interface PremioResponse {
@@ -2724,21 +2803,14 @@ export interface ProdutoResponse {
   nome?: string | null
   cultura?: Cultura
   culturaNome?: string | null
-  taxaPremio?: number
-  margemPercentual?: number
-  impostoPercentual?: number
-  capitalPorHectare?: number
-  prazoAdesaoDiasAposSementeira?: number
-  minimoCoberturaDadosPercentual?: number
+  risco?: RiscoCoberto
   limiteAutorizacaoAutomatica?: number
   motivoAlteracao?: string | null
   criadoPor?: string | null
   criadoEm?: string
   apolicesEmVigor?: number
-  fases?: Array<FaseCoberturaResponse> | null
   regiaoCodigo?: string | null
   regiaoNome?: string | null
-  raioMaximoEstacaoKm?: number
   demo?: boolean
   avisos?: Array<string> | null
 }
@@ -2746,8 +2818,7 @@ export interface ProdutoResponse {
 export interface ProdutoResumoResponse {
   id?: string
   nome?: string | null
-  taxaPremio?: number
-  capitalPorHectare?: number
+  versao?: number
 }
 
 export interface ProporParametrosRequest {
@@ -2811,6 +2882,7 @@ export interface PropostaResponse {
   condicoes?: string | null
   referencia?: string | null
   vistoria?: VistoriaPropostaResponse | null
+  condicoesApolice?: CondicoesApolice | null
   avisos?: Array<string> | null
   proximasAccoes?: Array<AccaoDisponivelResponse> | null
 }
@@ -2872,6 +2944,17 @@ export interface QualidadeEstacaoResponse {
   saude?: Array<SaudeLocalResponse> | null
 }
 
+export interface QualidadeIndice {
+  dias?: number
+  emFalta?: number
+  faltasPct?: number
+  maiorFalhaDias?: number
+  preenchidosPct?: number
+  semValor?: number
+  emQuarentena?: number
+  problemas?: Array<string> | null
+}
+
 /** Actualizado · Preliminar · Atrasado · EmFalta = Em falta · Divergente · Suspeito */
 export type QualidadeObservacao = "Actualizado" | "Preliminar" | "Atrasado" | "EmFalta" | "Divergente" | "Suspeito"
 
@@ -2904,6 +2987,9 @@ export interface RecalculoEventoResponse {
   igual?: boolean
   estadoRecalculado?: EstadoEventoSinistro
   passos?: Array<string> | null
+  indicePct?: number | null
+  hashGravado?: string | null
+  hashRecalculado?: string | null
 }
 
 export interface RecepcaoGgpenResponse {
@@ -2930,6 +3016,21 @@ export interface RefResponse {
   nome?: string | null
 }
 
+export interface ReferenciaClima {
+  tipo?: TipoFonteChuva
+  codigo?: string | null
+  nome?: string | null
+  localId?: string | null
+  provincia?: Provincia
+  latitude?: number
+  longitude?: number
+  distanciaKm?: number
+  altitude?: number | null
+  virtual?: boolean
+  motivo?: string | null
+  ehEstacao?: boolean
+}
+
 export interface ReferenciaIndicadoresResponse {
   data?: string
   provincia?: string | null
@@ -2949,16 +3050,23 @@ export interface ReferenciaResolvidaResponse {
   rota?: RotaRecursoResponse | null
 }
 
-/** Noroeste = R1 · Noroeste · Nordeste = R2 · Nordeste · CentroOeste = R3 · Centro-Oeste · CentroLeste = R4 · Centro-Leste · Sudoeste = R5 · Sudoeste · CentroSul = R6 · Centro-Sul · Sudeste = R7 · Sudeste */
-export type RegiaoClimatica = "Noroeste" | "Nordeste" | "CentroOeste" | "CentroLeste" | "Sudoeste" | "CentroSul" | "Sudeste"
-
-export interface RegiaoResponse {
+export interface ReferenciaResponse {
   codigo?: string | null
   nome?: string | null
-  inicioEpoca?: string | null
-  fimEpoca?: string | null
-  nota?: string | null
+  tipo?: TipoFonteChuva
+  latitude?: number
+  longitude?: number
+  distanciaKm?: number
+  virtual?: boolean
+  motivo?: string | null
+  sugestao?: string | null
+  fontePrincipal?: string | null
+  confirmacao?: string | null
+  estadoConfirmacao?: EstadoConfirmacao
 }
+
+/** Noroeste = R1 · Noroeste · Nordeste = R2 · Nordeste · CentroOeste = R3 · Centro-Oeste · CentroLeste = R4 · Centro-Leste · Sudoeste = R5 · Sudoeste · CentroSul = R6 · Centro-Sul · Sudeste = R7 · Sudeste */
+export type RegiaoClimatica = "Noroeste" | "Nordeste" | "CentroOeste" | "CentroLeste" | "Sudoeste" | "CentroSul" | "Sudeste"
 
 export interface RegistarClienteRequest {
   email?: string | null
@@ -3107,18 +3215,6 @@ export interface ResultadoCadeiaResponse {
   descricao?: string | null
 }
 
-export interface ResultadoGatilhoMultiFonte {
-  gatilhoDisparado?: boolean
-  tipoEvento?: string | null
-  minimoFontesExigido?: number
-  fontesElegiveis?: number
-  fontesQueDispararam?: number
-  severidadeConsolidada?: number
-  valorIndemnizacaoEstimado?: number
-  fontes?: Array<AvaliacaoFonteGatilho> | null
-  passos?: Array<string> | null
-}
-
 export interface ResumoComparacaoResponse {
   pentadas?: number
   pentadasComparadas?: number
@@ -3128,13 +3224,6 @@ export interface ResumoComparacaoResponse {
   eamMm?: number | null
   rmseMm?: number | null
   completudePct?: number
-}
-
-export interface ResumoImpactoResponse {
-  apolices?: number
-  totalActual?: number
-  totalProposto?: number
-  variacao?: number
 }
 
 export interface ResumoPreviaResponse {
@@ -3153,8 +3242,71 @@ export interface RevisaoRelatorioRequest {
   texto?: string | null
 }
 
-/** Seca · ExcessoChuva = Excesso de chuva */
-export type RiscoCoberto = "Seca" | "ExcessoChuva"
+export interface RiscoBaseResponse {
+  eventoId?: string
+  eventoReferencia?: string | null
+  apoliceId?: string
+  apoliceNumero?: string | null
+  campanha?: string | null
+  indicePct?: number | null
+  nivelNome?: string | null
+  alerta?: string | null
+  criadoEm?: string
+}
+
+/** Seca · ExcessoChuva = Excesso de chuva · SecaEExcesso = Seca e excesso de chuva */
+export type RiscoCoberto = "Seca" | "ExcessoChuva" | "SecaEExcesso"
+
+export interface RiscoLocalizacaoResponse {
+  codigo?: string | null
+  nome?: string | null
+  tipo?: TipoFonteChuva
+  provincia?: Provincia
+  provinciaNome?: string | null
+  latitude?: number
+  longitude?: number
+  virtual?: boolean
+  estado?: EstadoLocalizacao
+  estadoNome?: string | null
+  perdaEsperada?: number | null
+  desvioPadrao?: number | null
+  frequencia?: number | null
+  anos?: number
+  piorAno?: number | null
+  normalMm?: number | null
+  taxaComercialPct?: number | null
+  lambda?: number
+  confirmacao?: EstadoConfirmacao
+  confirmacaoTexto?: string | null
+  nota?: string | null
+}
+
+export interface RiscoLocalizacoesResponse {
+  cultura?: Cultura
+  taxaMaximaPct?: number
+  localizacoes?: Array<RiscoLocalizacaoResponse> | null
+}
+
+export interface RiscoResponse {
+  perdaEsperada?: number
+  desvioPadrao?: number
+  frequencia?: number
+  anosComPagamento?: number
+  anosTotal?: number
+  piorAno?: number
+  piorAnoMm?: number
+  piorAnoTaxa?: number
+  frase?: string | null
+  lambda?: number
+  lambdaMotivo?: string | null
+  serieCompletada?: boolean
+  estado?: EstadoLocalizacao
+  estadoNome?: string | null
+  percentisMm?: {
+    [chave: string]: number
+  } | null
+  anos?: Array<AnoRisco> | null
+}
 
 export interface RotaRecursoResponse {
   recurso?: string | null
@@ -3222,23 +3374,6 @@ export interface SessaoResponse {
 
 export type Severidade = "Erro" | "Aviso"
 
-export interface SimulacaoImpactoResponse {
-  valido?: boolean
-  erros?: Array<string> | null
-  premioExemplo?: PremioExemploResponse | null
-  impactoApolices?: Array<ImpactoApoliceResponse> | null
-  resumo?: ResumoImpactoResponse | null
-  aviso?: string | null
-}
-
-export interface SimularGatilhoMultiFonteRequest {
-  faseId?: string | null
-  gatilhoExcessoMm?: number | null
-  saidaExcessoMm?: number | null
-  leituras?: Array<LeituraFonteSimuladaRequest> | null
-  persistirEvento?: boolean
-}
-
 export interface SimularPagamentoRequest {
   metodo?: MetodoPagamento | null
 }
@@ -3292,6 +3427,9 @@ export interface TemperaturaResponse {
 /** DadosInsuficientes = Dados insuficientes · IndemnizacaoAcimaDoLimite = Indemnização acima do limite · Reclamacao = Reclamação · Outro */
 export type TipoCaso = "DadosInsuficientes" | "IndemnizacaoAcimaDoLimite" | "Reclamacao" | "Outro"
 
+/** Iban = IBAN · MulticaixaExpress = Multicaixa Express */
+export type TipoContaPagamento = "Iban" | "MulticaixaExpress"
+
 /** AutorizarPagamento = Autorizar pagamento · SuspenderPagamento = Suspender pagamento · RetomarPagamento = Retomar pagamento · ReprocessarAvaliacao = Reprocessar avaliação · PedirInformacao = Pedir informação ao agricultor · Encerrar = Encerrar caso */
 export type TipoDecisaoCaso = "AutorizarPagamento" | "SuspenderPagamento" | "RetomarPagamento" | "ReprocessarAvaliacao" | "PedirInformacao" | "Encerrar"
 
@@ -3304,6 +3442,8 @@ export type TipoEvento = "ChuvaDiaria" | "AlertaSeca"
 /** Criacao = Criação · Mensagem · Decisao = Decisão · Sistema */
 export type TipoEventoCaso = "Criacao" | "Mensagem" | "Decisao" | "Sistema"
 
+export type TipoEventoIndice = "Seca" | "Excesso"
+
 /** EntradaComSucesso = Entrada com sucesso · EntradaFalhada = Entrada falhada · BloqueioTemporario = Bloqueio temporário · RefreshReutilizado = Refresh reutilizado · ContaCriada = Conta criada · EstadoContaAlterado = Estado da conta alterado · PalavraPasseAlterada = Palavra-passe alterada · Saida = Saída · ChaveAssinaturaRodada = Chave de assinatura rodada */
 export type TipoEventoSeguranca = "EntradaComSucesso" | "EntradaFalhada" | "BloqueioTemporario" | "RefreshReutilizado" | "ContaCriada" | "EstadoContaAlterado" | "PalavraPasseAlterada" | "Saida" | "ChaveAssinaturaRodada"
 
@@ -3315,9 +3455,6 @@ export type TipoFonteDados = "Estacao" | "Grelha" | "Reanalise"
 
 /** Ausencia = Agricultor ausente · Acesso = Sem acesso ao local · Seguranca = Condições de segurança · Outro = Outro motivo */
 export type TipoImpedimento = "Ausencia" | "Acesso" | "Seguranca" | "Outro"
-
-/** AcumuladaMm = Chuva acumulada · Cdd = Dias secos seguidos (CDD) · Spi = Índice padronizado de precipitação (SPI) · ExcessoMm = Excesso de chuva acumulada */
-export type TipoIndice = "AcumuladaMm" | "Cdd" | "Spi" | "ExcessoMm"
 
 /** Estacao = Estação · Celula = Célula de grelha */
 export type TipoLocalObservacao = "Estacao" | "Celula"
@@ -3445,14 +3582,12 @@ export interface ValorSerieNossaResponse {
   qualidade?: QualidadeObservacao
 }
 
-export interface ValoresPremioResponse {
-  puro?: number
-  margem?: number
-  imposto?: number
-  total?: number
+export interface VersoesApolice {
+  produtoId?: string
+  produtoVersao?: number
+  parametros?: string | null
+  dados?: string | null
 }
-
-export type VarianteRecusa = "CulturaSemProduto" | "ForaDoPrazo"
 
 export interface VigenciaResponse {
   inicio?: string
@@ -3546,15 +3681,15 @@ export interface ZonaParcelaResponse {
 export const CAMINHOS_API = [
   "/api/v1/agricultores",
   "/api/v1/agricultores/{id}",
+  "/api/v1/agricultores/{id}/conta-pagamento",
   "/api/v1/apolices",
   "/api/v1/apolices/{id}",
-  "/api/v1/apolices/{id}/avaliacao-fontes",
-  "/api/v1/apolices/{id}/avaliacao-fontes/simular",
   "/api/v1/apolices/{id}/clima",
+  "/api/v1/apolices/{id}/endossos",
   "/api/v1/apolices/{id}/eventos",
   "/api/v1/apolices/{id}/explicacao",
   "/api/v1/apolices/{id}/indemnizacao/pagamento-simulado",
-  "/api/v1/apolices/{id}/pagamento-simulado",
+  "/api/v1/apolices/{id}/indice",
   "/api/v1/apolices/{id}/pagamentos",
   "/api/v1/assuntocaso",
   "/api/v1/atribuicoes",
@@ -3589,7 +3724,6 @@ export const CAMINHOS_API = [
   "/api/v1/casos/{id}/triagem",
   "/api/v1/catalogos",
   "/api/v1/catalogos/culturas",
-  "/api/v1/catalogos/indices",
   "/api/v1/catalogos/municipios",
   "/api/v1/catalogos/provincias",
   "/api/v1/catalogos/regioes",
@@ -3606,8 +3740,6 @@ export const CAMINHOS_API = [
   "/api/v1/dados/estado",
   "/api/v1/demo",
   "/api/v1/demo/carteira",
-  "/api/v1/demo/cenarios/{cenario}",
-  "/api/v1/demo/cenarios/{cenario}/avancar",
   "/api/v1/demo/fluxo/{cenario}",
   "/api/v1/donoanexo",
   "/api/v1/ecras/apolice/{id}",
@@ -3624,7 +3756,6 @@ export const CAMINHOS_API = [
   "/api/v1/estacoes/{id}/qualidade",
   "/api/v1/estacoes/{id}/serie",
   "/api/v1/estadoapolice",
-  "/api/v1/estadoavaliacaofase",
   "/api/v1/estadocalibracao",
   "/api/v1/estadocaso",
   "/api/v1/estadocobertura",
@@ -3635,6 +3766,7 @@ export const CAMINHOS_API = [
   "/api/v1/estadoeventosinistro",
   "/api/v1/estadofonte",
   "/api/v1/estadoindemnizacao",
+  "/api/v1/estadolocalizacao",
   "/api/v1/estadolocalobservacao",
   "/api/v1/estadolote",
   "/api/v1/estadomapeamento",
@@ -3654,12 +3786,16 @@ export const CAMINHOS_API = [
   "/api/v1/estadovisita",
   "/api/v1/estadovistoria",
   "/api/v1/eventos",
+  "/api/v1/eventos/duplicados",
   "/api/v1/eventos/gerar",
   "/api/v1/eventos/gerar-automatico",
   "/api/v1/eventos/ggpen/alerta",
   "/api/v1/eventos/inamet/chuva",
+  "/api/v1/eventos/inamet/quarentena",
+  "/api/v1/eventos/inamet/quarentena/{id}/decisao",
   "/api/v1/eventos/inamet/temperaturas/{estacaoId}",
   "/api/v1/eventos/monitorizacao",
+  "/api/v1/eventos/risco-base",
   "/api/v1/eventos/sinistros",
   "/api/v1/eventos/{id}",
   "/api/v1/eventos/{id}/decisao",
@@ -3667,6 +3803,7 @@ export const CAMINHOS_API = [
   "/api/v1/eventos/{id}/pagamento-simulado",
   "/api/v1/eventos/{id}/pagamento-simulado/confirmar",
   "/api/v1/eventos/{id}/recalculo",
+  "/api/v1/eventos/{id}/reproduzir",
   "/api/v1/explicacao",
   "/api/v1/fazendas",
   "/api/v1/fazendas/{id}",
@@ -3759,6 +3896,7 @@ export const CAMINHOS_API = [
   "/api/v1/parcelas",
   "/api/v1/parcelas/{id}",
   "/api/v1/parcelas/{id}/culturas",
+  "/api/v1/parcelas/{id}/geometria",
   "/api/v1/parcelas/{id}/limites",
   "/api/v1/parcelas/{id}/zona",
   "/api/v1/passomissao",
@@ -3767,7 +3905,6 @@ export const CAMINHOS_API = [
   "/api/v1/prioridadecaso",
   "/api/v1/prioridadefila",
   "/api/v1/produtos",
-  "/api/v1/produtos/{id}/simular-impacto",
   "/api/v1/produtos/{id}/versoes",
   "/api/v1/propostas",
   "/api/v1/propostas/{id}",
@@ -3787,19 +3924,22 @@ export const CAMINHOS_API = [
   "/api/v1/referenciamargem",
   "/api/v1/referencias/{referencia}",
   "/api/v1/regiaoclimatica",
+  "/api/v1/risco/acumulacao",
+  "/api/v1/risco/localizacoes",
   "/api/v1/riscocoberto",
   "/api/v1/saudedados",
   "/api/v1/sincronizacao/estado",
   "/api/v1/tipocaso",
+  "/api/v1/tipocontapagamento",
   "/api/v1/tipodecisaocaso",
   "/api/v1/tipoentidadeparametro",
   "/api/v1/tipoevento",
   "/api/v1/tipoeventocaso",
+  "/api/v1/tipoeventoindice",
   "/api/v1/tipoeventoseguranca",
   "/api/v1/tipofontechuva",
   "/api/v1/tipofontedados",
   "/api/v1/tipoimpedimento",
-  "/api/v1/tipoindice",
   "/api/v1/tipolocalobservacao",
   "/api/v1/tipomissao",
   "/api/v1/tiponotificacao",
@@ -3825,15 +3965,15 @@ export type CaminhoApi = (typeof CAMINHOS_API)[number]
 export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'>> = {
   "/api/v1/agricultores": ['GET', 'POST'],
   "/api/v1/agricultores/{id}": ['GET'],
-  "/api/v1/apolices": ['GET', 'POST'],
+  "/api/v1/agricultores/{id}/conta-pagamento": ['GET', 'PUT'],
+  "/api/v1/apolices": ['GET'],
   "/api/v1/apolices/{id}": ['GET'],
-  "/api/v1/apolices/{id}/avaliacao-fontes": ['GET'],
-  "/api/v1/apolices/{id}/avaliacao-fontes/simular": ['POST'],
   "/api/v1/apolices/{id}/clima": ['GET'],
+  "/api/v1/apolices/{id}/endossos": ['GET', 'POST'],
   "/api/v1/apolices/{id}/eventos": ['GET'],
   "/api/v1/apolices/{id}/explicacao": ['GET'],
   "/api/v1/apolices/{id}/indemnizacao/pagamento-simulado": ['POST'],
-  "/api/v1/apolices/{id}/pagamento-simulado": ['POST'],
+  "/api/v1/apolices/{id}/indice": ['GET'],
   "/api/v1/apolices/{id}/pagamentos": ['GET'],
   "/api/v1/assuntocaso": ['GET'],
   "/api/v1/atribuicoes": ['GET'],
@@ -3868,7 +4008,6 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/casos/{id}/triagem": ['POST'],
   "/api/v1/catalogos": ['GET'],
   "/api/v1/catalogos/culturas": ['GET'],
-  "/api/v1/catalogos/indices": ['GET'],
   "/api/v1/catalogos/municipios": ['GET'],
   "/api/v1/catalogos/provincias": ['GET'],
   "/api/v1/catalogos/regioes": ['GET'],
@@ -3885,8 +4024,6 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/dados/estado": ['GET'],
   "/api/v1/demo": ['DELETE'],
   "/api/v1/demo/carteira": ['POST'],
-  "/api/v1/demo/cenarios/{cenario}": ['POST'],
-  "/api/v1/demo/cenarios/{cenario}/avancar": ['POST'],
   "/api/v1/demo/fluxo/{cenario}": ['POST'],
   "/api/v1/donoanexo": ['GET'],
   "/api/v1/ecras/apolice/{id}": ['GET'],
@@ -3903,7 +4040,6 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/estacoes/{id}/qualidade": ['GET'],
   "/api/v1/estacoes/{id}/serie": ['GET'],
   "/api/v1/estadoapolice": ['GET'],
-  "/api/v1/estadoavaliacaofase": ['GET'],
   "/api/v1/estadocalibracao": ['GET'],
   "/api/v1/estadocaso": ['GET'],
   "/api/v1/estadocobertura": ['GET'],
@@ -3914,6 +4050,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/estadoeventosinistro": ['GET'],
   "/api/v1/estadofonte": ['GET'],
   "/api/v1/estadoindemnizacao": ['GET'],
+  "/api/v1/estadolocalizacao": ['GET'],
   "/api/v1/estadolocalobservacao": ['GET'],
   "/api/v1/estadolote": ['GET'],
   "/api/v1/estadomapeamento": ['GET'],
@@ -3933,12 +4070,16 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/estadovisita": ['GET'],
   "/api/v1/estadovistoria": ['GET'],
   "/api/v1/eventos": ['GET'],
+  "/api/v1/eventos/duplicados": ['GET'],
   "/api/v1/eventos/gerar": ['POST'],
   "/api/v1/eventos/gerar-automatico": ['POST'],
   "/api/v1/eventos/ggpen/alerta": ['POST'],
   "/api/v1/eventos/inamet/chuva": ['POST'],
+  "/api/v1/eventos/inamet/quarentena": ['GET'],
+  "/api/v1/eventos/inamet/quarentena/{id}/decisao": ['POST'],
   "/api/v1/eventos/inamet/temperaturas/{estacaoId}": ['GET'],
   "/api/v1/eventos/monitorizacao": ['GET'],
+  "/api/v1/eventos/risco-base": ['GET'],
   "/api/v1/eventos/sinistros": ['GET'],
   "/api/v1/eventos/{id}": ['GET'],
   "/api/v1/eventos/{id}/decisao": ['POST'],
@@ -3946,6 +4087,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/eventos/{id}/pagamento-simulado": ['POST'],
   "/api/v1/eventos/{id}/pagamento-simulado/confirmar": ['POST'],
   "/api/v1/eventos/{id}/recalculo": ['GET'],
+  "/api/v1/eventos/{id}/reproduzir": ['GET'],
   "/api/v1/explicacao": ['GET'],
   "/api/v1/fazendas": ['GET', 'POST'],
   "/api/v1/fazendas/{id}": ['GET', 'PUT'],
@@ -4038,6 +4180,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/parcelas": ['GET', 'POST'],
   "/api/v1/parcelas/{id}": ['GET', 'PUT'],
   "/api/v1/parcelas/{id}/culturas": ['GET', 'PUT'],
+  "/api/v1/parcelas/{id}/geometria": ['PUT'],
   "/api/v1/parcelas/{id}/limites": ['GET'],
   "/api/v1/parcelas/{id}/zona": ['GET'],
   "/api/v1/passomissao": ['GET'],
@@ -4046,7 +4189,6 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/prioridadecaso": ['GET'],
   "/api/v1/prioridadefila": ['GET'],
   "/api/v1/produtos": ['GET'],
-  "/api/v1/produtos/{id}/simular-impacto": ['POST'],
   "/api/v1/produtos/{id}/versoes": ['GET', 'POST'],
   "/api/v1/propostas": ['GET', 'POST'],
   "/api/v1/propostas/{id}": ['GET'],
@@ -4066,19 +4208,22 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/referenciamargem": ['GET'],
   "/api/v1/referencias/{referencia}": ['GET'],
   "/api/v1/regiaoclimatica": ['GET'],
+  "/api/v1/risco/acumulacao": ['GET'],
+  "/api/v1/risco/localizacoes": ['GET'],
   "/api/v1/riscocoberto": ['GET'],
   "/api/v1/saudedados": ['GET'],
   "/api/v1/sincronizacao/estado": ['GET'],
   "/api/v1/tipocaso": ['GET'],
+  "/api/v1/tipocontapagamento": ['GET'],
   "/api/v1/tipodecisaocaso": ['GET'],
   "/api/v1/tipoentidadeparametro": ['GET'],
   "/api/v1/tipoevento": ['GET'],
   "/api/v1/tipoeventocaso": ['GET'],
+  "/api/v1/tipoeventoindice": ['GET'],
   "/api/v1/tipoeventoseguranca": ['GET'],
   "/api/v1/tipofontechuva": ['GET'],
   "/api/v1/tipofontedados": ['GET'],
   "/api/v1/tipoimpedimento": ['GET'],
-  "/api/v1/tipoindice": ['GET'],
   "/api/v1/tipolocalobservacao": ['GET'],
   "/api/v1/tipomissao": ['GET'],
   "/api/v1/tiponotificacao": ['GET'],

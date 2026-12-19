@@ -12,7 +12,7 @@ import { Icone } from '../../componentes/Icone'
 import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
 import { VistoriaProposta } from './Vistoria'
-import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, EtiquetaIlustrativa, FaixaSimulado, ListaPaginada, mensagemDeErro, mm, numero, percentagem, plural, Separadores } from '../kit'
+import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, EtiquetaIlustrativa, FaixaSimulado, ListaPaginada, mensagemDeErro, Metricas, mm, numero, plural, Separadores } from '../kit'
 
 function useAccao() {
   const [erro, setErro] = useState('')
@@ -76,7 +76,7 @@ export function Agricultores() {
           } catch (x) { setErro(mensagemDeErro(x)) }
         }} title="Exporta até 100 agricultores, conforme o limite da API"><Icone nome="documento" tamanho={16} /> Exportar</button>
       </div>
-      {filtrosAbertos && <div className="nossa-filtro-expandido agricultores-filtros"><label><span>Província</span><select value={provincia} onChange={(e) => setProvincia(e.target.value)}><option value="">Todas as províncias</option>{(provincias.dados ?? []).map((p) => <option key={p.codigo} value={p.codigo}>{p.nome}</option>)}</select></label><label><span>Estado da carteira</span><select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="">Todos</option><option value="Activo">Com apólices activas</option><option value="Inactivo">Sem apólices activas</option></select></label><button className="botao-texto" onClick={() => { setProvincia(''); setEstado('') }}>Limpar filtros</button></div>}
+      {filtrosAbertos && <div className="nossa-filtro-expandido agricultores-filtros"><label><span>Província</span><select value={provincia} onChange={(e) => setProvincia(e.target.value)}><option value="">Todas as províncias</option>{(provincias.dados ?? []).map((p) => <option key={p.codigo} value={p.codigo ?? undefined}>{p.nome}</option>)}</select></label><label><span>Estado da carteira</span><select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="">Todos</option><option value="Activo">Com apólices activas</option><option value="Inactivo">Sem apólices activas</option></select></label><button className="botao-texto" onClick={() => { setProvincia(''); setEstado('') }}>Limpar filtros</button></div>}
       {!novoAberto && <Erro texto={erro} />}
       <Bloco className="agricultores-lista-bloco">
         <Cabecalho kicker="N02 · LISTA OPERACIONAL" titulo="Agricultores" accoes={<span className="agricultores-atualizado"><i /> Contactos mascarados</span>} />
@@ -136,7 +136,7 @@ export function Produtos() {
   }), [produtosMvp, pesquisa, estado, cultura])
   const culturas = useMemo(() => [...new Set(produtosMvp.map((x) => nomeCulturaMvp(x.cultura, x.culturaNome)))].sort((a, b) => a.localeCompare(b, 'pt-PT')), [produtosMvp])
   function exportar() {
-    const linhas = [['Referência', 'Produto', 'Cultura', 'Região', 'Versão', 'Taxa de prémio', 'Capital por hectare (AOA)', 'Apólices em vigor', 'Estado'], ...produtos.map((x) => [x.id, x.nome, nomeCulturaMvp(x.cultura, x.culturaNome), x.regiaoNome, x.versao, x.taxaPremio, x.capitalPorHectare, x.apolicesEmVigor, x.activo ? 'Activo' : 'Inactivo'])]
+    const linhas = [['Referência', 'Produto', 'Cultura', 'Região', 'Versão', 'Aprovação automática até (AOA)', 'Apólices em vigor', 'Estado'], ...produtos.map((x) => [x.id, x.nome, nomeCulturaMvp(x.cultura, x.culturaNome), x.regiaoNome, x.versao, x.limiteAutorizacaoAutomatica, x.apolicesEmVigor, x.activo ? 'Activo' : 'Inactivo'])]
     const csv = linhas.map((linha) => linha.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')
     const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a'); link.href = url; link.download = 'produtos.csv'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -154,16 +154,16 @@ export function Produtos() {
       <Bloco className="produtos-lista-bloco">
         <Cabecalho kicker="N04 · LISTA OPERACIONAL" titulo="Produtos" accoes={<span className="agricultores-atualizado"><i /> Dados actualizados</span>} />
         <Conteudo pedido={p} vazio={() => produtosMvp.length === 0 ? <Vazio titulo="Sem produtos disponíveis para as culturas suportadas" /> : produtos.length === 0 ? <Vazio titulo="Nenhum produto corresponde aos filtros" /> : null}>
-          {() => <div className="tabela-rolar"><table className="tabela produtos-tabela"><thead><tr><th>Referência</th><th>Produto / cobertura</th><th>Cultura</th><th>Região</th><th>Versão</th><th className="num">Taxa</th><th className="num">Capital/ha</th><th className="num">Apólices</th><th>Estado</th><th><span className="sr-only">Acções</span></th></tr></thead><tbody>
-            {produtos.map((x) => <tr key={x.id}><td><strong className="produto-referencia" title={x.id ?? undefined}>{x.id ? x.id.slice(0, 8).toUpperCase() : '—'}</strong></td><td><strong>{x.nome ?? 'Produto sem nome'}</strong>{x.demo && <small><EtiquetaIlustrativa estado="Ilustrativo" /></small>}</td><td>{nomeCulturaMvp(x.cultura, x.culturaNome)}</td><td>{x.regiaoNome ?? x.regiaoCodigo ?? 'Todas'}</td><td>v{numero(x.versao ?? 0)}</td><td className="num">{percentagem(x.taxaPremio ?? 0)}</td><td className="num">{aoa(x.capitalPorHectare ?? 0, { casas: false })}</td><td className="num">{numero(x.apolicesEmVigor ?? 0)}</td><td><Etiqueta estado={x.activo ? 'Activo' : 'Inactivo'} /></td><td><button className="produtos-ver" aria-label={`Ver produto ${x.nome ?? ''}`} title="Ver produto" onClick={() => setSeleccionado(x)}><Icone nome="avancar" tamanho={16} /></button></td></tr>)}
+          {() => <div className="tabela-rolar"><table className="tabela produtos-tabela"><thead><tr><th>Referência</th><th>Produto / cobertura</th><th>Cultura</th><th>Região</th><th>Versão</th><th className="num">Aprovação automática até</th><th className="num">Apólices</th><th>Estado</th><th><span className="sr-only">Acções</span></th></tr></thead><tbody>
+            {produtos.map((x) => <tr key={x.id}><td><strong className="produto-referencia" title={x.id ?? undefined}>{x.id ? x.id.slice(0, 8).toUpperCase() : '—'}</strong></td><td><strong>{x.nome ?? 'Produto sem nome'}</strong>{x.demo && <small><EtiquetaIlustrativa estado="Ilustrativo" /></small>}</td><td>{nomeCulturaMvp(x.cultura, x.culturaNome)}</td><td>{x.regiaoNome ?? x.regiaoCodigo ?? 'Todas'}</td><td>v{numero(x.versao ?? 0)}</td><td className="num">{aoa(x.limiteAutorizacaoAutomatica ?? 0, { casas: false })}</td><td className="num">{numero(x.apolicesEmVigor ?? 0)}</td><td><Etiqueta estado={x.activo ? 'Activo' : 'Inactivo'} /></td><td><button className="produtos-ver" aria-label={`Ver produto ${x.nome ?? ''}`} title="Ver produto" onClick={() => setSeleccionado(x)}><Icone nome="avancar" tamanho={16} /></button></td></tr>)}
           </tbody></table></div>}
         </Conteudo>
       </Bloco>
       <p className="nossa-permissoes-aviso"><Icone nome="escudo" tamanho={17} /><span><strong>Âmbito e permissões aplicados</strong><small>Os produtos e as regiões apresentados seguem as regras da carteira. Alterações de parâmetros e publicação de versões exigem as permissões correspondentes.</small></span></p>
       {seleccionado && <div className="nossa-modal" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSeleccionado(null) }}><section className="dialogo-fazenda-form produto-ficha" role="dialog" aria-modal="true" aria-labelledby="produto-ficha-titulo">
         <header><p className="agricultor-mini-kicker">N04 · FICHA DO PRODUTO · V{seleccionado.versao ?? 0}</p><h2 id="produto-ficha-titulo">{seleccionado.nome ?? 'Produto'}</h2><p className="secundario">{nomeCulturaMvp(seleccionado.cultura, seleccionado.culturaNome)} · {seleccionado.regiaoNome ?? seleccionado.regiaoCodigo ?? 'Todas as regiões'}</p></header>
-        <div className="nossa-detalhes-grelha"><article><span>Taxa de prémio</span><strong>{percentagem(seleccionado.taxaPremio ?? 0)}</strong></article><article><span>Capital por hectare</span><strong>{aoa(seleccionado.capitalPorHectare ?? 0, { casas: false })}</strong></article><article><span>Apólices em vigor</span><strong>{numero(seleccionado.apolicesEmVigor ?? 0)}</strong></article><article><span>Raio máximo da estação</span><strong>{seleccionado.raioMaximoEstacaoKm ? `${numero(seleccionado.raioMaximoEstacaoKm)} km` : '—'}</strong></article></div>
-        {!!seleccionado.fases?.length && <section className="produto-fases"><h3>Fases de cobertura</h3>{seleccionado.fases.map((fase, i) => <article key={fase.id ?? fase.indice ?? i}><strong>{fase.nome ?? `Fase ${i + 1}`}</strong><span>Dias {fase.diaInicio ?? '—'}–{fase.diaFim ?? '—'} · Peso {percentagem(fase.pesoCapital ?? 0)}</span><small>{fase.indiceNome ?? fase.indice ?? 'Índice'} · gatilho {numero(fase.gatilhoMm ?? 0)} mm · saída {numero(fase.saidaMm ?? 0)} mm</small></article>)}</section>}
+        <div className="nossa-detalhes-grelha"><article><span>Aprovação automática até</span><strong>{aoa(seleccionado.limiteAutorizacaoAutomatica ?? 0, { casas: false })}</strong></article><article><span>Apólices em vigor</span><strong>{numero(seleccionado.apolicesEmVigor ?? 0)}</strong></article></div>
+        <p className="secundario">O período, o capital por hectare, o prémio e a tabela de indemnizações vêm dos parâmetros em vigor.</p>
         {seleccionado.avisos?.length ? <div className="pilha">{seleccionado.avisos.map((x) => <p key={x} className="estado estado-aviso">{x}</p>)}</div> : null}
         <div className="dialogo-accoes"><Link className="botao botao-sec" to="/nossa/parametros">Regras e versões</Link><button className="botao botao-sec" onClick={() => setSeleccionado(null)}>Fechar</button></div>
       </section></div>}
@@ -235,7 +235,7 @@ export function Pagamentos() {
         <Cabecalho kicker="FINANCEIRO" titulo="Pagamentos de indemnização" accoes={<label className="campo"><span>Estado</span><select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="">Todos</option><option value="AAutorizar">A autorizar</option><option value="Reservada">Reservada</option><option value="Enviada">Enviada</option><option value="Recebida">Recebida</option><option value="Rejeitada">Rejeitada</option><option value="Excepcao">Excepção</option></select></label>} />
         <ListaPaginada carregar={(p, t, sig) => staff.pagamentos(p, t, { estado: estado || undefined }, { signal: sig })} deps={[estado]} singular="pagamento" pluralNome="pagamentos" vazio={{ titulo: 'Sem pagamentos' }}>
           {(itens, recarregar) => <div className="pilha">{itens.map((p) => <article key={p.id} className="bloco">
-            <Cabecalho kicker={p.referencia ?? undefined} titulo={`${aoa(p.valor ?? 0)} · ${p.agricultor?.nome ?? ''}`} accoes={<Etiqueta estado={p.estado} nome={estadoPagamentoTexto(p.estado, p.estadoNome)} />}>{p.apoliceReferencia} · {p.eventoReferencia} · {p.provincia} · criado por {p.criadoPor ?? 'sistema'} em {dataHora(p.criadoEm)}</Cabecalho>
+            <Cabecalho kicker={p.referencia ?? undefined} titulo={`${aoa(p.valor ?? 0)} · ${p.agricultor?.nome ?? ''}`} accoes={<Etiqueta estado={p.estado} nome={estadoPagamentoTexto(p.estado, p.estadoNome)} />}>{p.apoliceReferencia} · {p.eventoReferencia} · {p.provincia} · criado por {p.criadoPor ?? 'sistema'} em {dataHora(p.criadoEm)}{p.prazo && ` · pagar até ${data(p.prazo)}`}{p.contaDestino && ` · ${p.contaDestino}`}</Cabecalho>
             <button className="botao-texto" onClick={() => setAberto(aberto === p.id ? '' : p.id!)}>{aberto === p.id ? 'Fechar' : 'Ver cálculo e decidir'}</button>
             {aberto === p.id && <PagamentoDetalhe id={p.id!} onMudou={recarregar} />}
           </article>)}</div>}
@@ -275,20 +275,66 @@ function PagamentoDetalhe({ id, onMudou }: { id: string; onMudou: () => void }) 
 }
 
 // ---------- N09 ----------
+type AbaEventos = 'fila' | 'todos' | 'duplicados' | 'risco'
+const contagem = (v?: number) => (v == null ? '…' : numero(v))
+const pontos = (v?: number | null) => (v == null ? '—' : `${numero(v)}%`)
+
+/** Eventos do Anexo A.5 a A.7: fila do Operador, todos os eventos, duplicados rejeitados e alertas de risco de base. */
 export function Eventos() {
-  const [aberto, setAberto] = useState('')
+  const s = useSessao()
+  const [aba, setAba] = useState<AbaEventos>(temPermissao(s, 'PodeDecidir') ? 'fila' : 'todos')
+  const [versao, setVersao] = useState(0)
+  const mudou = () => setVersao((v) => v + 1)
+  const duplicados = usePedido((sig) => staff.duplicados({ signal: sig }), [])
+  const risco = usePedido((sig) => staff.riscoBase({ signal: sig }), [])
+  const totais = usePedido(async (sig) => {
+    const [todos, fila, pagamentos] = await Promise.all([staff.eventos(1, 1, {}, { signal: sig }), staff.eventos(1, 1, { estado: 'EmRevisao' }, { signal: sig }), staff.pagamentos(1, 1, {}, { signal: sig })])
+    return { todos: todos.total, fila: fila.total, pagamentos: pagamentos.total }
+  }, [versao])
   return (
-    <Bloco>
-      <Cabecalho kicker="CLIMA" titulo="Eventos de chuva">Cada evento compara a fonte principal com o limite da apólice.</Cabecalho>
-      <ListaPaginada carregar={(p, t, s) => staff.eventos(p, t, {}, { signal: s })} singular="evento" pluralNome="eventos" vazio={{ titulo: 'Sem eventos' }}>
-        {(itens, recarregar) => <div className="pilha">{itens.map((e) => <article key={e.id} className="bloco">
-          <Cabecalho kicker={e.referencia ?? undefined} titulo={`${e.agricultor?.nome ?? ''} · ${e.apoliceReferencia ?? e.apoliceNumero ?? ''}`} accoes={<Etiqueta estado={e.estado} nome={e.estadoNome} />}>{data(e.janelaInicio)} a {data(e.janelaFim)} · {e.provincia} · chuva {mm(e.chuvaMm ?? 0)} (normal {mm(e.normalMm ?? 0)}) · nível {e.nivel ?? '—'} · {aoa(e.valorCalculado ?? 0)}{e.consenso && ` · consenso ${e.consenso}`}</Cabecalho>
-          <button className="botao-texto" onClick={() => setAberto(aberto === e.id ? '' : e.id!)}>{aberto === e.id ? 'Fechar' : 'Ver passos e decidir'}</button>
-          {aberto === e.id && <EventoDetalhe id={e.id!} onMudou={recarregar} />}
-        </article>)}</div>}
-      </ListaPaginada>
-    </Bloco>
+    <div className="pilha-g">
+      <Metricas itens={[
+        { rotulo: 'Eventos', valor: contagem(totais.dados?.todos) },
+        { rotulo: 'À espera do Operador', valor: contagem(totais.dados?.fila) },
+        { rotulo: 'Pagamentos', valor: contagem(totais.dados?.pagamentos), nota: <Link to="/nossa/pagamentos">Ver pagamentos</Link> },
+        { rotulo: 'Duplicados rejeitados', valor: contagem(duplicados.dados?.length) },
+        { rotulo: 'Alertas de risco de base', valor: contagem(risco.dados?.length) },
+      ]} />
+      <Separadores<AbaEventos> activa={aba} onMudar={setAba} abas={[['fila', 'Fila do Operador'], ['todos', 'Todos os eventos'], ['duplicados', 'Duplicados'], ['risco', 'Risco de base']]} />
+      {aba === 'fila' && <ListaEventos key="fila" estado="EmRevisao" titulo="Casos à espera do Operador" texto="Falhou pelo menos uma condição da aprovação automática. O motivo está em cada caso." vazio="Nenhum caso à espera" onMudou={mudou} />}
+      {aba === 'todos' && <ListaEventos key="todos" titulo="Eventos de chuva" texto="Um evento por apólice, campanha, tipo e nível." vazio="Sem eventos" onMudou={mudou} />}
+      {aba === 'duplicados' && <Bloco>
+        <Cabecalho kicker="CLIMA" titulo="Pedidos duplicados rejeitados">O mesmo evento pedido outra vez: foi ignorado e não gerou pagamento.</Cabecalho>
+        <Conteudo pedido={duplicados} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem pedidos duplicados" /> : null}>{(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Evento</th><th>Apólice</th><th>Pedido por</th><th>Quando</th></tr></thead><tbody>
+          {l.map((x) => <tr key={x.id}><td><strong>{x.eventoReferencia}</strong></td><td>{x.apoliceNumero}</td><td>{x.pedidoPor}</td><td>{dataHora(x.recebidoEm)}</td></tr>)}
+        </tbody></table></div>}</Conteudo>
+      </Bloco>}
+      {aba === 'risco' && <Bloco>
+        <Cabecalho kicker="CLIMA" titulo="Alertas de risco de base">O satélite da vegetação contradiz a chuva. Serve para rever o produto: não muda o valor do evento.</Cabecalho>
+        <Conteudo pedido={risco} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem alertas" /> : null}>{(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Evento</th><th>Apólice</th><th>Campanha</th><th className="num">Índice</th><th>Alerta</th></tr></thead><tbody>
+          {l.map((x) => <tr key={x.eventoId}><td><strong>{x.eventoReferencia}</strong></td><td>{x.apoliceNumero}</td><td>{x.campanha}</td><td className="num">{pontos(x.indicePct)}</td><td>{x.alerta}</td></tr>)}
+        </tbody></table></div>}</Conteudo>
+      </Bloco>}
+    </div>
   )
+}
+
+function ListaEventos({ estado, titulo, texto, vazio, onMudou }: { estado?: string; titulo: string; texto: string; vazio: string; onMudou: () => void }) {
+  const [aberto, setAberto] = useState('')
+  return <Bloco>
+    <Cabecalho kicker="CLIMA" titulo={titulo}>{texto}</Cabecalho>
+    <ListaPaginada carregar={(p, t, s) => staff.eventos(p, t, { estado }, { signal: s })} singular="evento" pluralNome="eventos" vazio={{ titulo: vazio }}>
+      {(itens, recarregar) => <div className="pilha">{itens.map((e) => <article key={e.id} className="bloco">
+        <Cabecalho kicker={`${e.referencia ?? ''}${e.campanha ? ` · CAMPANHA ${e.campanha}` : ''}`} titulo={`${e.agricultor?.nome ?? ''} · ${e.apoliceReferencia ?? e.apoliceNumero ?? ''}`} accoes={<Etiqueta estado={e.estado} nome={e.nivel || e.estado !== 'Rejeitado' ? e.estadoNome : 'Sem evento'} />}>
+          Índice {pontos(e.indicePct)} ({mm(e.chuvaMm ?? 0)} de {mm(e.normalMm ?? 0)}) · {e.tipo ? `${e.tipo === 'Seca' ? 'seca' : 'excesso'}, nível ${e.nivel}` : 'sem evento'} · {aoa(e.valorCalculado ?? 0)}
+        </Cabecalho>
+        {e.estado === 'EmRevisao' && e.motivo && <p><strong>Motivo:</strong> {e.motivo}</p>}
+        {e.alertaRiscoBase && <p className="secundario"><Icone nome="aviso" tamanho={15} /> {e.alertaRiscoBase}</p>}
+        <button className="botao-texto" aria-expanded={aberto === e.id} onClick={() => setAberto(aberto === e.id ? '' : e.id!)}>{aberto === e.id ? 'Fechar' : 'Ver fontes, condições e decisão'}</button>
+        {aberto === e.id && <EventoDetalhe id={e.id!} onMudou={() => { recarregar(); onMudou() }} />}
+      </article>)}</div>}
+    </ListaPaginada>
+  </Bloco>
 }
 
 function EventoDetalhe({ id, onMudou }: { id: string; onMudou: () => void }) {
@@ -296,17 +342,46 @@ function EventoDetalhe({ id, onMudou }: { id: string; onMudou: () => void }) {
   const d = usePedido((sig) => staff.evento(id, { signal: sig }), [id])
   const a = useAccao()
   const [motivo, setMotivo] = useState('')
-  return <Conteudo pedido={d}>{(e) => <div className="pilha">
-    <Campos itens={[['Fonte', `${e.fonte ?? '—'}${e.fonteVersao ? ` (${e.fonteVersao})` : ''}`], ['Medido em', dataHora(e.medidoEm)], ['Limítrofe', e.limitrofe ? 'Sim, revisão humana' : 'Não'], ['Duplicado', e.duplicado ? 'Sim' : 'Não'], ['Pagamento', e.referenciaPagamento ?? '—']]} />
-    {(e.passos?.length ?? 0) > 0 && <ol>{e.passos!.map((p) => <li key={p}>{p}</li>)}</ol>}
-    {(e.motivos ?? []).map((m) => <p key={m} className="secundario pequeno">{m}</p>)}
-    {e.estado === 'EmRevisao' && temPermissao(s, 'PodeHomologar') && <div className="linha">
-      <label className="campo"><span>Motivo da decisão</span><input value={motivo} onChange={(x) => setMotivo(x.target.value)} /></label>
-      <button className="botao" disabled={a.ocupado || motivo.trim().length < 5} onClick={() => a.correr(() => staff.decidirEvento(id, { aprovar: true, motivo }), () => { d.recarregar(); onMudou() })}>Aprovar</button>
-      <button className="botao botao-sec" disabled={a.ocupado || motivo.trim().length < 5} onClick={() => a.correr(() => staff.decidirEvento(id, { aprovar: false, motivo }), () => { d.recarregar(); onMudou() })}>Rejeitar</button>
-    </div>}
-    <Erro texto={a.erro} />
-  </div>}</Conteudo>
+  const [verificado, setVerificado] = useState('')
+  const decidir = (aprovar: boolean) => a.correr(() => staff.decidirEvento(id, { aprovar, motivo }), () => { setMotivo(''); d.recarregar(); onMudou() })
+  const verificar = () => a.correr(async () => {
+    const r = await staff.reproduzirEvento(id)
+    setVerificado(r.igual ? `Confere: ${aoa(r.valorRecalculado ?? 0)}, com os mesmos dados (${r.hashGravado?.slice(0, 12)}).` : `Não confere: gravado ${aoa(r.valorGuardado ?? 0)}, recalculado ${aoa(r.valorRecalculado ?? 0)}.`)
+  })
+  return <Conteudo pedido={d}>{(e) => {
+    const [principal, confirmacao] = [e.fontes?.find((f) => f.papel === 'Principal'), e.fontes?.find((f) => f.papel !== 'Principal')]
+    const diferenca = principal?.indicePct != null && confirmacao?.indicePct != null ? Math.abs(principal.indicePct - confirmacao.indicePct) : null
+    const q = e.qualidade
+    return <div className="pilha">
+      {(e.fontes?.length ?? 0) > 0 && <section><h3>Comparação das fontes</h3><div className="fontes-lado">
+        {e.fontes!.map((f) => <article key={f.papel}><small className="secundario">{f.papel}</small><strong>{pontos(f.indicePct)}</strong><span>{f.indicePct == null ? 'Sem valor' : f.nivel ?? 'Sem evento'}</span><small className="secundario">{f.fonte}</small></article>)}
+        <article><small className="secundario">Diferença</small><strong>{diferenca == null ? '—' : `${numero(diferenca)} pontos`}</strong><span>A fonte principal prevalece</span></article>
+      </div></section>}
+      {(e.condicoes?.length ?? 0) > 0 && <section><h3>Condições da aprovação automática</h3><ul className="condicoes-pagamento">
+        {e.condicoes!.map((c) => <li key={c.codigo} className={c.cumprida ? '' : 'falhou'}><Icone nome={c.cumprida ? 'certo' : 'aviso'} tamanho={17} /><span>{c.cumprida ? '' : 'Falhou: '}{c.descricao}<small>{c.detalhe}</small></span></li>)}
+      </ul></section>}
+      <Campos itens={[
+        ['Valor a pagar', aoa(e.valorCalculado ?? 0)],
+        ...((e.jaPago ?? 0) > 0 ? [['Já pago nesta campanha', aoa(e.jaPago!)] as [string, string]] : []),
+        ...(q ? [['Dados', `${q.emFalta} de ${q.dias} dias em falta, maior falha ${plural(q.maiorFalhaDias ?? 0, 'dia', 'dias')}, ${numero(q.preenchidosPct ?? 0)}% preenchidos com satélite`] as [string, string]] : []),
+        ['Regra', e.regra ?? '—'],
+        ['Versão dos dados', `${e.fonteVersao ?? '—'}${e.hashDados ? ` · ${e.hashDados.slice(0, 12)}` : ''}`],
+        ['Dados extraídos em', e.extraidoEm ? dataHora(e.extraidoEm) : '—'],
+        ['Pagamento', e.referenciaPagamento ? `${e.referenciaPagamento}${e.prazoPagamento ? `, até ${data(e.prazoPagamento)}` : ''}` : '—'],
+      ]} />
+      {e.alertaRiscoBase && <p><Icone nome="aviso" tamanho={15} /> <strong>Risco de base:</strong> {e.alertaRiscoBase}</p>}
+      {(e.passos?.length ?? 0) > 0 && <details className="apolice-condicoes"><summary>Cálculo passo a passo</summary><ol>{e.passos!.map((p) => <li key={p}>{p}</li>)}</ol></details>}
+      {e.hashDados && <div className="linha"><button className="botao botao-sec" disabled={a.ocupado} onClick={verificar}>Recalcular a partir da evidência</button>{verificado && <span role="status">{verificado}</span>}</div>}
+      {(e.decisoes?.length ?? 0) > 0 && <section><h3>Decisão registada</h3><ul>{e.decisoes!.map((x) => <li key={x.decididoEm}><strong>{x.aprovar ? 'Aprovado' : 'Rejeitado'}</strong> por {x.operador} em {dataHora(x.decididoEm)}: {x.motivo}</li>)}</ul></section>}
+      {e.estado === 'EmRevisao' && temPermissao(s, 'PodeDecidir') && <div className="linha">
+        <label className="campo"><span>Motivo da decisão</span><input value={motivo} onChange={(x) => setMotivo(x.target.value)} /></label>
+        {e.nivel != null && <button className="botao" disabled={a.ocupado || motivo.trim().length < 5} onClick={() => decidir(true)}>Aprovar {aoa(e.valorCalculado ?? 0)}</button>}
+        <button className="botao botao-sec" disabled={a.ocupado || motivo.trim().length < 5} onClick={() => decidir(false)}>{e.nivel != null ? 'Rejeitar' : 'Confirmar sem evento'}</button>
+      </div>}
+      {e.estado === 'EmRevisao' && !temPermissao(s, 'PodeDecidir') && <p className="secundario"><Icone nome="info" tamanho={15} /> Só um Operador pode decidir este caso.</p>}
+      <Erro texto={a.erro} />
+    </div>
+  }}</Conteudo>
 }
 
 // ---------- N10 ----------

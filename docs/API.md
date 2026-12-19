@@ -2,6 +2,8 @@
 
 Base: `/api/v1`. JSON em camelCase; os enums vão em texto. Os valores monetários estão em AOA. As datas vêm como `yyyy-MM-dd` e as horas em UTC (ISO 8601). Os exemplos abaixo são **respostas reais** obtidas na validação local (reduzidas a 2–3 itens por lista).
 
+> **Motor único do Anexo A (2026-12-19).** A cotação, a proposta, a apólice e a indemnização seguem `docs/Anexo_A.pdf`. Deixaram de existir o motor por fases/mm, o prémio por níveis, `POST /produtos/{id}/simular-impacto` e `/demo/cenarios/*`. Os exemplos mais abaixo com `fases`, `taxaPremio` ou `niveisIndemnizacao` são históricos. **O contrato em vigor é `docs/openapi.json`**; os pressupostos estão em `docs/PRESSUPOSTOS.md`. Rotas novas: `PUT /parcelas/{id}/geometria` (GeoJSON, ponto ou polígono), `GET /risco/localizacoes`, `GET /risco/acumulacao`, `GET|POST /apolices/{id}/endossos`.
+
 ## Cabeçalhos de demonstração
 
 | Cabeçalho | Valores | Efeito |
@@ -32,11 +34,10 @@ Base: `/api/v1`. JSON em camelCase; os enums vão em texto. Os valores monetári
 | POST | `/cotacoes` | Prémio, estação mais próxima, distância e aviso de risco de base |
 | GET/POST | `/apolices`, `/apolices/{id}` | |
 | POST | `/apolices/{id}/pagamento-simulado` | Pagamento do prémio → apólice Activa |
-| GET | `/apolices/{id}/explicacao` | Fases com `serieDiaria[{data,mm,acumuladoMm}]`, decisão e `indemnizacao` |
+| GET | `/apolices/{id}/explicacao` | `acompanhamento` do período (acumulado, índice, limites, `serieDiaria`), decisão e `indemnizacao` |
 | POST | `/apolices/{id}/indemnizacao/pagamento-simulado` | Antigo (P2); segue as mesmas regras de `/indemnizacoes/{id}/confirmar-pagamento-simulado` |
 | GET | `/produtos?incluirInactivas=false` | Por omissão, só as versões activas |
 | GET | `/produtos/{id}/versoes` | Todas as versões do produto (a mais recente primeiro) |
-| POST | `/produtos/{id}/simular-impacto` | Corpo = parâmetros. **Não grava.** Inválido → 200 com `valido:false` e `erros` |
 | POST | `/produtos/{id}/versoes` | Corpo = parâmetros + `motivo` → **201**. Funcionário. Só a partir da versão activa |
 | GET | `/casos?estado&tipo&prioridade&agricultorId` | |
 | POST | `/casos` | `{agricultorId, apoliceId?, assunto, descricao}`. Agricultor → `Reclamacao`; Funcionário → `Outro`; Inspector → 403 |
@@ -52,7 +53,7 @@ Base: `/api/v1`. JSON em camelCase; os enums vão em texto. Os valores monetári
 | GET | `/auditoria?entidade&actor&limit=100` | `actor` pesquisa parte do nome, sem distinguir maiúsculas; `entidade` ∈ Apolice, Produto, Caso, Indemnizacao, Demo |
 | GET | `/notificacoes?agricultorId&desde` · POST `/notificacoes/{id}/lida` | |
 | GET | `/eventos` · POST `/eventos/inamet/chuva` · POST `/eventos/ggpen/alerta` | Os eventos recalculam as apólices afectadas |
-| POST | `/demo/cenarios/{a\|b\|b2\|c}` · `/demo/cenarios/{cenario}/avancar` (avança a próxima fase) · `/demo/carteira` | Cria dados `[DEMO]`; idempotente |
+| POST | `/demo/fluxo/{cenario}` · `/demo/carteira` | Cria dados `[DEMO]`. Cenários: `seca`, `excessochuva`, `divergencia`, `semactivacao`, `eventoduplicado`, `falhadedados` |
 | DELETE | `/demo` | Apaga **só** os agricultores `[DEMO]` e tudo o que deles depende |
 
 ### Estados
@@ -1676,6 +1677,8 @@ Sem corpo. 200: `ApoliceResponse` com `numero: "NS-2026-000123"`, `estado: "Acti
 Erros: 409 `PREMIO_NAO_CONFIRMADO` (sem pagamento ou pagamento pendente), 409 `PROPOSTA_JA_EMITIDA` (segunda emissão), 409 `APOLICE_SOBREPOSTA` (a proposta fica `Recusada`).
 
 ### POST /eventos/gerar — Gestor, Operador
+
+> Alterado pelo Anexo A.5 a A.7: ver a última secção.
 ```json
 { "apoliceId": "c9e0…", "janelaInicio": "2027-01-01", "janelaFim": "2027-01-25", "chuvaMm": 90, "normalMm": 180,
   "fonte": "CHIRPS", "fonteVersao": "v3.0", "consenso": "Concordante", "chuvaConfirmacaoMm": null, "medidoEm": "2027-01-26", "motivoSuspensao": null }
@@ -1789,6 +1792,8 @@ Prémio: se a versão publicada do produto tiver ligados (ao publicar) todos os 
 `[DEMO] Seguro Milho Excesso de Chuva · Huíla 2026/2027`: milho, região R6 (Huíla), campanha 2026/2027, `risco` = `ExcessoChuva`, sem fases. A regra do evento lê `EXCESSO_GATILHO_PCT_NORMAL` (130) e `EXCESSO_SAIDA_PCT_NORMAL` (160), Ilustrativos, escopo Produto: abaixo do gatilho não paga; entre os dois paga em linha recta; na saída ou acima paga o capital todo. Só se escolhe com `produtoId`.
 
 ### POST /eventos/gerar — `chuvaMm`, `normalMm` e `fonte` passam a opcionais
+
+> Substituído: estes campos deixaram de existir. Ver a última secção.
 - **Sem `chuvaMm` e `normalMm`**: a chuva é a soma das pêntadas completas (`AcumuladoPentada`) do local de observação ligado à estação/célula da apólice, da fonte que decide em cada pêntada segundo o consenso; a normal é a soma do percentil `NORMAL_ESTATISTICA_PERCENTIL` da climatologia `NORMAL_PERIODO_ANO_INICIO`–`FIM`; o consenso fica `Preliminar` se decidiu a fonte de contingência; a confirmação é a soma da fonte de confirmação (se tiver todas as pêntadas). `consenso`, `chuvaConfirmacaoMm` e `fonte` do pedido são ignorados. A janela tem de coincidir com pêntadas inteiras.
 - **Com as duas**: como antes (demonstração); o evento fica com `origemDados: "manual"`.
 - Só uma das duas: 400 `CHUVA_INVALIDA`.
@@ -2021,3 +2026,17 @@ Guia completo do ecrã, com exemplos de pedido e resposta: [`front/formulario-im
 **Códigos:** `PROVINCIA_INVALIDA`, `MUNICIPIO_OBRIGATORIO`, `FICHEIRO_EM_FALTA`, `FICHEIRO_UNICO`, `FICHEIRO_COM_FORMULAS`, `COORDENADAS_INCOMPLETAS`, `COORDENADAS_INVALIDAS`, `COORDENADAS_FORA_DE_ANGOLA`, `LICENCA_INVALIDA` (400); `FICHEIRO_DEMASIADO_GRANDE` (413); `FORMATO_NAO_RECONHECIDO` (422, com `errors.colunasEncontradas` e `errors.camposEsperados`); `FICHEIRO_JA_IMPORTADO_NOUTRO_LOCAL`, `LOTE_REJEITADO`, `PREVIA_EXPIRADA` (409).
 
 **Entrada em massa retirada do contrato:** `POST /lotes/pacote`, `GET /pacotes/{id}/resumo`, `POST /pacotes/{id}/aceitar` e `POST /observacoes/importar-massa` respondem 410 `IMPORTACAO_EM_MASSA_DESACTIVADA` e não aparecem no Swagger. Voltam só com `Importacao:EmMassaActiva=true`. Autenticação e perfil verificam-se antes (401/403).
+
+## Eventos e indemnizações do Anexo A.5 a A.7 (2026-12-19)
+
+| Método | Caminho | Quem | O que faz |
+|---|---|---|---|
+| GET | `/apolices/{id}/indice` | Cliente (só a sua), Gestor, Operador | Índice dia a dia, frase do estado, limites, qualidade dos dados |
+| POST | `/eventos/gerar` | Gestor, Operador | Corpo `{ "apoliceId" }`. 409 `EVENTO_POR_DETERMINAR` antes de haver dados; repetido devolve o mesmo evento com `duplicado: true` |
+| GET | `/eventos/{id}/reproduzir` | Gestor, Operador | Recalcula a partir da evidência: `igual`, valores e os dois hashes. `/recalculo` é o nome antigo |
+| GET | `/eventos/duplicados` · `/eventos/risco-base` | Gestor, Operador | Pedidos rejeitados e alertas de risco de base |
+| GET | `/eventos/inamet/quarentena` | Gestor, Operador | Leituras negativas ou acima de 300 mm |
+| POST | `/eventos/inamet/quarentena/{id}/decisao` | Operador | `{ "confirmar", "motivo" }` |
+| GET, PUT | `/agricultores/{id}/conta-pagamento` | GET: Cliente (a sua), Operador e Gestor (número mascarado para o Gestor). PUT: Cliente e Operador | `{ "tipo": "Iban" ou "MulticaixaExpress", "numero" }`, validação simulada |
+
+`EventoSinistroResponse` ganha `condicoes`, `fontes`, `qualidade`, `jaPago`, `hashDados`, `prazoPagamento` e `alertaRiscoBase`. Códigos novos: `CONTA_PAGAMENTO_EM_FALTA`, `EVENTO_SEM_VALOR`, `LEITURA_EM_QUARENTENA`.

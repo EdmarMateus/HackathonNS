@@ -1,130 +1,123 @@
+using System.Globalization;
 using CadeLabs.Domain.Enums;
+using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Calculators;
 
+/// <summary>O que o serviço verificou fora do cálculo, para as condições de A.6.</summary>
+/// <param name="ProblemaFonte">Porque a fonte principal não serve para pagar sem Operador; nulo se está consolidada e com qualidade.</param>
+public record VerificacoesPagamento(bool ApolicePaga, bool ParcelaCoincide, string? ProblemaFonte, bool EventoNovo, bool ContaValidada);
+
 /// <summary>Entradas do cálculo de um evento: tudo o que decide fica guardado (EntradasJson) para o recálculo dar o mesmo valor.</summary>
+/// <param name="JaPagoSeca">Indemnizações de seca já aprovadas nesta campanha.</param>
+/// <param name="JaPagoExcesso">O mesmo para o excesso de chuva.</param>
+/// <param name="Niveis">Tabela de A.5 gravada na apólice (pode ter os limites de seca reduzidos).</param>
+/// <param name="MargemErroMm">Só informa (limítrofe): não é condição de A.6.</param>
 public record EntradasSinistro(
     decimal Capital,
-    decimal CapitalJaComprometido,
+    decimal JaPagoSeca,
+    decimal JaPagoExcesso,
     decimal ChuvaMm,
-    decimal? ChuvaConfirmacaoMm,
     decimal NormalMm,
-    IReadOnlyList<NivelSeveridade> Niveis,
+    IReadOnlyList<NivelIndice> Niveis,
+    decimal? ConfirmacaoIndicePct,
+    string? FonteConfirmacao,
+    decimal DiferencaMaxPp,
     decimal MargemErroMm,
-    decimal ToleranciaFontesMm,
-    decimal LimiarAprovacaoAutomaticaAoa,
-    EstadoConsensoJanela Consenso,
-    bool JanelaFechada,
-    string? MotivoSuspensao,
-    RegraExcesso? Excesso = null);
+    decimal LimiteAutomaticoAoa,
+    VerificacoesPagamento Verificacoes);
+
+/// <summary>Uma condição da aprovação automática (A.6).</summary>
+public record CondicaoPagamento(string Codigo, string Descricao, bool Cumprida, string Detalhe);
+
+public record ResultadoSinistro(TipoEventoIndice? Tipo, int? Nivel, string? NivelNome, decimal IndicePct, decimal ValorBruto, decimal JaPago, decimal Valor,
+    EstadoEventoSinistro Estado, EstadoConsensoJanela Consenso, bool Limitrofe, IReadOnlyList<CondicaoPagamento> Condicoes, IReadOnlyList<string> Motivos,
+    IReadOnlyList<string> Passos);
 
 /// <summary>
-/// Regra de excesso de chuva (produto com RiscoCoberto.ExcessoChuva): abaixo do gatilho não paga; entre o gatilho e a saída paga
-/// em linha recta; na saída ou acima paga o capital todo. Os dois em % da normal, lidos dos parâmetros EXCESSO_*.
-/// </summary>
-public record RegraExcesso(decimal GatilhoPctNormal, decimal SaidaPctNormal)
-{
-    public const string Invalida = "REGRA_EXCESSO_INVALIDA";
-
-    public void Validar()
-    {
-        if (GatilhoPctNormal <= 0 || SaidaPctNormal <= GatilhoPctNormal)
-            throw new Domain.Exceptions.ValidacaoException(Invalida, "excesso",
-                "O gatilho de excesso tem de ser positivo e a saída tem de ficar acima do gatilho (% da normal).");
-    }
-}
-
-public record ResultadoSinistro(int? Nivel, decimal ValorBruto, decimal Valor, decimal CapitalRestante, EstadoEventoSinistro Estado,
-    bool Limitrofe, IReadOnlyList<string> Motivos, IReadOnlyList<string> Passos);
-
-/// <summary>
-/// Decisão de um evento de seca ou, com <see cref="EntradasSinistro.Excesso"/>, de excesso de chuva (P6). Função pura, sem relógio nem base de dados.
-/// Valor = % do capital do pior nível atingido × capital, nunca acima do capital restante. Ordem das regras:
-/// suspensão → janela aberta (Avaliacao) → sem nível (Rejeitado) → capital esgotado, divergência, preliminar ou limítrofe
-/// (EmRevisao) → acima do limiar (Confirmado, vai ao Operador) → senão Aprovado automaticamente.
+/// Indemnização e aprovação de um evento (Anexo A.6). Função pura, sem relógio nem base de dados.
+/// Valor = capital × taxa do nível − já pago nesta campanha pelo mesmo tipo de evento; o total da apólice nunca passa o capital.
+/// Aprovado automaticamente só com todas as condições cumpridas; senão fica em revisão, com os motivos.
 /// </summary>
 public static class SinistroCalculator
 {
+    public const string EntradasAntigas = "EVENTO_ANTERIOR_AO_ANEXO_A";
+    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
+
+    public static class Codigos
+    {
+        public const string Apolice = "APOLICE_ACTIVA_E_PAGA";
+        public const string Parcela = "PARCELA_COINCIDE_COM_REFERENCIA";
+        public const string FontePrincipal = "FONTE_PRINCIPAL_CONSOLIDADA";
+        public const string Confirmacao = "FONTE_DE_CONFIRMACAO";
+        public const string EventoNovo = "EVENTO_NOVO";
+        public const string Montante = "MONTANTE_ABAIXO_DO_LIMITE";
+        public const string Conta = "CONTA_DE_PAGAMENTO_VALIDADA";
+    }
+
     public static ResultadoSinistro Avaliar(EntradasSinistro e)
     {
-        var passos = new List<string>();
-        var motivos = new List<string>();
-        var restante = Math.Max(0m, e.Capital - e.CapitalJaComprometido);
-        var pct = e.NormalMm > 0 ? e.ChuvaMm / e.NormalMm * 100m : 0m;
-        passos.Add($"Chuva acumulada {Arredondamento.Mm(e.ChuvaMm):0.0} mm = {Arredondamento.Mm(pct):0.0} % da normal de {Arredondamento.Mm(e.NormalMm):0.0} mm.");
+        if (e.Niveis is not { Count: > 0 } || e.Niveis.Any(n => !Enum.IsDefined(n.Tipo)) || e.Verificacoes is null)
+            throw new ValidacaoException(EntradasAntigas, "niveis", "Este evento foi calculado com regras anteriores: o valor guardado mantém-se, mas não se recalcula.");
+        var tabela = new TabelaIndice(e.Niveis).Validar();
+        var indice = TabelaIndice.Indice(e.ChuvaMm, e.NormalMm);
+        var nivel = tabela.Avaliar(indice);
+        var passos = new List<string> { T($"Índice = {e.ChuvaMm:0.0} mm ÷ {e.NormalMm:0.0} mm (normal) × 100 = {indice:0.0} %.") };
 
-        NivelSeveridade? nivel = null;
-        decimal bruto;
-        bool atingido;
-        IReadOnlyList<decimal> limitesMm;
-        if (e.Excesso is { } x)
-        {
-            x.Validar();
-            var fraccao = Math.Clamp((pct - x.GatilhoPctNormal) / (x.SaidaPctNormal - x.GatilhoPctNormal), 0m, 1m);
-            atingido = fraccao > 0;
-            bruto = fraccao * e.Capital;
-            limitesMm = [x.GatilhoPctNormal / 100m * e.NormalMm, x.SaidaPctNormal / 100m * e.NormalMm];
-            passos.Add(!atingido
-                ? $"Excesso: {Arredondamento.Mm(pct):0.0} % não passa o gatilho de {x.GatilhoPctNormal:0.##} % da normal: sem valor calculado."
-                : $"Excesso: ({Arredondamento.Mm(pct):0.0} % − {x.GatilhoPctNormal:0.##} %) ÷ ({x.SaidaPctNormal:0.##} % − {x.GatilhoPctNormal:0.##} %) " +
-                  $"= {fraccao * 100m:0.##} % do capital (máximo na saída) × {e.Capital:0.00} AOA = {Arredondamento.Aoa(bruto):0.00} AOA.");
-        }
+        decimal bruto = 0m, pago = 0m, valor = 0m;
+        if (nivel is null) passos.Add("Nenhum nível atingido: sem indemnização.");
         else
         {
-            var niveis = NivelSeveridade.Validar(e.Niveis);
-            nivel = NivelSeveridade.Atingido(niveis, e.ChuvaMm, e.NormalMm);
-            atingido = nivel is not null;
-            bruto = nivel is null ? 0m : nivel.CapitalPct / 100m * e.Capital;
-            limitesMm = niveis.Select(n => n.LimitePctNormal / 100m * e.NormalMm).ToList();
-            passos.Add(nivel is null
-                ? "Nenhum nível atingido: sem valor calculado."
-                : $"Nível {nivel.Nivel} (≤ {nivel.LimitePctNormal:0.##} % da normal): {nivel.CapitalPct:0.##} % × {e.Capital:0.00} AOA = {Arredondamento.Aoa(bruto):0.00} AOA.");
+            bruto = nivel.IndemnizacaoPct / 100m * e.Capital;
+            pago = nivel.Tipo == TipoEventoIndice.Seca ? e.JaPagoSeca : e.JaPagoExcesso;
+            var restante = Math.Max(0m, e.Capital - e.JaPagoSeca - e.JaPagoExcesso);
+            valor = Arredondamento.Aoa(Math.Clamp(bruto - pago, 0m, restante));
+            passos.Add(T($"{nivel.Nome} ({(nivel.Tipo == TipoEventoIndice.Seca ? "abaixo" : "acima")} de {nivel.LimitePct:0.##} %): {e.Capital:N2} Kz × {nivel.IndemnizacaoPct:0.##} % = {bruto:N2} Kz."));
+            passos.Add(T($"Menos {pago:N2} Kz já pagos nesta campanha por {(nivel.Tipo == TipoEventoIndice.Seca ? "seca" : "excesso")}: {valor:N2} Kz (o total da apólice nunca passa o capital)."));
         }
-        var valor = Arredondamento.Aoa(Math.Min(bruto, restante));
-        if (atingido)
-            passos.Add($"Capital restante {Arredondamento.Aoa(restante):0.00} AOA: valor calculado {valor:0.00} AOA.");
 
-        // Limítrofe: a chuva fica a menos de uma margem de erro de algum limite (níveis; ou gatilho e saída no excesso).
-        var limitrofe = limitesMm.Any(l => Math.Abs(e.ChuvaMm - l) <= e.MargemErroMm);
+        // Fontes: o mesmo nível, ou uma diferença menor do que o limite.
+        var nivelConf = e.ConfirmacaoIndicePct is { } c ? tabela.Avaliar(c) : null;
+        var dif = e.ConfirmacaoIndicePct is { } ci ? Math.Abs(ci - indice) : (decimal?)null;
+        var concorda = dif is not null && (nivelConf == nivel || dif < e.DiferencaMaxPp);
+        var consenso = dif is null ? EstadoConsensoJanela.Preliminar : concorda ? EstadoConsensoJanela.Concordante : EstadoConsensoJanela.Divergente;
+        var v = e.Verificacoes;
+        var condicoes = new List<CondicaoPagamento>
+        {
+            new(Codigos.Apolice, "Apólice activa e prémio pago", v.ApolicePaga, v.ApolicePaga ? "Prémio pago e apólice em vigor." : "A apólice não está activa ou o prémio não está pago."),
+            new(Codigos.Parcela, "Parcela coincide com a localização de referência", v.ParcelaCoincide,
+                v.ParcelaCoincide ? "A parcela continua na zona da referência." : "A parcela já não coincide com a localização de referência da apólice."),
+            new(Codigos.FontePrincipal, "Fonte principal consolidada e com qualidade", v.ProblemaFonte is null, v.ProblemaFonte ?? "Dados consolidados e dentro dos limites de qualidade."),
+            new(Codigos.Confirmacao, "Fonte de confirmação concordante", concorda, dif is null
+                ? "Não há fonte de confirmação para este período."
+                : T($"{e.FonteConfirmacao}: {e.ConfirmacaoIndicePct:0.0} % ({nivelConf?.Nome ?? "sem evento"}), a {dif:0.0} pontos da fonte principal{(concorda ? "." : T($" (máximo {e.DiferencaMaxPp:0.##}, com outro nível)."))}")),
+            new(Codigos.EventoNovo, "Evento ainda não registado", v.EventoNovo, v.EventoNovo ? "Primeiro registo deste nível na campanha." : "Este nível já está registado na campanha."),
+            new(Codigos.Montante, "Montante abaixo do limite de aprovação automática", valor < e.LimiteAutomaticoAoa,
+                T($"{valor:N2} Kz; o limite é {e.LimiteAutomaticoAoa:N2} Kz.")),
+            new(Codigos.Conta, "Conta de pagamento validada", v.ContaValidada, v.ContaValidada ? "IBAN ou pagamento móvel validado." : "O cliente ainda não tem uma conta de pagamento validada.")
+        };
 
         EstadoEventoSinistro estado;
-        if (!string.IsNullOrWhiteSpace(e.MotivoSuspensao))
+        List<string> motivos;
+        if (nivel is null)
         {
-            estado = EstadoEventoSinistro.Suspenso;
-            motivos.Add($"Suspenso: {e.MotivoSuspensao}. Sem ordem de pagamento.");
-        }
-        else if (!e.JanelaFechada)
-        {
-            estado = EstadoEventoSinistro.Avaliacao;
-            motivos.Add("A janela de observação ainda não fechou.");
-        }
-        else if (!atingido)
-        {
-            estado = limitrofe ? EstadoEventoSinistro.EmRevisao : EstadoEventoSinistro.Rejeitado;
-            motivos.Add(limitrofe ? "Limítrofe: perto de um limite, dentro da margem de erro."
-                : e.Excesso is null ? "A chuva não ficou abaixo de nenhum limite." : "A chuva não passou o gatilho de excesso.");
+            // Sem evento não há pagamento: só precisa do Operador se os dados não chegam para o afirmar ou se a outra fonte diz que houve evento.
+            motivos = [.. new[] { v.ProblemaFonte, consenso == EstadoConsensoJanela.Divergente ? condicoes.First(x => x.Codigo == Codigos.Confirmacao).Detalhe : null }.OfType<string>()];
+            estado = motivos.Count > 0 ? EstadoEventoSinistro.EmRevisao : EstadoEventoSinistro.Rejeitado;
+            if (motivos.Count == 0) motivos.Add("A chuva ficou dentro do normal: nenhum limite foi passado.");
         }
         else
         {
-            if (restante <= 0) motivos.Add("Capital esgotado: já não há capital restante nesta apólice.");
-            if (e.Consenso == EstadoConsensoJanela.Divergente
-                || e.ChuvaConfirmacaoMm is { } c && Math.Abs(c - e.ChuvaMm) > e.ToleranciaFontesMm)
-                motivos.Add($"Fontes divergentes (tolerância {e.ToleranciaFontesMm:0.0} mm).");
-            if (e.Consenso == EstadoConsensoJanela.Preliminar) motivos.Add("Dados preliminares.");
-            if (limitrofe) motivos.Add($"Limítrofe: a chuva fica a menos de {e.MargemErroMm:0.0} mm (margem de erro) de um limite.");
-            if (motivos.Count > 0) estado = EstadoEventoSinistro.EmRevisao;
-            else if (valor > e.LimiarAprovacaoAutomaticaAoa)
-            {
-                estado = EstadoEventoSinistro.Confirmado;
-                motivos.Add($"Confirmado, mas acima do limite de aprovação automática ({e.LimiarAprovacaoAutomaticaAoa:0.00} AOA): vai ao Operador.");
-            }
-            else
-            {
-                estado = EstadoEventoSinistro.Aprovado;
-                motivos.Add("Confirmado e dentro do limite: aprovado automaticamente.");
-            }
+            motivos = condicoes.Where(x => !x.Cumprida).Select(x => x.Detalhe).ToList();
+            if (valor <= 0m) motivos.Add("Não há valor a pagar: o capital ou o nível já foram pagos nesta campanha.");
+            estado = motivos.Count > 0 ? EstadoEventoSinistro.EmRevisao : EstadoEventoSinistro.Aprovado;
+            if (motivos.Count == 0) motivos.Add("Todas as condições cumpridas: aprovado automaticamente.");
         }
-        return new ResultadoSinistro(nivel?.Nivel, Arredondamento.Aoa(bruto), valor, Arredondamento.Aoa(restante), estado, limitrofe, motivos, passos);
+        var limitrofe = tabela.Niveis.Any(n => Math.Abs(e.ChuvaMm - n.LimiteMm(e.NormalMm)) <= e.MargemErroMm);
+        return new(nivel?.Tipo, nivel?.Grau, nivel?.Nome, Arredondamento.Mm(indice), Arredondamento.Aoa(bruto), Arredondamento.Aoa(pago), valor, estado, consenso, limitrofe,
+            condicoes, motivos, passos);
     }
+
+    private static string T(FormattableString s) => s.ToString(Pt);
 }

@@ -47,8 +47,9 @@ public class DemoRepository(AppDbContext context) : IDemoRepository
             .Where(c => agricultorIds.Contains(c.AgricultorId) || (c.ApoliceId != null && apoliceIds.Contains(c.ApoliceId.Value)))
             .ExecuteDeleteAsync(ct);
         await context.Indemnizacoes.Where(i => apoliceIds.Contains(i.ApoliceId)).ExecuteDeleteAsync(ct);
-        await context.AvaliacoesFase.Where(a => apoliceIds.Contains(a.ApoliceId)).ExecuteDeleteAsync(ct);
+        await context.Endossos.Where(e => apoliceIds.Contains(e.ApoliceId)).ExecuteDeleteAsync(ct);
         var eventoIds = context.EventosSinistro.Where(e => apoliceIds.Contains(e.ApoliceId)).Select(e => e.Id);
+        await context.PedidosDuplicados.Where(d => apoliceIds.Contains(d.ApoliceId)).ExecuteDeleteAsync(ct);
         await context.DecisoesOperador.Where(d => eventoIds.Contains(d.EventoSinistroId)).ExecuteDeleteAsync(ct);
         await context.EventosSinistro.Where(e => apoliceIds.Contains(e.ApoliceId)).ExecuteDeleteAsync(ct);
         await context.Apolices.Where(a => parcelaIds.Contains(a.ParcelaId)).ExecuteDeleteAsync(ct);
@@ -57,6 +58,7 @@ public class DemoRepository(AppDbContext context) : IDemoRepository
         await context.PagamentosPremio.Where(p => propostaIds.Contains(p.PropostaId)).ExecuteDeleteAsync(ct);
         await context.Propostas.Where(p => parcelaIds.Contains(p.ParcelaId)).ExecuteDeleteAsync(ct);
         await context.ParcelaCulturas.Where(pc => parcelaIds.Contains(pc.ParcelaId)).ExecuteDeleteAsync(ct);
+        await context.IndicesVegetacao.Where(i => i.ParcelaId != null && parcelaIds.Contains(i.ParcelaId.Value)).ExecuteDeleteAsync(ct);
         await context.Parcelas.Where(p => fazendaIds.Contains(p.FazendaId)).ExecuteDeleteAsync(ct);
         await context.Fazendas.Where(f => agricultorIds.Contains(f.AgricultorId)).ExecuteDeleteAsync(ct);
         var removidos = await context.Agricultores.Where(a => agricultorIds.Contains(a.Id)).ExecuteDeleteAsync(ct);

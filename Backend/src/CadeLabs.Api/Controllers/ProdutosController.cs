@@ -24,12 +24,6 @@ public class ProdutosController(IProdutoService service) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<ProdutoResponse>>> Versoes(Guid id, CancellationToken ct) =>
         Ok(await service.ListVersoesAsync(id, ct));
 
-    /// <summary>Compara os parâmetros actuais com os propostos. Nunca grava nada.</summary>
-    [Authorize(Policy = Politicas.PodeConfigurar)]
-    [HttpPost("{id:guid}/simular-impacto")]
-    public async Task<ActionResult<SimulacaoImpactoResponse>> SimularImpacto(Guid id, ParametrosProdutoRequest request, CancellationToken ct) =>
-        Ok(await service.SimularImpactoAsync(id, request, ct));
-
     /// <summary>Publica a versão n+1 (activa); a anterior fica inactiva. As apólices existentes mantêm a versão contratada.</summary>
     [Authorize(Policy = Politicas.PodeConfigurar)]
     [HttpPost("{id:guid}/versoes")]

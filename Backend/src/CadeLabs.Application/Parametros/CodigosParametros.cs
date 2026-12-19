@@ -1,3 +1,5 @@
+using CadeLabs.Domain.Enums;
+
 namespace CadeLabs.Application.Parametros;
 
 /// <summary>Códigos estáveis dos parâmetros actuariais lidos pelo código. Os valores vivem só na tabela parametros_actuariais.</summary>
@@ -22,20 +24,82 @@ public static class CodigosParametros
     /// <summary>Estatística da normal, em percentil (50 = mediana).</summary>
     public const string NormalPercentil = "NORMAL_ESTATISTICA_PERCENTIL";
 
-    /// <summary>Níveis de seca do produto (1 = ligeiro … 3 = severo).</summary>
-    public static readonly IReadOnlyList<int> Niveis = [1, 2, 3];
-    public static string NivelLimitePctNormal(int n) => $"NIVEL_{n}_LIMITE_PCT_NORMAL";
-    public static string NivelPercentil(int n) => $"NIVEL_{n}_PERCENTIL";
-    public static string NivelFrequenciaAnos(int n) => $"NIVEL_{n}_FREQUENCIA_ANOS";
-    public static string NivelCapitalPct(int n) => $"NIVEL_{n}_CAPITAL_PCT";
-    public static string NivelProbabilidadePct(int n) => $"NIVEL_{n}_PROBABILIDADE_PCT";
+    // Anexo A: um só motor (risco, prémio, subscrição e eventos). Os valores vivem só na tabela; o seed traz os do anexo.
+    /// <summary>Graus da tabela de A.5 (1 = ligeiro, 2 = moderado, 3 = severo).</summary>
+    public static readonly IReadOnlyList<int> Graus = [1, 2, 3];
+    public static string SecaLimitePct(int g) => $"SECA_{g}_LIMITE_PCT";
+    public static string SecaIndemnizacaoPct(int g) => $"SECA_{g}_INDEMNIZACAO_PCT";
+    public static string ExcessoLimitePct(int g) => $"EXCESSO_{g}_LIMITE_PCT";
+    public static string ExcessoIndemnizacaoPct(int g) => $"EXCESSO_{g}_INDEMNIZACAO_PCT";
 
-    public const string CarregamentoTotalPct = "CARREGAMENTO_TOTAL_PCT";
-    public const string CarregamentoAdministrativoPct = "CARREGAMENTO_ADMINISTRATIVO_PCT";
-    public const string CarregamentoAquisicaoPct = "CARREGAMENTO_AQUISICAO_PCT";
-    public const string CarregamentoMargemPct = "CARREGAMENTO_MARGEM_PCT";
-    public const string CarregamentoReservaIncertezaPct = "CARREGAMENTO_RESERVA_INCERTEZA_PCT";
-    public const string CarregamentoResseguroPct = "CARREGAMENTO_RESSEGURO_PCT";
+    /// <summary>Início e fim do período de cobertura (A.1), em MMDD: 1101 = 1 de Novembro.</summary>
+    public static string PeriodoInicio(Cultura c, Provincia p) => $"PERIODO_{c}_{p}_INICIO".ToUpperInvariant();
+    public static string PeriodoFim(Cultura c, Provincia p) => $"PERIODO_{c}_{p}_FIM".ToUpperInvariant();
+    public static string CustoProducaoHa(Cultura c) => $"CUSTO_PRODUCAO_{c}_HA".ToUpperInvariant();
+
+    /// <summary>λ do agravamento de risco (A.3): o normal e o prudente (série curta ou com satélite).</summary>
+    public const string LambdaPadrao = "LAMBDA_PADRAO";
+    public const string LambdaPrudente = "LAMBDA_PRUDENTE";
+    public const string LambdaAnosMin = "LAMBDA_ANOS_MIN";
+    public const string EncargoGestaoPct = "ENCARGO_GESTAO_PCT";
+    public const string EncargoDistribuicaoPct = "ENCARGO_DISTRIBUICAO_PCT";
+    public const string EncargoMargemPct = "ENCARGO_MARGEM_PCT";
+    public const string TaxaComercialMaxPct = "TAXA_COMERCIAL_MAX_PCT";
+    public const string PremioMinimoAoa = "PREMIO_MINIMO_AOA";
+    public const string ImpostosPct = "IMPOSTOS_PCT";
+
+    public const string ReferenciaRaioKm = "REFERENCIA_RAIO_KM";
+    public const string ReferenciaDifAltitudeM = "REFERENCIA_DIF_ALTITUDE_M";
+    public const string SerieAnoInicio = "RISCO_SERIE_ANO_INICIO";
+    public const string SerieAnoFim = "RISCO_SERIE_ANO_FIM";
+    public const string RiscoAnosMin = "RISCO_ANOS_MIN";
+    public const string RiscoFaltasMaxPct = "RISCO_FALTAS_MAX_PCT";
+    public const string RiscoDiferencaPeMaxPct = "RISCO_DIFERENCA_PE_MAX_PCT";
+
+    public const string AreaToleranciaPct = "AREA_TOLERANCIA_PCT";
+    public const string VendaFechoDias = "VENDA_FECHO_DIAS";
+    /// <summary>1 = a NOSSA suspendeu as vendas (A.4: previsão sazonal desfavorável).</summary>
+    public const string VendaSuspensa = "VENDA_SUSPENSA";
+    public const string AcumulacaoCelulaAoa = "ACUMULACAO_CELULA_MAX_AOA";
+    public const string AcumulacaoRegiaoAoa = "ACUMULACAO_REGIAO_MAX_AOA";
+
+    /// <summary>Ajustes de subscrição: desligados (ACTIVO = 0) e neutros (FACTOR = 1) até o Gestor os ligar. Nunca mudam a indemnização.</summary>
+    public const string AjusteAguaActivo = "AJUSTE_AGUA_ACTIVO";
+    public const string AjusteAguaFactor = "AJUSTE_AGUA_FACTOR";
+    public const string AjusteAptidaoActivo = "AJUSTE_APTIDAO_ACTIVO";
+    public const string AjusteAptidaoFactor = "AJUSTE_APTIDAO_FACTOR";
+    public const string AjusteNdviActivo = "AJUSTE_NDVI_ACTIVO";
+    public const string AjusteNdviFactor = "AJUSTE_NDVI_FACTOR";
+    public const string AjusteNdviMinimo = "AJUSTE_NDVI_MINIMO";
+
+    // A.5 a A.7: quando se determina o evento, qualidade dos dados e pagamento.
+    /// <summary>Dias até os dados de um dia se considerarem consolidados (também a espera depois do fim do período).</summary>
+    public const string EventoConsolidacaoDias = "EVENTO_CONSOLIDACAO_DIAS";
+    /// <summary>Dias depois do fim do período em que ainda se espera pela fonte principal; a seguir usa-se a de confirmação.</summary>
+    public const string EventoEsperaMaxDias = "EVENTO_ESPERA_MAX_DIAS";
+    public const string IndiceFaltasMaxPct = "INDICE_FALTAS_MAX_PCT";
+    public const string IndiceFalhaMaxDias = "INDICE_FALHA_MAX_DIAS";
+    public const string IndicePreenchimentoMaxPct = "INDICE_PREENCHIMENTO_MAX_PCT";
+    public const string IndiceDiferencaFontesPp = "INDICE_DIFERENCA_FONTES_PP";
+    public const string PagamentoPrazoDiasUteis = "PAGAMENTO_PRAZO_DIAS_UTEIS";
+
+    /// <summary>Tabela de A.5: limites do índice e % de indemnização.</summary>
+    public static IReadOnlyList<string> Tabela =>
+        [.. Graus.SelectMany(g => new[] { SecaLimitePct(g), SecaIndemnizacaoPct(g), ExcessoLimitePct(g), ExcessoIndemnizacaoPct(g) })];
+
+    /// <summary>Parâmetros do seguro comuns a todas as regiões e culturas.</summary>
+    public static IReadOnlyList<string> Seguro =>
+        [.. Tabela, LambdaPadrao, LambdaPrudente, LambdaAnosMin, EncargoGestaoPct, EncargoDistribuicaoPct, EncargoMargemPct,
+         TaxaComercialMaxPct, PremioMinimoAoa, ImpostosPct, ReferenciaRaioKm, ReferenciaDifAltitudeM, SerieAnoInicio, SerieAnoFim,
+         RiscoAnosMin, RiscoFaltasMaxPct, RiscoDiferencaPeMaxPct, NormalAnoInicio, NormalAnoFim, AreaToleranciaPct, VendaFechoDias,
+         VendaSuspensa, AcumulacaoCelulaAoa, AcumulacaoRegiaoAoa, AjusteAguaActivo, AjusteAguaFactor, AjusteAptidaoActivo,
+         AjusteAptidaoFactor, AjusteNdviActivo, AjusteNdviFactor, AjusteNdviMinimo];
+
+    /// <summary>Códigos dos motores antigos (níveis próprios, carregamento, gatilho e saída do excesso). Já não se lêem: o seed retira-os de vigor.</summary>
+    public static IReadOnlyList<string> Retirados =>
+        [.. Graus.SelectMany(n => new[] { $"NIVEL_{n}_LIMITE_PCT_NORMAL", $"NIVEL_{n}_PERCENTIL", $"NIVEL_{n}_FREQUENCIA_ANOS", $"NIVEL_{n}_CAPITAL_PCT", $"NIVEL_{n}_PROBABILIDADE_PCT" }),
+         "CARREGAMENTO_TOTAL_PCT", "CARREGAMENTO_ADMINISTRATIVO_PCT", "CARREGAMENTO_AQUISICAO_PCT", "CARREGAMENTO_MARGEM_PCT",
+         "CARREGAMENTO_RESERVA_INCERTEZA_PCT", "CARREGAMENTO_RESSEGURO_PCT", "EXCESSO_GATILHO_PCT_NORMAL", "EXCESSO_SAIDA_PCT_NORMAL"];
 
     public const string CapitalMinAoa = "CAPITAL_MIN_AOA";
     public const string CapitalMaxAoa = "CAPITAL_MAX_AOA";
@@ -49,14 +113,6 @@ public static class CodigosParametros
     public const string AprovacaoAutomaticaLimiarAoa = "APROVACAO_AUTOMATICA_LIMIAR_AOA";
     public const string VegetacaoAnomaliaLimiar = "VEGETACAO_ANOMALIA_LIMIAR";
     // Critérios de homologação de fontes: os cinco FONTE_GATE_* acima.
-
-    /// <summary>Excesso de chuva: começa a pagar acima desta % da normal (escopo Produto: o produto de excesso).</summary>
-    public const string ExcessoGatilhoPctNormal = "EXCESSO_GATILHO_PCT_NORMAL";
-    /// <summary>Excesso de chuva: a partir desta % da normal paga o capital todo (escopo Produto).</summary>
-    public const string ExcessoSaidaPctNormal = "EXCESSO_SAIDA_PCT_NORMAL";
-
-    /// <summary>Regra do evento dos produtos de excesso de chuva (fotografada na proposta, como os níveis da seca).</summary>
-    public static IReadOnlyList<string> Excesso => [ExcessoGatilhoPctNormal, ExcessoSaidaPctNormal];
 
     // Cobertura por zona (P1g, nível província). Provisórios: por confirmar com a NOSSA.
     /// <summary>Anos de série mínimos de uma estação validada para a província contar como EstacaoParcial.</summary>
@@ -108,12 +164,10 @@ public static class CodigosParametros
          QualidadeCompletudeDegradadaPct, FrescuraDegradadaDias, FrescuraJanelaDias, DadosCompletudeMinPct, DadosAtrasoMaxDias];
 
     /// <summary>Parâmetros que entram no prémio (publicar produto, simular, cotar, emitir). Registados em LigacaoParametro (T1).</summary>
-    public static IReadOnlyList<string> Premio =>
-        [.. Niveis.SelectMany(n => new[] { NivelLimitePctNormal(n), NivelCapitalPct(n), NivelProbabilidadePct(n) }),
-         CarregamentoTotalPct, CapitalMinAoa, CapitalMaxAoa, CotacaoValidadeDias, NormalAnoInicio, NormalAnoFim, NormalPercentil];
+    public static IReadOnlyList<string> Premio => [.. Seguro, CapitalMinAoa, CapitalMaxAoa, CotacaoValidadeDias];
 
     /// <summary>Parâmetros que entram na decisão de um evento (sinistro).</summary>
     public static IReadOnlyList<string> Evento =>
-        [.. Niveis.SelectMany(n => new[] { NivelLimitePctNormal(n), NivelCapitalPct(n) }),
-         MargemErroFonteMm, FontesToleranciaMm, DadosCompletudeMinPct, AprovacaoAutomaticaLimiarAoa];
+        [.. Tabela, EventoConsolidacaoDias, EventoEsperaMaxDias, IndiceFaltasMaxPct, IndiceFalhaMaxDias, IndicePreenchimentoMaxPct,
+         IndiceDiferencaFontesPp, PagamentoPrazoDiasUteis, MargemErroFonteMm, AprovacaoAutomaticaLimiarAoa];
 }

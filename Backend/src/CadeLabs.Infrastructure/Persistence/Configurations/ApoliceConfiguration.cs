@@ -31,6 +31,11 @@ public class ApoliceConfiguration : IEntityTypeConfiguration<Apolice>
         builder.HasIndex(x => x.Referencia).IsUnique().HasFilter("\"Referencia\" IS NOT NULL");
         builder.HasIndex(x => new { x.Estado, x.DataSementeira });
         builder.Property(x => x.SnapshotRegrasJson).HasColumnType("text").IsRequired().HasDefaultValue("{}");
+        builder.Property(x => x.NormalMm).HasPrecision(10, 4);
+        builder.Property(x => x.CelulaCodigo).HasMaxLength(40);
+        builder.Property(x => x.ProvinciaRisco).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.CondicoesJson).HasColumnType("text").IsRequired().HasDefaultValue("{}");
+        builder.HasIndex(x => x.PeriodoInicio);
         builder.HasOne<Proposta>().WithMany().HasForeignKey(x => x.PropostaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.PropostaId).IsUnique().HasFilter("\"PropostaId\" IS NOT NULL");
     }

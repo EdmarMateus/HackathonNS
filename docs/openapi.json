@@ -265,64 +265,6 @@
                         }
                     }
                 }
-            },
-            "post": {
-                "tags": [
-                    "Apolices"
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CreateApoliceRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CreateApoliceRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CreateApoliceRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApoliceResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApoliceResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApoliceResponse"
-                                }
-                            }
-                        }
-                    }
-                }
             }
         },
         "/api/v1/apolices/{id}": {
@@ -358,6 +300,124 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ApoliceResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/apolices/{id}/endossos": {
+            "get": {
+                "tags": [
+                    "Apolices"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EndossoResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EndossoResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EndossoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Apolices"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CriarEndossoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CriarEndossoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CriarEndossoRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EndossoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EndossoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EndossoResponse"
                                 }
                             }
                         }
@@ -445,8 +505,8 @@
                 }
             }
         },
-        "/api/v1/apolices/{id}/pagamento-simulado": {
-            "post": {
+        "/api/v1/apolices/{id}/indice": {
+            "get": {
                 "tags": [
                     "Apolices"
                 ],
@@ -467,17 +527,17 @@
                         "content": {
                             "text/plain": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ApoliceResponse"
+                                    "$ref": "#/components/schemas/IndiceApoliceResponse"
                                 }
                             },
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ApoliceResponse"
+                                    "$ref": "#/components/schemas/IndiceApoliceResponse"
                                 }
                             },
                             "text/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ApoliceResponse"
+                                    "$ref": "#/components/schemas/IndiceApoliceResponse"
                                 }
                             }
                         }
@@ -527,117 +587,6 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ClimaApoliceResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/apolices/{id}/avaliacao-fontes": {
-            "get": {
-                "tags": [
-                    "Apolices"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/apolices/{id}/avaliacao-fontes/simular": {
-            "post": {
-                "tags": [
-                    "Apolices"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/SimularGatilhoMultiFonteRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/SimularGatilhoMultiFonteRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/SimularGatilhoMultiFonteRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
                                 }
                             }
                         }
@@ -2799,6 +2748,115 @@
                 }
             }
         },
+        "/api/v1/agricultores/{id}/conta-pagamento": {
+            "get": {
+                "tags": [
+                    "ContaPagamento"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContaPagamentoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContaPagamentoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContaPagamentoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "ContaPagamento"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DefinirContaPagamentoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DefinirContaPagamentoRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DefinirContaPagamentoRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContaPagamentoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContaPagamentoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContaPagamentoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/cotacoes": {
             "post": {
                 "tags": [
@@ -2881,103 +2939,6 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/DadosEstadoResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/demo/cenarios/{cenario}": {
-            "post": {
-                "tags": [
-                    "Demo"
-                ],
-                "parameters": [
-                    {
-                        "name": "cenario",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/components/schemas/CenarioDemo"
-                                }
-                            ]
-                        }
-                    },
-                    {
-                        "name": "variante",
-                        "in": "query",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/components/schemas/VarianteRecusa"
-                                }
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/DemoCenarioResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/DemoCenarioResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/DemoCenarioResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/demo/cenarios/{cenario}/avancar": {
-            "post": {
-                "tags": [
-                    "Demo"
-                ],
-                "parameters": [
-                    {
-                        "name": "cenario",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/components/schemas/CenarioDemo"
-                                }
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/DemoAvancarResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/DemoAvancarResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/DemoAvancarResponse"
                                 }
                             }
                         }
@@ -3288,28 +3249,6 @@
             }
         },
         "/api/v1/estadoapolice": {
-            "get": {
-                "tags": [
-                    "Enums"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/OpcaoResponse"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/estadoavaliacaofase": {
             "get": {
                 "tags": [
                     "Enums"
@@ -3771,7 +3710,73 @@
                 }
             }
         },
+        "/api/v1/tipocontapagamento": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/tipoeventocaso": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/tipoeventoindice": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/estadolocalizacao": {
             "get": {
                 "tags": [
                     "Enums"
@@ -3816,28 +3821,6 @@
             }
         },
         "/api/v1/tipofontedados": {
-            "get": {
-                "tags": [
-                    "Enums"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/OpcaoResponse"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/tipoindice": {
             "get": {
                 "tags": [
                     "Enums"
@@ -5802,6 +5785,196 @@
                 }
             }
         },
+        "/api/v1/eventos/duplicados": {
+            "get": {
+                "tags": [
+                    "Eventos"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PedidoDuplicadoResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PedidoDuplicadoResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PedidoDuplicadoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/eventos/risco-base": {
+            "get": {
+                "tags": [
+                    "Eventos"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RiscoBaseResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RiscoBaseResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RiscoBaseResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/eventos/inamet/quarentena": {
+            "get": {
+                "tags": [
+                    "Eventos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LeituraQuarentenaResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LeituraQuarentenaResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LeituraQuarentenaResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/eventos/inamet/quarentena/{id}/decisao": {
+            "post": {
+                "tags": [
+                    "Eventos"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DecisaoQuarentenaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DecisaoQuarentenaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DecisaoQuarentenaRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/eventos/monitorizacao": {
             "get": {
                 "tags": [
@@ -5864,6 +6037,46 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/EventoSinistroResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/eventos/{id}/reproduzir": {
+            "get": {
+                "tags": [
+                    "Eventos"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecalculoEventoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecalculoEventoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecalculoEventoResponse"
                                 }
                             }
                         }
@@ -6105,14 +6318,6 @@
                         "schema": {
                             "type": "number",
                             "format": "double"
-                        }
-                    },
-                    {
-                        "name": "dataSementeira",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "format": "date"
                         }
                     },
                     {
@@ -11146,6 +11351,77 @@
                 }
             }
         },
+        "/api/v1/parcelas/{id}/geometria": {
+            "put": {
+                "tags": [
+                    "Parcelas"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DefinirGeometriaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DefinirGeometriaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/DefinirGeometriaRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/parcelas/{id}/culturas": {
             "get": {
                 "tags": [
@@ -11429,77 +11705,6 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ProdutoResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/produtos/{id}/simular-impacto": {
-            "post": {
-                "tags": [
-                    "Produtos"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/ParametrosProdutoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/ParametrosProdutoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/ParametrosProdutoRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/SimulacaoImpactoResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/SimulacaoImpactoResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/SimulacaoImpactoResponse"
                                 }
                             }
                         }
@@ -12447,18 +12652,6 @@
                 }
             }
         },
-        "/api/v1/catalogos/indices": {
-            "get": {
-                "tags": [
-                    "Referencias"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
         "/api/v1/referencias/{referencia}": {
             "get": {
                 "tags": [
@@ -12491,6 +12684,64 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ReferenciaResolvidaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/risco/localizacoes": {
+            "get": {
+                "tags": [
+                    "Risco"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RiscoLocalizacoesResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RiscoLocalizacoesResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RiscoLocalizacoesResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/risco/acumulacao": {
+            "get": {
+                "tags": [
+                    "Risco"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcumulacaoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcumulacaoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcumulacaoResponse"
                                 }
                             }
                         }
@@ -13324,31 +13575,111 @@
                 },
                 "additionalProperties": false
             },
-            "AcumuladoFaseResponse": {
+            "AcompanhamentoResponse": {
                 "type": "object",
                 "properties": {
-                    "fase": {
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "estado": {
                         "type": "string",
                         "nullable": true
                     },
-                    "acumuladoMm": {
-                        "type": "number",
-                        "format": "double"
+                    "diasPeriodo": {
+                        "type": "integer",
+                        "format": "int32"
                     },
                     "diasComDados": {
                         "type": "integer",
                         "format": "int32"
                     },
-                    "diasJanela": {
-                        "type": "integer",
-                        "format": "int32"
+                    "acumuladoMm": {
+                        "type": "number",
+                        "format": "double"
                     },
-                    "estadoActual": {
+                    "normalMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "nivel": {
                         "type": "string",
                         "nullable": true
                     },
-                    "estadoProposto": {
+                    "limites": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LimiteApolice"
+                        },
+                        "nullable": true
+                    },
+                    "mensagem": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "serieDiaria": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PontoSerieResponse"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AcumulacaoLinhaResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "capital": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "contratos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "limite": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "usoPct": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AcumulacaoResponse": {
+                "type": "object",
+                "properties": {
+                    "celulas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AcumulacaoLinhaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "regioes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AcumulacaoLinhaResponse"
+                        },
                         "nullable": true
                     }
                 },
@@ -13529,6 +13860,24 @@
                 },
                 "additionalProperties": false
             },
+            "AjustePremio": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "factor": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
             "AlertaGgpenRequest": {
                 "type": "object",
                 "properties": {
@@ -13584,6 +13933,42 @@
                         "format": "int32"
                     },
                     "nota": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AlteracaoEndossoRequest": {
+                "type": "object",
+                "properties": {
+                    "campo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "antes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "depois": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AlteracaoEndossoResponse": {
+                "type": "object",
+                "properties": {
+                    "campo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "antes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "depois": {
                         "type": "string",
                         "nullable": true
                     }
@@ -13738,6 +14123,69 @@
                 },
                 "additionalProperties": false
             },
+            "AlternativaPremio": {
+                "enum": [
+                    "Nenhuma",
+                    "CapitalReduzido",
+                    "LimitesReduzidos"
+                ],
+                "type": "string",
+                "description": "Nenhuma = Condi\u00e7\u00f5es-padr\u00e3o \u00b7 CapitalReduzido = Capital mais baixo \u00b7 LimitesReduzidos = Limites de seca mais baixos",
+                "x-enum-varnames": [
+                    "Nenhuma",
+                    "CapitalReduzido",
+                    "LimitesReduzidos"
+                ],
+                "x-enum-descriptions": [
+                    "Condi\u00e7\u00f5es-padr\u00e3o",
+                    "Capital mais baixo",
+                    "Limites de seca mais baixos"
+                ]
+            },
+            "AlternativaResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AlternativaPremio"
+                            }
+                        ]
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "capital": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "limites": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LimiteApolice"
+                        },
+                        "nullable": true
+                    },
+                    "premioComercial": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "aPagar": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "taxaComercialPct": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
             "AnexoResponse": {
                 "type": "object",
                 "properties": {
@@ -13809,6 +14257,35 @@
                 },
                 "additionalProperties": false
             },
+            "AnoRisco": {
+                "type": "object",
+                "properties": {
+                    "ano": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "mm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "nivel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "taxa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "comSatelite": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false
+            },
             "ApoliceAvaliadaResponse": {
                 "type": "object",
                 "properties": {
@@ -13827,11 +14304,12 @@
                             }
                         ]
                     },
-                    "fases": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/AvaliacaoFaseResponse"
-                        },
+                    "acompanhamento": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AcompanhamentoResponse"
+                            }
+                        ],
                         "nullable": true
                     }
                 },
@@ -14136,6 +14614,14 @@
                     },
                     "referencia": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "condicoes": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CondicoesApolice"
+                            }
+                        ],
                         "nullable": true
                     },
                     "avisos": {
@@ -14450,229 +14936,6 @@
                         "format": "date"
                     },
                     "instrucoes": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "AvaliacaoFaseResponse": {
-                "type": "object",
-                "properties": {
-                    "faseId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "dataInicio": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "dataFim": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "pesoCapital": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "valorMaximo": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "gatilhoMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "saidaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "acumuladoMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "diasComDados": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "diasJanela": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "estado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoAvaliacaoFase"
-                            }
-                        ]
-                    },
-                    "estadoNome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "severidade": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "valorCalculado": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "explicacao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "mensagemSimples": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "passoResumo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "passos": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "leituras": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/LeituraResponse"
-                        },
-                        "nullable": true
-                    },
-                    "serieDiaria": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/PontoSerieResponse"
-                        },
-                        "nullable": true
-                    },
-                    "indice": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TipoIndice"
-                            }
-                        ]
-                    },
-                    "indiceNome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "valorIndice": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "unidadeIndice": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "AvaliacaoFonteGatilho": {
-                "type": "object",
-                "properties": {
-                    "fonteCodigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "fonteNome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "chuvaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "diasComDados": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "coberturaSuficiente": {
-                        "type": "boolean"
-                    },
-                    "disparouSeca": {
-                        "type": "boolean"
-                    },
-                    "disparouExcesso": {
-                        "type": "boolean"
-                    },
-                    "severidadeSeca": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "severidadeExcesso": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "detalhe": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "AvaliacaoMultiFonteApoliceResponse": {
-                "type": "object",
-                "properties": {
-                    "apoliceId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "apoliceNumero": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "produtoNome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "capitalTotal": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "minimoFontesExigido": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "algumGatilhoDisparado": {
-                        "type": "boolean"
-                    },
-                    "indemnizacaoTotalEstimada": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "fontesConfiguradas": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "fases": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/FaseGatilhoMultiFonteResponse"
-                        },
-                        "nullable": true
-                    },
-                    "eventoSinistroId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "mensagem": {
                         "type": "string",
                         "nullable": true
                     }
@@ -15205,27 +15468,6 @@
                 },
                 "additionalProperties": false
             },
-            "CenarioDemo": {
-                "enum": [
-                    "A",
-                    "B",
-                    "B2",
-                    "C"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "A",
-                    "B",
-                    "B2",
-                    "C"
-                ],
-                "x-enum-descriptions": [
-                    "A",
-                    "B",
-                    "B2",
-                    "C"
-                ]
-            },
             "CenarioFluxo": {
                 "enum": [
                     "Seca",
@@ -15417,6 +15659,24 @@
                         "items": {
                             "type": "string"
                         },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "ClienteApolice": {
+                "type": "object",
+                "properties": {
+                    "agricultorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nif": {
+                        "type": "string",
                         "nullable": true
                     }
                 },
@@ -15910,6 +16170,178 @@
                 },
                 "additionalProperties": false
             },
+            "CondicaoPagamento": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "cumprida": {
+                        "type": "boolean"
+                    },
+                    "detalhe": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CondicaoSubscricao": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "cumprida": {
+                        "type": "boolean",
+                        "nullable": true
+                    },
+                    "mensagem": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CondicoesApolice": {
+                "type": "object",
+                "properties": {
+                    "cliente": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClienteApolice"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "parcela": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ParcelaApolice"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "cultura": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Cultura"
+                            }
+                        ]
+                    },
+                    "campanha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "periodoInicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "periodoFim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "referencia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReferenciaClima"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "normalMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "normalPeriodo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "limites": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LimiteApolice"
+                        },
+                        "nullable": true
+                    },
+                    "alternativa": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AlternativaPremio"
+                            }
+                        ]
+                    },
+                    "capital": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "capitalExplicacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "premio": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DecomposicaoPremio"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "perdaEsperada": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "desvioPadrao": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "frequencia": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "fontePrincipal": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteConfirmacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estadoConfirmacao": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoConfirmacao"
+                            }
+                        ]
+                    },
+                    "contingencia": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "versoes": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/VersoesApolice"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "ConfigMapeamento": {
                 "type": "object",
                 "properties": {
@@ -16160,6 +16592,40 @@
                 },
                 "additionalProperties": false
             },
+            "ContaPagamentoResponse": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoContaPagamento"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "tipoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "numero": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "validada": {
+                        "type": "boolean"
+                    },
+                    "validadaEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "nota": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "ContactoMissaoResponse": {
                 "type": "object",
                 "properties": {
@@ -16227,11 +16693,12 @@
                         ],
                         "nullable": true
                     },
-                    "avaliacoes": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/AvaliacaoFaseResponse"
-                        },
+                    "acompanhamento": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AcompanhamentoResponse"
+                            }
+                        ],
                         "nullable": true
                     },
                     "indemnizacao": {
@@ -16298,94 +16765,23 @@
                         },
                         "nullable": true
                     },
-                    "parcelaId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "dataSementeira": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "dataAdesao": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "prazoAdesaoAte": {
-                        "type": "string",
-                        "format": "date",
-                        "nullable": true
-                    },
-                    "produto": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ProdutoResumoResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "estacao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstacaoResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "distanciaEstacaoKm": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "capital": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "capitalExplicacao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "premio": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/PremioResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "fases": {
+                    "condicoes": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/FaseCotacaoResponse"
+                            "$ref": "#/components/schemas/CondicaoSubscricao"
                         },
                         "nullable": true
                     },
-                    "avisoRiscoBase": {
+                    "parcelaId": {
                         "type": "string",
-                        "nullable": true
-                    },
-                    "fonteChuva": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/FonteChuvaResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "regiao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/RegiaoResponse"
-                            }
-                        ],
-                        "nullable": true
+                        "format": "uuid"
                     },
                     "cultura": {
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/Cultura"
                             }
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "culturaNome": {
                         "type": "string",
@@ -16416,17 +16812,92 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "produto": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProdutoResumoResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "periodo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PeriodoResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "referencia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReferenciaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "risco": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RiscoResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "normalMm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "limites": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LimiteApolice"
+                        },
+                        "nullable": true
+                    },
+                    "capital": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "capitalPadrao": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "capitalExplicacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "premio": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DecomposicaoPremio"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "alternativa": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AlternativaPremio"
+                            }
+                        ]
+                    },
+                    "alternativas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AlternativaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "avisoRiscoBase": {
+                        "type": "string",
+                        "nullable": true
+                    },
                     "avisos": {
                         "type": "array",
                         "items": {
                             "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "niveisIndemnizacao": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/NivelIndemnizacaoResponse"
                         },
                         "nullable": true
                     }
@@ -16450,38 +16921,6 @@
                     },
                     "telefone": {
                         "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "CreateApoliceRequest": {
-                "type": "object",
-                "properties": {
-                    "parcelaId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "dataSementeira": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "capital": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "parcelaCulturaId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "cultura": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Cultura"
-                            }
-                        ],
                         "nullable": true
                     }
                 },
@@ -16529,10 +16968,6 @@
                         "type": "string",
                         "format": "uuid"
                     },
-                    "dataSementeira": {
-                        "type": "string",
-                        "format": "date"
-                    },
                     "capital": {
                         "type": "number",
                         "format": "double",
@@ -16555,6 +16990,16 @@
                         "type": "string",
                         "format": "uuid",
                         "nullable": true
+                    },
+                    "fonteAgua": {
+                        "type": "boolean"
+                    },
+                    "alternativa": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AlternativaPremio"
+                            }
+                        ]
                     }
                 },
                 "additionalProperties": false
@@ -16647,10 +17092,6 @@
                         "type": "string",
                         "format": "uuid"
                     },
-                    "dataSementeira": {
-                        "type": "string",
-                        "format": "date"
-                    },
                     "capital": {
                         "type": "number",
                         "format": "double",
@@ -16672,6 +17113,33 @@
                     "produtoId": {
                         "type": "string",
                         "format": "uuid",
+                        "nullable": true
+                    },
+                    "fonteAgua": {
+                        "type": "boolean"
+                    },
+                    "alternativa": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AlternativaPremio"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CriarEndossoRequest": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "alteracoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AlteracaoEndossoRequest"
+                        },
                         "nullable": true
                     }
                 },
@@ -17008,6 +17476,19 @@
                 },
                 "additionalProperties": false
             },
+            "DecisaoQuarentenaRequest": {
+                "type": "object",
+                "properties": {
+                    "confirmar": {
+                        "type": "boolean"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "DecisaoResponse": {
                 "type": "object",
                 "properties": {
@@ -17076,6 +17557,114 @@
                 },
                 "additionalProperties": false
             },
+            "DecomposicaoPremio": {
+                "type": "object",
+                "properties": {
+                    "capital": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "perdaEsperada": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "desvioPadrao": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lambda": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "premioPuro": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "premioRisco": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "encargosPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "premioComercial": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "ajustes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AjustePremio"
+                        },
+                        "nullable": true
+                    },
+                    "valorAjustes": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "impostosPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "impostos": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "premioTotal": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "premioMinimo": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "minimoAplicado": {
+                        "type": "boolean"
+                    },
+                    "aPagar": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "taxaComercialPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "taxaMaximaPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "passos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "acimaDaTaxaMaxima": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "DefinirContaPagamentoRequest": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoContaPagamento"
+                            }
+                        ]
+                    },
+                    "numero": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "DefinirCulturasRequest": {
                 "type": "object",
                 "properties": {
@@ -17093,48 +17682,10 @@
                 },
                 "additionalProperties": false
             },
-            "DemoAvancarResponse": {
+            "DefinirGeometriaRequest": {
                 "type": "object",
                 "properties": {
-                    "cenario": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "bloco": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "totalBlocos": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "diaAtual": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "diasNaFase": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "mensagem": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "leiturasEnviadas": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/LeituraEnviadaResponse"
-                        },
-                        "nullable": true
-                    },
-                    "explicacao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ExplicacaoResponse"
-                            }
-                        ],
-                        "nullable": true
-                    }
+                    "geometria": {}
                 },
                 "additionalProperties": false
             },
@@ -17177,10 +17728,10 @@
                         "format": "double",
                         "nullable": true
                     },
-                    "estadoIndemnizacao": {
+                    "estadoEvento": {
                         "allOf": [
                             {
-                                "$ref": "#/components/schemas/EstadoIndemnizacao"
+                                "$ref": "#/components/schemas/EstadoEventoSinistro"
                             }
                         ],
                         "nullable": true
@@ -17208,52 +17759,6 @@
                         "items": {
                             "$ref": "#/components/schemas/DemoCarteiraItemResponse"
                         },
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "DemoCenarioResponse": {
-                "type": "object",
-                "properties": {
-                    "cenario": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "descricao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "proximoPasso": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "agricultorId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fazendaId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "parcelaId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "apolice": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ApoliceResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "explicacao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ExplicacaoResponse"
-                            }
-                        ],
                         "nullable": true
                     }
                 },
@@ -17292,6 +17797,13 @@
                     },
                     "mensagem": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "eventos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventoSinistroResponse"
+                        },
                         "nullable": true
                     }
                 },
@@ -17581,6 +18093,43 @@
                             "type": "string"
                         },
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "EndossoResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "apoliceId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "numero": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "alteracoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AlteracaoEndossoResponse"
+                        },
+                        "nullable": true
+                    },
+                    "registadoPor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "registadoEm": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 },
                 "additionalProperties": false
@@ -17922,25 +18471,6 @@
                     "Encerrada"
                 ]
             },
-            "EstadoAvaliacaoFase": {
-                "enum": [
-                    "EmObservacao",
-                    "Fechada",
-                    "SuspensaDadosInsuficientes"
-                ],
-                "type": "string",
-                "description": "EmObservacao = Em observa\u00e7\u00e3o \u00b7 Fechada \u00b7 SuspensaDadosInsuficientes = Suspensa por dados insuficientes",
-                "x-enum-varnames": [
-                    "EmObservacao",
-                    "Fechada",
-                    "SuspensaDadosInsuficientes"
-                ],
-                "x-enum-descriptions": [
-                    "Em observa\u00e7\u00e3o",
-                    "Fechada",
-                    "Suspensa por dados insuficientes"
-                ]
-            },
             "EstadoCalibracao": {
                 "enum": [
                     "Rascunho",
@@ -18048,6 +18578,25 @@
                     "Paga",
                     "Expirada",
                     "Excep\u00e7\u00e3o"
+                ]
+            },
+            "EstadoConfirmacao": {
+                "enum": [
+                    "Confirmada",
+                    "Divergente",
+                    "Indisponivel"
+                ],
+                "type": "string",
+                "description": "Confirmada \u00b7 Divergente \u00b7 Indisponivel = Indispon\u00edvel",
+                "x-enum-varnames": [
+                    "Confirmada",
+                    "Divergente",
+                    "Indisponivel"
+                ],
+                "x-enum-descriptions": [
+                    "Confirmada",
+                    "Divergente",
+                    "Indispon\u00edvel"
                 ]
             },
             "EstadoConflitoObservacao": {
@@ -18274,6 +18823,28 @@
                     "Validado",
                     "Suspensa",
                     "Fundida"
+                ]
+            },
+            "EstadoLocalizacao": {
+                "enum": [
+                    "Vendavel",
+                    "AcimaTaxaMaxima",
+                    "RevisaoTecnica",
+                    "DadosInsuficientes"
+                ],
+                "type": "string",
+                "description": "Vendavel = Vend\u00e1vel \u00b7 AcimaTaxaMaxima = Acima da taxa m\u00e1xima \u00b7 RevisaoTecnica = Revis\u00e3o t\u00e9cnica \u00b7 DadosInsuficientes = Dados insuficientes",
+                "x-enum-varnames": [
+                    "Vendavel",
+                    "AcimaTaxaMaxima",
+                    "RevisaoTecnica",
+                    "DadosInsuficientes"
+                ],
+                "x-enum-descriptions": [
+                    "Vend\u00e1vel",
+                    "Acima da taxa m\u00e1xima",
+                    "Revis\u00e3o t\u00e9cnica",
+                    "Dados insuficientes"
                 ]
             },
             "EstadoLote": {
@@ -18784,6 +19355,23 @@
                             }
                         ],
                         "nullable": true
+                    },
+                    "campanha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "nivelNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "jaPago": {
+                        "type": "number",
+                        "format": "double"
                     }
                 },
                 "additionalProperties": false
@@ -18905,6 +19493,31 @@
                         "format": "date-time"
                     },
                     "moeda": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "campanha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoEventoIndice"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "alertaRiscoBase": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "motivo": {
                         "type": "string",
                         "nullable": true
                     }
@@ -19145,12 +19758,89 @@
                         },
                         "nullable": true
                     },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "regra": {
+                        "type": "string",
+                        "nullable": true
+                    },
                     "ordemPagamentoEm": {
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
                     },
                     "origemDados": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "campanha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoEventoIndice"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "nivelNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "consenso": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoConsensoJanela"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "condicoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CondicaoPagamento"
+                        },
+                        "nullable": true
+                    },
+                    "fontes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FonteComparadaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "qualidade": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/QualidadeIndice"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "jaPago": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "hashDados": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "extraidoEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "prazoPagamento": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "alertaRiscoBase": {
                         "type": "string",
                         "nullable": true
                     },
@@ -19274,6 +19964,11 @@
                         "nullable": true
                     },
                     "reproduzir": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dados": {},
+                    "hashDados": {
                         "type": "string",
                         "nullable": true
                     }
@@ -19420,11 +20115,12 @@
                         ],
                         "nullable": true
                     },
-                    "fases": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/AvaliacaoFaseResponse"
-                        },
+                    "acompanhamento": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AcompanhamentoResponse"
+                            }
+                        ],
                         "nullable": true
                     },
                     "decisao": {
@@ -19494,199 +20190,33 @@
                 },
                 "additionalProperties": false
             },
-            "FaseCoberturaResponse": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "diaInicio": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "diaFim": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "pesoCapital": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "gatilhoMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "saidaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "indice": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TipoIndice"
-                            }
-                        ]
-                    },
-                    "indiceNome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "unidadeIndice": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "FaseCotacaoResponse": {
-                "type": "object",
-                "properties": {
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "dataInicio": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "dataFim": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "pesoCapital": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "valorMaximo": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "gatilhoMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "saidaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "mensagemSimples": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "equivalenciaChuva": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "indice": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TipoIndice"
-                            }
-                        ]
-                    },
-                    "indiceNome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "unidadeIndice": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "FaseGatilhoMultiFonteResponse": {
-                "type": "object",
-                "properties": {
-                    "faseId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "faseNome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "dataInicio": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "dataFim": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "capitalFase": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "gatilhoSecaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "saidaSecaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "gatilhoExcessoMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "saidaExcessoMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "resultado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ResultadoGatilhoMultiFonte"
-                            }
-                        ],
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "FaseParametroRequest": {
-                "type": "object",
-                "properties": {
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "diaInicio": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "diaFim": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "pesoCapital": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "gatilhoMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "saidaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "indice": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TipoIndice"
-                            }
-                        ],
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
+            "FaseIndice": {
+                "enum": [
+                    "PorIniciar",
+                    "EmCurso",
+                    "EmConsolidacao",
+                    "AguardaDados",
+                    "Final",
+                    "Contingencia"
+                ],
+                "type": "string",
+                "description": "PorIniciar = Por iniciar \u00b7 EmCurso = Em curso \u00b7 EmConsolidacao = \u00c0 espera da consolida\u00e7\u00e3o \u00b7 AguardaDados = \u00c0 espera de dados \u00b7 Final = Terminado \u00b7 Contingencia = Com a fonte de confirma\u00e7\u00e3o",
+                "x-enum-varnames": [
+                    "PorIniciar",
+                    "EmCurso",
+                    "EmConsolidacao",
+                    "AguardaDados",
+                    "Final",
+                    "Contingencia"
+                ],
+                "x-enum-descriptions": [
+                    "Por iniciar",
+                    "Em curso",
+                    "\u00c0 espera da consolida\u00e7\u00e3o",
+                    "\u00c0 espera de dados",
+                    "Terminado",
+                    "Com a fonte de confirma\u00e7\u00e3o"
+                ]
             },
             "FazendaFichaResponse": {
                 "type": "object",
@@ -19944,52 +20474,6 @@
                 },
                 "additionalProperties": false
             },
-            "FonteChuvaResponse": {
-                "type": "object",
-                "properties": {
-                    "tipo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "codigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "distanciaKm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "precisao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "descricao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "demo": {
-                        "type": "boolean"
-                    },
-                    "regiaoCodigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "regiaoNome": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "FonteClimaResponse": {
                 "type": "object",
                 "properties": {
@@ -20006,6 +20490,29 @@
                         "nullable": true
                     },
                     "resolucao": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "FonteComparadaResponse": {
+                "type": "object",
+                "properties": {
+                    "papel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonte": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "nivel": {
                         "type": "string",
                         "nullable": true
                     }
@@ -20175,53 +20682,6 @@
                     "apoliceId": {
                         "type": "string",
                         "format": "uuid"
-                    },
-                    "janelaInicio": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "janelaFim": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "chuvaMm": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "normalMm": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "fonte": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "consenso": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoConsensoJanela"
-                            }
-                        ]
-                    },
-                    "chuvaConfirmacaoMm": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "fonteVersao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "medidoEm": {
-                        "type": "string",
-                        "format": "date",
-                        "nullable": true
-                    },
-                    "motivoSuspensao": {
-                        "type": "string",
-                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -20230,61 +20690,23 @@
                 "enum": [
                     "Diaria",
                     "Pentada",
-                    "Decada"
+                    "Decada",
+                    "Mensal"
                 ],
                 "type": "string",
-                "description": "Diaria = Di\u00e1ria \u00b7 Pentada = P\u00eantada \u00b7 Decada = D\u00e9cada",
+                "description": "Diaria = Di\u00e1ria \u00b7 Pentada = P\u00eantada \u00b7 Decada = D\u00e9cada \u00b7 Mensal",
                 "x-enum-varnames": [
                     "Diaria",
                     "Pentada",
-                    "Decada"
+                    "Decada",
+                    "Mensal"
                 ],
                 "x-enum-descriptions": [
                     "Di\u00e1ria",
                     "P\u00eantada",
-                    "D\u00e9cada"
+                    "D\u00e9cada",
+                    "Mensal"
                 ]
-            },
-            "ImpactoApoliceResponse": {
-                "type": "object",
-                "properties": {
-                    "apoliceId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "numero": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "agricultor": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "estadoApolice": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "acumuladoPorFase": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/AcumuladoFaseResponse"
-                        },
-                        "nullable": true
-                    },
-                    "valorActual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "valorProposto": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "variacao": {
-                        "type": "number",
-                        "format": "double"
-                    }
-                },
-                "additionalProperties": false
             },
             "ImpedimentoVisitaRequest": {
                 "type": "object",
@@ -20643,6 +21065,105 @@
                 },
                 "additionalProperties": false
             },
+            "IndiceApoliceResponse": {
+                "type": "object",
+                "properties": {
+                    "apoliceId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campanha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fase": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FaseIndice"
+                            }
+                        ]
+                    },
+                    "faseNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "provisorio": {
+                        "type": "boolean"
+                    },
+                    "frase": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "nivel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "normalMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "limites": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LimiteApolice"
+                        },
+                        "nullable": true
+                    },
+                    "serie": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PontoIndiceResponse"
+                        },
+                        "nullable": true
+                    },
+                    "fonte": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteConfirmacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "confirmacaoPct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "qualidade": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/QualidadeIndice"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "determinacaoEm": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "demonstracao": {
+                        "type": "boolean"
+                    },
+                    "nota": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "IndiceVegetacaoItem": {
                 "type": "object",
                 "properties": {
@@ -20872,6 +21393,9 @@
                         "nullable": true
                     },
                     "temperaturaGuardada": {
+                        "type": "boolean"
+                    },
+                    "emQuarentena": {
                         "type": "boolean"
                     }
                 },
@@ -21320,12 +21844,20 @@
                     "Largo"
                 ]
             },
-            "LeituraEnviadaResponse": {
+            "LeituraQuarentenaResponse": {
                 "type": "object",
                 "properties": {
-                    "dia": {
-                        "type": "integer",
-                        "format": "int32"
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "estacaoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "estacaoNome": {
+                        "type": "string",
+                        "nullable": true
                     },
                     "data": {
                         "type": "string",
@@ -21335,30 +21867,9 @@
                         "type": "number",
                         "format": "double"
                     },
-                    "eventoNovo": {
-                        "type": "boolean"
-                    },
-                    "acumuladoMudou": {
-                        "type": "boolean"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "LeituraFonteSimuladaRequest": {
-                "type": "object",
-                "properties": {
-                    "fonteCodigo": {
+                    "recebidoEm": {
                         "type": "string",
-                        "nullable": true
-                    },
-                    "chuvaMm": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "diasComDados": {
-                        "type": "integer",
-                        "format": "int32",
-                        "nullable": true
+                        "format": "date-time"
                     }
                 },
                 "additionalProperties": false
@@ -21380,6 +21891,43 @@
                                 "$ref": "#/components/schemas/OrigemDados"
                             }
                         ]
+                    }
+                },
+                "additionalProperties": false
+            },
+            "LimiteApolice": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoEventoIndice"
+                            }
+                        ]
+                    },
+                    "grau": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "limitePct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "limiteMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "indemnizacaoPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "valorAoa": {
+                        "type": "number",
+                        "format": "double"
                     }
                 },
                 "additionalProperties": false
@@ -22516,36 +23064,6 @@
                 },
                 "additionalProperties": false
             },
-            "NivelIndemnizacaoResponse": {
-                "type": "object",
-                "properties": {
-                    "nivel": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "limitePctNormal": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "limiar": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "capitalPct": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "valorAoa": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "probabilidadePct": {
-                        "type": "number",
-                        "format": "double"
-                    }
-                },
-                "additionalProperties": false
-            },
             "NivelZona": {
                 "enum": [
                     "Provincia"
@@ -22646,51 +23164,11 @@
             "NovaVersaoProdutoRequest": {
                 "type": "object",
                 "properties": {
-                    "taxaPremio": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "margemPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "impostoPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "capitalPorHectare": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "prazoAdesaoDiasAposSementeira": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "minimoCoberturaDadosPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
                     "limiteAutorizacaoAutomatica": {
                         "type": "number",
                         "format": "double"
                     },
-                    "fases": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/FaseParametroRequest"
-                        },
-                        "nullable": true
-                    },
                     "motivo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "raioMaximoEstacaoKm": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "regiaoCodigo": {
                         "type": "string",
                         "nullable": true
                     },
@@ -22857,6 +23335,27 @@
                     "INAMET",
                     "GGPEN",
                     "Simulada"
+                ]
+            },
+            "OrigemDia": {
+                "enum": [
+                    "Principal",
+                    "Preenchido",
+                    "EmFalta",
+                    "Quarentena"
+                ],
+                "type": "string",
+                "x-enum-varnames": [
+                    "Principal",
+                    "Preenchido",
+                    "EmFalta",
+                    "Quarentena"
+                ],
+                "x-enum-descriptions": [
+                    "Principal",
+                    "Preenchido",
+                    "EmFalta",
+                    "Quarentena"
                 ]
             },
             "OrigemParametro": {
@@ -23226,6 +23725,25 @@
                         "format": "date-time"
                     },
                     "moeda": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "prazo": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "enviadoEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "recebidoEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "contaDestino": {
                         "type": "string",
                         "nullable": true
                     }
@@ -23810,47 +24328,55 @@
                 },
                 "additionalProperties": false
             },
-            "ParametrosProdutoRequest": {
+            "ParcelaApolice": {
                 "type": "object",
                 "properties": {
-                    "taxaPremio": {
-                        "type": "number",
-                        "format": "double"
+                    "parcelaId": {
+                        "type": "string",
+                        "format": "uuid"
                     },
-                    "margemPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "impostoPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "capitalPorHectare": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "prazoAdesaoDiasAposSementeira": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "minimoCoberturaDadosPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "limiteAutorizacaoAutomatica": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "fases": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/FaseParametroRequest"
-                        },
+                    "nome": {
+                        "type": "string",
                         "nullable": true
                     },
-                    "raioMaximoEstacaoKm": {
+                    "fazenda": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "geoJson": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "areaDeclaradaHa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "areaMedidaHa": {
                         "type": "number",
                         "format": "double",
+                        "nullable": true
+                    },
+                    "areaSeguradaHa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "celulaCodigo": {
+                        "type": "string",
                         "nullable": true
                     }
                 },
@@ -23993,6 +24519,25 @@
                     "percentagemLivre": {
                         "type": "number",
                         "format": "double"
+                    },
+                    "geometriaGeoJson": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "areaMedidaHa": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -24075,6 +24620,44 @@
                     "estadoNome": {
                         "type": "string",
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "PedidoDuplicadoResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "eventoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "eventoReferencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "apoliceId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "apoliceNumero": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "chave": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "pedidoPor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "recebidoEm": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 },
                 "additionalProperties": false
@@ -24224,6 +24807,32 @@
                 },
                 "additionalProperties": false
             },
+            "PeriodoResponse": {
+                "type": "object",
+                "properties": {
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "campanha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "vendaAte": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "nota": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "PessoaRefResponse": {
                 "type": "object",
                 "properties": {
@@ -24252,6 +24861,37 @@
                     "premiosRecebidos": {
                         "type": "number",
                         "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "PontoIndiceResponse": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "mm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "confirmacaoPct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "origem": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrigemDia"
+                            }
+                        ]
                     }
                 },
                 "additionalProperties": false
@@ -24372,40 +25012,6 @@
                         "nullable": true
                     },
                     "acumuladoMm": {
-                        "type": "number",
-                        "format": "double"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "PremioExemploResponse": {
-                "type": "object",
-                "properties": {
-                    "hectares": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "capital": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "actual": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ValoresPremioResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "proposto": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ValoresPremioResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "capitalProposto": {
                         "type": "number",
                         "format": "double"
                     }
@@ -24678,29 +25284,12 @@
                         "type": "string",
                         "nullable": true
                     },
-                    "taxaPremio": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "margemPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "impostoPercentual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "capitalPorHectare": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "prazoAdesaoDiasAposSementeira": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "minimoCoberturaDadosPercentual": {
-                        "type": "number",
-                        "format": "double"
+                    "risco": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RiscoCoberto"
+                            }
+                        ]
                     },
                     "limiteAutorizacaoAutomatica": {
                         "type": "number",
@@ -24722,13 +25311,6 @@
                         "type": "integer",
                         "format": "int32"
                     },
-                    "fases": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/FaseCoberturaResponse"
-                        },
-                        "nullable": true
-                    },
                     "regiaoCodigo": {
                         "type": "string",
                         "nullable": true
@@ -24736,10 +25318,6 @@
                     "regiaoNome": {
                         "type": "string",
                         "nullable": true
-                    },
-                    "raioMaximoEstacaoKm": {
-                        "type": "number",
-                        "format": "double"
                     },
                     "demo": {
                         "type": "boolean"
@@ -24765,13 +25343,9 @@
                         "type": "string",
                         "nullable": true
                     },
-                    "taxaPremio": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "capitalPorHectare": {
-                        "type": "number",
-                        "format": "double"
+                    "versao": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "additionalProperties": false
@@ -25044,6 +25618,14 @@
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/VistoriaPropostaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "condicoesApolice": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CondicoesApolice"
                             }
                         ],
                         "nullable": true
@@ -25337,6 +25919,47 @@
                 },
                 "additionalProperties": false
             },
+            "QualidadeIndice": {
+                "type": "object",
+                "properties": {
+                    "dias": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "emFalta": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "faltasPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "maiorFalhaDias": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "preenchidosPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "semValor": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "emQuarentena": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "problemas": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "QualidadeObservacao": {
                 "enum": [
                     "Actualizado",
@@ -25477,6 +26100,19 @@
                             "type": "string"
                         },
                         "nullable": true
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "hashGravado": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "hashRecalculado": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -25559,6 +26195,67 @@
                 },
                 "additionalProperties": false
             },
+            "ReferenciaClima": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoFonteChuva"
+                            }
+                        ]
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "localId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "distanciaKm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "altitude": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "ehEstacao": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "ReferenciaIndicadoresResponse": {
                 "type": "object",
                 "properties": {
@@ -25631,6 +26328,65 @@
                 },
                 "additionalProperties": false
             },
+            "ReferenciaResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoFonteChuva"
+                            }
+                        ]
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "distanciaKm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sugestao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fontePrincipal": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "confirmacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estadoConfirmacao": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoConfirmacao"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            },
             "RegiaoClimatica": {
                 "enum": [
                     "Noroeste",
@@ -25661,32 +26417,6 @@
                     "R6 \u00b7 Centro-Sul",
                     "R7 \u00b7 Sudeste"
                 ]
-            },
-            "RegiaoResponse": {
-                "type": "object",
-                "properties": {
-                    "codigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "inicioEpoca": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "fimEpoca": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "nota": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
             },
             "RegistarClienteRequest": {
                 "type": "object",
@@ -26275,53 +27005,6 @@
                 },
                 "additionalProperties": false
             },
-            "ResultadoGatilhoMultiFonte": {
-                "type": "object",
-                "properties": {
-                    "gatilhoDisparado": {
-                        "type": "boolean"
-                    },
-                    "tipoEvento": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "minimoFontesExigido": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "fontesElegiveis": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "fontesQueDispararam": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "severidadeConsolidada": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "valorIndemnizacaoEstimado": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "fontes": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/AvaliacaoFonteGatilho"
-                        },
-                        "nullable": true
-                    },
-                    "passos": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "ResumoComparacaoResponse": {
                 "type": "object",
                 "properties": {
@@ -26358,28 +27041,6 @@
                         "nullable": true
                     },
                     "completudePct": {
-                        "type": "number",
-                        "format": "double"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "ResumoImpactoResponse": {
-                "type": "object",
-                "properties": {
-                    "apolices": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "totalActual": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "totalProposto": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "variacao": {
                         "type": "number",
                         "format": "double"
                     }
@@ -26438,21 +27099,277 @@
                 },
                 "additionalProperties": false
             },
+            "RiscoBaseResponse": {
+                "type": "object",
+                "properties": {
+                    "eventoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "eventoReferencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "apoliceId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "apoliceNumero": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "campanha": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "indicePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "nivelNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "alerta": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "criadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "additionalProperties": false
+            },
             "RiscoCoberto": {
                 "enum": [
                     "Seca",
-                    "ExcessoChuva"
+                    "ExcessoChuva",
+                    "SecaEExcesso"
                 ],
                 "type": "string",
-                "description": "Seca \u00b7 ExcessoChuva = Excesso de chuva",
+                "description": "Seca \u00b7 ExcessoChuva = Excesso de chuva \u00b7 SecaEExcesso = Seca e excesso de chuva",
                 "x-enum-varnames": [
                     "Seca",
-                    "ExcessoChuva"
+                    "ExcessoChuva",
+                    "SecaEExcesso"
                 ],
                 "x-enum-descriptions": [
                     "Seca",
-                    "Excesso de chuva"
+                    "Excesso de chuva",
+                    "Seca e excesso de chuva"
                 ]
+            },
+            "RiscoLocalizacaoResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoFonteChuva"
+                            }
+                        ]
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ]
+                    },
+                    "provinciaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoLocalizacao"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "perdaEsperada": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "desvioPadrao": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "frequencia": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "anos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "piorAno": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    },
+                    "normalMm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "taxaComercialPct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "lambda": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "confirmacao": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoConfirmacao"
+                            }
+                        ]
+                    },
+                    "confirmacaoTexto": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nota": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "RiscoLocalizacoesResponse": {
+                "type": "object",
+                "properties": {
+                    "cultura": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Cultura"
+                            }
+                        ]
+                    },
+                    "taxaMaximaPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "localizacoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RiscoLocalizacaoResponse"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "RiscoResponse": {
+                "type": "object",
+                "properties": {
+                    "perdaEsperada": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "desvioPadrao": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "frequencia": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "anosComPagamento": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "anosTotal": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "piorAno": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "piorAnoMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "piorAnoTaxa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "frase": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lambda": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lambdaMotivo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "serieCompletada": {
+                        "type": "boolean"
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoLocalizacao"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "percentisMm": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "number",
+                            "format": "double"
+                        },
+                        "nullable": true
+                    },
+                    "anos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AnoRisco"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
             },
             "RotaRecursoResponse": {
                 "type": "object",
@@ -26715,80 +27632,6 @@
                     "Aviso"
                 ]
             },
-            "SimulacaoImpactoResponse": {
-                "type": "object",
-                "properties": {
-                    "valido": {
-                        "type": "boolean"
-                    },
-                    "erros": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "premioExemplo": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/PremioExemploResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "impactoApolices": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/ImpactoApoliceResponse"
-                        },
-                        "nullable": true
-                    },
-                    "resumo": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ResumoImpactoResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "aviso": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "SimularGatilhoMultiFonteRequest": {
-                "type": "object",
-                "properties": {
-                    "faseId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "gatilhoExcessoMm": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "saidaExcessoMm": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "leituras": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/LeituraFonteSimuladaRequest"
-                        },
-                        "nullable": true
-                    },
-                    "persistirEvento": {
-                        "type": "boolean"
-                    }
-                },
-                "additionalProperties": false
-            },
             "SimularPagamentoRequest": {
                 "type": "object",
                 "properties": {
@@ -26992,6 +27835,22 @@
                     "Outro"
                 ]
             },
+            "TipoContaPagamento": {
+                "enum": [
+                    "Iban",
+                    "MulticaixaExpress"
+                ],
+                "type": "string",
+                "description": "Iban = IBAN \u00b7 MulticaixaExpress = Multicaixa Express",
+                "x-enum-varnames": [
+                    "Iban",
+                    "MulticaixaExpress"
+                ],
+                "x-enum-descriptions": [
+                    "IBAN",
+                    "Multicaixa Express"
+                ]
+            },
             "TipoDecisaoCaso": {
                 "enum": [
                     "AutorizarPagamento",
@@ -27078,6 +27937,21 @@
                     "Mensagem",
                     "Decis\u00e3o",
                     "Sistema"
+                ]
+            },
+            "TipoEventoIndice": {
+                "enum": [
+                    "Seca",
+                    "Excesso"
+                ],
+                "type": "string",
+                "x-enum-varnames": [
+                    "Seca",
+                    "Excesso"
+                ],
+                "x-enum-descriptions": [
+                    "Seca",
+                    "Excesso"
                 ]
             },
             "TipoEventoSeguranca": {
@@ -27172,28 +28046,6 @@
                     "Sem acesso ao local",
                     "Condi\u00e7\u00f5es de seguran\u00e7a",
                     "Outro motivo"
-                ]
-            },
-            "TipoIndice": {
-                "enum": [
-                    "AcumuladaMm",
-                    "Cdd",
-                    "Spi",
-                    "ExcessoMm"
-                ],
-                "type": "string",
-                "description": "AcumuladaMm = Chuva acumulada \u00b7 Cdd = Dias secos seguidos (CDD) \u00b7 Spi = \u00cdndice padronizado de precipita\u00e7\u00e3o (SPI) \u00b7 ExcessoMm = Excesso de chuva acumulada",
-                "x-enum-varnames": [
-                    "AcumuladaMm",
-                    "Cdd",
-                    "Spi",
-                    "ExcessoMm"
-                ],
-                "x-enum-descriptions": [
-                    "Chuva acumulada",
-                    "Dias secos seguidos (CDD)",
-                    "\u00cdndice padronizado de precipita\u00e7\u00e3o (SPI)",
-                    "Excesso de chuva acumulada"
                 ]
             },
             "TipoLocalObservacao": {
@@ -27766,42 +28618,27 @@
                 },
                 "additionalProperties": false
             },
-            "ValoresPremioResponse": {
+            "VersoesApolice": {
                 "type": "object",
                 "properties": {
-                    "puro": {
-                        "type": "number",
-                        "format": "double"
+                    "produtoId": {
+                        "type": "string",
+                        "format": "uuid"
                     },
-                    "margem": {
-                        "type": "number",
-                        "format": "double"
+                    "produtoVersao": {
+                        "type": "integer",
+                        "format": "int32"
                     },
-                    "imposto": {
-                        "type": "number",
-                        "format": "double"
+                    "parametros": {
+                        "type": "string",
+                        "nullable": true
                     },
-                    "total": {
-                        "type": "number",
-                        "format": "double"
+                    "dados": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
-            },
-            "VarianteRecusa": {
-                "enum": [
-                    "CulturaSemProduto",
-                    "ForaDoPrazo"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "CulturaSemProduto",
-                    "ForaDoPrazo"
-                ],
-                "x-enum-descriptions": [
-                    "CulturaSemProduto",
-                    "ForaDoPrazo"
-                ]
             },
             "VigenciaResponse": {
                 "type": "object",

@@ -1,12 +1,12 @@
 namespace CadeLabs.Application.DTOs.Response;
 
-/// <summary>Tudo o que explica uma apólice: prémio, fases, decisão, fontes e linha do tempo.</summary>
+/// <summary>Tudo o que explica uma apólice: prémio, chuva do período, decisão, fontes e linha do tempo.</summary>
 public record ExplicacaoResponse(
     ApoliceResponse Apolice,
     ProdutoResumoResponse? Produto,
     EstacaoResponse? Estacao,
     PremioResponse? Premio,
-    IReadOnlyList<AvaliacaoFaseResponse> Fases,
+    AcompanhamentoResponse? Acompanhamento,
     DecisaoResponse Decisao,
     IReadOnlyList<FonteDadosResponse> Fontes,
     IReadOnlyList<LinhaTempoResponse> LinhaTempo,

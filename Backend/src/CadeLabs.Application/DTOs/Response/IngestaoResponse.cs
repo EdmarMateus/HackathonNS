@@ -23,10 +23,12 @@ public record IngestaoResponse(
     /// <summary>Horas entre a observação (observadoEm, ou o fim do dia) e a recepção: a frescura do dado.</summary>
     public decimal? AtrasoHoras { get; init; }
     public bool TemperaturaGuardada { get; init; }
+    /// <summary>Valor implausível (A.7): guardado, mas não conta até ser confirmado.</summary>
+    public bool EmQuarentena { get; init; }
 }
 
 public record ApoliceAvaliadaResponse(
     Guid ApoliceId,
     string Numero,
     EstadoApolice Estado,
-    IReadOnlyList<AvaliacaoFaseResponse> Fases);
+    AcompanhamentoResponse? Acompanhamento);

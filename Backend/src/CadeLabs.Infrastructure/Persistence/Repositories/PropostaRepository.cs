@@ -43,8 +43,13 @@ public class PropostaRepository(AppDbContext context) : IPropostaRepository
     public Task<Apolice?> GetApoliceByPropostaAsync(Guid propostaId, CancellationToken ct) =>
         context.Apolices.FirstOrDefaultAsync(a => a.PropostaId == propostaId, ct);
 
-    public Task<int> ContarNumerosSequenciaisAsync(int ano, CancellationToken ct) =>
-        context.Apolices.CountAsync(a => a.PropostaId != null && a.Numero.StartsWith($"NS-{ano}-"), ct);
+    public async Task<int> UltimoNumeroSequencialAsync(int ano, CancellationToken ct)
+    {
+        // O maior número, e não a contagem: apagar dados de demonstração não pode fazer repetir um número.
+        var prefixo = $"NS-{ano}-";
+        var ultimo = await context.Apolices.Where(a => a.PropostaId != null && a.Numero.StartsWith(prefixo)).MaxAsync(a => (string?)a.Numero, ct);
+        return ultimo is null ? 0 : int.Parse(ultimo[prefixo.Length..], System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     public async Task AddApoliceAsync(Apolice apolice, CancellationToken ct) => await context.Apolices.AddAsync(apolice, ct);
 }

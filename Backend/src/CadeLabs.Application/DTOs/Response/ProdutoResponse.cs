@@ -11,21 +11,14 @@ public record ProdutoResponse(
     string Nome,
     Cultura Cultura,
     string CulturaNome,
-    decimal TaxaPremio,
-    decimal MargemPercentual,
-    decimal ImpostoPercentual,
-    decimal CapitalPorHectare,
-    int PrazoAdesaoDiasAposSementeira,
-    decimal MinimoCoberturaDadosPercentual,
+    RiscoCoberto Risco,
     decimal LimiteAutorizacaoAutomatica,
     string? MotivoAlteracao,
     string CriadoPor,
     DateTime CriadoEm,
     int ApolicesEmVigor,
-    IReadOnlyList<FaseCoberturaResponse> Fases,
     string RegiaoCodigo = "",
     string RegiaoNome = "Todas as regiões",
-    decimal RaioMaximoEstacaoKm = 30m,
     bool Demo = false)
 {
     /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
