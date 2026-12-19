@@ -113,6 +113,8 @@ public class ExplicacaoService(
     {
         if (apolice.Estado == EstadoApolice.Recusada)
             return new("Recusada", "Pedido recusado", null, apolice.MotivoRecusa ?? "Pedido recusado.", [], null);
+        if (apolice.Estado == EstadoApolice.Arquivada)
+            return new("Arquivada", "Arquivada (modelo anterior)", null, "Esta apólice é de um modelo ou de uma cultura que já não existe. Fica só para consulta.", [], null);
         if (apolice.Estado is EstadoApolice.Cotada or EstadoApolice.AguardaPagamento)
             return new("PorActivar", "Apólice ainda não activa", null, "A cobertura começa depois do pagamento do prémio.", [], null);
         if (evento is not null)

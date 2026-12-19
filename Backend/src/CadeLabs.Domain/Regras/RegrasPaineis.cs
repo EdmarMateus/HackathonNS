@@ -33,7 +33,7 @@ public static class RegrasPaineis
     /// </summary>
     public static EstadoCoberturaApolice EstadoCobertura(EstadoApolice estado, DateOnly inicio, DateOnly fim, DateOnly hoje)
     {
-        if (estado is EstadoApolice.Encerrada or EstadoApolice.Recusada) return EstadoCoberturaApolice.Expirada;
+        if (estado is EstadoApolice.Encerrada or EstadoApolice.Recusada or EstadoApolice.Arquivada) return EstadoCoberturaApolice.Expirada;
         if (estado is EstadoApolice.Cotada or EstadoApolice.AguardaPagamento) return EstadoCoberturaApolice.AguardaPremio;
         if (hoje < inicio) return EstadoCoberturaApolice.AguardaInicio;
         return hoje > fim ? EstadoCoberturaApolice.Expirada : EstadoCoberturaApolice.Activa;

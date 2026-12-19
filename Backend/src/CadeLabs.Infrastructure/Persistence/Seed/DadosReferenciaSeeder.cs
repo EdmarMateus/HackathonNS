@@ -28,16 +28,11 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
 
     public async Task SeedAsync(CancellationToken ct = default)
     {
-        if (!await context.ProdutosSeguro.AnyAsync(p => p.Nome == NomeProdutoMilho, ct))
-        {
-            context.ProdutosSeguro.Add(new ProdutoSeguro
-            {
-                Nome = NomeProdutoMilho,
-                Cultura = Cultura.Milho,
-                Risco = RiscoCoberto.SecaEExcesso,
-                Activo = true
-            });
-        }
+        // Um produto por cultura do piloto: a mesma tabela e o mesmo cálculo; mudam o período e o custo de produção (parâmetros).
+        var produtos = await context.ProdutosSeguro.Select(p => p.Nome).ToListAsync(ct);
+        foreach (var (nome, cultura) in new[] { (NomeProdutoMilho, Cultura.Milho), (DadosReferencia.NomeProdutoFeijao, Cultura.Feijao), (DadosReferencia.NomeProdutoBatataDoce, Cultura.BatataDoce) })
+            if (!produtos.Contains(nome))
+                context.ProdutosSeguro.Add(new ProdutoSeguro { Nome = nome, Cultura = cultura, Risco = RiscoCoberto.SecaEExcesso, Activo = true });
 
         var existentes = await context.EstacoesMeteorologicas.Select(e => e.Nome).ToListAsync(ct);
         foreach (var (nome, provincia, lat, lon) in Estacoes.Where(e => !existentes.Contains(e.Nome)))
@@ -80,6 +75,7 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
         await ParametrosActuariaisSeed.SeedAsync(context, ct);
 
         await PacotesSeed.SeedAsync(context, ct);
+        await ArquivoModeloAnteriorSeed.SeedAsync(context, ct);
         // Zonas (províncias) e limites: ficheiros em dados/, lidos em tempo de execução.
         var pasta = ZonasGeograficasSeed.LocalizarPasta(opcoes.PastaDados);
         foreach (var aviso in await ZonasGeograficasSeed.SeedAsync(context, pasta, ct))

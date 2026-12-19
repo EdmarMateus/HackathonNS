@@ -11,7 +11,9 @@ public enum EstadoProposta
     [Description("Pronta a emitir")] ProntaAEmitir = 4,
     [Description("Emitida")] Emitida = 5,
     [Description("Recusada")] Recusada = 6,
-    [Description("Expirada")] Expirada = 7
+    [Description("Expirada")] Expirada = 7,
+    /// <summary>De uma cultura ou de um modelo que já não existe (antes do Anexo A).</summary>
+    [Description("Arquivada (modelo anterior)")] Arquivada = 8
 }
 
 /// <summary>Estado do pagamento do prémio (simulado até haver integração de pagamentos).</summary>

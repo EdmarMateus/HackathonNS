@@ -23,7 +23,7 @@ public class ParcelaCulturaRepository(AppDbContext context) : IParcelaCulturaRep
     {
         var arr = ids.ToArray();
         var usados = await context.Apolices.AsNoTracking()
-            .Where(a => a.ParcelaCulturaId != null && arr.Contains(a.ParcelaCulturaId.Value) && a.Estado != EstadoApolice.Recusada)
+            .Where(a => a.ParcelaCulturaId != null && arr.Contains(a.ParcelaCulturaId.Value) && a.Estado != EstadoApolice.Recusada && a.Estado != EstadoApolice.Arquivada)
             .Select(a => a.ParcelaCulturaId!.Value)
             .Distinct()
             .ToListAsync(ct);

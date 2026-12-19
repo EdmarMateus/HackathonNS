@@ -56,12 +56,12 @@ public class ClimaApoliceService(
         var fonte = provincia is { } prov ? await FontePrincipalAsync(prov, ct) : null;
         var vazia = diasJanela.Select(d => new SerieDiariaPontoResponse(d, null)).ToList();
         if (fonte is null)
-            return new ClimaApoliceResponse(apolice.Id, vazia, limite, 0m, 0, dias, null, null,
+            return new ClimaApoliceResponse(apolice.Id, vazia, limite, null, 0, dias, null, null,
                 $"{SemFontePrincipal}: não há leituras diárias de estação activas nesta província. O índice da campanha usa a referência escrita na apólice.")
                 { EstacaoNome = nomeEstacao, EstacaoVirtual = local?.Virtual ?? false };
         var fonteResp = new FonteClimaResponse(fonte.Codigo, fonte.Nome, PapelFonte.Principal.GetDescription(), fonte.ResolucaoTemporal.GetDescription());
         if (local is null)
-            return new ClimaApoliceResponse(apolice.Id, vazia, limite, 0m, 0, dias, fonteResp, null,
+            return new ClimaApoliceResponse(apolice.Id, vazia, limite, null, 0, dias, fonteResp, null,
                 $"{SemLocal}: a apólice não tem estação ligada.");
 
         var obs = (await observacoes.ListAsync([fonte.Id], [local.Id], inicio, fim, ct))
@@ -72,7 +72,7 @@ public class ClimaApoliceService(
                 ? Arredondamento.Mm(o.MilimetrosCalibrados ?? o.Milimetros.Value) : null)).ToList();
         var comDados = serie.Count(p => p.Mm is not null);
         var ultima = obs.Count == 0 ? (DateTime?)null : obs.Values.Max(o => o.IngeridaEm);
-        return new ClimaApoliceResponse(apolice.Id, serie, limite, serie.Sum(p => p.Mm ?? 0m), comDados, dias, fonteResp, ultima,
+        return new ClimaApoliceResponse(apolice.Id, serie, limite, comDados == 0 ? null : serie.Sum(p => p.Mm ?? 0m), comDados, dias, fonteResp, ultima,
             comDados < dias ? $"{DadosEmFalta}: {dias - comDados} de {dias} dias sem valor válido da fonte principal (em falta não é zero)." : null)
             { EstacaoNome = nomeEstacao, EstacaoVirtual = local.Virtual };
     }

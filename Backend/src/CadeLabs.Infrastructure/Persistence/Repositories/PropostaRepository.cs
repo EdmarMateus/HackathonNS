@@ -35,7 +35,7 @@ public class PropostaRepository(AppDbContext context) : IPropostaRepository
     {
         var datas = await context.Apolices.AsNoTracking()
             .Where(a => a.ParcelaId == parcelaId && (a.Cultura == null || a.Cultura == cultura)
-                        && a.Estado != EstadoApolice.Recusada && a.Estado != EstadoApolice.Encerrada)
+                        && a.Estado != EstadoApolice.Recusada && a.Estado != EstadoApolice.Encerrada && a.Estado != EstadoApolice.Arquivada)
             .Select(a => a.DataSementeira).ToListAsync(ct);
         return datas.Any(d => Domain.Regras.Campanha.De(d) == campanha);
     }

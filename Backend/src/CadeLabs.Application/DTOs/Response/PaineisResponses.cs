@@ -134,7 +134,7 @@ public record ValorFonteResponse(string Fonte, string Papel, decimal? Mm);
 
 // ---------- A10 ----------
 
-public record ClimaApoliceResponse(Guid ApoliceId, IReadOnlyList<SerieDiariaPontoResponse> Serie, LimiteClimaResponse? Limite, decimal Acumulado,
+public record ClimaApoliceResponse(Guid ApoliceId, IReadOnlyList<SerieDiariaPontoResponse> Serie, LimiteClimaResponse? Limite, decimal? Acumulado,
     int DiasComDados, int DiasJanela, FonteClimaResponse? Fonte, DateTime? UltimaActualizacao, string? Aviso)
 {
     /// <summary>Estação onde se lê a chuva desta apólice; nulo numa célula de satélite.</summary>
@@ -150,7 +150,7 @@ public record ApoliceInicioResponse(Guid Id, string? Referencia, string Numero, 
 
 public record IndemnizacaoInicioResponse(decimal Valor, string Estado, string EstadoNome, string? PagamentoReferencia, string Moeda = "AOA");
 
-public record ChuvaInicioResponse(decimal AcumuladoMm, int DiasComDados, int DiasJanela, FonteClimaResponse? Fonte, string? Aviso);
+public record ChuvaInicioResponse(decimal? AcumuladoMm, int DiasComDados, int DiasJanela, FonteClimaResponse? Fonte, string? Aviso);
 
 public record InicioAgricultorResponse(string Saudacao, RefResponse? Fazenda, string? Campanha, ApoliceInicioResponse? Apolice,
     ProximaAccaoResponse? ProximaAccao, ChuvaInicioResponse? Chuva30Dias, IndemnizacaoInicioResponse? Indemnizacao,

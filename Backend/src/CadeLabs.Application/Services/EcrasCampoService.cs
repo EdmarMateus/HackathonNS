@@ -41,7 +41,8 @@ public class EcrasCampoService(
 
         var fazenda = (await fazendas.ListAsync(aid, ct)).OrderBy(f => f.CreatedAt).FirstOrDefault();
         var apolices = (await consultas.ApolicesAsync(new FiltroLista(1, 50, null, null), null, null, aid, ct)).Itens;
-        var principal = apolices.OrderBy(a => a.Apolice.Estado switch
+        // As arquivadas (modelo anterior) ficam só no histórico das apólices.
+        var principal = apolices.Where(a => a.Apolice.Estado != EstadoApolice.Arquivada).OrderBy(a => a.Apolice.Estado switch
         {
             EstadoApolice.Activa => 0, EstadoApolice.AguardaPagamento => 1, _ => 2
         }).ThenByDescending(a => a.Apolice.CreatedAt).FirstOrDefault();

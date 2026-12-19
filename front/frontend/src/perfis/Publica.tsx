@@ -5,9 +5,9 @@ import { rotaInicial, useSessao } from '../estado/sessao'
 import { Marca } from './Entrada'
 
 const PASSOS: [NomeIcone, string, string][] = [
-  ['mapa', 'Simular', 'Registe a fazenda e a parcela, escolha a cultura e a data da sementeira. Vê o prémio e quanto recebe em cada nível de falta de chuva antes de se comprometer.'],
-  ['documento', 'Contratar', 'Aceite as condições e pague o prémio. A apólice fica activa e passa a acompanhar a chuva da sua zona, fase a fase da cultura.'],
-  ['chuva', 'Receber conforme a chuva medida', 'Se a chuva medida na janela da apólice ficar fora do limite (abaixo do normal, na seca), o valor é calculado pela regra da apólice, sem vistoria para decidir.'],
+  ['mapa', 'Simular', 'Registe a fazenda e a parcela, escolha a cultura e marque a lavra no mapa. Vê o prémio e quanto recebe em cada nível de falta de chuva antes de se comprometer.'],
+  ['documento', 'Contratar', 'Aceite as condições e pague o prémio. A apólice fica activa e passa a acompanhar a chuva da sua zona, durante todo o período de cobertura.'],
+  ['chuva', 'Receber conforme a chuva medida', 'Se a chuva medida no período da apólice ficar fora do limite (pouca ou demais), o valor é calculado pela regra da apólice, sem vistoria para decidir.'],
 ]
 
 export function Publica() {
@@ -54,8 +54,8 @@ export function Publica() {
           <p className="pagina-kicker">TRANSPARÊNCIA</p>
           <h2 id="t-transp">O que decide e o que é demonstração</h2>
           <ul className="publica-factos">
-            <li><Icone nome="chuva" tamanho={22} /><div><strong>A chuva que conta é a da estação mais próxima.</strong><p>Usa-se a estação INAMET a menos de 20 km, na mesma província e a uma altitude parecida. O satélite CHIRPS só entra se não houver estação, ou como segunda fonte para confirmar. Os mapas e a vegetação do GGPEN ajudam a confirmar, mas não mudam o valor.</p></div></li>
-            <li><Icone nome="balanca" tamanho={22} /><div><strong>O valor é calculado, não negociado.</strong><p>A regra está na apólice: limite de chuva, janela de cada fase da cultura e percentagem do capital por nível. Pode ver o cálculo passo a passo.</p></div></li>
+            <li><Icone nome="chuva" tamanho={22} /><div><strong>A chuva que conta é a da estação mais próxima.</strong><p>Usa-se a estação INAMET a menos de 20 km, na mesma província e a uma altitude parecida. O GGPN confirma o evento e o terreno, sem mudar o valor. O satélite CHIRPS serve para comparar com o histórico e só substitui o INAMET quando este falha.</p></div></li>
+            <li><Icone nome="balanca" tamanho={22} /><div><strong>O valor é calculado, não negociado.</strong><p>A regra está na apólice: período de cobertura, limites de chuva e percentagem do capital por nível. Pode ver o cálculo passo a passo.</p></div></li>
             <li><Icone nome="moeda" tamanho={22} /><div><strong>Nesta demonstração o pagamento é simulado.</strong><p>Nenhum dinheiro real é movimentado: o prémio e as indemnizações seguem o percurso completo, mas em simulação.</p></div></li>
             <li><Icone nome="parametros" tamanho={22} /><div><strong>Alguns valores são ilustrativos.</strong><p>Parâmetros ainda não calibrados nem aprovados pela NOSSA aparecem com a etiqueta “valores ilustrativos”.</p></div></li>
           </ul>

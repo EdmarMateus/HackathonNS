@@ -30,7 +30,7 @@ public static class IndicadoresCalculator
 
     public static IndicadoresResponse Calcular(DadosIndicadores d, Provincia? provincia, DateOnly hoje)
     {
-        var naoRecusadas = d.Apolices.Where(a => a.Estado != EstadoApolice.Recusada).ToList();
+        var naoRecusadas = d.Apolices.Where(a => a.Estado is not (EstadoApolice.Recusada or EstadoApolice.Arquivada)).ToList();
         var porEstado = Enum.GetValues<EstadoApolice>().ToDictionary(e => e.ToString(), e => d.Apolices.Count(a => a.Estado == e));
 
         var premiosEmitidos = d.Apolices.Where(a => Emitidas.Contains(a.Estado)).Sum(a => a.PremioTotal);

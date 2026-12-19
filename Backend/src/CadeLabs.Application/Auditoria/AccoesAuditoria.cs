@@ -4,6 +4,7 @@ namespace CadeLabs.Application.Auditoria;
 public static class AccoesAuditoria
 {
     // P4 (noite): subscrição
+    public const string ArquivarModeloAnterior = "ArquivarModeloAnterior";
     public const string CriarProposta = "CriarProposta";
     public const string AceitarCondicoes = "AceitarCondicoes";
     public const string PedirPagamentoPremio = "PedirPagamentoPremio";

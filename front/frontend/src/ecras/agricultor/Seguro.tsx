@@ -32,7 +32,7 @@ export function Clima() {
   const aps = useApolices()
   const [id, setId] = useState('')
   const [dias, setDias] = useState(30)
-  const escolhida = id || aps.dados?.itens[0]?.id || ''
+  const escolhida = id || (aps.dados?.itens.find((a) => a.estado !== 'Arquivada') ?? aps.dados?.itens[0])?.id || ''
   const clima = usePedido(escolhida ? (s) => agricultor.clima(escolhida, dias, { signal: s }) : null, [escolhida, dias])
   return (
     <div className="pilha-g clima-pagina">
@@ -53,14 +53,14 @@ export function Clima() {
         const apolice = aps.dados?.itens.find((a) => a.id === escolhida)
         return <>
           <section className="clima-indicadores" aria-label="Resumo da chuva">
-            <article className="clima-indicador"><span className="clima-indicador-icone chuva"><Icone nome="chuva" tamanho={19} /></span><div><small>Chuva acumulada</small><strong>{mm(c.acumulado ?? 0)}</strong></div><span className="clima-selo azul">Observado</span></article>
-            <article className="clima-indicador"><span className="clima-indicador-icone limite"><Icone nome="info" tamanho={19} /></span><div><small>Limite da apólice</small><strong>{c.limite ? mm(c.limite.valor ?? 0) : '—'}</strong></div><span className="clima-selo neutro">Janela: {plural(c.limite?.janelaDias ?? c.diasJanela ?? 0, 'dia', 'dias')}</span></article>
+            <article className="clima-indicador"><span className="clima-indicador-icone chuva"><Icone nome="chuva" tamanho={19} /></span><div><small>Chuva acumulada</small><strong>{c.acumulado == null ? 'sem dados' : mm(c.acumulado)}</strong></div><span className={`clima-selo ${c.acumulado == null ? 'neutro' : 'azul'}`}>{c.acumulado == null ? 'Sem observações' : 'Observado'}</span></article>
+            <article className="clima-indicador"><span className="clima-indicador-icone limite"><Icone nome="info" tamanho={19} /></span><div><small>Limite da apólice</small><strong>{c.limite ? mm(c.limite.valor ?? 0) : '—'}</strong></div><span className="clima-selo neutro">No período de cobertura</span></article>
             <article className="clima-indicador"><span className="clima-indicador-icone dados"><Icone nome="escudo" tamanho={19} /></span><div><small>Dias com dados</small><strong>{c.diasComDados ?? 0} / {c.diasJanela ?? 0}</strong></div><span className={`clima-selo ${emFalta ? 'neutro' : 'verde'}`}>{emFalta ? `${emFalta} em falta` : 'Actualizado'}</span></article>
           </section>
           <section className="clima-grelha">
             <article className="bloco clima-grafico-card">
               <div className="clima-card-cabecalho"><div><span className="clima-eyebrow">PRECIPITAÇÃO</span><h2>Chuva acumulada · {primeiraData ? data(primeiraData) : '—'} — {ultimaData ? data(ultimaData) : '—'}</h2></div><label className="clima-periodo"><span className="sr-only">Período do gráfico</span><select value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option><option value={180}>Últimos 180 dias</option><option value={366}>Últimos 366 dias</option></select></label></div>
-              {serie.length ? <div className="clima-grafico-area" role="img" aria-label={`Precipitação acumulada nos últimos ${serie.length} dias; limite da apólice ${c.limite ? mm(c.limite.valor ?? 0) : 'não definido'}.`}>
+              {serie.some((x) => x.mm != null) ? <div className="clima-grafico-area" role="img" aria-label={`Precipitação acumulada nos últimos ${serie.length} dias; limite da apólice ${c.limite ? mm(c.limite.valor ?? 0) : 'não definido'}.`}>
                 <div className="clima-eixo"><span>{mm(max)}</span><span>{mm(max * .66)}</span><span>{mm(max * .33)}</span><span>0 mm</span></div><div className="clima-trama"><i /><i /><i /><i />{c.limite && <div className="clima-linha-limite" style={{ bottom: `${Math.min(100, (c.limite.valor ?? 0) / max * 100)}%` }}><span>Limite {mm(c.limite.valor ?? 0)}</span></div>}<div className="clima-barras">{pontos.map((p, i) => <div className={`clima-barra${p.mm == null ? ' sem-valor' : ''}${i === pontos.length - 1 ? ' ultima' : ''}`} key={`${p.data}-${i}`} title={`${data(p.data)}: ${p.mm == null ? 'sem dados' : mm(p.acumulado ?? 0)}`}><i style={{ height: p.acumulado == null ? '0%' : `${Math.max(1, p.acumulado / max * 100)}%` }} /></div>)}</div></div>
                 <div className="clima-eixo-datas"><span>{primeiraData ? data(primeiraData) : ''}</span><span>{ultimaData ? data(ultimaData) : ''}</span></div>
               </div> : <p className="clima-sem-dados">Ainda não há observações para este período.</p>}
@@ -71,7 +71,7 @@ export function Clima() {
               {c.estacaoNome && <div className="clima-fonte-linha"><span>Estação</span><strong>{c.estacaoNome}</strong><MarcaEstacao virtual={c.estacaoVirtual} /></div>}
               <div className="clima-fonte-linha"><span>Última actualização</span><strong>{dataHora(c.ultimaActualizacao)}</strong></div>
               <div className="clima-fonte-linha"><span>Apólice</span><strong>{apolice?.referencia ?? apolice?.numero ?? '—'}</strong><small>{apolice?.parcela?.nome ?? 'Parcela segurada'}</small></div>
-              {(c.aviso || emFalta > 0) && <p className="clima-aviso"><Icone nome="info" tamanho={16} /> {c.aviso ? avisoLegivel(c.aviso) : `${emFalta} ${plural(emFalta, 'dia sem observação', 'dias sem observação')} nesta janela.`}</p>}
+              {(c.aviso || emFalta > 0) && <p className="clima-aviso"><Icone nome="info" tamanho={16} /> {c.aviso ? avisoLegivel(c.aviso) : `${emFalta} ${plural(emFalta, 'dia sem observação', 'dias sem observação')} no período do gráfico.`}</p>}
             </aside>
           </section>
           <aside className="clima-nota"><span><Icone nome="info" tamanho={17} /></span><div><strong>Observado não é previsão</strong><p>Os valores representam chuva observada na zona da apólice. Dias sem dados não são contabilizados como zero e esta informação, por si só, não determina indemnizações.</p></div></aside>
@@ -382,13 +382,13 @@ function Avisos({ lista }: { lista: string[] }) {
 function CondicoesDigitais({ c }: { c: CondicoesApolice }) {
   return <section className="pilha-g">
     <TabelaLimites limites={c.limites ?? []} normalMm={c.normalMm ?? 0} />
-    {c.premio && <DecomposicaoDoPremio p={c.premio} capitalReduzido={c.alternativa === 'CapitalReduzido'} />}
+    {c.premio && <DecomposicaoDoPremio p={c.premio} />}
     <Campos itens={[
       ['Onde se mede a chuva', <>{c.referencia?.nome ?? '—'} {c.referencia?.tipo === 'Estacao' && <MarcaEstacao virtual={c.referencia.virtual} />}</>],
       ['Período de cobertura', `${data(c.periodoInicio)} a ${data(c.periodoFim)}`],
       ['Chuva normal', `${mm(c.normalMm ?? 0)} (${c.normalPeriodo})`],
       ['Capital', c.capitalExplicacao],
-      ['Fontes', `${c.fontePrincipal}; confirmação: ${c.fonteConfirmacao}`],
+      ['Fontes', `${c.fontePrincipal}; confirmação: ${c.fonteConfirmacao}${c.fonteComparacao ? `; comparação histórica: ${c.fonteComparacao}` : ''}`],
       ['Versões', `produto v${c.versoes?.produtoVersao} · parâmetros ${c.versoes?.parametros} · dados ${c.versoes?.dados}`],
     ]} />
     <details className="apolice-condicoes"><summary><Icone nome="documento" tamanho={16} /> Se faltarem dados de chuva</summary><ul>{(c.contingencia ?? []).map((x) => <li key={x}>{x}</li>)}</ul></details>
@@ -405,7 +405,7 @@ function Endossos({ id }: { id: string }) {
 export function Indemnizacoes() {
   const aps = useApolices()
   const [id, setId] = useState(new URLSearchParams(window.location.search).get('apolice') ?? '')
-  const escolhida = id || aps.dados?.itens[0]?.id || ''
+  const escolhida = id || (aps.dados?.itens.find((a) => a.estado !== 'Arquivada') ?? aps.dados?.itens[0])?.id || ''
   const apoliceEscolhida = aps.dados?.itens?.find((a) => a.id === escolhida)
   const contextoApolice = [apoliceEscolhida?.fazenda?.nome, apoliceEscolhida?.parcela?.nome].filter(Boolean).join(' · ')
   return (
@@ -423,7 +423,7 @@ export function Indemnizacoes() {
             const falhou = estadoPagamento === 'Rejeitada' || estadoPagamento === 'Excepcao'
             const titulo = e.nivelNome ? `${e.nivelNome} · ${numero(e.indicePct ?? 0)}% da normal` : e.indicePct != null ? `Sem evento · ${numero(e.indicePct)}% da normal` : e.direccao?.toLowerCase() === 'acima' ? 'Excesso de precipitação' : e.direccao?.toLowerCase() === 'abaixo' ? 'Défice de precipitação' : 'Evento de precipitação'
             return <article className="indemnizacao-evento" key={e.id}>
-              <header className="indemnizacao-evento-topo"><div><span className="indemnizacao-kicker">EVENTO CLIMÁTICO {e.referencia}</span><h2>{titulo}</h2><p>{contextoApolice ? `${contextoApolice} · ` : ''}Janela avaliada: {data(e.janelaInicio)} — {data(e.janelaFim)}</p></div><Etiqueta estado={e.estado} nome={e.estadoNome} /></header>
+              <header className="indemnizacao-evento-topo"><div><span className="indemnizacao-kicker">EVENTO CLIMÁTICO {e.referencia}</span><h2>{titulo}</h2><p>{contextoApolice ? `${contextoApolice} · ` : ''}Período avaliado: {data(e.janelaInicio)} — {data(e.janelaFim)}</p></div><Etiqueta estado={e.estado} nome={e.estadoNome} /></header>
               <div className="indemnizacao-conteudo">
                 <section className="bloco indemnizacao-calculo"><header><h3>Cálculo transparente</h3><span className="indemnizacao-dados"><Icone nome="certo" tamanho={14} /> {e.fonte ? `Fonte: ${e.fonte}` : 'Dados da apólice'}</span></header>
                   <div className="indemnizacao-valores"><div><span>Valor observado</span><strong>{e.chuvaMm != null ? mm(e.chuvaMm) : '—'}</strong></div><Icone nome="avancar" tamanho={17} /><div><span>Limite aplicável</span><strong>{e.limiteMm != null ? `${mm(e.limiteMm)}${e.direccao ? ` · ${e.direccao}` : ''}` : '—'}</strong></div><Icone nome="avancar" tamanho={17} /><div className="calculado"><span>Valor calculado</span><strong>{e.valorCalculado != null ? aoa(e.valorCalculado, { casas: false }) : '—'}</strong></div></div>
