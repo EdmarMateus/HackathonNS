@@ -10,14 +10,14 @@ namespace CadeLabs.Application.Services;
 
 public interface IEventosAutomaticosService
 {
-    /// <summary>Um ciclo: cada janela fechada de uma apólice activa sem evento gera o evento a partir das pêntadas (idempotente).</summary>
+    /// <summary>Um ciclo: avalia cada apólice activa com a cobertura começada; o excesso pode dar evento antes do fim, a seca só depois (idempotente).</summary>
     Task<CicloGeracaoResponse> CicloAsync(CancellationToken ct);
     Task<EvidenciaEventoResponse> EvidenciaAsync(Guid eventoId, CancellationToken ct);
 }
 
 /// <summary>
-/// Fecho dos dados (D11 b, e). A geração usa o mesmo GerarAsync do pedido manual: a chave de idempotência (apólice, janela, versão da
-/// regra), o bloqueio por chave e o índice único garantem um só evento por apólice e janela, mesmo com dois ciclos ao mesmo tempo.
+/// Avaliação automática (o worker corre-a de hora a hora). A chave (apólice, campanha, tipo, nível), o bloqueio por apólice e o índice
+/// único garantem um só evento por nível, mesmo com dois ciclos ao mesmo tempo.
 /// </summary>
 public class EventosAutomaticosService(
     IEventoSinistroService eventos,
@@ -32,19 +32,21 @@ public class EventosAutomaticosService(
         var fechadas = m.Janelas.Where(j => j.EstadoJanela == "Fechada").ToList();
         int gerados = 0, existiam = 0, semDados = 0;
         var detalhes = new List<string>();
-        foreach (var j in fechadas)
+        foreach (var j in m.Janelas.Where(j => j.EstadoJanela != "PorAbrir"))
         {
             ct.ThrowIfCancellationRequested();
             try
             {
-                var e = await eventos.GerarAsync(new GerarEventoRequest(j.ApoliceId, j.JanelaInicio, j.JanelaFim, null, null, null), ct);
+                var e = await eventos.AvaliarAsync(j.ApoliceId, true, null, ct);
                 if (e.Duplicado) existiam++;
                 else { gerados++; detalhes.Add($"{j.Numero}: evento {e.Estado} (nível {e.Nivel?.ToString() ?? "—"})."); }
             }
-            catch (DomainException ex) when (ex is ValidacaoException { Codigo: ChuvaJanelaService.SemDados })
+            catch (ConflitoException ex) when (ex.Codigo == EventoSinistroService.PorDeterminar)
             {
+                // Normal numa campanha em curso; numa terminada quer dizer que ainda faltam dados.
+                if (j.EstadoJanela != "Fechada") continue;
                 semDados++;
-                detalhes.Add($"{j.Numero}: {ChuvaJanelaService.SemDados} (tenta no próximo ciclo).");
+                detalhes.Add($"{j.Numero}: {ex.Message}");
             }
             catch (DomainException ex)
             {
@@ -59,9 +61,12 @@ public class EventosAutomaticosService(
         var e = await repository.GetByIdAsync(eventoId, ct) ?? throw new NotFoundException("Evento de sinistro não encontrado.");
         var r = await eventos.GetAsync(eventoId, ct);
         var apolice = await apolices.GetByIdAsync(e.ApoliceId, ct);
-        JsonElement entradas;
-        try { entradas = JsonDocument.Parse(string.IsNullOrWhiteSpace(e.EntradasJson) ? "{}" : e.EntradasJson).RootElement.Clone(); }
-        catch (JsonException) { entradas = JsonDocument.Parse("{}").RootElement.Clone(); }
+        static JsonElement Json(string? texto)
+        {
+            try { return JsonDocument.Parse(string.IsNullOrWhiteSpace(texto) ? "{}" : texto).RootElement.Clone(); }
+            catch (JsonException) { return JsonDocument.Parse("{}").RootElement.Clone(); }
+        }
+        var entradas = Json(e.EntradasJson);
         var trilho = (await auditoria.ListAsync(EntidadesAuditoria.EventoSinistro, null, 1000, ct))
             .Where(a => a.EntidadeId == eventoId).OrderBy(a => a.Em)
             .Select(a => new PassoAuditoriaResponse(a.Em, a.Actor, a.Perfil.ToString(), a.Accao, a.Detalhe)).ToList();
@@ -69,6 +74,7 @@ public class EventosAutomaticosService(
             e.Fonte, e.FonteVersao, e.MedidoEm, e.OrigemDados, e.ChuvaMm, e.NormalMm,
             e.NormalMm > 0 ? Math.Round(e.ChuvaMm / e.NormalMm * 100m, 1, MidpointRounding.AwayFromZero) : null, e.Nivel, e.ValorCalculado, e.Limitrofe,
             entradas, r.Passos, r.Motivos, r.Decisoes, trilho,
-            $"GET /api/v1/eventos/{e.Id}/recalculo volta a calcular com as entradas gravadas e diz se o resultado é igual.");
+            $"GET /api/v1/eventos/{e.Id}/reproduzir soma outra vez a série gravada, confirma o hash e diz se o valor é igual.")
+            { Dados = Json(e.EvidenciaJson), HashDados = e.HashDados };
     }
 }

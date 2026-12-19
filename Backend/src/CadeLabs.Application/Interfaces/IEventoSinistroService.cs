@@ -7,8 +7,13 @@ namespace CadeLabs.Application.Interfaces;
 /// <summary>Sinistro e indemnização (P6).</summary>
 public interface IEventoSinistroService
 {
-    /// <summary>Gera o evento; se a chave (apólice + janela + versão da regra) já existir, devolve o existente com Duplicado=true.</summary>
+    /// <summary>Avalia a campanha; se o evento (apólice + campanha + tipo + nível) já existir, regista o pedido como duplicado e devolve o existente.</summary>
     Task<EventoSinistroResponse> GerarAsync(GerarEventoRequest request, CancellationToken ct);
+    /// <param name="automatico">Ciclo automático: um evento que já existe não é um pedido duplicado.</param>
+    /// <param name="simulacao">Só dos cenários [DEMO].</param>
+    Task<EventoSinistroResponse> AvaliarAsync(Guid apoliceId, bool automatico, Services.SimulacaoEvento? simulacao, CancellationToken ct);
+    Task<IReadOnlyList<PedidoDuplicadoResponse>> ListDuplicadosAsync(int limit, CancellationToken ct);
+    Task<IReadOnlyList<RiscoBaseResponse>> ListRiscoBaseAsync(int limit, CancellationToken ct);
     Task<EventoSinistroResponse> GetAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<EventoSinistroResponse>> ListAsync(Guid? apoliceId, EstadoEventoSinistro? estado, int limit, CancellationToken ct);
     Task<RecalculoEventoResponse> RecalcularAsync(Guid id, CancellationToken ct);

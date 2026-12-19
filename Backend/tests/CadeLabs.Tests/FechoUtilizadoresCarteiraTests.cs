@@ -83,7 +83,7 @@ public class FechoUtilizadoresCarteiraTests : IAsyncLifetime
     private static object Fazenda(Guid agricultorId, string nome, decimal ha) => new
     {
         agricultorId, nome, areaHectares = ha,
-        localizacao = new { provincia = "Huila", municipio = "Lubango", latitude = -14.9, longitude = 13.5, origem = "Gps" }
+        localizacao = new { provincia = "Huila", municipio = "Mapunda", latitude = -14.9, longitude = 13.5, origem = "Gps" }
     };
 
     private static async Task<FazendaResponse> CriarFazendaAsync(HttpClient http, Guid agricultorId, string nome, decimal ha)

@@ -18,17 +18,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
     public DbSet<Parcela> Parcelas => Set<Parcela>();
     public DbSet<ParcelaCultura> ParcelaCulturas => Set<ParcelaCultura>();
     public DbSet<ProdutoSeguro> ProdutosSeguro => Set<ProdutoSeguro>();
-    public DbSet<FaseCobertura> FasesCobertura => Set<FaseCobertura>();
     public DbSet<EstacaoMeteorologica> EstacoesMeteorologicas => Set<EstacaoMeteorologica>();
     public DbSet<Apolice> Apolices => Set<Apolice>();
     public DbSet<Proposta> Propostas => Set<Proposta>();
     public DbSet<AceitacaoCondicoes> AceitacoesCondicoes => Set<AceitacaoCondicoes>();
     public DbSet<PagamentoPremio> PagamentosPremio => Set<PagamentoPremio>();
     public DbSet<EventoSinistro> EventosSinistro => Set<EventoSinistro>();
+    public DbSet<PedidoDuplicado> PedidosDuplicados => Set<PedidoDuplicado>();
     public DbSet<DecisaoOperador> DecisoesOperador => Set<DecisaoOperador>();
     public DbSet<ObservacaoChuva> ObservacoesChuva => Set<ObservacaoChuva>();
     public DbSet<EventoRecebido> EventosRecebidos => Set<EventoRecebido>();
-    public DbSet<AvaliacaoFase> AvaliacoesFase => Set<AvaliacaoFase>();
+    public DbSet<RiscoLocalizacao> RiscosLocalizacao => Set<RiscoLocalizacao>();
+    public DbSet<Endosso> Endossos => Set<Endosso>();
     public DbSet<Indemnizacao> Indemnizacoes => Set<Indemnizacao>();
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
     public DbSet<RegistoAuditoria> RegistosAuditoria => Set<RegistoAuditoria>();
@@ -90,15 +91,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IVersoesRecurs
         foreach (var entry in ChangeTracker.Entries<BaseEntity>()
                      .Where(e => e.State == EntityState.Modified))
             entry.Entity.UpdatedAt = DateTime.UtcNow;
-        // Versão publicada imutável (T2): numa versão gravada só muda Activo e a ligação à raiz; as fases nunca mudam.
+        // Versão publicada imutável (T2): numa versão gravada só muda Activo e a ligação à raiz.
         foreach (var entry in ChangeTracker.Entries<ProdutoSeguro>().Where(e => e.State == EntityState.Modified))
         {
             var proibidas = Domain.Regras.RegrasVersaoProduto.Proibidas(entry.Properties.Where(p => p.IsModified).Select(p => p.Metadata.Name));
             if (proibidas.Count > 0)
                 throw new Domain.Exceptions.DomainException($"{Domain.Regras.RegrasVersaoProduto.Imutavel}: a versão publicada de {entry.Entity.Nome} não muda ({string.Join(", ", proibidas)}). Publique uma nova versão.");
         }
-        if (ChangeTracker.Entries<FaseCobertura>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
-            throw new Domain.Exceptions.DomainException($"{Domain.Regras.RegrasVersaoProduto.Imutavel}: as fases de uma versão publicada não mudam. Publique uma nova versão.");
+        // Apólice emitida imutável (Anexo A.4): só o ciclo de vida muda; uma alteração regista-se como endosso, que também não muda.
+        foreach (var entry in ChangeTracker.Entries<Apolice>().Where(e => e.State == EntityState.Modified))
+        {
+            var proibidas = Domain.Regras.RegrasApolice.Proibidas(entry.Properties.Where(p => p.IsModified && !Equals(p.OriginalValue, p.CurrentValue)).Select(p => p.Metadata.Name));
+            if (proibidas.Count > 0)
+                throw new Domain.Exceptions.ConflitoException(Domain.Regras.RegrasApolice.Imutavel,
+                    $"A apólice {entry.Entity.Numero} já foi emitida e não muda ({string.Join(", ", proibidas)}). Registe um endosso.");
+        }
+        if (ChangeTracker.Entries<Endosso>().Any(e => e.State == EntityState.Modified))
+            throw new Domain.Exceptions.ConflitoException(Domain.Regras.RegrasApolice.Imutavel, "Um endosso registado não muda. Registe outro.");
         // Concorrência optimista da fila: cada gravação muda a versão; quem gravar com a versão antiga perde.
         foreach (var entry in ChangeTracker.Entries<TrabalhoSegundoPlano>().Where(e => e.State == EntityState.Modified))
             entry.Entity.Versao = Guid.NewGuid();

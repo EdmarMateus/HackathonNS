@@ -39,7 +39,7 @@ public class ConsultasCobertura(AppDbContext context) : IConsultasCobertura
         var margens = await context.MargensErroFonte.AsNoTracking().Where(m => m.Estado == EstadoMargem.Homologada)
             .Select(m => new { m.FonteDadosId, m.Regiao }).ToListAsync(ct);
         // Fecho dos dados (D9): Calibrada só com os parâmetros do produto (níveis e carregamento) em Calibrado ou Oficial.
-        var codigos = CadeLabs.Application.Calculators.PremioNiveisCalculator.CodigosNecessarios;
+        var codigos = CadeLabs.Application.Parametros.CodigosParametros.Premio;
         var confirmados = await context.ParametrosActuariais.AsNoTracking()
             .CountAsync(p => codigos.Contains(p.Codigo) && (p.Estado == EstadoParametro.Calibrado || p.Estado == EstadoParametro.Oficial), ct);
         if (confirmados < codigos.Count) return new HashSet<RegiaoClimatica>();

@@ -66,6 +66,28 @@ public class PaineisCenario : IAsyncLifetime
         return (id, (await entrar.Content.ReadFromJsonAsync<SessaoResponse>(Json))!.AccessToken);
     }
 
+    /// <summary>Evento de um cliente sem conta validada: vai ao Operador, que o aprova. O pagamento fica por autorizar.</summary>
+    public async Task<EventoSinistroResponse> CasoAprovadoPeloOperadorAsync()
+    {
+        var (agricultorId, _, apolice) = await Factory.EmitirDemoAsync(terminada: true, n: Interlocked.Increment(ref _casos));
+        Guid id;
+        using (var s = Factory.Services.CreateScope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.Agricultores.SingleAsync(a => a.Id == agricultorId)).ContaValidadaEm = null;
+            await db.SaveChangesAsync();
+            var evento = await s.ServiceProvider.GetRequiredService<Application.Demo.IDemoFluxoService>().GerarEventoAsync(apolice, 55m, default);
+            Assert.Equal(EstadoEventoSinistro.EmRevisao, evento.Estado);
+            id = evento.Id;
+        }
+        var r = await Como("Operador", "Olga").PostAsJsonAsync($"/api/v1/eventos/{id}/decisao", new { aprovar = true, motivo = "Confirmado com a estação vizinha." });
+        await JsonAsync(r);
+        var decidido = (await r.Content.ReadFromJsonAsync<EventoSinistroResponse>(Json))!;
+        Assert.Equal("Olga", Assert.Single(decidido.Decisoes).Operador); // a pessoa, não "Sistema (demo)"
+        return decidido;
+    }
+    private int _casos = 2;
+
     /// <summary>O agricultor "[DEMO] Fluxo {cenario}".</summary>
     public async Task<Guid> AgricultorDeAsync(CenarioFluxo cenario)
     {
@@ -156,6 +178,7 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
     public async Task Painel_DepoisDasDemos_NaoVazio_ETotaisBatemComAsListas()
     {
         var g = c.Como("Gestor");
+        await c.CasoAprovadoPeloOperadorAsync(); // antes de ler os totais
         var resumo = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/painel/resumo"));
         var activas = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/apolices?estado=Activa&tamanho=100"));
         Assert.True(activas.GetProperty("total").GetInt32() > 0);
@@ -173,7 +196,7 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
         var pendentes = casos.Count(x => x.Estado is EstadoCaso.Aberto or EstadoCaso.EmAnalise or EstadoCaso.AguardaInformacao);
         Assert.Equal(pendentes, resumo.GetProperty("pedidosPendentes").GetProperty("total").GetInt32());
 
-        // Há pagamento por autorizar (EventoDuplicado: aprovado e não pago), excepção (FalhaDeDados) e caso por triar (Divergencia).
+        // Há pagamento por autorizar (aprovado pelo Operador) e caso por triar (Divergencia).
         var porAutorizar = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/pagamentos?estado=AAutorizar"));
         Assert.True(porAutorizar.GetProperty("total").GetInt32() > 0);
         var fila = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/fila-trabalho?tamanho=100"));
@@ -268,21 +291,23 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
     [Fact]
     public async Task Pagamentos_SeparacaoDeFuncoes_QuemCriouNaoAutoriza_OutroGestorSim()
     {
-        // A Gestora Ana gera um evento noutra janela (aprovado automaticamente): o pagamento fica criado por ela.
-        var seca = c.Demos[CenarioFluxo.EventoDuplicado];
+        // A aprovação automática sai em nome do Sistema; um caso decidido pelo Operador espera pela autorização de um Gestor.
+        var evento = await c.CasoAprovadoPeloOperadorAsync();
         var ana = c.Como("Gestor", "Ana Gestora");
-        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
-        var gerar = await ana.PostAsJsonAsync("/api/v1/eventos/gerar", new
-        {
-            apoliceId = seca.Apolice.Id, janelaInicio = hoje.AddDays(-80), janelaFim = hoje.AddDays(-56), chuvaMm = 72m, normalMm = 180m,
-            fonte = "SIMULADA", fonteVersao = "teste", medidoEm = hoje.AddDays(-56)
-        });
-        var evento = await PaineisCenario.JsonAsync(gerar);
-        Assert.Equal("Aprovado", evento.GetProperty("estado").GetString());
-        var lista = await PaineisCenario.JsonAsync(await ana.GetAsync($"/api/v1/pagamentos?estado=AAutorizar&q={evento.GetProperty("referencia").GetString()}"));
+        var lista = await PaineisCenario.JsonAsync(await ana.GetAsync($"/api/v1/pagamentos?estado=AAutorizar&q={evento.Referencia}"));
         var pagamentoId = lista.GetProperty("itens")[0].GetProperty("id").GetGuid();
+        Assert.NotEqual(JsonValueKind.Null, lista.GetProperty("itens")[0].GetProperty("prazo").ValueKind);
+        using (var s0 = c.Factory.Services.CreateScope())
+        {
+            // Um pagamento criado pela própria Ana (como os de antes da aprovação automática).
+            var db0 = s0.ServiceProvider.GetRequiredService<AppDbContext>();
+            var p = await db0.PagamentosIndemnizacao.SingleAsync(x => x.Id == pagamentoId);
+            (p.CriadoPor, p.CriadoPorSub) = ("Ana Gestora", "demo:Gestor|Ana Gestora");
+            foreach (var agricultor in db0.Agricultores.Where(x => x.ContaValidadaEm == null)) agricultor.ContaValidadaEm = DateTime.UtcNow; // sem conta a ordem não sai
+            await db0.SaveChangesAsync();
+        }
         var detalhe = await PaineisCenario.JsonAsync(await ana.GetAsync($"/api/v1/pagamentos/{pagamentoId}"));
-        Assert.True(detalhe.GetProperty("criadoPor").GetString() == "Ana Gestora", detalhe.ToString() + " | " + evento.GetProperty("referencia").GetString());
+        Assert.Equal("Olga", detalhe.GetProperty("decididoPor").GetString());
         Assert.True(detalhe.GetProperty("separacaoFuncoesActiva").GetBoolean());
         Assert.Equal(4, detalhe.GetProperty("etapas").GetArrayLength());
 
@@ -309,9 +334,9 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
     public async Task Pagamentos_Rejeitar_PedeMotivo_EAlheioDa404()
     {
         var g = c.Como("Gestor", "Gestor Rejeita");
-        var excepcao = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/pagamentos?estado=Excepcao"));
-        Assert.True(excepcao.GetProperty("total").GetInt32() > 0); // FalhaDeDados: suspenso com valor
-        var id = excepcao.GetProperty("itens")[0].GetProperty("id").GetGuid();
+        var falha = await c.CasoAprovadoPeloOperadorAsync();
+        var porAutorizar = await PaineisCenario.JsonAsync(await g.GetAsync($"/api/v1/pagamentos?estado=AAutorizar&q={falha.Referencia}"));
+        var id = porAutorizar.GetProperty("itens")[0].GetProperty("id").GetGuid();
         var curto = await g.PostAsJsonAsync($"/api/v1/pagamentos/{id}/rejeitar", new { motivo = "não" });
         Assert.Equal(HttpStatusCode.BadRequest, curto.StatusCode);
         Assert.Equal("MOTIVO_OBRIGATORIO", await PaineisCenario.CodigoAsync(curto));

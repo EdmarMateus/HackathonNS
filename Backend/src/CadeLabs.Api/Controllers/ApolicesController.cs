@@ -31,16 +31,18 @@ public class ApolicesController(IApoliceService service) : ControllerBase
     public async Task<ActionResult<ApoliceResponse>> GetById(Guid id, CancellationToken ct) =>
         Ok(await service.GetByIdAsync(id, ct));
 
-    /// <summary>Pedido de adesão. Se não for elegível, a apólice fica Recusada com o motivo.</summary>
-    [Authorize(Policy = Politicas.PodeVerCarteira)]
-    [HttpPost]
-    public async Task<ActionResult<ApoliceResponse>> Create(CreateApoliceRequest request, CancellationToken ct)
-    {
-        var created = await service.CreateAsync(request, ct);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
-    }
+    /// <summary>Alterações registadas a esta apólice. A apólice emitida nunca muda.</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpGet("{id:guid}/endossos")]
+    public async Task<ActionResult<IReadOnlyList<EndossoResponse>>> Endossos(Guid id, CancellationToken ct) => Ok(await service.ListEndossosAsync(id, ct));
 
-    /// <summary>Prémio (passos), fases (janela, acumulado, gatilho, saída, severidade, valor), decisão, fontes e linha do tempo.</summary>
+    /// <summary>Regista um endosso (motivo e alterações).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpPost("{id:guid}/endossos")]
+    public async Task<ActionResult<EndossoResponse>> CriarEndosso(Guid id, CriarEndossoRequest request, CancellationToken ct) =>
+        Ok(await service.CriarEndossoAsync(id, request, ct));
+
+    /// <summary>Prémio em camadas, índice do período (acumulado, normal, limites), decisão, fontes e linha do tempo.</summary>
     [Authorize(Policy = Politicas.PodeVerDadosProprios)]
     [HttpGet("{id:guid}/explicacao")]
     public async Task<ActionResult<ExplicacaoResponse>> Explicacao(
@@ -53,10 +55,11 @@ public class ApolicesController(IApoliceService service) : ControllerBase
     public async Task<ActionResult<IndemnizacaoResponse>> PagarIndemnizacao(Guid id, CancellationToken ct) =>
         Ok(await service.PagarIndemnizacaoSimuladaAsync(id, ct));
 
-    [Authorize(Policy = Politicas.PodeVerCarteira)]
-    [HttpPost("{id:guid}/pagamento-simulado")]
-    public async Task<ActionResult<ApoliceResponse>> PagarSimulado(Guid id, CancellationToken ct) =>
-        Ok(await service.PagarSimuladoAsync(id, ct));
+    /// <summary>Índice da campanha (A.5) dia a dia, com os limites dos níveis e a frase do estado. Provisório até haver evento: não gera pagamento.</summary>
+    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
+    [HttpGet("{id:guid}/indice")]
+    public async Task<ActionResult<IndiceApoliceResponse>> Indice(Guid id, [FromServices] IIndiceApoliceService indice, CancellationToken ct) =>
+        Ok(await indice.ObterAsync(id, ct));
 
     /// <summary>A10: chuva diária da apólice nos últimos dias (1 a 366, por omissão 30), com o limite e a fonte. A fonte é sempre a
     /// Principal da zona (INAMET quando houver), nunca uma grelha de satélite; dias sem valor ficam a null.</summary>
@@ -64,18 +67,4 @@ public class ApolicesController(IApoliceService service) : ControllerBase
     [HttpGet("{id:guid}/clima")]
     public async Task<ActionResult<ClimaApoliceResponse>> Clima(Guid id, [FromServices] IClimaApoliceService clima, CancellationToken ct,
         [FromQuery] int dias = 30) => Ok(await clima.ClimaAsync(id, dias, ct));
-
-    /// <summary>Avalia os gatilhos (ausência ou excesso de chuva) cruzando todas as fontes disponíveis (CHIRPS, COPERNICUS, ECMWF, ERA5, INAMET, GGPEN). Só dispara com ≥ 2 fontes.</summary>
-    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
-    [HttpGet("{id:guid}/avaliacao-fontes")]
-    public async Task<ActionResult<AvaliacaoMultiFonteApoliceResponse>> AvaliacaoFontes(
-        Guid id, [FromServices] IGatilhoMultiFonteService multiFonte, CancellationToken ct) =>
-        Ok(await multiFonte.AvaliarAsync(id, ct));
-
-    /// <summary>Simula ou persiste a avaliação multi-fonte (≥ 2 fontes) para testar fluxos de seca ou excesso de chuva.</summary>
-    [Authorize(Policy = Politicas.PodeVerDadosProprios)]
-    [HttpPost("{id:guid}/avaliacao-fontes/simular")]
-    public async Task<ActionResult<AvaliacaoMultiFonteApoliceResponse>> SimularAvaliacaoFontes(
-        Guid id, SimularGatilhoMultiFonteRequest request, [FromServices] IGatilhoMultiFonteService multiFonte, CancellationToken ct) =>
-        Ok(await multiFonte.SimularAsync(id, request, ct));
 }

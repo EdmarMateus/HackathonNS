@@ -1,3 +1,8 @@
+using CadeLabs.Application.Calculators;
+using CadeLabs.Application.Parametros;
+using CadeLabs.Application.Subscricao;
+using CadeLabs.Domain.Regras;
+using CadeLabs.Infrastructure.Persistence.Seed;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Domain.Entities;
@@ -82,10 +87,6 @@ public class ApoliceRepositorioFalso : IApoliceRepository
     public Task<IReadOnlyList<Apolice>> ListActivasByProvinciaAsync(Provincia provincia, CancellationToken ct) => Task.FromResult<IReadOnlyList<Apolice>>([]);
     public Task<IReadOnlyDictionary<EstadoApolice, int>> CountByEstadoAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<EstadoApolice, int>>(Apolices.GroupBy(a => a.Estado).ToDictionary(g => g.Key, g => g.Count()));
-    public Task<IReadOnlyList<(Apolice Apolice, string Agricultor)>> ListAvaliaveisByProdutosAsync(IReadOnlyCollection<Guid> produtoIds, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<(Apolice, string)>>(Apolices
-            .Where(a => a.ProdutoId is { } p && produtoIds.Contains(p) && a.Estado is EstadoApolice.Activa or EstadoApolice.Encerrada)
-            .Select(a => (a, NomeAgricultor.GetValueOrDefault(a.Id, "Agricultor"))).ToList());
     public Task<Guid?> GetAgricultorIdAsync(Guid apoliceId, CancellationToken ct) =>
         Task.FromResult(AgricultorPorApolice.TryGetValue(apoliceId, out var id) ? id : (Guid?)null);
     public Task AddAsync(Apolice apolice, CancellationToken ct) { Apolices.Add(apolice); return Task.CompletedTask; }
@@ -98,7 +99,11 @@ public class ObservacaoRepositorioFalso : IObservacaoChuvaRepository
     public Task<ObservacaoChuva?> GetAsync(Guid estacaoId, DateOnly data, CancellationToken ct) =>
         Task.FromResult(Observacoes.FirstOrDefault(o => o.EstacaoId == estacaoId && o.Data == data));
     public Task<IReadOnlyList<ObservacaoChuva>> ListAsync(Guid estacaoId, DateOnly de, DateOnly ate, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<ObservacaoChuva>>(Observacoes.Where(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate).ToList());
+        Task.FromResult<IReadOnlyList<ObservacaoChuva>>(Observacoes.Where(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate && !o.EmQuarentena).ToList());
+    public Task<IReadOnlyList<ObservacaoChuva>> ListQuarentenaAsync(Guid? estacaoId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ObservacaoChuva>>(Observacoes.Where(o => o.EmQuarentena && (estacaoId is null || o.EstacaoId == estacaoId)).ToList());
+    public Task<ObservacaoChuva?> GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Observacoes.FirstOrDefault(o => o.Id == id));
+    public void Remove(ObservacaoChuva observacao) => Observacoes.Remove(observacao);
     public Task AddAsync(ObservacaoChuva observacao, CancellationToken ct) { Observacoes.Add(observacao); return Task.CompletedTask; }
     public Task<ObservacaoChuva?> GetByIdExternoAsync(OrigemDados fonte, string idExterno, CancellationToken ct) =>
         Task.FromResult(Observacoes.FirstOrDefault(o => o.Fonte == fonte && o.IdExterno == idExterno));
@@ -167,26 +172,49 @@ public class CasoRegistoFalso : ICasoRegisto
     { Anotacoes.Add((apoliceId, tipo, texto, novoEstado)); return Task.CompletedTask; }
 }
 
-/// <summary>Produto de milho igual ao dos dados de referência.</summary>
+/// <summary>Produto, parâmetros e condições iguais aos dos dados de referência.</summary>
 public static class Fixtures
 {
+    public static readonly DateOnly PeriodoInicio = new(2026, 11, 1), PeriodoFim = new(2027, 3, 31);
+
     public static ProdutoSeguro Milho(int versao = 1, bool activo = true, Guid? raiz = null) => new()
     {
-        Nome = versao == 1 ? "Seguro Milho Sequeiro" : $"Seguro Milho Sequeiro · v{versao}",
-        Cultura = Cultura.Milho,
-        TaxaPremio = 0.042m,
-        MargemPercentual = 0.28m,
-        ImpostoPercentual = 0.03m,
-        CapitalPorHectare = 250_000m,
-        PrazoAdesaoDiasAposSementeira = 15,
-        Activo = activo,
-        Versao = versao,
-        ProdutoRaizId = raiz,
-        Fases =
-        [
-            new FaseCobertura { Nome = "Fase 1 · Estabelecimento", DiaInicio = 0, DiaFim = 29, PesoCapital = 0.40m, GatilhoMm = 60m, SaidaMm = 20m },
-            new FaseCobertura { Nome = "Fase 2 · Floração", DiaInicio = 30, DiaFim = 59, PesoCapital = 0.60m, GatilhoMm = 90m, SaidaMm = 30m }
-        ]
+        Nome = versao == 1 ? "Seguro Milho Sequeiro" : $"Seguro Milho Sequeiro · v{versao}", Cultura = Cultura.Milho, Activo = activo, Versao = versao, ProdutoRaizId = raiz
+    };
+
+    public static FontesObservacoesFalsos Parametros()
+    {
+        var r = new FontesObservacoesFalsos();
+        r.Parametros.AddRange(ParametrosActuariaisSeed.Iniciais);
+        r.Parametros.AddRange(ParametrosActuariaisSeed.Catalogo);
+        r.Parametros.AddRange(ParametrosActuariaisSeed.AnexoA);
+        return r;
+    }
+
+    public static Task<RegrasSeguro> RegrasAsync() => RegrasSeguro.LerAsync(Parametros(), new DateOnly(2026, 12, 16), default);
+
+    /// <summary>Tabela de A.5.</summary>
+    public static readonly TabelaIndice Tabela = new(
+    [
+        new(TipoEventoIndice.Seca, 1, 75m, 25m), new(TipoEventoIndice.Seca, 2, 60m, 50m), new(TipoEventoIndice.Seca, 3, 45m, 100m),
+        new(TipoEventoIndice.Excesso, 1, 140m, 25m), new(TipoEventoIndice.Excesso, 2, 160m, 50m), new(TipoEventoIndice.Excesso, 3, 180m, 100m)
+    ]);
+
+    public static readonly RegrasPremio RegrasPremio = new(0.30m, 10m, 10m, 5m, 0m, 12m, 5_000m);
+
+    public static CondicoesApolice Condicoes(decimal capital = 500_000m, decimal normal = 600m, Guid? parcela = null, ProdutoSeguro? produto = null) => new(
+        new(Guid.NewGuid(), "Ana", "000"), new(parcela ?? Guid.NewGuid(), "P", "F", Provincia.Huila, -14.12, 16.43, "{}", 2m, 2m, 2m, "CHIRPS:-14.125:16.425"),
+        Cultura.Milho, "2026/2027", PeriodoInicio, PeriodoFim,
+        new(TipoFonteChuva.ChirpsGrade, "CHIRPS:-14.125:16.425", "Célula", null, Provincia.Huila, -14.125, 16.425, 0.5, null, false, "teste"),
+        normal, "média 1991–2020", CondicoesApolice.LimitesDe(Tabela, normal, capital), AlternativaPremio.Nenhuma, capital, "teste",
+        PremioCalculator.Calcular(capital, 0.0417m, 0.1133m, RegrasPremio), 0.0417m, 0.1133m, 0.1333m, "CHIRPS", "indisponível", EstadoConfirmacao.Indisponivel,
+        ["contingência"], new(produto?.Id ?? Guid.NewGuid(), produto?.Versao ?? 1, "p-teste", "d-teste"));
+
+    /// <summary>Apólice activa com as condições do Anexo A.</summary>
+    public static Apolice Apolice(decimal capital = 500_000m, decimal normal = 600m, Guid? estacao = null, Guid? produto = null) => new()
+    {
+        Numero = "NS-2026-000123", Capital = capital, Estado = EstadoApolice.Activa, Cultura = Cultura.Milho, EstacaoId = estacao, ProdutoId = produto,
+        DataSementeira = PeriodoInicio, PeriodoInicio = PeriodoInicio, PeriodoFim = PeriodoFim, NormalMm = normal, CondicoesJson = Condicoes(capital, normal).ToJson()
     };
 }
 

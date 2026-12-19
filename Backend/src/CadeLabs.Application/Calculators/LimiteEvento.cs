@@ -17,20 +17,18 @@ public static class LimiteEvento
         catch (JsonException) { return null; }
     }
 
-    public static Resultado Calcular(EventoSinistro e) => Calcular(Entradas(e), e.NormalMm, e.Nivel);
+    /// <summary>O nível atingido; sem nível, o primeiro limite do lado da chuva (pouca: seca ligeira; muita: excesso ligeiro).</summary>
+    public static Resultado Calcular(EventoSinistro e) => Calcular(Entradas(e)?.Niveis, e.ChuvaMm, e.NormalMm);
 
-    public static Resultado Calcular(EntradasSinistro? entradas, decimal normalMm, int? nivel)
+    public static Resultado Calcular(IReadOnlyList<NivelIndice>? niveis, decimal chuvaMm, decimal normalMm)
     {
-        if (entradas?.Excesso is { } ex)
-            return new(Arredondamento.Mm(normalMm * ex.GatilhoPctNormal / 100m), "acima",
-                $"Excesso de chuva: paga a partir de {ex.GatilhoPctNormal:0.#} % da normal e o capital todo a {ex.SaidaPctNormal:0.#} %.",
-                ex.GatilhoPctNormal);
-        var niveis = entradas?.Niveis ?? [];
-        NivelSeveridade? n = nivel is { } nv ? niveis.FirstOrDefault(x => x.Nivel == nv) : null;
-        n ??= niveis.OrderBy(x => x.Nivel).FirstOrDefault();
-        if (n is null)
-            return new(normalMm, "abaixo", "Seca: sem níveis guardados nas entradas; limite igual à normal.", null);
-        return new(Arredondamento.Mm(normalMm * n.LimitePctNormal / 100m), "abaixo",
-            $"Seca, nível {n.Nivel}: chuva até {n.LimitePctNormal:0.#} % da normal paga {n.CapitalPct:0.#} % do capital.", n.LimitePctNormal);
+        if (niveis is not { Count: > 0 } || niveis.Any(n => !Enum.IsDefined(n.Tipo)) || normalMm <= 0)
+            return new(normalMm, "abaixo", "Regras anteriores ao Anexo A: limite igual à normal.", null);
+        var tabela = new TabelaIndice(niveis);
+        var indice = TabelaIndice.Indice(chuvaMm, normalMm);
+        var n = tabela.Avaliar(indice) ?? (indice <= 100m ? tabela.Seca.First() : tabela.Excesso.First());
+        var seca = n.Tipo == TipoEventoIndice.Seca;
+        return new(Arredondamento.Mm(n.LimiteMm(normalMm)), seca ? "abaixo" : "acima",
+            $"{n.Nome}: {(seca ? "menos" : "mais")} de {n.LimitePct:0.#} % da normal paga {n.IndemnizacaoPct:0.#} % do capital.", n.LimitePct);
     }
 }

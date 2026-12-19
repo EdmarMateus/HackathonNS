@@ -1,24 +1,13 @@
-using CadeLabs.Domain.Enums;
-
 namespace CadeLabs.Application.DTOs.Request;
 
 /// <summary>
-/// Gera o evento de uma janela de uma apólice. Sem ChuvaMm e NormalMm: lidas das pêntadas da estação/célula da apólice, da
-/// climatologia e do consenso (Consenso, ChuvaConfirmacaoMm e Fonte do pedido são ignorados); se faltar dado, SEM_DADOS_NA_JANELA.
-/// Com as duas: valores da demonstração, marcados "manual" na evidência (OrigemDados).
+/// Pede a avaliação da campanha de uma apólice (Anexo A.5). A chuva vem sempre da série gravada da localização de referência, nunca do
+/// pedido. Se o evento já existir, o pedido é ignorado e fica registado como duplicado.
 /// </summary>
-public record GerarEventoRequest(
-    Guid ApoliceId,
-    DateOnly JanelaInicio,
-    DateOnly JanelaFim,
-    decimal? ChuvaMm,
-    decimal? NormalMm,
-    string? Fonte,
-    EstadoConsensoJanela Consenso = EstadoConsensoJanela.Concordante,
-    decimal? ChuvaConfirmacaoMm = null,
-    string? FonteVersao = null,
-    DateOnly? MedidoEm = null,
-    string? MotivoSuspensao = null);
+public record GerarEventoRequest(Guid ApoliceId);
 
 /// <summary>Decisão do Operador: aprovar ou rejeitar, sempre com motivo.</summary>
 public record DecisaoEventoRequest(bool Aprovar, string Motivo);
+
+/// <summary>Confirmar (o INAMET garante o valor) ou apagar uma leitura em quarentena.</summary>
+public record DecisaoQuarentenaRequest(bool Confirmar, string Motivo);

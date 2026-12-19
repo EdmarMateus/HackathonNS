@@ -1,44 +1,50 @@
+using CadeLabs.Application.Calculators;
+using CadeLabs.Application.Subscricao;
 using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.DTOs.Response;
 
-/// <param name="Estacao">Estação ou célula já registada (campo antigo). Ver <paramref name="FonteChuva"/>.</param>
-/// <param name="DistanciaEstacaoKm">Distância à fonte de chuva (estação ou centro da célula).</param>
-/// <param name="ParcelaCulturaId">Cultura da parcela que se segura (consórcio); nulo em parcelas antigas sem culturas registadas.</param>
-/// <param name="AreaSeguradaHa">Área da parcela × percentagem da cultura.</param>
+/// <param name="Elegivel">Todas as condições de A.4 que se podem verificar agora estão cumpridas (falta aceitar e pagar).</param>
+/// <param name="MotivosRecusa">O que falha, em palavras do cliente.</param>
+/// <param name="Referencia">Escolhida pelo sistema (nula se a parcela não estiver no piloto).</param>
 public record CotacaoResponse(
     bool Elegivel,
     IReadOnlyList<string> MotivosRecusa,
+    IReadOnlyList<CondicaoSubscricao> Condicoes,
     Guid ParcelaId,
-    DateOnly DataSementeira,
-    DateOnly DataAdesao,
-    DateOnly? PrazoAdesaoAte,
+    Cultura Cultura,
+    string CulturaNome,
+    Guid? ParcelaCulturaId,
+    decimal PercentagemArea,
+    decimal AreaSeguradaHa,
+    AreaResponse AreaSegurada,
+    string? Campanha,
     ProdutoResumoResponse? Produto,
-    EstacaoResponse? Estacao,
-    double? DistanciaEstacaoKm,
+    PeriodoResponse? Periodo,
+    ReferenciaResponse? Referencia,
+    RiscoResponse? Risco,
+    decimal? NormalMm,
+    IReadOnlyList<LimiteApolice> Limites,
     decimal Capital,
+    decimal CapitalPadrao,
     string? CapitalExplicacao,
-    PremioResponse? Premio,
-    IReadOnlyList<FaseCotacaoResponse> Fases,
+    DecomposicaoPremio? Premio,
+    AlternativaPremio Alternativa,
+    IReadOnlyList<AlternativaResponse> Alternativas,
     string AvisoRiscoBase,
-    FonteChuvaResponse? FonteChuva = null,
-    RegiaoResponse? Regiao = null,
-    Cultura? Cultura = null,
-    string? CulturaNome = null,
-    Guid? ParcelaCulturaId = null,
-    decimal PercentagemArea = 100m,
-    decimal AreaSeguradaHa = 0m,
-    AreaResponse? AreaSegurada = null,
-    string? Campanha = null)
-{
-    /// <summary>Avisos PARAMETRO_ILUSTRATIVO: parâmetros usados que ainda não são Oficial nem Calibrado.</summary>
-    public IReadOnlyList<string> Avisos { get; init; } = [];
-    /// <summary>
-    /// Fecho dos dados (D11 a): indemnização possível por nível de severidade: limite (% da normal), % do capital e valor em AOA.
-    /// Vazia quando os parâmetros NIVEL_* não estão disponíveis.
-    /// </summary>
-    public IReadOnlyList<NivelIndemnizacaoResponse> NiveisIndemnizacao { get; init; } = [];
-}
+    IReadOnlyList<string> Avisos);
 
-/// <param name="Limiar">Texto simples: "chuva da janela ≤ 50 % da normal".</param>
-public record NivelIndemnizacaoResponse(int Nivel, decimal LimitePctNormal, string Limiar, decimal CapitalPct, decimal ValorAoa, decimal ProbabilidadePct);
+/// <param name="Nota">Ex.: "A calibrar com o INAMET" nas regiões sem datas confirmadas.</param>
+public record PeriodoResponse(DateOnly Inicio, DateOnly Fim, string Campanha, DateOnly VendaAte, string Nota);
+
+/// <param name="Sugestao">Sempre "sugerido pelo sistema".</param>
+public record ReferenciaResponse(string Codigo, string Nome, TipoFonteChuva Tipo, double Latitude, double Longitude, double DistanciaKm, bool Virtual,
+    string Motivo, string Sugestao, string FontePrincipal, string Confirmacao, EstadoConfirmacao EstadoConfirmacao);
+
+/// <summary>Indicadores de A.2 e a simulação histórica ("em X de N anos teria recebido algo").</summary>
+public record RiscoResponse(decimal PerdaEsperada, decimal DesvioPadrao, decimal Frequencia, int AnosComPagamento, int AnosTotal, int PiorAno,
+    decimal PiorAnoMm, decimal PiorAnoTaxa, string Frase, decimal Lambda, string LambdaMotivo, bool SerieCompletada, EstadoLocalizacao Estado,
+    string EstadoNome, IReadOnlyDictionary<string, decimal> PercentisMm, IReadOnlyList<AnoRisco> Anos);
+
+public record AlternativaResponse(AlternativaPremio Codigo, string Titulo, string Descricao, decimal Capital, IReadOnlyList<LimiteApolice> Limites,
+    decimal PremioComercial, decimal APagar, decimal TaxaComercialPct);

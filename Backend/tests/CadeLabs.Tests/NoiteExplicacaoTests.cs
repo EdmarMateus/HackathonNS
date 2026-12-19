@@ -9,7 +9,7 @@ namespace CadeLabs.Tests;
 public class NoiteExplicacaoTests
 {
     private static EntradasSinistro Base(decimal chuva = 90m, decimal capital = 200_000m, decimal comprometido = 0m) =>
-        new(capital, comprometido, chuva, null, 180m, NoiteNiveisTests.Aceitacao, 5m, 10m, 1_000_000m, EstadoConsensoJanela.Concordante, true, null);
+        new(capital, comprometido, 0m, chuva, 180m, Fixtures.Tabela.Niveis, null, null, 10m, 5m, 1_000_000m, new(true, true, null, true, true));
 
     [Fact]
     public void MesmoResultado_Em1000Recalculos()
@@ -54,7 +54,7 @@ public class NoiteExplicacaoTests
     {
         var e = new EventoSinistro { Fonte = "CHIRPS", FonteVersao = "v3.0", ChuvaMm = 90m, NormalMm = 180m, JanelaFim = new(2027, 1, 25), Estado = EstadoEventoSinistro.Aprovado };
         var x = ExplicacaoCadeia.Evento(e, Base(), new SnapshotRegras(null, 1, DateTime.UtcNow,
-            [new ParametroFotografado("NIVEL_2_CAPITAL_PCT", 1, EstadoParametro.Ilustrativo, 50m, "% do capital")]));
+            [new ParametroFotografado("SECA_2_INDEMNIZACAO_PCT", 1, EstadoParametro.Ilustrativo, 50m, "% do capital")]));
         Assert.Equal(100_000m, x.Resultado.Valor);
         Assert.Equal(2, x.Sensibilidade.Count);
         Assert.False(x.MargemErro.Limitrofe);
@@ -62,6 +62,6 @@ public class NoiteExplicacaoTests
         Assert.Equal(7, linhas.Length);
         for (var i = 0; i < 7; i++) Assert.StartsWith($"{i + 1}.", linhas[i]);
         Assert.Contains("CHIRPS", linhas[0]);
-        Assert.Contains("NIVEL_2_CAPITAL_PCT v1", linhas[2]);
+        Assert.Contains("SECA_2_INDEMNIZACAO_PCT v1", linhas[2]);
     }
 }

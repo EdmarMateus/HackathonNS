@@ -10,6 +10,7 @@ using CadeLabs.Application.Mappers;
 using CadeLabs.Application.Notificacoes;
 using CadeLabs.Application.Parametros;
 using CadeLabs.Application.Seguranca;
+using CadeLabs.Application.Subscricao;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
@@ -18,17 +19,14 @@ using CadeLabs.Domain.Interfaces;
 namespace CadeLabs.Application.Services;
 
 /// <summary>
-/// Subscrição (P4). Regras: produto publicado (versão activa), campanha aberta (prazo de adesão da cotação), capital dentro de
-/// CAPITAL_MIN_AOA–CAPITAL_MAX_AOA, sem apólice sobreposta na parcela, campanha e cultura, proposta válida COTACAO_VALIDADE_DIAS.
-/// Aceitar não cobra; emitir só com prémio Confirmado; uma proposta dá no máximo uma apólice (índice único em apolices.PropostaId).
-/// Cobertura por província (P1g): a proposta só se cria onde o estado de cobertura chega ao mínimo (ZONA_SEM_COBERTURA,
-/// ZONA_SO_GRELHA, ESTACAO_FORA_DO_RAIO). TODO(P1g): municípios e polígonos dos limites novos.
+/// Subscrição (Anexo A.4). A proposta fixa as condições da simulação (CondicoesApolice); aceitar não cobra; a apólice só é emitida se
+/// todas as condições de A.4 forem verdadeiras nesse momento, e copia as condições da proposta. Uma proposta dá no máximo uma apólice.
+/// Capital dentro de CAPITAL_MIN_AOA–CAPITAL_MAX_AOA, sem apólice sobreposta na parcela, campanha e cultura.
 /// </summary>
 public class PropostaService(
     IPropostaRepository repository,
     ICotacaoService cotacaoService,
     IFonteChuvaService fonteChuvaService,
-    IProdutoSeguroRepository produtoRepository,
     IEstacaoMeteorologicaRepository estacaoRepository,
     IParametroActuarialRepository parametroRepository,
     INotificacaoService notificacaoService,
@@ -38,11 +36,11 @@ public class PropostaService(
     IUnitOfWork unitOfWork,
     IParametroActuarialService? parametrosActuariais = null,
     IAcessoDadosService? acesso = null,
-    ICoberturaService? cobertura = null,
     IAccoesDisponiveis? accoes = null,
     IGeradorReferencias? gerador = null) : IPropostaService
 {
     public const string NaoElegivel = "PROPOSTA_NAO_ELEGIVEL";
+    public const string CondicoesPorCumprir = "CONDICOES_DE_SUBSCRICAO";
     public const string ProdutoNaoPublicado = "PRODUTO_NAO_PUBLICADO";
     public const string CapitalForaDosLimites = "CAPITAL_FORA_DOS_LIMITES";
     public const string ApoliceSobreposta = "APOLICE_SOBREPOSTA";
@@ -57,20 +55,12 @@ public class PropostaService(
     public async Task<PropostaResponse> CreateAsync(CreatePropostaRequest request, CancellationToken ct)
     {
         if (acesso is not null) await acesso.ExigirAsync(RecursoProtegido.Parcela, request.ParcelaId, ct);
-        var interna = await cotacaoService.CotarAsync(
-            new CreateCotacaoRequest(request.ParcelaId, request.DataSementeira, request.Capital, request.ParcelaCulturaId, request.Cultura,
-                request.ProdutoId), ct);
+        var interna = await cotacaoService.CotarAsync(new CreateCotacaoRequest(request.ParcelaId, request.Capital, request.ParcelaCulturaId,
+            request.Cultura, request.ProdutoId, request.FonteAgua, request.Alternativa), ct);
         var c = interna.Resposta;
-        // Fecho T6: a cobertura primeiro (a cotação já a conta na elegibilidade), para a recusa trazer o código da zona e 422.
-        if (cobertura is not null && interna.Local is { } local && await cobertura.VerificarAsync(local, ct) is { Cumpre: false } v)
-            throw new RegraNegocioException(v.Codigo!, v.Mensagem, // 422 (fecho T6)
-                new Dictionary<string, string[]> { ["cobertura"] = [$"{v.Codigo}: {v.Mensagem}", .. v.OQueFalta.Select(f => $"Falta: {f}")] });
-        if (!c.Elegivel)
-            throw new ValidacaoException(NaoElegivel, "A parcela não é elegível para esta proposta.",
-                new Dictionary<string, string[]> { ["elegibilidade"] = [.. c.MotivosRecusa] });
-        var produto = interna.Produto!;
-        if (!produto.Activo)
-            throw new ConflitoException(ProdutoNaoPublicado, $"A versão {produto.Versao} de {produto.Nome} já não está publicada.");
+        if (!c.Elegivel || interna.Condicoes is not { } condicoes || interna.Produto is not { } produto)
+            throw new RegraNegocioException(NaoElegivel, $"Não é possível fazer este seguro. {string.Join(" ", c.MotivosRecusa)}".TrimEnd(), Motivos(c.Condicoes, c.MotivosRecusa));
+        var premio = condicoes.Premio;
 
         var hoje = clock.Hoje;
         var p = await LeitorParametros.ObterAsync(parametroRepository,
@@ -79,38 +69,45 @@ public class PropostaService(
         if (c.Capital < min || c.Capital > max)
             throw new ValidacaoException(CapitalForaDosLimites, "capital",
                 $"O capital de {c.Capital.ToValor()} AOA tem de ficar entre {min.ToValor()} e {max.ToValor()} AOA.");
-        if (await repository.ExisteApoliceSobrepostaAsync(c.ParcelaId, interna.Cultura.Campanha, interna.Cultura.Cultura, ct))
+        if (await repository.ExisteApoliceSobrepostaAsync(c.ParcelaId, condicoes.Campanha, interna.Cultura.Cultura, ct))
             throw new ConflitoException(ApoliceSobreposta,
-                $"Já há uma apólice de {interna.Cultura.Cultura.GetDescription()} nesta parcela na campanha {interna.Cultura.Campanha}.");
+                $"Já há uma apólice de {interna.Cultura.Cultura.GetDescription()} nesta parcela na campanha {condicoes.Campanha}.");
 
-        // A célula da grelha só passa a existir na BD quando alguém pede proposta (a cotação não grava nada).
-        var fonte = interna.Fonte is not null ? await fonteChuvaService.GarantirAsync(interna.Fonte, ct) : null;
-        var usados = parametrosActuariais is null ? [] : await parametrosActuariais.EmVigorAsync(CodigosParaFotografar(produto), ct);
+        // A célula da grelha só passa a existir na BD quando alguém pede proposta.
+        var r = condicoes.Referencia;
+        var fonte = r.EhEstacao ? await estacaoRepository.GetByCodigoAsync(r.Codigo, ct) ?? await CriarEstacaoAsync(r, ct)
+            : await fonteChuvaService.GarantirCelulaAsync(r.Codigo, r.Provincia, ct);
+        var usados = interna.Parametros;
         var proposta = new Proposta
         {
             ParcelaId = c.ParcelaId,
             ParcelaCulturaId = interna.Cultura.ParcelaCulturaId,
             Cultura = interna.Cultura.Cultura,
-            Campanha = interna.Cultura.Campanha,
+            Campanha = condicoes.Campanha,
             ProdutoId = produto.Id,
             ProdutoVersao = produto.Versao,
-            EstacaoId = fonte?.Id ?? c.Estacao?.Id,
-            FonteTipo = interna.Fonte?.Tipo,
-            DistanciaFonteKm = interna.Fonte?.DistanciaKm,
-            LocalizacaoAproximada = interna.Fonte?.LocalizacaoAproximada ?? false,
-            RegiaoCodigo = interna.Fonte?.RegiaoCodigo,
-            DataSementeira = c.DataSementeira,
+            EstacaoId = fonte.Id,
+            FonteTipo = r.Tipo,
+            DistanciaFonteKm = r.DistanciaKm,
+            RegiaoCodigo = Domain.Catalogos.CatalogoProvincias.Obter(r.Provincia).RegiaoCodigo,
+            DataSementeira = condicoes.PeriodoInicio, // o período é fixo por região: a data de sementeira já não conta
             Capital = c.Capital,
-            PremioPuro = c.Premio!.Puro,
-            Margem = c.Premio.Margem,
-            Imposto = c.Premio.Imposto,
-            PremioTotal = c.Premio.Total,
-            PremioPassosJson = JsonSerializer.Serialize(c.Premio.Passos, Json),
+            PremioPuro = premio.PremioPuro,
+            Margem = premio.APagar - premio.PremioPuro - premio.Impostos,
+            Imposto = premio.Impostos,
+            PremioTotal = premio.APagar,
+            PremioPassosJson = JsonSerializer.Serialize(premio.Passos, Json),
             Estado = EstadoProposta.Cotada,
             CotadaEm = hoje,
             ExpiraEm = hoje.AddDays((int)p[CodigosParametros.CotacaoValidadeDias].Valor),
             SnapshotRegrasJson = SnapshotRegras.Criar(produto, usados, clock.AgoraUtc).ToJson(),
-            CriadaPor = actor.Nome
+            CriadaPor = actor.Nome,
+            PeriodoInicio = condicoes.PeriodoInicio,
+            PeriodoFim = condicoes.PeriodoFim,
+            NormalMm = condicoes.NormalMm,
+            CelulaCodigo = condicoes.Parcela.CelulaCodigo,
+            ProvinciaRisco = condicoes.Parcela.Provincia,
+            CondicoesJson = condicoes.ToJson()
         };
         await repository.AddAsync(proposta, ct);
         if (parametrosActuariais is not null)
@@ -219,10 +216,15 @@ public class PropostaService(
             throw new ConflitoException(ApoliceSobreposta, proposta.MotivoRecusa);
         }
 
+        var rever = await cotacaoService.ReverAsync(proposta, await repository.GetAceitacaoAsync(proposta.Id, ct) is not null, true, ct);
+        if (CondicoesSubscricao.Falhas(rever) is { Count: > 0 } falhas)
+            throw new RegraNegocioException(CondicoesPorCumprir, $"A apólice não pode ser emitida. {string.Join(" ", falhas.Select(f => f.Mensagem))}",
+                Motivos(rever, falhas.Select(f => f.Mensagem)));
+
         var ano = clock.Hoje.Year;
         var apolice = new Apolice
         {
-            Numero = $"NS-{ano}-{await repository.ContarNumerosSequenciaisAsync(ano, ct) + 1:D6}",
+            Numero = $"NS-{ano}-{await repository.UltimoNumeroSequencialAsync(ano, ct) + 1:D6}",
             PropostaId = proposta.Id,
             ParcelaId = proposta.ParcelaId,
             ProdutoId = proposta.ProdutoId,
@@ -242,7 +244,13 @@ public class PropostaService(
             PremioTotal = proposta.PremioTotal,
             DataAdesao = clock.AgoraUtc,
             DataActivacao = clock.AgoraUtc,
-            SnapshotRegrasJson = proposta.SnapshotRegrasJson
+            SnapshotRegrasJson = proposta.SnapshotRegrasJson,
+            PeriodoInicio = proposta.PeriodoInicio,
+            PeriodoFim = proposta.PeriodoFim,
+            NormalMm = proposta.NormalMm,
+            CelulaCodigo = proposta.CelulaCodigo,
+            ProvinciaRisco = proposta.ProvinciaRisco,
+            CondicoesJson = proposta.CondicoesJson
         };
         await repository.AddApoliceAsync(apolice, ct);
         if (parametrosActuariais is not null)
@@ -256,18 +264,29 @@ public class PropostaService(
         await auditoria.RegistarAsync(AccoesAuditoria.EmitirApolice, EntidadesAuditoria.Apolice, apolice.Id,
             $"Estado: — → {apolice.Estado}. Apólice {apolice.Numero} emitida da proposta {proposta.Id} (pagamento {pagamento.Referencia}).", ct);
 
-        var produto = await produtoRepository.GetByIdAsync(proposta.ProdutoId, ct);
-        var estacao = proposta.EstacaoId is { } e ? await estacaoRepository.GetByIdAsync(e, ct) : null;
-        if (produto is not null && estacao is not null)
+        if (CondicoesApolice.Ler(apolice.CondicoesJson) is { } digital)
             await notificacaoService.NotificarAsync(apolice, TipoNotificacao.ApoliceActiva, MensagensNotificacao.TituloApoliceActiva,
-                MensagensNotificacao.ApoliceActiva(apolice, produto, estacao), ct);
+                MensagensNotificacao.ApoliceActiva(apolice, digital), ct);
         await unitOfWork.SaveChangesAsync(ct);
         return ApoliceMapper.ToResponse(apolice, clock);
     }
 
-    /// <summary>Prémio sempre; no excesso de chuva também o gatilho e a saída (o evento lê-os da fotografia da apólice).</summary>
-    internal static IReadOnlyList<string> CodigosParaFotografar(ProdutoSeguro produto) =>
-        produto.Risco == RiscoCoberto.ExcessoChuva ? [.. CodigosParametros.Premio, .. CodigosParametros.Excesso] : CodigosParametros.Premio;
+    /// <summary>As falhas por código (ex.: "REVISAO_TECNICA": ["…"]); sem códigos, os textos todos juntos.</summary>
+    private static Dictionary<string, string[]> Motivos(IEnumerable<CondicaoSubscricao> condicoes, IEnumerable<string> textos)
+    {
+        var d = CondicoesSubscricao.Falhas(condicoes).GroupBy(c => c.Codigo).ToDictionary(g => g.Key, g => g.Select(c => c.Mensagem).ToArray());
+        return d.Count > 0 ? d : new() { ["elegibilidade"] = [.. textos] };
+    }
+
+    private async Task<EstacaoMeteorologica> CriarEstacaoAsync(ReferenciaClima r, CancellationToken ct)
+    {
+        var e = new EstacaoMeteorologica
+        {
+            Nome = r.Nome, Codigo = r.Codigo, Provincia = r.Provincia, Latitude = r.Latitude, Longitude = r.Longitude, Altitude = r.Altitude, Fonte = OrigemDados.Inamet
+        };
+        await estacaoRepository.AddAsync(e, ct);
+        return e;
+    }
 
     private async Task<Proposta> ObterAsync(Guid id, CancellationToken ct)
     {
@@ -293,11 +312,16 @@ public class PropostaService(
         await auditoria.RegistarAsync(accao, EntidadesAuditoria.Proposta, proposta.Id, $"Estado: {antes} → {novo}. {detalhe}", ct);
     }
 
-    internal static string Condicoes(Proposta p) =>
-        $"Capital seguro {p.Capital.ToValor()} AOA; prémio {p.PremioTotal.ToValor()} AOA; produto versão {p.ProdutoVersao}; " +
-        $"campanha {p.Campanha}; sementeira {p.DataSementeira:yyyy-MM-dd}. " +
-        "O seguro paga conforme a chuva medida na fonte indicada, e não a chuva na sua lavra (risco de base). " +
-        "Aceitar estas condições não é um pagamento: a apólice só é emitida depois de o prémio ser recebido.";
+    internal static string Condicoes(Proposta p)
+    {
+        var resumo = $"Capital seguro {p.Capital.ToValor()} Kz; prémio {p.PremioTotal.ToValor()} Kz; produto versão {p.ProdutoVersao}; campanha {p.Campanha}. ";
+        if (CondicoesApolice.Ler(p.CondicoesJson) is { } c)
+            resumo += $"Cobertura de {c.PeriodoInicio.ToData()} a {c.PeriodoFim.ToData()}. Chuva medida em: {c.Referencia.Nome}. Normal do período: {c.NormalMm.ToMm()}. " +
+                      string.Join(" ", c.Limites.Select(l => $"{l.Nome}: {(l.Tipo == Domain.Regras.TipoEventoIndice.Seca ? "menos" : "mais")} de {l.LimiteMm.ToMm()} ({l.LimitePct:0.##} % da normal) paga {l.IndemnizacaoPct:0.##} % do capital.")) +
+                      $" Confirmação: {c.FonteConfirmacao}. {string.Join(" ", c.Contingencia)} ";
+        return resumo + "O seguro paga conforme a chuva medida na referência indicada, e não a chuva na sua lavra (risco de base). " +
+               "Aceitar estas condições não é um pagamento: a apólice só é emitida depois de o prémio ser recebido.";
+    }
 
     private static string Hash(string texto) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto))).ToLowerInvariant();
 
@@ -315,6 +339,7 @@ public class PropostaService(
         {
             Avisos = SnapshotRegras.Ler(p.SnapshotRegrasJson).Avisos(),
             Referencia = p.Referencia,
+            CondicoesApolice = CondicoesApolice.Ler(p.CondicoesJson),
             ProximasAccoes = accoes?.DaProposta(p, pagamento?.Estado == EstadoPagamentoPremio.Confirmado) ?? []
         };
     }

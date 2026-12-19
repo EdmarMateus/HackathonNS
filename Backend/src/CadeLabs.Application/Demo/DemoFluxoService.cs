@@ -1,52 +1,84 @@
+using System.Text.Json;
 using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
+using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
-using CadeLabs.Application.Models;
+using CadeLabs.Application.Parametros;
 using CadeLabs.Application.Services;
+using CadeLabs.Application.Subscricao;
+using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 
 namespace CadeLabs.Application.Demo;
 
-/// <summary>Cenários do fluxo novo (T6): proposta → aceitar → pagar → emitir → evento de sinistro.</summary>
+/// <summary>Cenários do fluxo (Anexo A.5 a A.7): proposta → aceitar → pagar → emitir → evento → pagamento. Todos na Huíla, na mesma estação.</summary>
 public enum CenarioFluxo
 {
-    /// <summary>Chuva a 40 % da normal (72 de 180 mm) → nível 2 com os níveis do seed → aprovado automaticamente e pago (simulação).</summary>
+    /// <summary>Campanha 2020/2021 real da estação: seca moderada → todas as condições cumpridas → pago (simulação). Com NDVI normal: alerta de risco de base.</summary>
     Seca = 1,
-    /// <summary>Produto de excesso de chuva (milho, Huíla, 2026/2027); chuva a 145 % da normal, entre o gatilho (130 %) e a saída (160 %)
-    /// do seed → 50 % do capital → aprovado automaticamente e pago (simulação).</summary>
+    /// <summary>Campanha 2019/2020: excesso ligeiro real (paga 25 %); a chuva continua (simulada), sobe para moderado e paga-se só a diferença.</summary>
     ExcessoChuva = 2,
-    /// <summary>Fonte decisora 72 mm e confirmação 110 mm → fontes divergentes → EmRevisao (decide o Operador).</summary>
+    /// <summary>A fonte de confirmação dá outro nível e fica a mais de 10 pontos → Operador, com caso e missão.</summary>
     Divergencia = 3,
-    /// <summary>Fecho dos dados (D11 c): chuva a 94 % da normal (170 de 180 mm) → nenhum nível atingido → sem indemnização.</summary>
+    /// <summary>Campanha 2022/2023 real: chuva dentro do normal → sem evento.</summary>
     SemActivacao = 4,
-    /// <summary>Fecho dos dados (D11 c): o mesmo evento pedido duas vezes → a segunda devolve o primeiro (Duplicado), nada se paga duas vezes.</summary>
+    /// <summary>O mesmo evento pedido duas vezes → o segundo pedido é ignorado e registado como duplicado.</summary>
     EventoDuplicado = 5,
-    /// <summary>Fecho dos dados (D11 c): a fonte decisora está Crítica (sem dados há 12 dias) → evento Suspenso, sem ordem de pagamento.</summary>
+    /// <summary>Oito dias seguidos sem dados da estação → Operador, com o motivo.</summary>
     FalhaDeDados = 6
 }
+
+/// <summary>Lavra de demonstração: um quadrado com a área pedida à volta do ponto. Pontos escolhidos em zonas vendáveis (taxa até 12 %).</summary>
+public record LocalDemo(Provincia Provincia, string Municipio, double Latitude, double Longitude)
+{
+    public static readonly LocalDemo Huila = new(Provincia.Huila, "Chipindo", -14.12, 16.43);
+    /// <summary>A 1 km da estação INAMET do Dongo.</summary>
+    public static readonly LocalDemo Dongo = new(Provincia.Huila, "Dongo", -14.5985, 15.7335);
+    public static readonly LocalDemo CuanzaSul = new(Provincia.CuanzaSul, "Cela", -11.40, 15.12);
+    public static readonly LocalDemo IcoloEBengo = new(Provincia.IcoloEBengo, "Quiminha", -9.87, 14.27);
+
+    public string Quadrado(decimal hectares)
+    {
+        var lado = Math.Sqrt((double)hectares * 10_000) / 2;
+        double dLat = lado / 111_195, dLon = dLat / Math.Cos(Latitude * Math.PI / 180);
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{{\"type\":\"Polygon\",\"coordinates\":[[[{Longitude - dLon:0.######},{Latitude - dLat:0.######}],[{Longitude + dLon:0.######},{Latitude - dLat:0.######}],[{Longitude + dLon:0.######},{Latitude + dLat:0.######}],[{Longitude - dLon:0.######},{Latitude + dLat:0.######}],[{Longitude - dLon:0.######},{Latitude - dLat:0.######}]]]}}");
+    }
+}
+
+public record PessoaDemo(string Nome, string Email, string Nif, string Telefone);
 
 public interface IDemoFluxoService
 {
     Task<DemoFluxoResponse> CorrerAsync(CenarioFluxo cenario, CancellationToken ct);
+    /// <summary>Cria o agricultor (com conta de pagamento), desenha a lavra e emite a apólice. <paramref name="terminada"/>: da última campanha já acabada,
+    /// ou da que começou em <paramref name="anoCampanha"/>.</summary>
+    Task<(Guid AgricultorId, Guid PropostaId, ApoliceResponse Apolice)> EmitirAsync(PessoaDemo pessoa, LocalDemo local, decimal hectares, bool terminada, CancellationToken ct,
+        int? anoCampanha = null);
+    /// <summary>Evento final da apólice com uma chuva fictícia igual todos os dias, em % da normal (marcado "demonstracao").</summary>
+    Task<EventoSinistroResponse> GerarEventoAsync(ApoliceResponse apolice, decimal indicePct, CancellationToken ct);
 }
 
 /// <summary>
-/// Corre o fluxo de ponta a ponta com os serviços reais e um agricultor "[DEMO] … · Fluxo …" na Huíla.
-/// A janela do evento é a dos 25 dias que acabaram ontem (fechada), com chuva e normal ilustrativas (normal 180 mm), enviadas no
-/// pedido: o evento fica marcado "manual". Sem elas, POST /eventos/gerar lê as pêntadas (que a demonstração não tem).
+/// Corre o fluxo de ponta a ponta com os serviços reais e um agricultor "[DEMO] … · Fluxo …". Usa campanhas passadas reais da estação
+/// INAMET do Dongo (a data é simulada); o que for fictício fica dito no evento. Sem essa estação na base, usa uma série fictícia na Huíla.
 /// </summary>
 public class DemoFluxoService(
     IDadosReferenciaSeeder seeder,
-    IProdutoSeguroRepository produtos,
     IDemoRepository demoRepository,
     IAgricultorService agricultorService,
     IFazendaService fazendaService,
     IParcelaService parcelaService,
     IPropostaService propostas,
+    IDataSubscricao dataSubscricao,
+    IParametroActuarialRepository parametros,
     IEventoSinistroService eventos,
+    ISerieIndiceService series,
+    IRiscoRepository riscos,
+    IDadosQualidadeRepository dadosQualidade,
     IAuditoriaService auditoria,
     IUnitOfWork unitOfWork,
     IClock clock,
@@ -55,7 +87,12 @@ public class DemoFluxoService(
     IUtilizadorRepository? utilizadores = null,
     IMissaoRepository? missoes = null) : IDemoFluxoService
 {
-    private const decimal NormalMm = 180m;
+    /// <summary>Estação dos cenários e o ano em que começa a campanha real de cada um (índices: 2019 152 %, 2020 53 %, 2022 80 %).</summary>
+    private const string Estacao = "INAMET-DONGO-VS";
+    private static int Ano(CenarioFluxo c) => c switch { CenarioFluxo.ExcessoChuva => 2019, CenarioFluxo.SemActivacao => 2022, _ => 2020 };
+
+    private const decimal ExcessoFinalPct = 165m;
+    private const int DiasDeFalha = 8;
 
     public async Task<DemoFluxoResponse> CorrerAsync(CenarioFluxo cenario, CancellationToken ct)
     {
@@ -65,53 +102,130 @@ public class DemoFluxoService(
         var email = $"demo.fluxo-{cenario.ToString().ToLowerInvariant()}@cadelabs.ao";
         await demoRepository.RemoverAgricultoresDemoAsync([email], ct);
 
-        var nif = $"DEMOF{(int)cenario:000}";
-        var agricultor = await agricultorService.CreateAsync(new CreateAgricultorRequest($"[DEMO] Fluxo {cenario}", email, nif, $"92300010{(int)cenario}"), ct);
-        var fazenda = await fazendaService.CreateAsync(new CreateFazendaRequest(agricultor.Id, $"Lavra Fluxo {cenario}", 5m,
-            new LocalizacaoRequest(Provincia.Huila, "Mapunda", null, "Lavra de demonstração", -14.95, 13.55, 15, OrigemCoordenadas.Gps)), ct);
-        var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, "Parcela de milho", Cultura.Milho, 2m), ct);
+        var local = (await riscos.EstacoesComSerieAsync(ct)).FirstOrDefault(e => e.Codigo == Estacao);
+        var (agricultorId, propostaId, apolice) = await EmitirAsync(new($"[DEMO] Fluxo {cenario}", email, $"DEMOF{(int)cenario:000}", $"92300010{(int)cenario}"),
+            local is null ? LocalDemo.Huila : LocalDemo.Dongo, 2m, true, ct, local is null ? null : Ano(cenario));
+        var c = apolice.Condicoes!;
+        var real = local is null ? null : await riscos.SerieDiariaAsync(local.Id, c.PeriodoInicio, c.PeriodoFim, ct);
+        // Sem a estação, uma chuva fictícia com o mesmo índice e a confirmação igual.
+        var serie = real is { Count: > 0 } ? real : Uniforme(c, cenario switch { CenarioFluxo.ExcessoChuva => ExcessoFinalPct, CenarioFluxo.SemActivacao => 95m, _ => 55m });
+        var ficticia = real is not { Count: > 0 };
+        var regras = await series.RegrasAsync(ct);
+        var fim = c.PeriodoFim.AddDays(regras.ConsolidacaoDias);
+        Task<EventoSinistroResponse> Avaliar(SimulacaoEvento s) => eventos.AvaliarAsync(apolice.Id, false, s, ct);
+        // Campanha real: só a data é simulada. Sem estação: a série também.
+        Task<EventoSinistroResponse> Final() => Avaliar(ficticia ? new(fim, serie, 1m, "chuva fictícia") : new(fim));
 
-        var hoje = clock.Hoje;
-        Guid? produtoId = null;
-        if (cenario == CenarioFluxo.ExcessoChuva)
-            produtoId = (await produtos.ListAsync(ct)).FirstOrDefault(p => p.Activo && p.Nome == DadosReferencia.NomeProdutoExcessoMilho)?.Id
-                ?? throw new NotFoundException("Produto de excesso de chuva do seed não encontrado.");
-        var proposta = await propostas.CreateAsync(new CreatePropostaRequest(parcela.Id, hoje.AddDays(-1), null, ProdutoId: produtoId), ct);
+        var lista = new List<EventoSinistroResponse>();
+        switch (cenario)
+        {
+            case CenarioFluxo.Seca:
+                // NDVI normal com seca moderada: assinala o risco de base, sem mudar o valor.
+                await dadosQualidade.AddIndiceAsync(new Domain.Entities.IndiceVegetacao
+                {
+                    IdExterno = $"DEMO-{apolice.ParcelaId:N}", Data = c.PeriodoFim.AddDays(-30), Valor = 0.61m, Anomalia = 0.02m, ResolucaoMetros = 10,
+                    Provincia = c.Parcela.Provincia, ParcelaId = apolice.ParcelaId, Fonte = CatalogoFontes.Simulada, RecebidoEm = clock.AgoraUtc
+                }, ct);
+                await unitOfWork.SaveChangesAsync(ct);
+                lista.Add(await PagarAsync(await Final(), ct));
+                break;
+            case CenarioFluxo.ExcessoChuva:
+                var limite = c.Tabela().Excesso.First().LimitePct;
+                var passou = DiaEmQuePassa(c, serie, limite);
+                var subida = Continuar(c, serie, passou, ExcessoFinalPct);
+                lista.Add(await PagarAsync(await Avaliar(ficticia ? new(passou.AddDays(regras.ConsolidacaoDias), serie, 1m, "chuva fictícia") : new(passou.AddDays(regras.ConsolidacaoDias))), ct));
+                lista.Add(await PagarAsync(await Avaliar(new(fim, subida, 1m, $"chuva simulada depois de {passou:yyyy-MM-dd}, para o índice subir a {ExcessoFinalPct:0} %")), ct));
+                break;
+            case CenarioFluxo.Divergencia:
+                lista.Add(await Avaliar(new(fim, serie, 1.6m, "a fonte de confirmação é fictícia: 60 % acima da principal")));
+                await CasoEMissaoAsync(agricultorId, apolice, lista[0], ct);
+                break;
+            case CenarioFluxo.EventoDuplicado:
+                lista.Add(await PagarAsync(await Final(), ct));
+                lista.Add(await eventos.GerarAsync(new GerarEventoRequest(apolice.Id), ct)); // o pedido repetido
+                break;
+            case CenarioFluxo.FalhaDeDados:
+                var inicioFalha = c.PeriodoInicio.AddDays(70);
+                var comFalha = serie.Where(x => x.Key < inicioFalha || x.Key >= inicioFalha.AddDays(DiasDeFalha)).ToDictionary(x => x.Key, x => x.Value);
+                lista.Add(await Avaliar(new(fim, comFalha, ficticia ? 1m : null, $"retirados {DiasDeFalha} dias seguidos à série, a partir de {inicioFalha:yyyy-MM-dd}")));
+                break;
+            default:
+                lista.Add(await Final());
+                break;
+        }
+
+        var evento = lista[^1];
+        var mensagem = $"Cenário {cenario}: apólice {apolice.Numero}, campanha {c.Campanha}. " + string.Join(" ", lista.Select(e =>
+            e.Duplicado ? "O segundo pedido foi ignorado e registado como duplicado."
+            : $"Índice {e.IndicePct:0.0} %: {e.NivelNome?.ToLowerInvariant() ?? "sem evento"}, {e.EstadoNome.ToLowerInvariant()}{(e.ValorCalculado > 0 ? $", {e.ValorCalculado.ToValor()} Kz" : "")}."));
+        await auditoria.RegistarAsync(AccoesAuditoria.CenarioDemo, EntidadesAuditoria.Demo, null, mensagem, ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return new DemoFluxoResponse(cenario.ToString(), await propostas.GetAsync(propostaId, ct), apolice, evento, mensagem) { Eventos = lista };
+    }
+
+    /// <summary>Confirma a ordem de pagamento, se o evento a teve.</summary>
+    private async Task<EventoSinistroResponse> PagarAsync(EventoSinistroResponse e, CancellationToken ct) =>
+        e.OrdemPagamentoEm is null ? e : await eventos.ConfirmarPagamentoSimuladoAsync(e.Id, ct);
+
+    private static IReadOnlyDictionary<DateOnly, decimal> Uniforme(CondicoesApolice c, decimal pct)
+    {
+        var dias = c.PeriodoFim.DayNumber - c.PeriodoInicio.DayNumber + 1;
+        return Enumerable.Range(0, dias).ToDictionary(c.PeriodoInicio.AddDays, _ => c.NormalMm * pct / 100m / dias);
+    }
+
+    private static DateOnly DiaEmQuePassa(CondicoesApolice c, IReadOnlyDictionary<DateOnly, decimal> serie, decimal limitePct)
+    {
+        var soma = 0m;
+        foreach (var (d, mm) in serie.OrderBy(x => x.Key))
+            if ((soma += mm) > limitePct * c.NormalMm / 100m) return d;
+        throw new DomainException($"A série da demonstração não passa {limitePct:0} % da normal.");
+    }
+
+    /// <summary>A mesma série até <paramref name="ate"/> e depois o que falta para o índice final, repartido por igual.</summary>
+    private static IReadOnlyDictionary<DateOnly, decimal> Continuar(CondicoesApolice c, IReadOnlyDictionary<DateOnly, decimal> serie, DateOnly ate, decimal finalPct)
+    {
+        var r = serie.Where(x => x.Key <= ate).ToDictionary(x => x.Key, x => x.Value);
+        var dias = c.PeriodoFim.DayNumber - ate.DayNumber;
+        if (dias <= 0) throw new DomainException("A série da demonstração só passa o limite no último dia.");
+        var porDia = (finalPct * c.NormalMm / 100m - r.Values.Sum()) / dias;
+        for (var d = ate.AddDays(1); d <= c.PeriodoFim; d = d.AddDays(1)) r[d] = porDia;
+        return r;
+    }
+
+    public async Task<(Guid AgricultorId, Guid PropostaId, ApoliceResponse Apolice)> EmitirAsync(PessoaDemo pessoa, LocalDemo local, decimal hectares, bool terminada,
+        CancellationToken ct, int? anoCampanha = null)
+    {
+        var agricultor = await agricultorService.CreateAsync(new CreateAgricultorRequest(pessoa.Nome, pessoa.Email, pessoa.Nif, pessoa.Telefone), ct);
+        await agricultorService.DefinirContaAsync(agricultor.Id, new(TipoContaPagamento.MulticaixaExpress, pessoa.Telefone), ct);
+        var fazenda = await fazendaService.CreateAsync(new CreateFazendaRequest(agricultor.Id, "Lavra de demonstração", Math.Max(5m, hectares),
+            new LocalizacaoRequest(local.Provincia, local.Municipio, null, "Lavra de demonstração", local.Latitude, local.Longitude, 15, OrigemCoordenadas.Gps)), ct);
+        var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, "Parcela de milho", Cultura.Milho, hectares), ct);
+        using (var d = JsonDocument.Parse(local.Quadrado(hectares)))
+            await parcelaService.DefinirGeometriaAsync(parcela.Id, new DefinirGeometriaRequest(d.RootElement.Clone()), ct);
+
+        using var _ = terminada ? dataSubscricao.Simular(await AntesDaCampanhaAsync(local.Provincia, anoCampanha, ct)) : null;
+        var proposta = await propostas.CreateAsync(new CreatePropostaRequest(parcela.Id), ct);
         await propostas.AceitarAsync(proposta.Id, new AceitarPropostaRequest(true), ct);
         var pagamento = await propostas.PedirPagamentoAsync(proposta.Id, ct);
         await propostas.SimularConfirmacaoAsync(pagamento.Id, ct);
-        var apolice = await propostas.EmitirAsync(proposta.Id, ct);
+        return (agricultor.Id, proposta.Id, await propostas.EmitirAsync(proposta.Id, ct));
+    }
 
-        var (chuva, confirmacao) = cenario switch
-        {
-            CenarioFluxo.Seca => (72m, (decimal?)null),
-            CenarioFluxo.ExcessoChuva => (261m, null),
-            CenarioFluxo.SemActivacao => (170m, null),
-            CenarioFluxo.EventoDuplicado or CenarioFluxo.FalhaDeDados => (72m, null),
-            _ => (72m, 110m)
-        };
-        var pedido = new GerarEventoRequest(apolice.Id, hoje.AddDays(-25), hoje.AddDays(-1), chuva, NormalMm,
-            CadeLabs.Domain.Catalogos.CatalogoFontes.Simulada, ChuvaConfirmacaoMm: confirmacao, FonteVersao: "demo", MedidoEm: hoje.AddDays(-1),
-            MotivoSuspensao: cenario == CenarioFluxo.FalhaDeDados
-                ? "FONTE_CRITICA: demonstração — a fonte decisora não envia dados há 12 dias (acima de DADOS_ATRASO_MAX_DIAS); não se paga sem dados mínimos."
-                : null);
-        var evento = await eventos.GerarAsync(pedido, ct);
-        if (cenario == CenarioFluxo.EventoDuplicado)
-            evento = await eventos.GerarAsync(pedido, ct); // a segunda chegada do mesmo evento: devolve o primeiro, marcado Duplicado
-        if (cenario is CenarioFluxo.Seca or CenarioFluxo.ExcessoChuva && evento.Estado == EstadoEventoSinistro.Aprovado)
-        {
-            await eventos.PagarSimuladoAsync(evento.Id, ct);
-            evento = await eventos.ConfirmarPagamentoSimuladoAsync(evento.Id, ct);
-        }
+    public async Task<EventoSinistroResponse> GerarEventoAsync(ApoliceResponse apolice, decimal indicePct, CancellationToken ct)
+    {
+        var c = apolice.Condicoes!;
+        var fim = c.PeriodoFim.AddDays((await series.RegrasAsync(ct)).ConsolidacaoDias);
+        return await eventos.AvaliarAsync(apolice.Id, false, new(fim, Uniforme(c, indicePct), 1m, "chuva fictícia"), ct);
+    }
 
-        if (cenario == CenarioFluxo.Divergencia)
-            await CasoEMissaoAsync(agricultor.Id, apolice, evento, ct);
-
-        var mensagem = $"Cenário {cenario}: apólice {apolice.Numero} emitida; evento {evento.EstadoNome}" +
-                       $"{(evento.Nivel is null ? "" : $" (nível {evento.Nivel})")}{(evento.Duplicado ? "; pedido repetido: devolvido o evento existente (Duplicado)" : "")}.";
-        await auditoria.RegistarAsync(AccoesAuditoria.CenarioDemo, EntidadesAuditoria.Demo, null, mensagem, ct);
-        await unitOfWork.SaveChangesAsync(ct);
-        return new DemoFluxoResponse(cenario.ToString(), await propostas.GetAsync(proposta.Id, ct), apolice, evento, mensagem);
+    /// <summary>Um mês antes do início da campanha pedida, ou da última que já acabou.</summary>
+    private async Task<DateOnly> AntesDaCampanhaAsync(Provincia provincia, int? anoCampanha, CancellationToken ct)
+    {
+        var regras = await RegrasSeguro.LerAsync(parametros, clock.Hoje, ct);
+        var periodo = regras.Periodo(Cultura.Milho, provincia)!.Value.Periodo;
+        var ano = anoCampanha ?? clock.Hoje.Year;
+        while (periodo.Datas(ano).Fim >= clock.Hoje) ano--;
+        return periodo.Datas(ano).Inicio.AddDays(-30);
     }
 
     /// <summary>

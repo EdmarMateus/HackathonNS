@@ -7,6 +7,8 @@ public class OpcoesCobertura
     public decimal AreaMaximaHa { get; set; } = 100_000m;
     /// <summary>Culturas por parcela e campanha (consórcio).</summary>
     public int MaxCulturasPorParcela { get; set; } = 3;
+    /// <summary>Culturas aceites nas parcelas (por omissão, as activas no catálogo).</summary>
+    public IReadOnlyList<CadeLabs.Domain.Enums.Cultura> CulturasActivas { get; set; } = CadeLabs.Domain.Catalogos.CatalogoCulturas.Suportadas;
     /// <summary>Dias de tolerância antes do início e depois do fim da época chuvosa para aceitar a sementeira.</summary>
     public int ToleranciaEpocaDias { get; set; } = 15;
     /// <summary>Se falso, sem estação dentro do raio não há fonte de chuva (recusa).</summary>

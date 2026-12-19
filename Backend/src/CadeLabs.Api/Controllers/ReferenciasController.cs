@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using CadeLabs.Api.Seguranca;
-using CadeLabs.Application.Calculators.Indicadores;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
@@ -107,12 +106,5 @@ public class ReferenciasController(IProdutoService produtoService) : ControllerB
         codigo = Area.Codigo(u),
         sigla = Area.Sigla(u),
         hectaresPorUnidade = Area.ParaHectares(1m, u)
-    }));
-
-    [HttpGet("catalogos/indices")]
-    public IActionResult Indices() => Ok(Enum.GetValues<TipoIndice>().Select(t =>
-    {
-        var i = CatalogoIndicadores.Para(t);
-        return new { codigo = t, nome = i.Nome, unidade = i.Unidade, maiorEPior = i.MaiorEPior, porque = i.Porque, disponivel = t != TipoIndice.Spi };
     }));
 }

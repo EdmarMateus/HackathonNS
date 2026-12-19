@@ -125,7 +125,7 @@ public class BacktestExecutor(IRepositorioVolume volume, IParametroActuarialRepo
     public async Task<object?> ExecutarAsync(TrabalhoSegundoPlano trabalho, IProgressoTrabalho progresso, CancellationToken ct)
     {
         var e = EntradaTrabalho.Ler<BacktestRequest>(trabalho);
-        var p = await LeitorParametros.ObterAsync(parametros, [.. PremioNiveisCalculator.CodigosNecessarios, CodigosParametros.CalibracaoAnosMin], clock.Hoje, ct);
+        var p = await LeitorParametros.ObterAsync(parametros, [CodigosParametros.CalibracaoAnosMin], clock.Hoje, ct);
         var acumulados = await volume.AcumuladosAsync(e.LocalObservacaoId, e.FonteDadosId, e.AnoInicio, e.AnoFim + 1, ct);
         var clima = await volume.ClimatologiaAsync(e.LocalObservacaoId, e.FonteDadosId, ct);
         var pentadas = e.DuracaoDias / 5;
@@ -142,8 +142,7 @@ public class BacktestExecutor(IRepositorioVolume volume, IParametroActuarialRepo
                 : new AnoBacktest(ano, null, null));
         }
         await progresso.ReportarAsync(90, $"{anos.Count} anos lidos.", ct);
-        return BacktestCalculator.Calcular(anos, PremioNiveisCalculator.NiveisDe(p), p[CodigosParametros.CarregamentoTotalPct].Valor,
-            (int)p[CodigosParametros.CalibracaoAnosMin].Valor);
+        return BacktestCalculator.Calcular(anos, (await RegrasSeguro.LerAsync(parametros, clock.Hoje, ct)).Tabela, (int)p[CodigosParametros.CalibracaoAnosMin].Valor);
     }
 
     private static decimal? P50(string json)

@@ -19,14 +19,19 @@ public static class DependencyInjection
         services.AddScoped<IAcessoDadosService, AcessoDadosService>();
         services.AddScoped<IFazendaService, FazendaService>();
         services.AddScoped<IParcelaService, ParcelaService>();
-        services.AddScoped<IElegibilidadeService, ElegibilidadeService>();
         services.AddScoped<IProdutoService, ProdutoService>();
         services.AddScoped<IEstacaoService, EstacaoService>();
         services.AddScoped<ICotacaoService, CotacaoService>();
+        services.AddScoped<Subscricao.IDataSubscricao, Subscricao.DataSubscricao>();
+        services.AddScoped<Subscricao.IReferenciaService, Subscricao.ReferenciaService>();
+        services.AddScoped<Subscricao.ICalculoRisco, Subscricao.CalculoRisco>();
+        services.AddScoped<IRiscoService, RiscoService>();
         services.AddScoped<IApoliceService, ApoliceService>();
         services.AddScoped<IPropostaService, PropostaService>();
         services.AddScoped<IEventoSinistroService, EventoSinistroService>();
-        services.AddScoped<IChuvaJanelaService, ChuvaJanelaService>();
+        services.AddScoped<ISerieIndiceService, SerieIndiceService>();
+        services.AddScoped<IIndiceApoliceService, IndiceApoliceService>();
+        services.AddScoped<IQuarentenaChuvaService, QuarentenaChuvaService>();
         services.AddScoped<IEstacaoNossaService, EstacaoNossaService>();
         services.AddScoped<ICoberturaService, CoberturaService>();
         services.AddScoped<IMissaoService, MissaoService>();
@@ -47,7 +52,6 @@ public static class DependencyInjection
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.AvaliarQualidadeExecutor>();
         services.AddScoped<Demo.IDemoFluxoService, Demo.DemoFluxoService>();
         services.AddScoped<INotificacaoService, NotificacaoService>();
-        services.AddScoped<IMotorParametricoService, MotorParametricoService>();
         services.AddScoped<IAuditoriaService, AuditoriaService>();
         services.AddScoped<IAuditoriaSegurancaService, AuditoriaSegurancaService>();
         services.AddScoped<ICasoRegisto, CasoRegisto>();
@@ -75,7 +79,6 @@ public static class DependencyInjection
         services.AddScoped<IObservacaoService, ObservacaoService>();
         services.AddScoped<IFonteDadosService, FonteDadosService>();
         services.AddScoped<IConsensoService, ConsensoService>();
-        services.AddScoped<IGatilhoMultiFonteService, GatilhoMultiFonteService>();
         services.AddSingleton<OpcoesOnboarding>();    // a API substitui pelos valores da secção "Onboarding"
         services.AddScoped<IOnboardingFonteService, OnboardingFonteService>();
         services.AddSingleton<OpcoesPacotes>();       // a API substitui pelos valores da secção "Pacotes"

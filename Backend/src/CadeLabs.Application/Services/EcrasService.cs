@@ -62,8 +62,7 @@ public class EcrasService(
         // Fecho dos dados (D11 d): exposição e alertas.
         var activas = (await apoliceRepository.ListAsync(null, ct)).Where(a => a.Estado == EstadoApolice.Activa).ToList();
         var pctMax = 100m;
-        if (parametroRepository is not null && CodigosParametros.Niveis.Count > 0
-            && await parametroRepository.GetByCodigoAsync(CodigosParametros.NivelCapitalPct(CodigosParametros.Niveis.Max()), ct) is { } p)
+        if (parametroRepository is not null && await parametroRepository.GetByCodigoAsync(CodigosParametros.SecaIndemnizacaoPct(CodigosParametros.Graus.Max()), ct) is { } p)
             pctMax = p.Valor;
         var pendentesValor = monitorizacao.Pendentes.Where(e => e.Estado is EstadoEventoSinistro.Confirmado or EstadoEventoSinistro.Aprovado or EstadoEventoSinistro.EmRevisao)
             .Sum(e => e.ValorCalculado);

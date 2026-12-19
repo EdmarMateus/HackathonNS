@@ -21,6 +21,11 @@ public class PropostaConfiguration : IEntityTypeConfiguration<Proposta>
             builder.Property(p).HasPrecision(14, 2);
         builder.Property(x => x.PremioPassosJson).HasColumnType("text").IsRequired();
         builder.Property(x => x.SnapshotRegrasJson).HasColumnType("text").IsRequired();
+        builder.Property(x => x.NormalMm).HasPrecision(10, 4);
+        builder.Property(x => x.CelulaCodigo).HasMaxLength(40);
+        builder.Property(x => x.ProvinciaRisco).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.CondicoesJson).HasColumnType("text").IsRequired().HasDefaultValue("{}");
+        builder.HasIndex(x => x.PeriodoInicio);
         builder.HasOne<Parcela>().WithMany().HasForeignKey(x => x.ParcelaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ProdutoSeguro>().WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.ParcelaId, x.Campanha });

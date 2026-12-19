@@ -17,7 +17,7 @@ public interface IPropostaRepository
     /// <summary>Há apólice não recusada nem encerrada nesta parcela, campanha e cultura?</summary>
     Task<bool> ExisteApoliceSobrepostaAsync(Guid parcelaId, string campanha, Cultura cultura, CancellationToken ct);
     Task<Apolice?> GetApoliceByPropostaAsync(Guid propostaId, CancellationToken ct);
-    /// <summary>Quantas apólices já têm número sequencial NS-{ano}-NNNNNN.</summary>
-    Task<int> ContarNumerosSequenciaisAsync(int ano, CancellationToken ct);
+    /// <summary>O maior número sequencial NS-{ano}-NNNNNN já usado (0 se nenhum).</summary>
+    Task<int> UltimoNumeroSequencialAsync(int ano, CancellationToken ct);
     Task AddApoliceAsync(Apolice apolice, CancellationToken ct);
 }

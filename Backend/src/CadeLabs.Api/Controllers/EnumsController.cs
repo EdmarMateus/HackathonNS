@@ -26,9 +26,6 @@ public class EnumsController : ControllerBase
     [HttpGet("estadoapolice")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoApolice() => Ok(EnumExtensions.ToOpcoes<EstadoApolice>());
 
-    [HttpGet("estadoavaliacaofase")]
-    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoAvaliacaoFase() => Ok(EnumExtensions.ToOpcoes<EstadoAvaliacaoFase>());
-
     [HttpGet("estadocalibracao")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoCalibracao() => Ok(EnumExtensions.ToOpcoes<EstadoCalibracao>());
 
@@ -92,14 +89,17 @@ public class EnumsController : ControllerBase
     [HttpGet("tipoeventocaso")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoCaso() => Ok(EnumExtensions.ToOpcoes<TipoEventoCaso>());
 
+    [HttpGet("tipoeventoindice")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoEventoIndice() => Ok(EnumExtensions.ToOpcoes<Domain.Regras.TipoEventoIndice>());
+
+    [HttpGet("estadolocalizacao")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoLocalizacao() => Ok(EnumExtensions.ToOpcoes<EstadoLocalizacao>());
+
     [HttpGet("tipofontechuva")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoFonteChuva() => Ok(EnumExtensions.ToOpcoes<TipoFonteChuva>());
 
     [HttpGet("tipofontedados")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoFonteDados() => Ok(EnumExtensions.ToOpcoes<TipoFonteDados>());
-
-    [HttpGet("tipoindice")]
-    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoIndice() => Ok(EnumExtensions.ToOpcoes<TipoIndice>());
 
     [HttpGet("tipolocalobservacao")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> TipoLocalObservacao() => Ok(EnumExtensions.ToOpcoes<TipoLocalObservacao>());

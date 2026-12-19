@@ -100,6 +100,16 @@ public class ParcelaService(
         return await GetByIdAsync(parcela.Id, ct);
     }
 
+    public async Task<ParcelaResponse> DefinirGeometriaAsync(Guid id, DefinirGeometriaRequest request, CancellationToken ct)
+    {
+        await acesso.ExigirAsync(RecursoProtegido.Parcela, id, ct);
+        var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
+        var g = Calculators.GeometriaParcela.Ler(request.Geometria);
+        (parcela.GeometriaGeoJson, parcela.Latitude, parcela.Longitude, parcela.AreaMedidaHa) = (g.GeoJson, g.Latitude, g.Longitude, g.AreaHa);
+        await unitOfWork.SaveChangesAsync(ct);
+        return await GetByIdAsync(parcela.Id, ct);
+    }
+
     public async Task<ParcelaResponse> DefinirCulturasAsync(Guid id, DefinirCulturasRequest request, CancellationToken ct)
     {
         await acesso.ExigirAsync(RecursoProtegido.Parcela, id, ct);
@@ -191,8 +201,8 @@ public class ParcelaService(
     {
         foreach (var c in culturas)
         {
-            if (!Enum.IsDefined(c.Cultura) || !CatalogoCulturas.Suportada(c.Cultura))
-                throw new DomainException("A cultura é inválida ou não suportada (use Mandioca, Milho, Batata-doce ou Ginguba).");
+            if (!Enum.IsDefined(c.Cultura) || !opcoes.CulturasActivas.Contains(c.Cultura))
+                throw new DomainException($"A cultura é inválida ou não está activa (use {string.Join(", ", opcoes.CulturasActivas.Select(x => x.GetDescription()))}).");
             if (c.PercentagemArea is <= 0 or > 100)
                 throw new DomainException($"{c.Cultura.GetDescription()}: a percentagem da área tem de estar entre 0 e 100.");
         }
@@ -216,7 +226,7 @@ public class ParcelaService(
                 p.AreaHectares, AreaMapper.Original(p.AreaHectares, p.AreaUnidade, p.AreaValorOriginal), false));
         return new(p.Id, p.FazendaId, p.Nome, p.Cultura, p.Cultura.GetDescription(), p.AreaHectares, p.AreaHectares,
             AreaMapper.Original(p.AreaHectares, p.AreaUnidade, p.AreaValorOriginal), campanha, culturas,
-            Math.Max(0m, 100m - culturas.Sum(c => c.PercentagemArea)));
+            Math.Max(0m, 100m - culturas.Sum(c => c.PercentagemArea)), p.GeometriaGeoJson, p.Latitude, p.Longitude, p.AreaMedidaHa);
     }
 
     private static ParcelaCulturaResponse ToCultura(Parcela p, ParcelaCultura i, IReadOnlySet<Guid> comApolice)

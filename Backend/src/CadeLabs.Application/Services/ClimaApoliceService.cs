@@ -2,6 +2,7 @@ using CadeLabs.Application.Calculators;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
+using CadeLabs.Application.Subscricao;
 using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
@@ -21,7 +22,7 @@ public interface IClimaApoliceService
 /// <summary>
 /// Clima de uma apólice (A10). A fonte é sempre a Principal atribuída à província do local da apólice, preferindo uma estação (INAMET
 /// quando houver); uma grelha de satélite (CHIRPS) nunca é a decisora mostrada. Dias sem valor válido ficam com mm nulo (em falta não é
-/// zero). O limite é o do último evento da apólice; sem evento, o gatilho da fase em curso do produto.
+/// zero). O limite é o do último evento da apólice; sem evento, o da seca ligeira da apólice.
 /// </summary>
 public class ClimaApoliceService(
     IApoliceService apolices,
@@ -33,7 +34,6 @@ public class ClimaApoliceService(
     IFonteDadosRepository fontes,
     IObservacaoPrecipitacaoRepository observacoes,
     IEventoSinistroRepository eventos,
-    IProdutoSeguroRepository produtos,
     IClock clock) : IClimaApoliceService
 {
     public const string SemFontePrincipal = "SEM_FONTE_PRINCIPAL";
@@ -105,11 +105,8 @@ public class ClimaApoliceService(
             var l = LimiteEvento.Calcular(e);
             return new LimiteClimaResponse(l.LimiteMm, "mm", l.Direccao, e.JanelaFim.DayNumber - e.JanelaInicio.DayNumber + 1);
         }
-        if (a.ProdutoId is not { } pid || await produtos.GetByIdAsync(pid, ct) is not { } produto || produto.Fases.Count == 0) return null;
-        var diaCiclo = clock.Hoje.DayNumber - a.DataSementeira.DayNumber;
-        var fase = produto.Fases.OrderBy(f => f.DiaInicio).FirstOrDefault(f => diaCiclo >= f.DiaInicio && diaCiclo <= f.DiaFim)
-                   ?? produto.Fases.OrderBy(f => f.DiaInicio).First();
-        return new LimiteClimaResponse(fase.GatilhoMm, "mm", produto.Risco == RiscoCoberto.ExcessoChuva ? "acima" : "abaixo",
-            fase.DiaFim - fase.DiaInicio + 1);
+        if (CondicoesApolice.Ler(a.CondicoesJson) is not { } c) return null;
+        var l1 = LimiteEvento.Calcular(c.Tabela().Niveis, 0.99m * c.NormalMm, c.NormalMm); // sem evento: o primeiro limite de seca
+        return new LimiteClimaResponse(l1.LimiteMm, "mm", l1.Direccao, c.PeriodoFim.DayNumber - c.PeriodoInicio.DayNumber + 1);
     }
 }

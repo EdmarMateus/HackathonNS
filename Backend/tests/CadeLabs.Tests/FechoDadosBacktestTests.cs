@@ -16,21 +16,16 @@ namespace CadeLabs.Tests;
 /// <summary>Fecho dos dados (D9): backtest e métricas de calibração com séries sintéticas de resposta conhecida.</summary>
 public class BacktestCalculatorTests
 {
-    private static readonly NivelSeveridade[] Niveis = [new(1, 70m, 25m, 30m), new(2, 50m, 50m, 15m), new(3, 30m, 100m, 5m)];
-
     [Fact]
-    public void DoisEmVinteAnosNoNivel3_Frequencia10_PerdaEmpirica10_Assumida20()
+    public void DoisEmVinteAnosDeSecaSevera_Frequencia10_PerdaEDesvio()
     {
         var anos = Enumerable.Range(2001, 20).Select(a => new AnoBacktest(a, a is 2005 or 2015 ? 10m : 40m, 40m)).ToList();
-        var r = BacktestCalculator.Calcular(anos, Niveis, 40m, 10);
-        var n3 = r.Niveis.Single(n => n.Nivel == 3);
+        var r = BacktestCalculator.Calcular(anos, Fixtures.Tabela, 10);
+        var n3 = r.Niveis.Single(n => n.Nivel == "Seca severa");
         Assert.Equal((2, 10m), (n3.Anos, n3.FrequenciaPct));
         Assert.InRange(n3.IcMinPct, 2.7m, 2.9m);
         Assert.InRange(n3.IcMaxPct, 30.0m, 30.2m);
-        Assert.Equal(10m, r.PerdaEmpiricaPct);       // 2/20 × 100 %
-        Assert.Equal(20m, r.PerdaAssumidaPct);       // 30 %×25 % + 15 %×50 % + 5 %×100 %
-        Assert.Equal(28m, r.PremioPct);              // 20 × 1,40
-        Assert.Equal(0.3571m, r.LossRatio);
+        Assert.Equal((10m, 30m), (r.PerdaEsperadaPct, r.DesvioPadraoPct)); // 2/20 × 100 %; √(0,1 × 0,9)
         Assert.Empty(r.Avisos);
     }
 
@@ -38,8 +33,8 @@ public class BacktestCalculatorTests
     public void NivelEOMaisSevero_AnoSemDadosFicaDeFora_AmostraPequena()
     {
         var anos = new[] { new AnoBacktest(2020, 28m, 40m), new AnoBacktest(2021, 20m, 40m), new AnoBacktest(2022, null, null), new AnoBacktest(2023, 40m, 40m) };
-        var r = BacktestCalculator.Calcular(anos, Niveis, 40m, 10);
-        Assert.Equal([1, 2, null, null], r.PorAno.Select(a => a.Nivel));   // 70 % → nível 1; 50 % → nível 2
+        var r = BacktestCalculator.Calcular(anos, Fixtures.Tabela, 10);
+        Assert.Equal(["Seca ligeira", "Seca moderada", null, null], r.PorAno.Select(a => a.Nivel));   // 70 % e 50 % da normal
         Assert.Equal(3, r.AnosComDados);
         Assert.Contains(r.Avisos, a => a.StartsWith(BacktestCalculator.AmostraPequena));
     }

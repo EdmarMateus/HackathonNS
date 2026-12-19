@@ -58,6 +58,8 @@ public interface IPagamentoIndemnizacaoRegisto
     /// separação de funções).</summary>
     Task AoEnviarAsync(EventoSinistro evento, CancellationToken ct);
     Task AoReceberAsync(EventoSinistro evento, CancellationToken ct);
+    /// <summary>Prazo-alvo do pagamento deste evento; nulo se ainda não há pagamento.</summary>
+    Task<DateOnly?> PrazoAsync(Guid eventoId, CancellationToken ct);
 }
 
 public interface IPagamentoIndemnizacaoService
@@ -100,8 +102,14 @@ public class PagamentoIndemnizacaoRegisto(
     IActorContext actor,
     IClock clock,
     IAgenteSistema agente,
+    IParametroActuarialRepository parametros,
+    IApoliceRepository apolices,
+    IAgricultorRepository agricultores,
     OpcoesPagamentos? opcoes = null) : IPagamentoIndemnizacaoRegisto
 {
+    public async Task<DateOnly?> PrazoAsync(Guid eventoId, CancellationToken ct) => (await repository.GetByEventoAsync(eventoId, ct))?.PrazoEm;
+
+
     private bool PorSistema => agente.Activo || SeparacaoFuncoes.Pessoa(actor) is null;
     private string NomePessoa => SeparacaoFuncoes.Pessoa(actor)?.Nome ?? SeparacaoFuncoes.NomeSistema;
 
@@ -117,6 +125,8 @@ public class PagamentoIndemnizacaoRegisto(
             return;
         }
         var limite = LimiteEvento.Calcular(evento);
+        var prazo = (await Parametros.LeitorParametros.ObterAsync(parametros, [Parametros.CodigosParametros.PagamentoPrazoDiasUteis], clock.Hoje, ct))
+            [Parametros.CodigosParametros.PagamentoPrazoDiasUteis].Valor;
         var p = new PagamentoIndemnizacao
         {
             EventoSinistroId = evento.Id, ApoliceId = evento.ApoliceId, Valor = evento.ValorCalculado,
@@ -127,7 +137,7 @@ public class PagamentoIndemnizacaoRegisto(
             DecididoPor = decididoPorOperador && !PorSistema ? Cortar(NomePessoa, 150) : null,
             DecididoPorSub = decididoPorOperador && !PorSistema ? Cortar(SeparacaoFuncoes.Identidade(actor), 200) : null,
             MotivoExcepcao = excepcao ? "Evento suspenso por falta de dados mínimos: não se paga até a fonte recuperar." : null,
-            CreatedAt = clock.AgoraUtc
+            PrazoEm = ContaPagamentoCalculator.SomarDiasUteis(clock.Hoje, (int)prazo), CreatedAt = clock.AgoraUtc
         };
         await repository.AddAsync(p, ct);
         await auditoria.RegistarAsync(AccoesAuditoria.CriarPagamentoIndemnizacao, EntidadesAuditoria.PagamentoIndemnizacao, p.Id,
@@ -150,6 +160,8 @@ public class PagamentoIndemnizacaoRegisto(
         }
         p.Estado = EstadoPagamentoIndemnizacao.Enviada;
         p.EnviadoEm = clock.AgoraUtc;
+        if (await apolices.GetAgricultorIdAsync(evento.ApoliceId, ct) is { } aid && await agricultores.GetByIdAsync(aid, ct) is { ContaTipo: { } tipo, ContaNumero: { } numero })
+            p.ContaDestino = $"{tipo.GetDescription()} {Seguranca.MascaraDados.Mascarar(numero)}";
         await auditoria.RegistarAsync(AccoesAuditoria.EnviarPagamentoIndemnizacao, EntidadesAuditoria.PagamentoIndemnizacao, p.Id,
             $"Estado: → Enviada. Ordem de pagamento {evento.ReferenciaPagamento} (simulação), autorizado por {p.AutorizadoPor}.", ct);
     }
@@ -202,7 +214,8 @@ public class PagamentoIndemnizacaoService(
     internal static PagamentoListaItemResponse ToItem(LinhaPagamento l) =>
         new(l.Pagamento.Id, l.Pagamento.Referencia, new RefResponse(l.Contexto.AgricultorId, l.Contexto.AgricultorNome), l.Contexto.Provincia.ToString(),
             l.Pagamento.ApoliceId, l.ApoliceReferencia, l.Pagamento.EventoSinistroId, l.EventoReferencia, l.Pagamento.Valor, l.Pagamento.Estado,
-            l.Pagamento.Estado.GetDescription(), l.Pagamento.CriadoPor, l.Pagamento.CreatedAt);
+            l.Pagamento.Estado.GetDescription(), l.Pagamento.CriadoPor, l.Pagamento.CreatedAt)
+            { Prazo = l.Pagamento.PrazoEm, EnviadoEm = l.Pagamento.EnviadoEm, RecebidoEm = l.Pagamento.RecebidoEm, ContaDestino = l.Pagamento.ContaDestino };
 
     public async Task<PagamentoDetalheResponse> GetAsync(Guid id, CancellationToken ct)
     {

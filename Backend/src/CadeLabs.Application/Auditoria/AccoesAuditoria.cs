@@ -13,9 +13,13 @@ public static class AccoesAuditoria
     public const string RecusarProposta = "RecusarProposta";
     // P6 (noite): sinistro
     public const string GerarEventoSinistro = "GerarEventoSinistro";
+    public const string EventoDuplicado = "EventoDuplicado";
+    public const string ValidarContaPagamento = "ValidarContaPagamento";
+    public const string QuarentenaChuva = "QuarentenaChuva";
     public const string DecidirEventoSinistro = "DecidirEventoSinistro";
     public const string PagarEventoSinistro = "PagarEventoSinistro";
     public const string CriarApolice = "CriarApolice";
+    public const string RegistarEndosso = "RegistarEndosso";
     public const string RecusarApolice = "RecusarApolice";
     public const string PagarPremioSimulado = "PagarPremioSimulado";
     public const string PublicarVersaoProduto = "PublicarVersaoProduto";
@@ -52,6 +56,8 @@ public static class AccoesAuditoria
     public const string AlterarEstadoFonte = "AlterarEstadoFonte";
     public const string AlterarPapelAtribuicao = "AlterarPapelAtribuicao";
     public const string CriarLocalObservacao = "CriarLocalObservacao";
+    /// <summary>Avaliação multi-fonte com leituras escritas à mão (nunca gera evento).</summary>
+    public const string SimularLeiturasManuais = "SimularLeiturasManuais";
     public const string ConfirmarLocalObservacao = "ConfirmarLocalObservacao";
     public const string CriarFonte = "CriarFonte";
     public const string CriarAtribuicaoFonte = "CriarAtribuicaoFonte";

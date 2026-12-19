@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CadeLabs.Application.Calculators;
 using CadeLabs.Application.DTOs.Request;
 using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
@@ -20,17 +21,16 @@ public class EventoProcessor(
     IObservacaoChuvaRepository observacaoRepository,
     IEventoRecebidoRepository eventoRepository,
     IApoliceRepository apoliceRepository,
-    IProdutoSeguroRepository produtoRepository,
-    IMotorParametricoService motor,
     INotificacaoService notificacaoService,
     IFonteChuvaService fonteChuvaService,
     ICasoRegisto casoRegisto,
     IClock clock,
     IUnitOfWork unitOfWork,
     IParametroActuarialService? parametrosActuariais = null,
-    IDadosQualidadeRepository? dadosQualidade = null) : IEventoProcessor
+    IDadosQualidadeRepository? dadosQualidade = null,
+    IParametroActuarialRepository? parametros = null) : IEventoProcessor
 {
-    public const decimal MaximoMmPorDia = 500m;
+    public const string EmQuarentena = "LEITURA_EM_QUARENTENA";
 
     public async Task<IngestaoResponse> ProcessarChuvaAsync(ChuvaInametRequest request, OrigemDados fonte, CancellationToken ct)
     {
@@ -38,10 +38,9 @@ public class EventoProcessor(
             throw new DomainException("Indique a data da leitura.");
         if (request.Data > clock.Hoje)
             throw new DomainException("A leitura não pode ser de uma data futura.");
-        if (request.Milimetros < 0)
-            throw new DomainException("A chuva não pode ser negativa.");
-        if (request.Milimetros > MaximoMmPorDia)
-            throw new DomainException($"Leitura inválida: mais de {MaximoMmPorDia.ToMm()} num só dia.");
+        // Negativa ou acima do máximo diário: guarda-se em quarentena e não conta até o INAMET a confirmar (A.7).
+        var quarentena = request.Milimetros < 0m || parametros is not null && SerieIndice.Implausivel(request.Milimetros,
+            (await Parametros.LeitorParametros.ObterAsync(parametros, [Parametros.CodigosParametros.QualidadeMaxDiarioMm], clock.Hoje, ct))[Parametros.CodigosParametros.QualidadeMaxDiarioMm].Valor);
 
         if (request.TemperaturaMinimaC is < -30 or > 60 || request.TemperaturaMaximaC is < -30 or > 60
             || request.TemperaturaMinimaC > request.TemperaturaMaximaC)
@@ -66,13 +65,16 @@ public class EventoProcessor(
 
         // 1. leitura (upsert por estação+dia)
         var observacao = await observacaoRepository.GetAsync(estacao.Id, request.Data, ct);
-        var anterior = observacao?.Milimetros;
+        if (quarentena && observacao is { EmQuarentena: false })
+            throw new ConflitoException(EmQuarentena, $"{request.Milimetros.ToMm()} num só dia não é plausível e já há uma leitura válida de {observacao.Milimetros.ToMm()} para {request.Data.ToData()}: mantém-se a que está.");
+        var anterior = observacao is { EmQuarentena: false } ? observacao.Milimetros : (decimal?)null;
         if (observacao is null)
         {
             observacao = new ObservacaoChuva { EstacaoId = estacao.Id, Data = request.Data };
             await observacaoRepository.AddAsync(observacao, ct);
         }
         observacao.Milimetros = request.Milimetros;
+        observacao.EmQuarentena = quarentena;
         observacao.Fonte = fonte;
         observacao.RecebidoEm = clock.AgoraUtc;
         if (idExterno is not null) observacao.IdExterno = idExterno;
@@ -85,7 +87,7 @@ public class EventoProcessor(
             (t.MinimaC, t.MaximaC, t.RecebidaEm) = (request.TemperaturaMinimaC, request.TemperaturaMaximaC, clock.AgoraUtc);
             temperatura = true;
         }
-        var acumuladoMudou = (anterior ?? 0m) != request.Milimetros;
+        var acumuladoMudou = !quarentena && (anterior ?? 0m) != request.Milimetros;
 
         // 2. evento (um por fonte+estação/célula+dia; repetir actualiza)
         var descricao = $"Chuva diária · {estacao.Nome} · {request.Data:yyyy-MM-dd}";
@@ -101,33 +103,25 @@ public class EventoProcessor(
         }, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
+        if (quarentena)
+            return new IngestaoResponse(evento.Id, novo, estacao.Id, estacao.Nome, request.Data, request.Milimetros, fonte, false,
+                $"{request.Milimetros.ToMm()} num só dia não é plausível: a leitura fica em quarentena e não conta até o INAMET a confirmar.", [], 0)
+                { EmQuarentena = true, AtrasoHoras = Atraso(observacao.ObservadoEm, observacao.Data, observacao.RecebidoEm), TemperaturaGuardada = temperatura };
 
-        // 3. recálculo das apólices activas desta estação cuja janela contém a data
+        // 3. acompanhamento das apólices activas desta estação cujo período contém a data
         var avaliadas = new List<ApoliceAvaliadaResponse>();
         var notificacoes = 0;
         foreach (var apolice in await apoliceRepository.ListActivasByEstacaoAsync(estacao.Id, ct))
         {
-            var produto = apolice.ProdutoId is null ? null : await produtoRepository.GetByIdAsync(apolice.ProdutoId.Value, ct);
-            var fase = produto?.Fases.FirstOrDefault(f =>
-                request.Data >= apolice.DataSementeira.AddDays(f.DiaInicio) && request.Data <= apolice.DataSementeira.AddDays(f.DiaFim));
-            if (fase is null)
-                continue;
-
-            var instante = clock.AgoraUtc; // a notificação da chuva fica antes das de fecho
-            var fases = await motor.AvaliarApoliceAsync(apolice, ct);
-
-            // Só marcos: avisa na PRIMEIRA leitura de cada fase (não uma notificação por dia).
-            // Os fechos de fase, decisões e pagamentos têm as suas próprias notificações.
-            var avaliacao = fases.First(f => f.FaseId == fase.Id);
-            if (acumuladoMudou && anterior is null && avaliacao.DiasComDados == 1)
-            {
-                if (await notificacaoService.NotificarAsync(apolice, TipoNotificacao.AlertaChuva,
-                        $"{fase.Nome}: primeira leitura de chuva",
-                        MensagensNotificacao.Chuva(estacao, request.Milimetros, fase, avaliacao.AcumuladoMm), instante, ct))
-                    notificacoes++;
-            }
-
-            avaliadas.Add(new ApoliceAvaliadaResponse(apolice.Id, apolice.Numero, apolice.Estado, fases));
+            if (request.Data < apolice.PeriodoInicio || request.Data > apolice.PeriodoFim || apolice.PeriodoInicio is not { } ini || apolice.PeriodoFim is not { } fim) continue;
+            var leituras = await observacaoRepository.ListAsync(estacao.Id, ini, fim, ct);
+            if (AcompanhamentoCalculator.Calcular(apolice, leituras, clock.Hoje) is not { } acompanhamento) continue;
+            // Só marcos: avisa na PRIMEIRA leitura do período (não uma notificação por dia).
+            if (anterior is null && acompanhamento.DiasComDados == 1
+                && await notificacaoService.NotificarAsync(apolice, TipoNotificacao.AlertaChuva, "Primeira leitura de chuva do período",
+                    MensagensNotificacao.Chuva(estacao, request.Milimetros, acompanhamento), clock.AgoraUtc, ct))
+                notificacoes++;
+            avaliadas.Add(new ApoliceAvaliadaResponse(apolice.Id, apolice.Numero, apolice.Estado, acompanhamento));
         }
 
         // Versões dos parâmetros que decidem o evento: registadas uma vez por evento (repetir o dia não duplica).
@@ -210,9 +204,7 @@ public class EventoProcessor(
                 notificadas++;
 
             // Evidência só nos casos de apólices cuja cobertura inclui a data do alerta (mesma província e data).
-            var produto = apolice.ProdutoId is null ? null : await produtoRepository.GetByIdAsync(apolice.ProdutoId.Value, ct);
-            var fimCobertura = apolice.DataSementeira.AddDays(produto?.Fases.Max(f => f.DiaFim) ?? 0);
-            if (request.Data >= apolice.DataSementeira && request.Data <= fimCobertura)
+            if (request.Data >= apolice.PeriodoInicio && request.Data <= apolice.PeriodoFim)
                 await casoRegisto.JuntarEvidenciaGgpenAsync(apolice.Id,
                     $"Evidência externa: alerta de seca do GGPEN em {provincia} a {request.Data.ToData()} — {texto}. " +
                     "Não altera o valor calculado (o pagamento depende só do índice de chuva).",

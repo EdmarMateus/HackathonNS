@@ -33,6 +33,11 @@ public class ParcelasController(IParcelaService service) : ControllerBase
     public async Task<ActionResult<ParcelaResponse>> Update(Guid id, UpdateParcelaRequest request, CancellationToken ct) =>
         Ok(await service.UpdateAsync(id, request, ct));
 
+    /// <summary>Marca a parcela no mapa: ponto ou polígono em GeoJSON. Mede a área do polígono.</summary>
+    [HttpPut("{id:guid}/geometria")]
+    public async Task<ActionResult<ParcelaResponse>> DefinirGeometria(Guid id, DefinirGeometriaRequest request, CancellationToken ct) =>
+        Ok(await service.DefinirGeometriaAsync(id, request, ct));
+
     /// <summary>Culturas da parcela (todas as campanhas, ou só ?campanha=2026/2027).</summary>
     [HttpGet("{id:guid}/culturas")]
     public async Task<ActionResult<IReadOnlyList<ParcelaCulturaResponse>>> Culturas(Guid id, [FromQuery] string? campanha, CancellationToken ct) =>

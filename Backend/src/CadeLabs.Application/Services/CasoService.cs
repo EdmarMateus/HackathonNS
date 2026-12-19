@@ -25,7 +25,7 @@ public class CasoService(
     IParcelaRepository parcelaRepository,
     IFazendaRepository fazendaRepository,
     IExplicacaoService explicacaoService,
-    IMotorParametricoService motor,
+    IEventoSinistroService eventosSinistro,
     INotificacaoService notificacaoService,
     IAuditoriaService auditoria,
     IActorContext actor,
@@ -92,7 +92,7 @@ public class CasoService(
             throw new NotFoundException("Processo não encontrado."); // A9: rascunho invisível ao staff
 
         ApoliceResponse? apolice = null;
-        IReadOnlyList<AvaliacaoFaseResponse> avaliacoes = [];
+        AcompanhamentoResponse? acompanhamento = null;
         IndemnizacaoResponse? indemnizacao = null;
         IReadOnlyList<EventoResponse> eventos = [];
         EstadoApolice? estadoApolice = null;
@@ -101,7 +101,7 @@ public class CasoService(
         {
             var explicacao = await explicacaoService.GetAsync(apoliceId, ct);
             apolice = explicacao.Apolice;
-            avaliacoes = explicacao.Fases;
+            acompanhamento = explicacao.Acompanhamento;
             indemnizacao = explicacao.Indemnizacao;
             estadoApolice = explicacao.Apolice.Estado;
 
@@ -130,7 +130,7 @@ public class CasoService(
         return new CasoDetalheResponse(caso.Id, caso.Numero, caso.Tipo, caso.Tipo.GetDescription(), caso.Estado, caso.Estado.GetDescription(),
             caso.Prioridade, caso.Origem, caso.Assunto, caso.Descricao, new PessoaRefResponse(caso.AgricultorId, resumo.AgricultorNome),
             caso.ApoliceId, resumo.NumeroApolice, caso.CreatedAt,
-            new ContextoCasoResponse(apolice, avaliacoes, indemnizacao, eventos), linha, decisoes,
+            new ContextoCasoResponse(apolice, acompanhamento, indemnizacao, eventos), linha, decisoes,
             caso.MotivoPrioridade, eventos.Where(e => e.Fonte == OrigemDados.Ggpen).ToList())
         {
             ProximasAccoes = caso.Estado == EstadoCaso.Rascunho ? [] : accoes?.DoCaso(caso.Id, caso.Estado) ?? [],
@@ -213,10 +213,12 @@ public class CasoService(
                 resultado = "Pagamento retomado.";
                 break;
             case TipoDecisaoCaso.ReprocessarAvaliacao:
-                var fases = await motor.AvaliarApoliceAsync(apolice!, ct);
-                resultado = "Avaliação recalculada a partir das leituras de chuva: " +
-                            string.Join(" ", fases.Select(f => $"{f.Nome}: {f.EstadoNome.ToLowerInvariant()}, {f.AcumuladoMm.ToMm()} em {f.DiasComDados} de {f.DiasJanela} dias."));
-                await auditoria.RegistarAsync(AccoesAuditoria.ReprocessarAvaliacao, EntidadesAuditoria.Apolice, apolice!.Id, resultado, ct);
+                if ((await eventosSinistro.ListAsync(apolice!.Id, null, 1, ct)).FirstOrDefault() is not { } evento)
+                    throw new DomainException($"A apólice {apolice.Numero} ainda não tem evento: não há cálculo para repetir.");
+                var recalculo = await eventosSinistro.RecalcularAsync(evento.Id, ct);
+                resultado = $"Evento {evento.Referencia} recalculado a partir das entradas guardadas: {recalculo.ValorRecalculado.ToValor()} AOA" +
+                            (recalculo.Igual ? " (igual ao valor gravado)." : $" (o valor gravado é {recalculo.ValorGuardado.ToValor()} AOA).");
+                await auditoria.RegistarAsync(AccoesAuditoria.ReprocessarAvaliacao, EntidadesAuditoria.Apolice, apolice.Id, resultado, ct);
                 break;
             case TipoDecisaoCaso.PedirInformacao:
                 await notificacaoService.NotificarAgricultorAsync(caso.AgricultorId, caso.ApoliceId, TipoNotificacao.Caso,

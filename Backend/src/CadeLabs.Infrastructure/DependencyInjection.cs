@@ -31,7 +31,8 @@ public static class DependencyInjection
         services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
         services.AddScoped<IObservacaoChuvaRepository, ObservacaoChuvaRepository>();
         services.AddScoped<IEventoRecebidoRepository, EventoRecebidoRepository>();
-        services.AddScoped<IAvaliacaoFaseRepository, AvaliacaoFaseRepository>();
+        services.AddScoped<IRiscoRepository, RiscoRepository>();
+        services.AddSingleton<ICamadasPiloto, Geo.CamadasPiloto>();
         services.AddScoped<IIndemnizacaoRepository, IndemnizacaoRepository>();
         services.AddScoped<IDemoRepository, DemoRepository>();
         services.AddScoped<IRegistoAuditoriaRepository, RegistoAuditoriaRepository>();

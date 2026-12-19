@@ -375,15 +375,6 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
         return (linhas.Select(Linha).ToList(), total);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, (int Inicio, int Fim)>> VigenciaProdutosAsync(IReadOnlyCollection<Guid> produtoIds, CancellationToken ct)
-    {
-        if (produtoIds.Count == 0) return new Dictionary<Guid, (int, int)>();
-        var ids = produtoIds.Distinct().ToList();
-        var r = await db.FasesCobertura.Where(x => ids.Contains(x.ProdutoId)).GroupBy(x => x.ProdutoId)
-            .Select(g => new { g.Key, Inicio = g.Min(x => x.DiaInicio), Fim = g.Max(x => x.DiaFim) }).ToListAsync(ct);
-        return r.ToDictionary(x => x.Key, x => (x.Inicio, x.Fim));
-    }
-
     public async Task<CandidatosFila> CandidatosFilaAsync(int limitePorFonte, CancellationToken ct)
     {
         var propostas = await (from pr in db.Propostas

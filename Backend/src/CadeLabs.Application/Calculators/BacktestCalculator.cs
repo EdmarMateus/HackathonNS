@@ -5,59 +5,52 @@ namespace CadeLabs.Application.Calculators;
 /// <summary>Um ano do backtest: chuva e normal da janela (nulas = ano sem dados completos).</summary>
 public record AnoBacktest(int Ano, decimal? ChuvaMm, decimal? NormalMm);
 
-public record AnoBacktestResultado(int Ano, decimal? ChuvaMm, decimal? NormalMm, decimal? PctNormal, int? Nivel, decimal CapitalPct);
+public record AnoBacktestResultado(int Ano, decimal? ChuvaMm, decimal? NormalMm, decimal? PctNormal, string? Nivel, decimal CapitalPct);
 
-/// <param name="FrequenciaPct">Anos em que este foi o pior nível atingido ÷ anos com dados.</param>
+/// <param name="FrequenciaPct">Anos em que este foi o nível mais grave atingido ÷ anos com dados.</param>
 /// <param name="IcMinPct">Intervalo de Wilson a 95 %.</param>
-public record FrequenciaNivel(int Nivel, decimal LimitePctNormal, decimal CapitalPct, int Anos, decimal FrequenciaPct, decimal IcMinPct, decimal IcMaxPct,
-    decimal ProbabilidadeAssumidaPct);
+public record FrequenciaNivel(string Nivel, decimal LimitePctNormal, decimal CapitalPct, int Anos, decimal FrequenciaPct, decimal IcMinPct, decimal IcMaxPct);
 
-/// <param name="PerdaEmpiricaPct">Σ frequência × % do capital (perda esperada observada, % do capital).</param>
-/// <param name="PerdaAssumidaPct">Σ probabilidade × % do capital (a dos parâmetros NIVEL_*).</param>
-/// <param name="PremioPct">Perda assumida × (1 + carregamento).</param>
-/// <param name="LossRatio">Perda empírica ÷ prémio (nula se o prémio for 0).</param>
+/// <param name="PerdaEsperadaPct">Média da % do capital paga por ano.</param>
+/// <param name="DesvioPadraoPct">Desvio-padrão populacional da mesma série (como em A.2).</param>
 public record ResultadoBacktest(int AnosPedidos, int AnosComDados, IReadOnlyList<AnoBacktestResultado> PorAno, IReadOnlyList<FrequenciaNivel> Niveis,
-    decimal PerdaEmpiricaPct, decimal PerdaAssumidaPct, decimal PremioPct, decimal? LossRatio, IReadOnlyList<string> Avisos, string Metodo);
+    decimal PerdaEsperadaPct, decimal DesvioPadraoPct, IReadOnlyList<string> Avisos, string Metodo);
 
 /// <summary>
-/// Backtest histórico (fecho dos dados, D9), puro: para cada ano, chuva da janela ÷ normal → pior nível atingido (chuva ≤ limite % da
-/// normal); frequências com intervalo de Wilson; perda esperada empírica contra a assumida; AMOSTRA_PEQUENA abaixo de anosMinimos.
+/// Backtest histórico (fecho dos dados, D9), puro: aplica a tabela de A.5 ao índice de cada ano numa janela qualquer de pêntadas;
+/// frequências com intervalo de Wilson; AMOSTRA_PEQUENA abaixo de anosMinimos. O risco que conta para vender é o de CalculoRisco.
 /// </summary>
 public static class BacktestCalculator
 {
     public const string AmostraPequena = "AMOSTRA_PEQUENA";
     public const string Metodo =
-        "Por ano: chuva da janela (pêntadas completas) ÷ normal (P50 da climatologia) × 100; o nível é o mais severo com chuva ≤ limite % da normal. " +
-        "Frequência = anos no nível ÷ anos com dados (Wilson 95 %). Perda empírica = Σ frequência × % do capital; assumida = Σ probabilidade × % do capital.";
+        "Por ano: chuva da janela (pêntadas completas) ÷ normal (P50 da climatologia) × 100; aplica-se a tabela de indemnizações em vigor. " +
+        "Frequência = anos no nível ÷ anos com dados (Wilson 95 %). Perda esperada = média da % do capital paga por ano.";
 
-    public static ResultadoBacktest Calcular(IReadOnlyList<AnoBacktest> anos, IReadOnlyList<NivelSeveridade> niveis, decimal carregamentoPct, int anosMinimos)
+    public static ResultadoBacktest Calcular(IReadOnlyList<AnoBacktest> anos, TabelaIndice tabela, int anosMinimos)
     {
-        var ordenados = NivelSeveridade.Validar(niveis);
         var porAno = anos.OrderBy(a => a.Ano).Select(a =>
         {
             if (a.ChuvaMm is not { } c || a.NormalMm is not { } n || n <= 0) return new AnoBacktestResultado(a.Ano, a.ChuvaMm, a.NormalMm, null, null, 0m);
-            var pct = Math.Round(c / n * 100m, 2, MidpointRounding.AwayFromZero);
-            var nivel = ordenados.Where(x => pct <= x.LimitePctNormal).OrderByDescending(x => x.Nivel).FirstOrDefault();
-            return new AnoBacktestResultado(a.Ano, c, n, pct, nivel?.Nivel, nivel?.CapitalPct ?? 0m);
+            var pct = TabelaIndice.Indice(c, n);
+            var nivel = tabela.Avaliar(pct);
+            return new AnoBacktestResultado(a.Ano, c, n, Math.Round(pct, 2, MidpointRounding.AwayFromZero), nivel?.Nome, nivel?.IndemnizacaoPct ?? 0m);
         }).ToList();
-        var validos = porAno.Count(a => a.PctNormal is not null);
-        var freq = ordenados.Select(x =>
+        var comDados = porAno.Where(a => a.PctNormal is not null).ToList();
+        var validos = comDados.Count;
+        var freq = tabela.Seca.Concat(tabela.Excesso).Select(x =>
         {
-            var k = porAno.Count(a => a.Nivel == x.Nivel);
+            var k = porAno.Count(a => a.Nivel == x.Nome);
             var (min, max) = validos == 0 ? (0m, 0m) : QualidadeDadosCalculator.Wilson(k, validos);
-            return new FrequenciaNivel(x.Nivel, x.LimitePctNormal, x.CapitalPct, k, validos == 0 ? 0m : Math.Round(k * 100m / validos, 2, MidpointRounding.AwayFromZero),
-                min, max, x.ProbabilidadePct);
+            return new FrequenciaNivel(x.Nome, x.LimitePct, x.IndemnizacaoPct, k, validos == 0 ? 0m : Math.Round(k * 100m / validos, 2, MidpointRounding.AwayFromZero), min, max);
         }).ToList();
-        var empirica = validos == 0 ? 0m : Math.Round(porAno.Sum(a => a.CapitalPct) / validos, 4, MidpointRounding.AwayFromZero);
-        var assumida = Math.Round(ordenados.Sum(x => x.ProbabilidadePct * x.CapitalPct / 100m), 4, MidpointRounding.AwayFromZero);
-        var premio = Math.Round(assumida * (1m + carregamentoPct / 100m), 4, MidpointRounding.AwayFromZero);
+        var (media, desvio) = validos == 0 ? (0m, 0m) : RiscoCalculator.MediaEDesvio(comDados.Select(a => a.CapitalPct).ToList());
         var avisos = new List<string>();
         if (validos < anosMinimos)
             avisos.Add($"{AmostraPequena}: {validos} anos com dados (mínimo {anosMinimos}, CALIBRACAO_ANOS_MIN). Frequências pouco fiáveis: ver os intervalos.");
         if (validos < porAno.Count)
             avisos.Add($"{porAno.Count - validos} anos sem pêntadas completas na janela ou sem normal: ficam fora (nunca contam como zero).");
-        return new ResultadoBacktest(porAno.Count, validos, porAno, freq, empirica, assumida, premio,
-            premio == 0 ? null : Math.Round(empirica / premio, 4, MidpointRounding.AwayFromZero), avisos, Metodo);
+        return new ResultadoBacktest(porAno.Count, validos, porAno, freq, Math.Round(media, 4), Math.Round(desvio, 4), avisos, Metodo);
     }
 
     /// <summary>Métricas de calibração de uma série de pares (A, B): viés, RMSE, correlação e concordância na detecção de pêntadas secas.</summary>

@@ -13,7 +13,12 @@ public record EvidenciaEventoResponse(Guid EventoId, Guid ApoliceId, string Apol
     string ChaveIdempotencia, EstadoEventoSinistro Estado, string Fonte, string? FonteVersao, DateOnly? MedidoEm, string OrigemDados,
     decimal ChuvaMm, decimal NormalMm, decimal? PctNormal, int? Nivel, decimal ValorCalculado, bool Limitrofe, JsonElement Entradas,
     IReadOnlyList<string> Passos, IReadOnlyList<string> Motivos, IReadOnlyList<DecisaoOperadorResponse> Decisoes,
-    IReadOnlyList<PassoAuditoriaResponse> Auditoria, string Reproduzir);
+    IReadOnlyList<PassoAuditoriaResponse> Auditoria, string Reproduzir)
+{
+    /// <summary>O conjunto de dados gravado: fonte, versão, data de extracção e cada dia da série.</summary>
+    public JsonElement Dados { get; init; }
+    public string? HashDados { get; init; }
+}
 
 /// <param name="Gerados">Eventos novos.</param>
 /// <param name="SemDados">Janelas fechadas sem pêntadas completas: ficam para o próximo ciclo (falta não é zero).</param>

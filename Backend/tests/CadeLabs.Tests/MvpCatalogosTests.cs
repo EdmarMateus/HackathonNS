@@ -18,11 +18,11 @@ public class MvpCatalogosTests
     }
 
     [Fact]
-    public void CulturasSuportadas_ApenasQuatro_ComGinguba()
+    public void CulturaActiva_SoMilho_AsOutrasInactivas()
     {
-        Assert.Equal(
-            [Cultura.Mandioca, Cultura.Milho, Cultura.BatataDoce, Cultura.Amendoim],
-            CatalogoCulturas.Suportadas);
+        Assert.Equal([Cultura.Milho], CatalogoCulturas.Suportadas);
+        Assert.Equal(Enum.GetValues<Cultura>().Length, CatalogoCulturas.Todas.Count);
+        Assert.All(CatalogoCulturas.Todas, c => Assert.Equal(c.Cultura == Cultura.Milho, c.Ativa));
         Assert.Equal("Ginguba", Cultura.Amendoim.GetDescription());
     }
 

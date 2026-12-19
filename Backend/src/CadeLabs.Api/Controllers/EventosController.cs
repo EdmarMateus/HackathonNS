@@ -40,15 +40,16 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
 
     // P6 (noite): eventos de sinistro. GET /eventos continua a listar os dados recebidos; os sinistros estão em /eventos/sinistros.
 
-    /// <summary>Gera o evento de sinistro de uma janela. Repetir (mesma apólice, janela e versão da regra) devolve o existente.</summary>
+    /// <summary>Avalia a campanha de uma apólice com os dados consolidados (A.5). Um pedido repetido (apólice, campanha, tipo e nível) é ignorado
+    /// e registado como duplicado. Se ainda não se pode decidir: 409 EVENTO_POR_DETERMINAR.</summary>
     [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpPost("gerar")]
     public async Task<ActionResult<EventoSinistroResponse>> Gerar(GerarEventoRequest request, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
         Ok(await sinistros.GerarAsync(request, ct));
 
     /// <summary>
-    /// Fecho dos dados (D11 b): corre já um ciclo da geração automática (o worker fá-lo de hora a hora). Cada janela fechada sem evento
-    /// gera o seu, a partir das pêntadas; repetir não duplica.
+    /// Corre já um ciclo da avaliação automática (o worker fá-lo de hora a hora): excesso assim que passa um limite com dados
+    /// consolidados, seca depois do fim do período. Repetir não duplica.
     /// </summary>
     [Authorize(Policy = Politicas.PodeCarregarDados)]
     [HttpPost("gerar-automatico")]
@@ -75,6 +76,33 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
             : Ok(await carteira.EventosAsync(new FiltroEventos(pagina ?? 1, tamanho ?? 20, estado, consenso, produtoId, provincia, janelaDe,
                 janelaAte, apoliceId, q), ct));
 
+    /// <summary>Pedidos repetidos que foram ignorados.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("duplicados")]
+    public async Task<ActionResult<IReadOnlyList<PedidoDuplicadoResponse>>> Duplicados([FromServices] IEventoSinistroService sinistros, int limit = 50, CancellationToken ct = default) =>
+        Ok(await sinistros.ListDuplicadosAsync(limit, ct));
+
+    /// <summary>Eventos em que a chuva e a vegetação (NDVI, GGPEN) não batem certo. Só aviso: não muda o valor.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("risco-base")]
+    public async Task<ActionResult<IReadOnlyList<RiscoBaseResponse>>> RiscoBase([FromServices] IEventoSinistroService sinistros, int limit = 50, CancellationToken ct = default) =>
+        Ok(await sinistros.ListRiscoBaseAsync(limit, ct));
+
+    /// <summary>Leituras negativas ou acima do máximo diário, à espera de confirmação do INAMET (A.7).</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("inamet/quarentena")]
+    public async Task<ActionResult<IReadOnlyList<LeituraQuarentenaResponse>>> Quarentena([FromServices] IQuarentenaChuvaService quarentena, CancellationToken ct) =>
+        Ok(await quarentena.ListAsync(ct));
+
+    /// <summary>Confirmar (passa a contar) ou apagar uma leitura em quarentena, com motivo.</summary>
+    [Authorize(Policy = Politicas.PodeDecidir)]
+    [HttpPost("inamet/quarentena/{id:guid}/decisao")]
+    public async Task<IActionResult> DecidirQuarentena(Guid id, DecisaoQuarentenaRequest request, [FromServices] IQuarentenaChuvaService quarentena, CancellationToken ct)
+    {
+        await quarentena.DecidirAsync(id, request, ct);
+        return NoContent();
+    }
+
     /// <summary>Janelas das apólices activas e eventos de sinistro pendentes.</summary>
     [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("monitorizacao")]
@@ -86,8 +114,9 @@ public class EventosController(IEventoProcessor processor) : ControllerBase
     public async Task<ActionResult<EventoSinistroResponse>> GetSinistro(Guid id, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
         Ok(await sinistros.GetAsync(id, ct));
 
-    /// <summary>Recalcula a partir das entradas guardadas; tem de dar o mesmo valor.</summary>
+    /// <summary>Soma outra vez a série gravada na evidência, confirma o hash e recalcula: tem de dar o mesmo valor (A.6).</summary>
     [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("{id:guid}/reproduzir")]
     [HttpGet("{id:guid}/recalculo")]
     public async Task<ActionResult<RecalculoEventoResponse>> Recalculo(Guid id, [FromServices] IEventoSinistroService sinistros, CancellationToken ct) =>
         Ok(await sinistros.RecalcularAsync(id, ct));

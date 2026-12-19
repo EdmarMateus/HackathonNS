@@ -28,7 +28,7 @@ public class FechoMissoesTests : IAsyncLifetime
         var f = await gestor.PostAsJsonAsync("/api/v1/fazendas", new
         {
             agricultorId = agricultor, nome = "Fazenda Kalima", areaHectares = 20m,
-            localizacao = new { provincia = "Huila", municipio = "Lubango", latitude = -14.9, longitude = 13.5, origem = "Gps" }
+            localizacao = new { provincia = "Huila", municipio = "Mapunda", latitude = -14.9, longitude = 13.5, origem = "Gps" }
         });
         var fazenda = (await f.Content.ReadFromJsonAsync<FazendaResponse>(Json))!.Id;
         var p = await gestor.PostAsJsonAsync("/api/v1/parcelas", new { fazendaId = fazenda, nome = "Talhão 1", cultura = "Milho", areaHectares = 5m });
@@ -138,7 +138,7 @@ public class FechoMissoesTests : IAsyncLifetime
 
         var corpo = await inspA.GetStringAsync($"/api/v1/missoes/{deA.Id}");
         Assert.Contains("Fazenda Kalima", corpo);
-        Assert.Contains("Lubango", corpo);
+        Assert.Contains("Mapunda", corpo);
         Assert.DoesNotContain("923456789", corpo);
         Assert.DoesNotContain("009000001LA009", corpo);
         Assert.DoesNotContain("nif", corpo, StringComparison.OrdinalIgnoreCase);

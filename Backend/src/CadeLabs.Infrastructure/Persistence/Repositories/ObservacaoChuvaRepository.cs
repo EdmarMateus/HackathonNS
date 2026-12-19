@@ -15,9 +15,17 @@ public class ObservacaoChuvaRepository(AppDbContext context) : IObservacaoChuvaR
 
     public async Task<IReadOnlyList<ObservacaoChuva>> ListAsync(Guid estacaoId, DateOnly de, DateOnly ate, CancellationToken ct) =>
         await context.ObservacoesChuva.AsNoTracking()
-            .Where(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate)
+            .Where(o => o.EstacaoId == estacaoId && o.Data >= de && o.Data <= ate && !o.EmQuarentena)
             .OrderBy(o => o.Data)
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<ObservacaoChuva>> ListQuarentenaAsync(Guid? estacaoId, CancellationToken ct) =>
+        await context.ObservacoesChuva.AsNoTracking().Where(o => o.EmQuarentena && (estacaoId == null || o.EstacaoId == estacaoId))
+            .OrderByDescending(o => o.Data).ToListAsync(ct);
+
+    public Task<ObservacaoChuva?> GetByIdAsync(Guid id, CancellationToken ct) => context.ObservacoesChuva.FirstOrDefaultAsync(o => o.Id == id, ct);
+
+    public void Remove(ObservacaoChuva observacao) => context.ObservacoesChuva.Remove(observacao);
 
     public async Task AddAsync(ObservacaoChuva observacao, CancellationToken ct) =>
         await context.ObservacoesChuva.AddAsync(observacao, ct);

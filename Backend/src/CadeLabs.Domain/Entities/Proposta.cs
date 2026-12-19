@@ -39,6 +39,18 @@ public class Proposta : BaseEntity, IComReferencia
     public Guid? ApoliceId { get; set; }
     public string SnapshotRegrasJson { get; set; } = "{}";
     public string CriadaPor { get; set; } = string.Empty;
+
+    // Anexo A: condições fixadas na cotação e gravadas na apólice.
+    public DateOnly? PeriodoInicio { get; set; }
+    public DateOnly? PeriodoFim { get; set; }
+    /// <summary>Normal do período (mm), a que decide os eventos desta apólice.</summary>
+    public decimal? NormalMm { get; set; }
+    /// <summary>Célula de 0,05° onde está a parcela (limite de acumulação).</summary>
+    public string? CelulaCodigo { get; set; }
+    /// <summary>Província onde está a parcela, pelas coordenadas (limite de acumulação).</summary>
+    public Provincia? ProvinciaRisco { get; set; }
+    /// <summary>Conteúdo de A.4 (CondicoesApolice em JSON). "{}" nos registos anteriores ao Anexo A.</summary>
+    public string CondicoesJson { get; set; } = "{}";
 }
 
 /// <summary>Aceitação das condições de uma proposta: quem, quando e que texto (hash). Não é um pagamento.</summary>

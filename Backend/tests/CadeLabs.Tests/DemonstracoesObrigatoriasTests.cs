@@ -61,24 +61,24 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
         var fz = await Ler<FazendaResponse>(await gestor.PostAsJsonAsync("/api/v1/fazendas", new
         {
             agricultorId = ag.Id, nome = "Lavra da Maria", areaHectares = 4m,
-            localizacao = new { provincia = "Huila", municipio = "Lubango", latitude = -14.95, longitude = 13.55, origem = "Gps" }
+            localizacao = new { provincia = "Huila", municipio = "Chipindo", latitude = -14.12, longitude = 16.43, origem = "Gps" }
         }), HttpStatusCode.Created);
         var pc = await Ler<ParcelaResponse>(await gestor.PostAsJsonAsync("/api/v1/parcelas",
             new { fazendaId = fz.Id, nome = "Milho", cultura = "Milho", areaHectares = 2m }), HttpStatusCode.Created);
 
         // 2. Simulação: cobertura, prémio e indemnização possível por nível (limite, % do capital, AOA).
-        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
         var cliente = Como("Cliente", ag.Id);
-        var cot = await Ler<CotacaoResponse>(await cliente.PostAsJsonAsync("/api/v1/cotacoes", new { parcelaId = pc.Id, dataSementeira = hoje.AddDays(-1) }));
+        var cot = await Ler<CotacaoResponse>(await cliente.PostAsJsonAsync("/api/v1/cotacoes", new { parcelaId = pc.Id }));
         Assert.True(cot.Elegivel, string.Join("; ", cot.MotivosRecusa));
         Assert.NotNull(cot.Premio);
-        Assert.Equal(3, cot.NiveisIndemnizacao.Count);
-        Assert.All(cot.NiveisIndemnizacao, n => Assert.Equal(Math.Round(cot.Capital * n.CapitalPct / 100m, 0), Math.Round(n.ValorAoa, 0)));
-        Assert.Contains("% da normal", cot.NiveisIndemnizacao[0].Limiar);
-        Assert.Equal(cot.Capital, cot.NiveisIndemnizacao.Single(n => n.CapitalPct == 100m).ValorAoa);
+        Assert.Equal(6, cot.Limites.Count); // seca e excesso, três níveis cada
+        Assert.All(cot.Limites, n => Assert.Equal(Math.Round(cot.Capital * n.IndemnizacaoPct / 100m, 2), n.ValorAoa));
+        Assert.Equal(Math.Round(cot.NormalMm!.Value * 0.45m, 0), Math.Round(cot.Limites.Single(n => n.Nome == "Seca severa").LimiteMm, 0));
+        Assert.Contains("anos teria recebido algo", cot.Risco!.Frase);
+        Assert.Equal("sugerido pelo sistema", cot.Referencia!.Sugestao);
 
         // 3. Aceitar as condições e simular o pagamento do prémio.
-        var prop = await Ler<PropostaResponse>(await cliente.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = pc.Id, dataSementeira = hoje.AddDays(-1) }),
+        var prop = await Ler<PropostaResponse>(await cliente.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = pc.Id }),
             HttpStatusCode.Created);
         await Ler<PropostaResponse>(await cliente.PostAsJsonAsync($"/api/v1/propostas/{prop.Id}/aceitar", new { aceitoCondicoes = true }));
         var pag = await Ler<PagamentoPremioResponse>(await cliente.PostAsync($"/api/v1/propostas/{prop.Id}/pagamento", null));
@@ -111,13 +111,13 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
     [Fact]
     public async Task Demo6a9_SemEComActivacao_Indemnizacao_Pagamento_Evidencia()
     {
-        // 6. Sem activação: 94 % da normal → nenhum nível → sem indemnização.
+        // 6. Sem activação: 95 % da normal → nenhum nível → sem indemnização.
         var sem = await Fluxo("SemActivacao");
         Assert.Null(sem.Evento.Nivel);
         Assert.Equal(0m, sem.Evento.ValorCalculado);
         Assert.NotEqual(EstadoEventoSinistro.Pago, sem.Evento.Estado);
 
-        // 6, 7 e 8. Com activação: 40 % da normal → nível 2 → 50 % do capital, aprovado automaticamente, pago (simulação).
+        // 6, 7 e 8. Com activação: 55 % da normal → seca moderada → 50 % do capital, aprovado automaticamente, pago (simulação).
         var seca = await Fluxo("Seca");
         Assert.Equal(2, seca.Evento.Nivel);
         Assert.Equal(seca.Apolice.Capital / 2, seca.Evento.ValorCalculado);
@@ -131,8 +131,8 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
         var gestor = Como("Gestor");
         var ev = await Ler<EvidenciaEventoResponse>(await gestor.GetAsync($"/api/v1/eventos/{seca.Evento.Id}/evidencia"));
         Assert.Equal(seca.Apolice.Numero, ev.ApoliceNumero);
-        Assert.Equal(40m, ev.PctNormal);
-        Assert.Equal("manual", ev.OrigemDados); // dados da demonstração ficam marcados
+        Assert.Equal(55m, ev.PctNormal);
+        Assert.Equal("demonstracao", ev.OrigemDados); // dados da demonstração ficam marcados
         Assert.NotEmpty(ev.Passos);
         Assert.Contains(ev.Auditoria, a => a.Accao == "GerarEventoSinistro");
         Assert.Contains(ev.Auditoria, a => a.Accao == "PagarEventoSinistro");
@@ -159,27 +159,29 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
         Assert.Single(lista);
 
         var falha = await Fluxo("FalhaDeDados");
-        Assert.Equal(EstadoEventoSinistro.Suspenso, falha.Evento.Estado);
+        Assert.Equal(EstadoEventoSinistro.EmRevisao, falha.Evento.Estado);
+        Assert.Contains(falha.Evento.Motivos, m => m.Contains("8 dias seguidos"));
         Assert.Null(falha.Evento.PagoEm);
         var painel = await Ler<EcraPainelGestorResponse>(await Como("Gestor").GetAsync("/api/v1/ecras/painel-gestor"));
-        Assert.Contains(painel.Alertas, a => a.StartsWith("EVENTOS_SUSPENSOS"));
+        Assert.Contains(painel.EventosEmRevisao, e => e.Id == falha.Evento.Id);
+        var pedidos = await Ler<List<PedidoDuplicadoResponse>>(await Como("Gestor").GetAsync("/api/v1/eventos/duplicados"));
+        Assert.Contains(pedidos, p => p.EventoId == dup.Evento.Id);
     }
 
     /// <summary>D11 b: dois pedidos de geração ao mesmo tempo dão um só evento (o segundo devolve o primeiro, Duplicado).</summary>
     [Fact]
     public async Task GeracaoConcorrente_UmSoEvento()
     {
-        var seca = await Fluxo("Seca"); // apólice activa e um evento já gerado na janela da demonstração
-        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
-        var pedido = new { apoliceId = seca.Apolice.Id, janelaInicio = hoje.AddDays(-50), janelaFim = hoje.AddDays(-31), chuvaMm = 40m, normalMm = 180m, fonte = "SIMULADA" };
+        var (_, _, apolice) = await _factory.EmitirDemoAsync(terminada: true, ano: 2020); // terminada, com a série CHIRPS completa, e ainda sem evento
+        var pedido = new { apoliceId = apolice.Id };
         var tarefas = Enumerable.Range(0, 8).Select(_ => Como("Gestor").PostAsJsonAsync("/api/v1/eventos/gerar", pedido)).ToArray();
         var respostas = await Task.WhenAll(tarefas);
         var eventos = new List<EventoSinistroResponse>();
         foreach (var r in respostas) eventos.Add(await Ler<EventoSinistroResponse>(r));
         Assert.Single(eventos.Select(e => e.Id).Distinct());
         Assert.Equal(7, eventos.Count(e => e.Duplicado));
-        var lista = await Ler<List<EventoSinistroResponse>>(await Como("Gestor").GetAsync($"/api/v1/eventos/sinistros?apoliceId={seca.Apolice.Id}"));
-        Assert.Equal(2, lista.Count);
+        var lista = await Ler<List<EventoSinistroResponse>>(await Como("Gestor").GetAsync($"/api/v1/eventos/sinistros?apoliceId={apolice.Id}"));
+        Assert.Single(lista);
     }
 
     /// <summary>D11 b: o ciclo automático é idempotente; 401 e 403 no endpoint manual do ciclo.</summary>

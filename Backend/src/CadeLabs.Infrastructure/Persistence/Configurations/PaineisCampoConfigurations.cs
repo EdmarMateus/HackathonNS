@@ -27,6 +27,7 @@ public class PagamentoIndemnizacaoConfiguration : IEntityTypeConfiguration<Pagam
         builder.Property(x => x.Limite).HasPrecision(18, 2);
         builder.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.RegraAplicada).HasMaxLength(500).IsRequired();
+        builder.Property(x => x.ContaDestino).HasMaxLength(60);
         foreach (var p in new[] { nameof(PagamentoIndemnizacao.CriadoPor), nameof(PagamentoIndemnizacao.DecididoPor),
                      nameof(PagamentoIndemnizacao.AutorizadoPor), nameof(PagamentoIndemnizacao.RejeitadoPor) })
             builder.Property(p).HasMaxLength(150);

@@ -15,4 +15,12 @@ public class Parcela : BaseEntity
     /// <summary>Valor tal como foi introduzido, na <see cref="AreaUnidade"/>. Nulo nos registos antigos (= AreaHectares).</summary>
     public decimal? AreaValorOriginal { get; set; }
     public Guid FazendaId { get; set; }
+
+    /// <summary>Ponto ou polígono marcado no mapa (GeoJSON, WGS84). Nulo enquanto não for marcado.</summary>
+    public string? GeometriaGeoJson { get; set; }
+    /// <summary>Centro da geometria.</summary>
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    /// <summary>Área medida no polígono, em hectares. Nula num ponto.</summary>
+    public decimal? AreaMedidaHa { get; set; }
 }
