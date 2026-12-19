@@ -32,3 +32,24 @@ export function deGeoJson(texto?: string | null): Vertice[] {
   } catch { /* ilegível: desenha-se de novo */ }
   return []
 }
+
+/** Contornos das três províncias do piloto (GET /catalogos/limites-piloto): os mesmos com que a API aceita a parcela. */
+export interface LimitesPiloto { features: { properties: { provincia: string }; geometry: { type: 'Polygon'; coordinates: number[][][] } }[] }
+
+/** Província do piloto onde o ponto cai; vazio se ficar fora das três. */
+export function provinciaEm(p: Vertice, limites: LimitesPiloto): string {
+  return limites.features.find((f) => {
+    const anel = f.geometry.coordinates[0]
+    let dentro = false
+    for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+      const [xi, yi] = anel[i], [xj, yj] = anel[j]
+      if (yi > p.lat !== yj > p.lat && p.lon < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi) dentro = !dentro
+    }
+    return dentro
+  })?.properties.provincia ?? ''
+}
+
+export const FORA_DO_PILOTO = 'Fora da zona coberta pelo piloto'
+
+/** Uma parcela só se simula com o contorno marcado (um ponto não chega). */
+export const temPoligono = (geoJson?: string | null) => deGeoJson(geoJson).length > 2

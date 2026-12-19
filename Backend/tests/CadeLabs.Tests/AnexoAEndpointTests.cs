@@ -105,11 +105,36 @@ public class AnexoAEndpointTests : IAsyncLifetime
         await Ler<ParcelaResponse>(await Desenhar(http, parcela, LocalDemo.Huila, 1m));
         Assert.Contains(CondicoesSubscricao.Falhas((await Cotar(http, parcela)).Condicoes), x => x.Codigo == CondicoesSubscricao.Area);
         // Fora das três províncias (Huambo).
-        await Ler<ParcelaResponse>(await Desenhar(http, parcela, new(Provincia.Huambo, "", -12.78, 15.74), 2m));
-        Assert.Contains(CondicoesSubscricao.Falhas((await Cotar(http, parcela)).Condicoes), x => x.Codigo == CondicoesSubscricao.Provincia);
+        var fora = await Desenhar(http, parcela, new(Provincia.Huambo, "", -12.78, 15.74), 2m);
+        Assert.Equal(HttpStatusCode.BadRequest, fora.StatusCode);
+        Assert.Contains("Fora da zona coberta pelo piloto", await fora.Content.ReadAsStringAsync());
         // Desenho inválido, e a parcela de outra pessoa.
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PutAsJsonAsync($"/api/v1/parcelas/{parcela}/geometria", new { geometria = new { type = "LineString" } })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Desenhar(Como("Cliente", Guid.NewGuid()), parcela, LocalDemo.Huila, 2m)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Parcela_GuardaDesenhoProvinciaReferenciaEFonteDeAgua()
+    {
+        var (http, parcela) = await LavraAsync();
+        var p = await Ler<ParcelaResponse>(await http.PutAsJsonAsync($"/api/v1/parcelas/{parcela}", new
+        {
+            nome = "Talhão novo", geometria = JsonDocument.Parse(LocalDemo.Huila.Quadrado(2m)).RootElement, fonteAgua = new { tipo = "Rio", todoOAno = true }
+        }));
+        Assert.Equal(("Talhão novo", Provincia.Huila, "Chipindo"), (p.Nome, p.Provincia, p.Municipio)); // município da fazenda
+        Assert.False(p.Referencia!.Estacao);
+        Assert.NotEmpty(p.Referencia.Motivo);
+        Assert.Equal((TipoFonteAgua.Rio, true), (p.FonteAgua!.Tipo, p.FonteAgua.TodoOAno));
+
+        // Outra província: o município da fazenda deixa de servir; o indicado tem de ser dessa província.
+        object Pedido(string municipio) => new { geometria = JsonDocument.Parse(LocalDemo.CuanzaSul.Quadrado(2m)).RootElement, municipio };
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PutAsJsonAsync($"/api/v1/parcelas/{parcela}", Pedido("Chipindo"))).StatusCode);
+        p = await Ler<ParcelaResponse>(await http.PutAsJsonAsync($"/api/v1/parcelas/{parcela}", Pedido("Cela")));
+        Assert.Equal((Provincia.CuanzaSul, "Cela"), (p.Provincia, p.Municipio));
+        Assert.Equal(TipoFonteAgua.Rio, p.FonteAgua!.Tipo); // não foi enviada: fica
+
+        using var limites = JsonDocument.Parse(await _factory.CreateClient().GetStringAsync("/api/v1/catalogos/limites-piloto"));
+        Assert.Equal(3, limites.RootElement.GetProperty("features").GetArrayLength());
     }
 
     private async Task ParametroAsync(string codigo, decimal valor)

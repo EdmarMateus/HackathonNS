@@ -23,4 +23,21 @@ public class Parcela : BaseEntity
     public double? Longitude { get; set; }
     /// <summary>Área medida no polígono, em hectares. Nula num ponto.</summary>
     public decimal? AreaMedidaHa { get; set; }
+
+    /// <summary>Província onde a geometria cai (limites do piloto), não a escrita na fazenda.</summary>
+    public Provincia? Provincia { get; set; }
+    public string? Municipio { get; set; }
+
+    /// <summary>Localização de referência (A.1) escolhida quando a parcela foi marcada. A cotação volta a escolhê-la com os dados do dia.</summary>
+    public string? ReferenciaCodigo { get; set; }
+    public string? ReferenciaNome { get; set; }
+    /// <summary>Estação do INAMET (true) ou célula de satélite CHIRPS (false).</summary>
+    public bool? ReferenciaEstacao { get; set; }
+    public bool? ReferenciaVirtual { get; set; }
+    public double? ReferenciaDistanciaKm { get; set; }
+    public string? ReferenciaMotivo { get; set; }
+
+    /// <summary>Declarada pelo agricultor; informativa.</summary>
+    public TipoFonteAgua? FonteAgua { get; set; }
+    public bool? FonteAguaTodoOAno { get; set; }
 }

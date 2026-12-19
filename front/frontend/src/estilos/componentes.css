@@ -289,7 +289,7 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .grelha-campos { align-items: end; }
 
 /* ---------- Anexo A: mapa da lavra, histórico de risco, condições e acumulação ---------- */
-.simulador-etapas.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.simulador-etapas.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mapa-parcela { height: clamp(300px, 52vh, 460px); border-radius: 12px; overflow: hidden; border: 1px solid #dfe8df; isolation: isolate; }
 .mapa-accoes { flex-wrap: wrap; margin-bottom: 12px; }
 .mapa-estado { margin: 10px 0; font-weight: 700; }
@@ -350,3 +350,12 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .fontes-lado article { padding: 14px; border: 1px solid var(--linhas); border-radius: var(--raio-pequeno); display: grid; gap: 4px; }
 .fontes-lado strong { font-size: 1.5rem; font-family: var(--fonte-titulo); }
 @media (max-width: 560px) { .indice-grelha { grid-template-columns: minmax(0, 1fr) 112px; } .indice-nomes { font-size: .74rem; } .indice-nomes li { gap: 4px; } }
+
+/* ---------- Mapa da parcela: províncias do piloto e estações ---------- */
+.mapa-provincia { border: 0; background: rgb(255 255 255 / .85); color: #183125; font-weight: 800; box-shadow: none; }
+.mapa-estacao { display: inline-block; width: 16px; height: 16px; border: 2px solid #fff; background: #2f6f9f; box-shadow: 0 0 0 1px #183125; }
+.mapa-estacao.medida { border-radius: 50%; }
+.mapa-estacao.virtual { background: #f2b134; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mapa-legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; }
+.mapa-legenda span { display: inline-flex; align-items: center; gap: 8px; }
+.mapa-fora { display: inline-block; width: 16px; height: 16px; background: #6b7280; opacity: .6; }

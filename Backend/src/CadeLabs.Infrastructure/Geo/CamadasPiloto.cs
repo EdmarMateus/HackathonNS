@@ -33,6 +33,9 @@ public sealed class CamadasPiloto(OpcoesCobertura opcoes, IGeoService geo) : ICa
 
     public double? Altitude(double latitude, double longitude) => (double?)_relevo.Value.Valor(0, latitude, longitude);
 
+    private readonly Lazy<string> _limitesTexto = new(() => File.ReadAllText(Ficheiro(opcoes, "limites_piloto.geojson")));
+    public string LimitesGeoJson => _limitesTexto.Value;
+
     public Provincia? ProvinciaEm(double latitude, double longitude) => Provincia(geo.Encontrar(_limites.Value, latitude, longitude));
 
     public AptidaoSolo? Aptidao(Cultura cultura, double latitude, double longitude) =>

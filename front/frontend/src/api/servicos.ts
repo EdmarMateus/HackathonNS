@@ -7,6 +7,7 @@ import { http, type Opcoes } from './http'
 import { rota } from './caminhos'
 import { obterPagina, type Pagina } from './paginacao'
 import type * as T from './openapi-tipos'
+import type { LimitesPiloto } from '../dominio/geometria'
 
 type O = Pick<Opcoes, 'signal'>
 type Filtros = Record<string, string | number | boolean | null | undefined>
@@ -30,6 +31,7 @@ export const catalogos = {
   provincias: (o: O = {}) => http.get<T.OpcaoResponse[]>(rota('/api/v1/provincias'), { ...o, semAuth: true }),
   provinciasDetalhadas: (o: O = {}) => http.get<{ provincias?: { codigo?: T.Provincia; nome?: string; municipios?: string[]; suportada?: boolean }[] }>(rota('/api/v1/catalogos/provincias'), { ...o, semAuth: true }),
   culturasPorProvincia: (o: O = {}) => http.get<T.CulturasProvinciaResponse[]>(rota('/api/v1/catalogos/culturas-por-provincia'), { ...o, semAuth: true }),
+  limitesPiloto: (o: O = {}) => http.get<LimitesPiloto>(rota('/api/v1/catalogos/limites-piloto'), { ...o, semAuth: true }),
   culturas: (o: O = {}) => http.get<T.OpcaoResponse[]>(rota('/api/v1/culturas'), { ...o, semAuth: true }),
 }
 
@@ -39,8 +41,9 @@ export const agricultor = {
   fazendas: (o: O = {}) => http.get<T.FazendaResponse[]>(rota('/api/v1/fazendas'), o),
   criarFazenda: (b: T.CreateFazendaRequest) => http.post<T.FazendaResponse>(rota('/api/v1/fazendas'), b, { semRepeticao: true }),
   parcelas: (fazendaId?: string, o: O = {}) => http.get<T.ParcelaResponse[]>(rota('/api/v1/parcelas'), { ...o, query: { fazendaId } }),
+  parcela: (id: string, o: O = {}) => http.get<T.ParcelaResponse>(rota('/api/v1/parcelas/{id}', { id }), o),
+  alterarParcela: (id: string, b: T.UpdateParcelaRequest) => http.put<T.ParcelaResponse>(rota('/api/v1/parcelas/{id}', { id }), b, { semRepeticao: true }),
   criarParcela: (b: T.CreateParcelaRequest) => http.post<T.ParcelaResponse>(rota('/api/v1/parcelas'), b, { semRepeticao: true }),
-  definirGeometria: (id: string, b: T.DefinirGeometriaRequest) => http.put<T.ParcelaResponse>(rota('/api/v1/parcelas/{id}/geometria', { id }), b, { semRepeticao: true }),
   indice: (id: string, o: O = {}) => http.get<T.IndiceApoliceResponse>(rota('/api/v1/apolices/{id}/indice', { id }), o),
   conta: (agricultorId: string, o: O = {}) => http.get<T.ContaPagamentoResponse>(rota('/api/v1/agricultores/{id}/conta-pagamento', { id: agricultorId }), o),
   definirConta: (agricultorId: string, b: T.DefinirContaPagamentoRequest) => http.put<T.ContaPagamentoResponse>(rota('/api/v1/agricultores/{id}/conta-pagamento', { id: agricultorId }), b, { semRepeticao: true }),

@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 418 schemas · 279 caminhos */
+/* CadeLabs.Api 1.0 · 422 schemas · 281 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -904,6 +904,9 @@ export interface CreateParcelaRequest {
   area?: AreaRequest | null
   culturas?: Array<CulturaParcelaRequest> | null
   campanha?: string | null
+  geometria?: unknown
+  municipio?: string | null
+  fonteAgua?: FonteAguaRequest | null
 }
 
 export interface CreatePropostaRequest {
@@ -1655,6 +1658,17 @@ export interface FiltrosPainelResponse {
   campanha?: string | null
   provincia?: string | null
   cultura?: string | null
+}
+
+export interface FonteAguaRequest {
+  tipo?: TipoFonteAgua
+  todoOAno?: boolean | null
+}
+
+export interface FonteAguaResponse {
+  tipo?: TipoFonteAgua
+  tipoNome?: string | null
+  todoOAno?: boolean | null
 }
 
 export interface FonteAtrasadaResponse {
@@ -2655,6 +2669,11 @@ export interface ParcelaResponse {
   latitude?: number | null
   longitude?: number | null
   areaMedidaHa?: number | null
+  provincia?: Provincia | null
+  provinciaNome?: string | null
+  municipio?: string | null
+  referencia?: ReferenciaParcelaResponse | null
+  fonteAgua?: FonteAguaResponse | null
 }
 
 export interface PassoAuditoriaResponse {
@@ -3079,6 +3098,15 @@ export interface ReferenciaIndicadoresResponse {
 
 /** EstacaoINAMET = Estação INAMET · EntreFontes = Entre fontes */
 export type ReferenciaMargem = "EstacaoINAMET" | "EntreFontes"
+
+export interface ReferenciaParcelaResponse {
+  codigo?: string | null
+  nome?: string | null
+  estacao?: boolean
+  virtual?: boolean
+  distanciaKm?: number
+  motivo?: string | null
+}
 
 export interface ReferenciaResolvidaResponse {
   referencia?: string | null
@@ -3512,6 +3540,9 @@ export type TipoEventoIndice = "Seca" | "Excesso"
 /** EntradaComSucesso = Entrada com sucesso · EntradaFalhada = Entrada falhada · BloqueioTemporario = Bloqueio temporário · RefreshReutilizado = Refresh reutilizado · ContaCriada = Conta criada · EstadoContaAlterado = Estado da conta alterado · PalavraPasseAlterada = Palavra-passe alterada · Saida = Saída · ChaveAssinaturaRodada = Chave de assinatura rodada */
 export type TipoEventoSeguranca = "EntradaComSucesso" | "EntradaFalhada" | "BloqueioTemporario" | "RefreshReutilizado" | "ContaCriada" | "EstadoContaAlterado" | "PalavraPasseAlterada" | "Saida" | "ChaveAssinaturaRodada"
 
+/** SoChuva = Só chuva · Rio · Lago = Lago ou lagoa · Poco = Poço ou cacimba · Furo · Charca */
+export type TipoFonteAgua = "SoChuva" | "Rio" | "Lago" | "Poco" | "Furo" | "Charca"
+
 /** Estacao = Estação meteorológica · ChirpsGrade = Grelha de satélite CHIRPS */
 export type TipoFonteChuva = "Estacao" | "ChirpsGrade"
 
@@ -3602,6 +3633,9 @@ export interface UpdateParcelaRequest {
   nome?: string | null
   areaHectares?: number | null
   area?: AreaRequest | null
+  geometria?: unknown
+  municipio?: string | null
+  fonteAgua?: FonteAguaRequest | null
 }
 
 /** Livre = Livre (pode exportar-se) · Restrito = Restrito (não sai em exportações) */
@@ -3791,6 +3825,7 @@ export const CAMINHOS_API = [
   "/api/v1/catalogos",
   "/api/v1/catalogos/culturas",
   "/api/v1/catalogos/culturas-por-provincia",
+  "/api/v1/catalogos/limites-piloto",
   "/api/v1/catalogos/municipios",
   "/api/v1/catalogos/provincias",
   "/api/v1/catalogos/regioes",
@@ -4004,6 +4039,7 @@ export const CAMINHOS_API = [
   "/api/v1/tipoeventocaso",
   "/api/v1/tipoeventoindice",
   "/api/v1/tipoeventoseguranca",
+  "/api/v1/tipofonteagua",
   "/api/v1/tipofontechuva",
   "/api/v1/tipofontedados",
   "/api/v1/tipoimpedimento",
@@ -4076,6 +4112,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/catalogos": ['GET'],
   "/api/v1/catalogos/culturas": ['GET'],
   "/api/v1/catalogos/culturas-por-provincia": ['GET'],
+  "/api/v1/catalogos/limites-piloto": ['GET'],
   "/api/v1/catalogos/municipios": ['GET'],
   "/api/v1/catalogos/provincias": ['GET'],
   "/api/v1/catalogos/regioes": ['GET'],
@@ -4289,6 +4326,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/tipoeventocaso": ['GET'],
   "/api/v1/tipoeventoindice": ['GET'],
   "/api/v1/tipoeventoseguranca": ['GET'],
+  "/api/v1/tipofonteagua": ['GET'],
   "/api/v1/tipofontechuva": ['GET'],
   "/api/v1/tipofontedados": ['GET'],
   "/api/v1/tipoimpedimento": ['GET'],

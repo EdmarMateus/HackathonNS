@@ -19,6 +19,12 @@ public class ParcelaConfiguration : IEntityTypeConfiguration<Parcela>
         builder.Property(x => x.AreaValorOriginal).HasPrecision(18, 4);
         builder.Property(x => x.GeometriaGeoJson).HasColumnType("text");
         builder.Property(x => x.AreaMedidaHa).HasPrecision(14, 4);
+        builder.Property(x => x.Provincia).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.Municipio).HasMaxLength(100);
+        builder.Property(x => x.ReferenciaCodigo).HasMaxLength(60);
+        builder.Property(x => x.ReferenciaNome).HasMaxLength(150);
+        builder.Property(x => x.ReferenciaMotivo).HasMaxLength(400);
+        builder.Property(x => x.FonteAgua).HasConversion<string>().HasMaxLength(20);
         builder.HasOne<Fazenda>().WithMany().HasForeignKey(x => x.FazendaId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.FazendaId, x.Nome }).IsUnique();

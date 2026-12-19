@@ -53,6 +53,9 @@ public class EnumsController : ControllerBase
     [HttpGet("origemcoordenadas")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> OrigemCoordenadas() => Ok(EnumExtensions.ToOpcoes<OrigemCoordenadas>());
 
+    [HttpGet("tipofonteagua")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoFonteAgua() => Ok(EnumExtensions.ToOpcoes<TipoFonteAgua>());
+
     [HttpGet("origemdados")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> OrigemDados() => Ok(EnumExtensions.ToOpcoes<OrigemDados>());
 

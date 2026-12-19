@@ -105,6 +105,10 @@ public class ReferenciasController(IProdutoService produtoService, CadeLabs.Appl
     public async Task<ActionResult<IReadOnlyList<CadeLabs.Application.Subscricao.CulturasProvinciaResponse>>> CulturasPorProvincia(CancellationToken ct) =>
         Ok(await culturas.ListAsync(ct));
 
+    /// <summary>Contornos das três províncias do piloto em GeoJSON: são os limites com que a API aceita ou recusa uma parcela.</summary>
+    [HttpGet("catalogos/limites-piloto")]
+    public ContentResult LimitesPiloto([FromServices] ICamadasPiloto camadas) => Content(camadas.LimitesGeoJson, "application/geo+json");
+
     [HttpGet("catalogos/unidades-area")]
     public IActionResult UnidadesArea() => Ok(Enum.GetValues<UnidadeArea>().Select(u => new
     {

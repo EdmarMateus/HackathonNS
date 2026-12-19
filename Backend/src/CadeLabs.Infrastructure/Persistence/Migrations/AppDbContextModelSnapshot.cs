@@ -2984,6 +2984,13 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FazendaId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("FonteAgua")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool?>("FonteAguaTodoOAno")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("GeometriaGeoJson")
                         .HasColumnType("text");
 
@@ -2993,10 +3000,39 @@ namespace CadeLabs.Infrastructure.Persistence.Migrations
                     b.Property<double?>("Longitude")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("Municipio")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Provincia")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("ReferenciaCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<double?>("ReferenciaDistanciaKm")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool?>("ReferenciaEstacao")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ReferenciaMotivo")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("ReferenciaNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool?>("ReferenciaVirtual")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

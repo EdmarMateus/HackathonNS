@@ -73,3 +73,9 @@ O anexo é a regra. Este ficheiro diz o que foi preciso assumir para o aplicar, 
 
 - O mapa pede imagens à Esri e ao OpenStreetMap: esses serviços ficam a saber que zona está a ser vista. Confirmar as condições de uso antes de produção.
 - O ficheiro CHIRPS incluído acaba em 2025 e nada o atualiza sozinho. Sem novos meses, uma campanha posterior fica sem confirmação (vai ao Operador) e uma apólice numa célula CHIRPS fica sem índice.
+
+## Parcela no mapa
+
+- A parcela guarda o contorno, a área medida, a província (pelos limites do piloto), o município, a localização de referência e a fonte de água. A cotação volta a escolher a referência com os dados do dia; a guardada serve para mostrar.
+- O município vem da fazenda, ou é escolhido na lista da província: não temos os limites dos municípios do Cuanza-Sul.
+- A fonte de água é informativa. Só muda o prémio se o Gestor ligar o parâmetro `AJUSTE_AGUA_ACTIVO`, que vem desligado.

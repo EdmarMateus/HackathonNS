@@ -5,6 +5,8 @@ using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Mappers;
+using CadeLabs.Application.Parametros;
+using CadeLabs.Application.Subscricao;
 using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
@@ -22,8 +24,14 @@ public class ParcelaService(
     IClock clock,
     IUnitOfWork unitOfWork,
     IAcessoDadosService acesso,
-    IActorContext actor) : IParcelaService
+    IActorContext actor,
+    ICamadasPiloto camadas,
+    IReferenciaService referencias,
+    IParametroActuarialRepository parametros) : IParcelaService
 {
+    public const string ForaDoPiloto = "FORA_DO_PILOTO";
+    public const string MunicipioInvalido = "MUNICIPIO_INVALIDO";
+
     public async Task<ParcelaResponse> CreateAsync(CreateParcelaRequest request, CancellationToken ct)
     {
         var nome = request.Nome?.Trim();
@@ -59,6 +67,7 @@ public class ParcelaService(
             AreaValorOriginal = area.Valor,
             FazendaId = fazenda.Id
         };
+        await MarcarAsync(parcela, fazenda, request.Geometria, request.Municipio, request.FonteAgua, ct);
         await repository.AddAsync(parcela, ct);
         var itens = new List<ParcelaCultura>();
         foreach (var x in culturas)
@@ -96,6 +105,7 @@ public class ParcelaService(
             parcela.AreaUnidade = area.Unidade;
             parcela.AreaValorOriginal = area.Valor;
         }
+        await MarcarAsync(parcela, null, request.Geometria, request.Municipio, request.FonteAgua, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await GetByIdAsync(parcela.Id, ct);
     }
@@ -104,10 +114,46 @@ public class ParcelaService(
     {
         await acesso.ExigirAsync(RecursoProtegido.Parcela, id, ct);
         var parcela = await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException("Parcela não encontrada.");
-        var g = Calculators.GeometriaParcela.Ler(request.Geometria);
-        (parcela.GeometriaGeoJson, parcela.Latitude, parcela.Longitude, parcela.AreaMedidaHa) = (g.GeoJson, g.Latitude, g.Longitude, g.AreaHa);
+        await MarcarAsync(parcela, null, request.Geometria, null, null, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await GetByIdAsync(parcela.Id, ct);
+    }
+
+    /// <summary>
+    /// O que se marca no mapa: desenho, área medida, província (pelos limites do piloto), município, referência (A.1) e fonte de água.
+    /// Um ponto fora das três províncias é recusado.
+    /// </summary>
+    private async Task MarcarAsync(Parcela parcela, Fazenda? fazenda, System.Text.Json.JsonElement? geometria, string? municipio, FonteAguaRequest? agua, CancellationToken ct)
+    {
+        if (geometria is { ValueKind: not (System.Text.Json.JsonValueKind.Null or System.Text.Json.JsonValueKind.Undefined) } desenho)
+        {
+            var g = Calculators.GeometriaParcela.Ler(desenho);
+            var provincia = camadas.ProvinciaEm(g.Latitude, g.Longitude);
+            if (provincia is null || !CatalogoProvincias.Suportada(provincia.Value) || g.Vertices.Any(v => camadas.ProvinciaEm(v.Lat, v.Lon) is null))
+                throw new ValidacaoException(ForaDoPiloto, "geometria", "Fora da zona coberta pelo piloto");
+            (parcela.GeometriaGeoJson, parcela.Latitude, parcela.Longitude, parcela.AreaMedidaHa) = (g.GeoJson, g.Latitude, g.Longitude, g.AreaHa);
+            if (parcela.Provincia != provincia) parcela.Municipio = null;
+            parcela.Provincia = provincia;
+            var r = await referencias.EscolherAsync(g.Latitude, g.Longitude, provincia.Value, await RegrasSeguro.LerAsync(parametros, clock.Hoje, ct), ct);
+            (parcela.ReferenciaCodigo, parcela.ReferenciaNome, parcela.ReferenciaEstacao, parcela.ReferenciaVirtual, parcela.ReferenciaDistanciaKm, parcela.ReferenciaMotivo) =
+                (r.Codigo, r.Nome, r.EhEstacao, r.Virtual, r.DistanciaKm, r.Motivo);
+        }
+        if (parcela.Provincia is { } p)
+        {
+            if (!string.IsNullOrWhiteSpace(municipio))
+                parcela.Municipio = CatalogoMunicipios.NormalizarOuNull(p, municipio)
+                    ?? throw new ValidacaoException(MunicipioInvalido, "municipio", $"Município de {p.GetDescription()}: {string.Join(", ", CatalogoMunicipios.De(p))}.");
+            else if (parcela.Municipio is null)
+            {
+                fazenda ??= await fazendaRepository.GetByIdAsync(parcela.FazendaId, ct);
+                if (fazenda?.Localizacao?.Provincia == p) parcela.Municipio = fazenda.Localizacao.Municipio;
+            }
+        }
+        if (agua is not null)
+        {
+            if (!Enum.IsDefined(agua.Tipo)) throw new DomainException("A fonte de água é inválida.");
+            (parcela.FonteAgua, parcela.FonteAguaTodoOAno) = (agua.Tipo, agua.Tipo == TipoFonteAgua.SoChuva ? null : agua.TodoOAno);
+        }
     }
 
     public async Task<ParcelaResponse> DefinirCulturasAsync(Guid id, DefinirCulturasRequest request, CancellationToken ct)
@@ -226,7 +272,13 @@ public class ParcelaService(
                 p.AreaHectares, AreaMapper.Original(p.AreaHectares, p.AreaUnidade, p.AreaValorOriginal), false));
         return new(p.Id, p.FazendaId, p.Nome, p.Cultura, p.Cultura.GetDescription(), p.AreaHectares, p.AreaHectares,
             AreaMapper.Original(p.AreaHectares, p.AreaUnidade, p.AreaValorOriginal), campanha, culturas,
-            Math.Max(0m, 100m - culturas.Sum(c => c.PercentagemArea)), p.GeometriaGeoJson, p.Latitude, p.Longitude, p.AreaMedidaHa);
+            Math.Max(0m, 100m - culturas.Sum(c => c.PercentagemArea)), p.GeometriaGeoJson, p.Latitude, p.Longitude, p.AreaMedidaHa)
+        {
+            Provincia = p.Provincia, ProvinciaNome = p.Provincia?.GetDescription(), Municipio = p.Municipio,
+            Referencia = p.ReferenciaCodigo is { } codigo
+                ? new(codigo, p.ReferenciaNome ?? codigo, p.ReferenciaEstacao ?? false, p.ReferenciaVirtual ?? false, p.ReferenciaDistanciaKm ?? 0, p.ReferenciaMotivo ?? "") : null,
+            FonteAgua = p.FonteAgua is { } agua ? new(agua, agua.GetDescription(), p.FonteAguaTodoOAno) : null
+        };
     }
 
     private static ParcelaCulturaResponse ToCultura(Parcela p, ParcelaCultura i, IReadOnlySet<Guid> comApolice)

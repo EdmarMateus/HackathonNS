@@ -29,6 +29,8 @@ public interface ICamadasPiloto
     /// <summary>Chuva do mês (mm) na célula que contém o ponto; nulo se o mês faltar.</summary>
     decimal? ChuvaMensal(double latitude, double longitude, int ano, int mes);
     double? Altitude(double latitude, double longitude);
+    /// <summary>Contornos das três províncias (GeoJSON), para o mapa mostrar os mesmos limites que a API usa.</summary>
+    string LimitesGeoJson { get; }
     Provincia? ProvinciaEm(double latitude, double longitude);
     /// <summary>Aptidão do solo para a cultura; nula se a cultura não tem camada ou o ponto fica fora dela.</summary>
     AptidaoSolo? Aptidao(Cultura cultura, double latitude, double longitude);

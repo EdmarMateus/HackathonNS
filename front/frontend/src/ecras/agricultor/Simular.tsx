@@ -1,34 +1,25 @@
-/** A05 simulador do Anexo A: marca-se a lavra no mapa e o sistema escolhe a referência, o período, a normal, os limites, o capital e o prémio. */
-import { useMemo, useState } from 'react'
+/** A05 simulador do Anexo A: escolhe-se uma parcela já marcada no mapa e o sistema escolhe a referência, o período, a normal, os limites, o capital e o prémio. */
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { agricultor, catalogos } from '../../api/servicos'
 import type { AlternativaPremio, CotacaoResponse, ParcelaResponse, PropostaResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
-import { MapaParcela } from '../../componentes/MapaParcela'
 import { SinalGgpn } from '../../componentes/SinalGgpn'
 import { DecomposicaoDoPremio, fraseLimite, HistoricoRisco, TabelaLimites } from '../../componentes/Premio'
 import { dadosMudaram } from '../../estado/dados'
-import { areaHa, deGeoJson, paraGeoJson, type Vertice } from '../../dominio/geometria'
+import { temPoligono } from '../../dominio/geometria'
 import { aoa, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero, MarcaEstacao } from '../kit'
 import { avisoLegivel } from './Lavra'
 
-const ETAPAS = ['Parcela', 'Mapa', 'Simulação']
-/** Centro do mapa quando a parcela e a fazenda não têm coordenadas. */
-const CENTROS: Record<string, Vertice> = { Huila: { lat: -14.92, lon: 13.5 }, CuanzaSul: { lat: -11.2, lon: 14.9 }, IcoloEBengo: { lat: -9.1, lon: 13.75 } }
-
+const ETAPAS = ['Parcela', 'Simulação']
 export function Simular() {
   const parcelas = usePedido((s) => agricultor.parcelas(undefined, { signal: s }), [])
   const fazendas = usePedido((s) => agricultor.fazendas({ signal: s }), [])
   const ofertas = usePedido((s) => catalogos.culturasPorProvincia({ signal: s }), [])
   const [etapa, setEtapa] = useState(1)
   const [parcela, setParcela] = useState<ParcelaResponse | null>(null)
-  const [vertices, setVertices] = useState<Vertice[]>([])
-  const [modo, setModo] = useState<'ponto' | 'contorno'>('contorno')
-  const [centro, setCentro] = useState<Vertice>(CENTROS.Huila)
-  const [coordenadas, setCoordenadas] = useState('')
-  const [fonteAgua, setFonteAgua] = useState(false)
   const [capital, setCapital] = useState('')
   const [cotacao, setCotacao] = useState<CotacaoResponse | null>(null)
   const [proposta, setProposta] = useState<PropostaResponse | null>(null)
@@ -36,95 +27,52 @@ export function Simular() {
   const [ocupado, setOcupado] = useState(false)
 
   function escolher(p: ParcelaResponse) {
-    const f = fazendas.dados?.find((x) => x.id === p.fazendaId)
-    const v = deGeoJson(p.geometriaGeoJson)
-    const gps = f?.localizacao?.latitude != null && f.localizacao.longitude != null ? { lat: f.localizacao.latitude, lon: f.localizacao.longitude } : null
-    setParcela(p); setVertices(v); setModo(v.length === 1 ? 'ponto' : 'contorno'); setCentro(v[0] ?? gps ?? CENTROS[f?.localizacao?.provincia ?? ''] ?? CENTROS.Huila)
-    setCotacao(null); setProposta(null); setErro(''); setCapital('')
+    setParcela(p); setCotacao(null); setProposta(null); setErro(''); setCapital('')
+    if (temPoligono(p.geometriaGeoJson)) void fazer(async () => { setCotacao(await agricultor.cotar({ ...corpo('Nenhuma', p), capital: null })); setEtapa(2) })
   }
 
-  function mudarModo(m: 'ponto' | 'contorno') { setModo(m); setVertices([]) }
-
-  function juntarCoordenadas() {
-    const [lat, lon] = coordenadas.split(/[;\s]+|,(?=\s*-?\d+\.\d)/).filter(Boolean).map((x) => Number(x.replace(',', '.')))
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { setErro('Escreva a latitude e a longitude, por exemplo: -14.1200, 16.4300'); return }
-    const p = { lat, lon }
-    setErro(''); setCoordenadas(''); setCentro(p); setVertices(modo === 'ponto' ? [p] : [...vertices, p])
-  }
-
-  function usarLocalizacao() {
-    if (!navigator.geolocation) { setErro('Este navegador não dá a localização. Toque no mapa ou escreva as coordenadas.'); return }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => { const p = { lat: coords.latitude, lon: coords.longitude }; setErro(''); setCentro(p); if (modo === 'ponto') setVertices([p]) },
-      () => setErro('Não foi possível obter a localização. Toque no mapa ou escreva as coordenadas.'),
-      { enableHighAccuracy: true, timeout: 15000 },
-    )
-  }
-
-  const corpo = (alternativa: AlternativaPremio) => {
+  const corpo = (alternativa: AlternativaPremio, p = parcela!) => {
     const c = capital.trim() ? Number(capital.replace(/\s/g, '').replace(',', '.')) : null
-    return { parcelaId: parcela!.id!, capital: c, fonteAgua, alternativa }
+    return { parcelaId: p.id!, capital: c, fonteAgua: !!p.fonteAgua && p.fonteAgua.tipo !== 'SoChuva', alternativa }
   }
   async function fazer(f: () => Promise<void>) {
     setErro(''); setOcupado(true)
     try { await f() } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
   }
   const cotar = (alternativa: AlternativaPremio) => fazer(async () => { setProposta(null); setCotacao(await agricultor.cotar(corpo(alternativa))) })
-  const gravarECotar = () => fazer(async () => {
-    const actualizada = await agricultor.definirGeometria(parcela!.id!, { geometria: paraGeoJson(vertices) })
-    setParcela(actualizada); parcelas.recarregar(); setProposta(null)
-    setCotacao(await agricultor.cotar(corpo('Nenhuma'))); setEtapa(3)
-  })
   const propor = () => fazer(async () => { setProposta(await agricultor.criarProposta(corpo(cotacao?.alternativa ?? 'Nenhuma'))); dadosMudaram() })
 
-  const medida = areaHa(vertices)
-  const oferta = (p?: ParcelaResponse | null) => ofertas.dados?.find((o) => o.provincia === fazendas.dados?.find((f) => f.id === p?.fazendaId)?.localizacao?.provincia)
+  const oferta = (p?: ParcelaResponse | null) => ofertas.dados?.find((o) => o.provincia === (p?.provincia ?? fazendas.dados?.find((f) => f.id === p?.fazendaId)?.localizacao?.provincia))
   /** Porque é que esta cultura não se segura na província da fazenda; vazio se segurar (ou se ainda não se sabe). */
   const semOferta = (p: ParcelaResponse) => {
     const o = oferta(p)
     if (!o) return ''
     return o.aviso ?? (o.culturas?.some((c) => c.codigo === p.cultura) ? '' : `${p.culturaNome ?? p.cultura} não está disponível nesta província. Culturas com seguro: ${(o.culturas ?? []).map((c) => c.nome).join(', ')}.`)
   }
-  const ofertaActual = oferta(parcela)
-  const estacoes = useMemo(() => (ofertaActual?.estacoes ?? []).map((e) => ({ nome: (e.nome ?? '').replace(' (virtual)', ''), lat: e.latitude ?? 0, lon: e.longitude ?? 0, virtual: !!e.virtual })), [ofertaActual])
   const avisoOferta = parcela ? semOferta(parcela) : ''
-  const declarada = parcela?.areaHa ?? parcela?.areaHectares ?? 0
   return (
     <div className="pilha-g simulacao-pagina">
       <Conteudo pedido={parcelas} vazio={(l) => l.length === 0 ? <Vazio titulo="Precisa de uma parcela" accao={<Link className="botao" to="/agricultor/fazendas">Registar parcela</Link>} /> : null}>
         {(lista) => <section className="simulador">
-          <nav className="simulador-etapas tres" aria-label="Etapas da simulação">{ETAPAS.map((nome, i) => <div className={`simulador-etapa${etapa === i + 1 ? ' actual' : ''}${etapa > i + 1 ? ' concluida' : ''}`} key={nome}><span>{etapa > i + 1 ? <Icone nome="certo" tamanho={13} /> : i + 1}</span><small>{nome}</small></div>)}</nav>
+          <nav className="simulador-etapas duas" aria-label="Etapas da simulação">{ETAPAS.map((nome, i) => <div className={`simulador-etapa${etapa === i + 1 ? ' actual' : ''}${etapa > i + 1 ? ' concluida' : ''}`} key={nome}><span>{etapa > i + 1 ? <Icone nome="certo" tamanho={13} /> : i + 1}</span><small>{nome}</small></div>)}</nav>
           <div className="simulador-corpo"><span className="simulador-passo">PASSO {etapa} DE {ETAPAS.length}</span>
 
-            {etapa === 1 && <><h2>Escolha a parcela</h2><p className="simulador-intro">A seguir marca-a no mapa; o resto é preenchido pelo sistema.</p>
+            {etapa === 1 && <><h2>Escolha a parcela</h2><p className="simulador-intro">A simulação calcula-se logo, com o contorno e a área guardados na parcela.</p>
               <div className="simulador-opcoes">{lista.map((p) => {
                 const activa = parcela?.id === p.id
-                return <button type="button" aria-pressed={activa} className={`simulacao-opcao${activa ? ' seleccionada' : ''}`} key={p.id} onClick={() => escolher(p)}><Icone nome="planta" tamanho={22} /><strong>{fazendas.dados?.find((f) => f.id === p.fazendaId)?.nome ?? 'Fazenda'} · {p.nome}</strong><small>{p.culturaNome ?? p.cultura} · {numero(p.areaHa ?? p.areaHectares ?? 0)} ha{p.geometriaGeoJson ? ' · já marcada no mapa' : ''}</small>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>
-              })}</div>{avisoOferta && <p className="estado estado-aviso" role="status">{avisoOferta}</p>}</>}
+                return <button type="button" aria-pressed={activa} disabled={ocupado} className={`simulacao-opcao${activa ? ' seleccionada' : ''}`} key={p.id} onClick={() => escolher(p)}><Icone nome="planta" tamanho={22} /><strong>{fazendas.dados?.find((f) => f.id === p.fazendaId)?.nome ?? 'Fazenda'} · {p.nome}</strong><small>{p.culturaNome ?? p.cultura} · {numero(p.areaHa ?? p.areaHectares ?? 0)} ha{temPoligono(p.geometriaGeoJson) ? p.referencia ? ` · chuva medida em ${p.referencia.nome}` : '' : ' · por marcar no mapa'}</small>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>
+              })}</div>{parcela && !temPoligono(parcela.geometriaGeoJson) && <p className="estado estado-aviso" role="status">Marque primeiro a parcela. <Link to={`/agricultor/fazendas/parcela/${parcela.id}`}>Marcar {parcela.nome} no mapa</Link></p>}
+              {avisoOferta && <p className="estado estado-aviso" role="status">{avisoOferta}</p>}</>}
 
-            {etapa === 2 && parcela && <><h2>Marque a sua lavra</h2><p className="simulador-intro">O contorno confirma a área; toque em cada canto da lavra. Se não conseguir, marque só um ponto no meio.</p>
-              <div className="linha mapa-accoes">
-                <button type="button" className={`botao ${modo === 'contorno' ? '' : 'botao-sec'}`} aria-pressed={modo === 'contorno'} onClick={() => mudarModo('contorno')}>Contorno</button>
-                <button type="button" className={`botao ${modo === 'ponto' ? '' : 'botao-sec'}`} aria-pressed={modo === 'ponto'} onClick={() => mudarModo('ponto')}>Só um ponto</button>
-                <button type="button" className="botao-texto" onClick={usarLocalizacao}><Icone nome="localizacao" tamanho={16} /> Onde estou</button>
-                <button type="button" className="botao-texto" disabled={!vertices.length} onClick={() => setVertices(vertices.slice(0, -1))}>Desfazer</button>
-                <button type="button" className="botao-texto" disabled={!vertices.length} onClick={() => setVertices([])}>Limpar</button>
-              </div>
-              <MapaParcela vertices={vertices} centro={centro} modo={modo} onMudar={setVertices} estacoes={estacoes} />
-              {avisoOferta && <p className="estado estado-aviso" role="status">{avisoOferta}</p>}
-              <p role="status" className="mapa-estado">{vertices.length === 0 ? 'Ainda não marcou nada.' : modo === 'ponto' ? `Ponto marcado: ${vertices[0].lat.toFixed(4)}, ${vertices[0].lon.toFixed(4)}.` : vertices.length < 3 ? `${vertices.length} de pelo menos 3 cantos.` : `Área desenhada: cerca de ${numero(Math.round(medida * 100) / 100)} ha (declarou ${numero(declarada)} ha).`}</p>
-              <div className="linha mapa-coordenadas"><label className="campo"><span>Coordenadas (latitude, longitude)</span><input value={coordenadas} onChange={(e) => setCoordenadas(e.target.value)} placeholder="-14.1200, 16.4300" /></label><button type="button" className="botao botao-sec" disabled={!coordenadas.trim()} onClick={juntarCoordenadas}>{modo === 'ponto' ? 'Marcar' : 'Juntar canto'}</button></div>
-              <label className="linha"><input type="checkbox" checked={fonteAgua} onChange={(e) => setFonteAgua(e.target.checked)} /> Tenho uma fonte de água para regar</label></>}
-
-            {etapa === 3 && cotacao && <Resultado c={cotacao} ocupado={ocupado} capital={capital} onCapital={setCapital} onCotar={cotar} />}
+            {etapa === 2 && cotacao && <Resultado c={cotacao} ocupado={ocupado} capital={capital} onCapital={setCapital} onCotar={cotar} />}
 
             {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
             {proposta && <div className="simulador-proposta"><strong>Proposta criada: {proposta.referencia ?? 'com sucesso'}</strong><span>Válida até {dataHora(proposta.expiraEm)}.</span><Link to="/agricultor/propostas">Ver e aceitar proposta <Icone nome="avancar" /></Link></div>}
             <footer className="simulador-accoes">
               {etapa > 1 && <button className="botao-sec simulador-voltar" type="button" onClick={() => { setEtapa(etapa - 1); setErro('') }}><Icone nome="voltar" tamanho={16} /> Voltar</button>}
-              {etapa === 1 && <button className="botao simulador-continuar" type="button" disabled={!parcela} onClick={() => setEtapa(2)}>Continuar <Icone nome="avancar" tamanho={16} /></button>}
-              {etapa === 2 && <button className="botao simulador-continuar" type="button" disabled={ocupado || !paraGeoJson(vertices)} onClick={gravarECotar}>{ocupado ? 'A calcular…' : 'Calcular simulação'} <Icone nome="avancar" tamanho={16} /></button>}
-              {etapa === 3 && cotacao?.elegivel && !proposta && <button className="botao simulador-continuar" type="button" disabled={ocupado} onClick={propor}>{ocupado ? 'A criar proposta…' : 'Pedir proposta'} <Icone nome="avancar" tamanho={16} /></button>}
+              {etapa === 1 && ocupado && <p role="status">A calcular…</p>}
+              {etapa === 1 && cotacao && !ocupado && <button className="botao simulador-continuar" type="button" onClick={() => setEtapa(2)}>Ver simulação <Icone nome="avancar" tamanho={16} /></button>}
+              {etapa === 2 && cotacao?.elegivel && !proposta && <button className="botao simulador-continuar" type="button" disabled={ocupado} onClick={propor}>{ocupado ? 'A criar proposta…' : 'Pedir proposta'} <Icone nome="avancar" tamanho={16} /></button>}
             </footer>
           </div>
         </section>}

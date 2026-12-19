@@ -3468,6 +3468,28 @@
                 }
             }
         },
+        "/api/v1/tipofonteagua": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/origemdados": {
             "get": {
                 "tags": [
@@ -12678,6 +12700,18 @@
                 }
             }
         },
+        "/api/v1/catalogos/limites-piloto": {
+            "get": {
+                "tags": [
+                    "Referencias"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/catalogos/unidades-area": {
             "get": {
                 "tags": [
@@ -17171,6 +17205,21 @@
                     "campanha": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "geometria": {
+                        "nullable": true
+                    },
+                    "municipio": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteAgua": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FonteAguaRequest"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -20654,6 +20703,44 @@
                     },
                     "cultura": {
                         "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "FonteAguaRequest": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoFonteAgua"
+                            }
+                        ]
+                    },
+                    "todoOAno": {
+                        "type": "boolean",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "FonteAguaResponse": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoFonteAgua"
+                            }
+                        ]
+                    },
+                    "tipoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "todoOAno": {
+                        "type": "boolean",
                         "nullable": true
                     }
                 },
@@ -24752,6 +24839,38 @@
                         "type": "number",
                         "format": "double",
                         "nullable": true
+                    },
+                    "provincia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Provincia"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "provinciaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "municipio": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "referencia": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReferenciaParcelaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "fonteAgua": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FonteAguaResponse"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -26515,6 +26634,34 @@
                     "Esta\u00e7\u00e3o INAMET",
                     "Entre fontes"
                 ]
+            },
+            "ReferenciaParcelaResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estacao": {
+                        "type": "boolean"
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "distanciaKm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
             },
             "ReferenciaResolvidaResponse": {
                 "type": "object",
@@ -28314,6 +28461,34 @@
                     "Chave de assinatura rodada"
                 ]
             },
+            "TipoFonteAgua": {
+                "enum": [
+                    "SoChuva",
+                    "Rio",
+                    "Lago",
+                    "Poco",
+                    "Furo",
+                    "Charca"
+                ],
+                "type": "string",
+                "description": "SoChuva = S\u00f3 chuva \u00b7 Rio \u00b7 Lago = Lago ou lagoa \u00b7 Poco = Po\u00e7o ou cacimba \u00b7 Furo \u00b7 Charca",
+                "x-enum-varnames": [
+                    "SoChuva",
+                    "Rio",
+                    "Lago",
+                    "Poco",
+                    "Furo",
+                    "Charca"
+                ],
+                "x-enum-descriptions": [
+                    "S\u00f3 chuva",
+                    "Rio",
+                    "Lago ou lagoa",
+                    "Po\u00e7o ou cacimba",
+                    "Furo",
+                    "Charca"
+                ]
+            },
             "TipoFonteChuva": {
                 "enum": [
                     "Estacao",
@@ -28758,6 +28933,21 @@
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/AreaRequest"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "geometria": {
+                        "nullable": true
+                    },
+                    "municipio": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteAgua": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FonteAguaRequest"
                             }
                         ],
                         "nullable": true
