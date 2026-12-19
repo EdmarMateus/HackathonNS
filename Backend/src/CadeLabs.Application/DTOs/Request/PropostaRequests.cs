@@ -9,3 +9,9 @@ public record CreatePropostaRequest(Guid ParcelaId, DateOnly DataSementeira, dec
 
 /// <summary>Aceitar as condições mostradas. Não confirma cobrança.</summary>
 public record AceitarPropostaRequest(bool AceitoCondicoes);
+
+/// <summary>O Gestor envia um Inspector à fazenda para validar a proposta aceite.</summary>
+public record AtribuirVistoriaRequest(Guid InspectorId, DateOnly DataLimite, string? Instrucoes = null);
+
+/// <summary>Recusar a proposta depois da aceitação (por exemplo, pelo que se viu na vistoria). O agricultor vê o motivo.</summary>
+public record RecusarPropostaRequest(string? Motivo);

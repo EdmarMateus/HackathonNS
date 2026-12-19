@@ -13,6 +13,8 @@ public class Missao : BaseEntity, IComReferencia
     public string? Referencia { get; set; }
     /// <summary>Caso que originou a missão (A9 atribuir-missao); null nas missões criadas directamente.</summary>
     public Guid? CasoId { get; set; }
+    /// <summary>Proposta que esta missão valida presencialmente; null nas outras missões.</summary>
+    public Guid? PropostaId { get; set; }
     /// <summary>Objectivo da missão (B1), visível ao Inspector.</summary>
     public string? Objectivo { get; set; }
     /// <summary>Data e hora propostas para a visita (B1).</summary>
@@ -28,6 +30,10 @@ public class Missao : BaseEntity, IComReferencia
     public double? CheckInPrecisaoM { get; set; }
     public double? CheckInDistanciaM { get; set; }
     public bool? CheckInForaDoRaio { get; set; }
+    /// <summary>Último impedimento registado; limpo no check-in seguinte (o histórico fica na auditoria).</summary>
+    public TipoImpedimento? ImpedimentoTipo { get; set; }
+    public string? ImpedimentoDescricao { get; set; }
+    public DateTime? ImpedimentoEm { get; set; }
     /// <summary>Estado do relatório v2 (B4); null enquanto não houver rascunho.</summary>
     public EstadoRelatorioMissao? EstadoRelatorio { get; set; }
     public DateTime? RelatorioAprovadoEm { get; set; }

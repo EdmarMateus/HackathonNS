@@ -25,4 +25,12 @@ public class MissaoRepository(AppDbContext context) : IMissaoRepository
     public Task<Missao?> GetPorCasoAsync(Guid casoId, CancellationToken ct) =>
         context.Missoes.Where(m => m.CasoId == casoId).OrderBy(m => m.Estado == EstadoMissao.Cancelada).ThenByDescending(m => m.CreatedAt)
             .FirstOrDefaultAsync(ct);
+
+    public Task<Missao?> GetPorPropostaAsync(Guid propostaId, CancellationToken ct) =>
+        context.Missoes.Where(m => m.PropostaId == propostaId).OrderBy(m => m.Estado == EstadoMissao.Cancelada).ThenByDescending(m => m.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<Missao>> ListPorPropostasAsync(IReadOnlyCollection<Guid> propostaIds, CancellationToken ct) =>
+        await context.Missoes.AsNoTracking()
+            .Where(m => m.PropostaId != null && propostaIds.Contains(m.PropostaId.Value) && m.Estado != EstadoMissao.Cancelada).ToListAsync(ct);
 }

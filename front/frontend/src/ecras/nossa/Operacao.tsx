@@ -1,6 +1,6 @@
 /** N02 agricultores, N04 produtos, N06 propostas e apólices, N07 cobranças, N09 eventos, N10 casos, N11 pagamentos, N13 missões, N14 relatórios e equipa. */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { casos, catalogos, regras, staff } from '../../api/servicos'
 import { ApiErro } from '../../api/erros'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
@@ -11,6 +11,7 @@ import { Conteudo, SemEndpoint, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
+import { VistoriaProposta } from './Vistoria'
 import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, EtiquetaIlustrativa, FaixaSimulado, ListaPaginada, mensagemDeErro, mm, numero, percentagem, plural, Separadores } from '../kit'
 
 function useAccao() {
@@ -173,17 +174,21 @@ export function Produtos() {
 // ---------- N06 ----------
 export function PropostasApolices() {
   const [aba, setAba] = useState<'propostas' | 'apolices'>('propostas')
+  const [parametros, setParametros] = useSearchParams()
+  const aberta = parametros.get('proposta')
   const s = useSessao()
   const a = useAccao()
   return (
     <div className="pilha-g">
       <Separadores abas={[['propostas', 'Propostas'], ['apolices', 'Apólices']]} activa={aba} onMudar={setAba} />
       <Erro texto={a.erro} />
+      {aba === 'propostas' && aberta && <VistoriaProposta key={aberta} propostaId={aberta} onFechar={() => setParametros({})} />}
       {aba === 'propostas'
         ? <Bloco><ListaPaginada carregar={(p, t, sig) => staff.propostas(p, t, {}, { signal: sig })} singular="proposta" pluralNome="propostas" vazio={{ titulo: 'Sem propostas' }}>
-          {(itens, recarregar) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Proposta</th><th>Agricultor</th><th>Parcela</th><th>Produto</th><th className="num">Capital</th><th className="num">Prémio</th><th>Estado</th><th /></tr></thead><tbody>
+          {(itens, recarregar) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Proposta</th><th>Agricultor</th><th>Parcela</th><th>Produto</th><th className="num">Capital</th><th className="num">Prémio</th><th>Estado</th><th>Vistoria</th><th /></tr></thead><tbody>
             {itens.map((p) => <tr key={p.id}><td><strong>{p.referencia}</strong><br /><small className="secundario">{dataHora(p.criadaEm)}</small></td><td>{p.agricultor?.nome}</td><td>{p.parcela?.nome} · {p.provincia}</td><td>{p.produto?.nome}</td><td className="num">{aoa(p.capital ?? 0, { casas: false })}</td><td className="num">{aoa(p.premio ?? 0)}</td><td><Etiqueta estado={p.estado} nome={p.estadoNome} /></td>
-              <td>{p.estado === 'ProntaAEmitir' && temPermissao(s, 'PodeEmitirApolice') && <button className="botao-texto" disabled={a.ocupado} onClick={() => a.correr(() => staff.emitir(p.id!), recarregar)}>Emitir apólice</button>}</td></tr>)}
+              <td>{p.estadoVistoria ? <Etiqueta estado={p.estadoVistoria} nome={p.estadoVistoriaNome} /> : '—'}</td>
+              <td>{p.estadoVistoria && <button className="botao-texto" onClick={() => { setParametros({ proposta: p.id! }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{p.estadoVistoria === 'PorAtribuir' ? 'Enviar inspector' : p.estadoVistoria === 'EmAnalise' ? 'Rever relatório' : 'Ver vistoria'}</button>}{p.estado === 'ProntaAEmitir' && temPermissao(s, 'PodeEmitirApolice') && <button className="botao-texto" disabled={a.ocupado} onClick={() => a.correr(() => staff.emitir(p.id!), recarregar)}>Emitir apólice</button>}</td></tr>)}
           </tbody></table></div>}
         </ListaPaginada></Bloco>
         : <Bloco><ListaPaginada carregar={(p, t, sig) => staff.apolices(p, t, {}, { signal: sig })} singular="apólice" pluralNome="apólices" vazio={{ titulo: 'Sem apólices' }}>
@@ -383,7 +388,7 @@ export function Missoes() {
         <Cabecalho kicker="OPERAÇÃO" titulo="Missões de campo" />
         <Conteudo pedido={lista} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem missões" /> : null}>
           {(l) => <div className="tabela-rolar"><p className="secundario">{plural(l.length, 'missão', 'missões')}</p><table className="tabela"><thead><tr><th>Missão</th><th>Parcela</th><th>Inspector</th><th>Prazo</th><th>Visita</th><th>Estado</th><th /></tr></thead><tbody>
-            {l.map((m) => <tr key={m.id}><td><strong>{m.referencia}</strong><br /><small className="secundario">{m.tipo === 'VistoriaDeParcela' ? 'Vistoria de parcela' : m.tipo === 'Outro' ? m.objectivo ?? 'Outra intervenção' : 'Verificação de evento'}</small></td><td>{m.parcela?.nomeFazenda} · {m.parcela?.nomeParcela}</td><td>{m.inspectorNome}</td><td>{data(m.dataLimite)}</td><td>{m.estadoVisita ?? '—'}{m.dataProposta && <><br /><small className="secundario">{dataHora(m.dataProposta)}</small></>}</td><td><Etiqueta estado={m.estado} /></td>
+            {l.map((m) => <tr key={m.id}><td><strong>{m.referencia}</strong><br /><small className="secundario">{m.propostaId ? <Link to={`/nossa/apolices?proposta=${m.propostaId}`}>Vistoria de proposta</Link> : m.tipo === 'VistoriaDeParcela' ? 'Vistoria de parcela' : m.tipo === 'Outro' ? m.objectivo ?? 'Outra intervenção' : 'Verificação de evento'}</small></td><td>{m.parcela?.nomeFazenda} · {m.parcela?.nomeParcela}</td><td>{m.inspectorNome}</td><td>{data(m.dataLimite)}</td><td>{m.estadoVisita ?? '—'}{m.dataProposta && <><br /><small className="secundario">{dataHora(m.dataProposta)}</small></>}</td><td><Etiqueta estado={m.estado} /></td>
               <td>{(m.estado === 'Atribuida' || m.estado === 'EmCurso') && <button className="botao-texto" disabled={a.ocupado} onClick={() => { const motivo = window.prompt('Motivo do cancelamento'); if (motivo) void a.correr(() => staff.cancelarMissao(m.id!, motivo), lista.recarregar) }}>Cancelar</button>}</td></tr>)}
           </tbody></table></div>}
         </Conteudo>

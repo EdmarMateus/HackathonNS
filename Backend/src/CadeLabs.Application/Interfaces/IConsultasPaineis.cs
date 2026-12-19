@@ -49,7 +49,8 @@ public record CandidatosFila(
     IReadOnlyList<LinhaPagamento> PagamentosPendentes,
     IReadOnlyList<(Caso Caso, string AgricultorNome)> CasosPorTriar,
     IReadOnlyList<LinhaEvento> EventosPorDecidir,
-    IReadOnlyList<(Missao Missao, string? ParcelaNome)> RelatoriosPorRever);
+    IReadOnlyList<(Missao Missao, string? ParcelaNome)> RelatoriosPorRever,
+    IReadOnlyList<LinhaProposta> PropostasPorVistoriar);
 
 /// <summary>Leituras agregadas dos painéis, listas e fila de trabalho. Tudo em consultas traduzidas para SQL (agrupamentos e junções no
 /// servidor, paginação antes da projecção), nunca registo a registo.</summary>

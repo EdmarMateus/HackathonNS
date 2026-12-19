@@ -694,19 +694,12 @@
 .ajuda-conta-seccao { display: grid; align-content: start; gap: 16px; min-width: 0; scroll-margin-top: 96px; }
 .ajuda-conta-seccao > h3 { margin: 2px 0 -5px; color: #17372a; font-size: .96rem; }
 .ajuda-conta-seccao .conta-cartao { margin: 0; }
-.ajuda-conta-seccao .lista-avisos { gap: 11px; }
-.ajuda-conta-seccao .lista-avisos li { grid-template-columns: 36px minmax(0, 1fr); gap: 11px; padding: 14px; }
-.ajuda-conta-seccao .aviso-icone { width: 36px; height: 36px; }
-.ajuda-conta-seccao .aviso-corpo time { margin-left: 0; }
-.ajuda-conta-seccao .aviso-corpo > p { margin: 0; }
 .ajuda-conta-seccao .ajuda-msg { margin: 0; color: #167343; font-size: .82rem; }
-.ajuda-termos { grid-column: 1 / -1; }
 .ajuda-conta-grelha > section { border: 1px solid #e0e9e1; border-radius: 16px; }
 @media (max-width: 900px) {
   .ajuda-conta-pagina .ajuda-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ajuda-conta-pagina .ajuda-pergunta-destaque { grid-column: 1 / -1; }
   .ajuda-conta-grelha { grid-template-columns: 1fr; }
-  .ajuda-termos { grid-column: auto; }
 }
 @media (max-width: 520px) {
   .ajuda-conta-pagina .ajuda-cartoes { grid-template-columns: 1fr; }

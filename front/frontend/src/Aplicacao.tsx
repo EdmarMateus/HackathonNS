@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { createBrowserRouter, Link, Outlet, RouterProvider } from 'react-router'
+import { Navigate, createBrowserRouter, Link, Outlet, RouterProvider } from 'react-router'
 import { Faixas, Toasts } from './componentes/Global'
 import { Carregando } from './componentes/Estados'
 import { retomarSessao } from './estado/sessao'
@@ -45,7 +45,9 @@ const router = createBrowserRouter([
           { path: 'indemnizacoes', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Indemnizacoes }) },
           { path: 'problema', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).Problema }) },
           { path: 'pedidos', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).Pedidos }) },
-          { path: 'avisos', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).Avisos }) },
+          { path: 'notificacoes', lazy: async () => ({ Component: (await import('./ecras/agricultor/Notificacoes')).Notificacoes }) },
+          { path: 'ajuda', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).AjudaConta }) },
+          { path: 'avisos', element: <Navigate to="/agricultor/notificacoes" replace /> },
         ],
       },
       {
@@ -74,7 +76,7 @@ const router = createBrowserRouter([
         element: <Layout perfil="inspector" />,
         children: [
           { index: true, lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Inicio }) },
-          { path: 'missoes/:id', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Missao }) },
+          { path: 'missoes/:id/:passo?', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Missao }) },
           { path: 'sincronizacao', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Sincronizacao }) },
         ],
       },

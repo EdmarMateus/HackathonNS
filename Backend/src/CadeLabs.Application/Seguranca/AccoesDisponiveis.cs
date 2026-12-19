@@ -13,7 +13,7 @@ namespace CadeLabs.Application.Seguranca;
 public interface IAccoesDisponiveis
 {
     IReadOnlyList<AccaoDisponivelResponse> DaMissao(Missao m);
-    IReadOnlyList<AccaoDisponivelResponse> DaProposta(Proposta p, bool pagamentoConfirmado);
+    IReadOnlyList<AccaoDisponivelResponse> DaProposta(Proposta p, bool pagamentoConfirmado, EstadoVistoria? vistoria = null);
     IReadOnlyList<AccaoDisponivelResponse> DaApolice(Guid apoliceId, EstadoApolice estado);
     IReadOnlyList<AccaoDisponivelResponse> DoEventoSinistro(Guid eventoId, EstadoEventoSinistro estado, bool ordemEmitida);
     IReadOnlyList<AccaoDisponivelResponse> DoCaso(Guid casoId, EstadoCaso estado);
@@ -55,7 +55,7 @@ public class AccoesDisponiveis(IActorContext actor, IMatrizPermissoes matriz) : 
         return r;
     }
 
-    public IReadOnlyList<AccaoDisponivelResponse> DaProposta(Proposta p, bool pagamentoConfirmado)
+    public IReadOnlyList<AccaoDisponivelResponse> DaProposta(Proposta p, bool pagamentoConfirmado, EstadoVistoria? vistoria = null)
     {
         var r = new List<AccaoDisponivelResponse>();
         var href = $"{Base}/propostas/{p.Id}";
@@ -64,8 +64,13 @@ public class AccoesDisponiveis(IActorContext actor, IMatrizPermissoes matriz) : 
             case EstadoProposta.Cotada when Pode(P.PodeVerDadosProprios):
                 r.Add(A("aceitar", "Aceitar condições", "POST", $"{href}/aceitar"));
                 break;
-            case EstadoProposta.Aceite when Pode(P.PodeVerDadosProprios):
-                r.Add(A("pagamento", "Pagar o prémio", "POST", $"{href}/pagamento"));
+            case EstadoProposta.Aceite:
+                if (vistoria is null or EstadoVistoria.Aprovada && Pode(P.PodeVerDadosProprios))
+                    r.Add(A("pagamento", "Pagar o prémio", "POST", $"{href}/pagamento"));
+                if (vistoria == EstadoVistoria.PorAtribuir && Pode(P.PodeGerirMissoes))
+                    r.Add(A("atribuirVistoria", "Enviar inspector", "POST", $"{href}/vistoria"));
+                if (vistoria is not null && Pode(P.PodeGerirMissoes))
+                    r.Add(A("recusar", "Recusar proposta", "POST", $"{href}/recusar"));
                 break;
             case EstadoProposta.ProntaAEmitir when pagamentoConfirmado && Pode(P.PodeEmitirApolice):
                 r.Add(A("emitir", "Emitir apólice", "POST", $"{href}/emitir"));

@@ -61,7 +61,7 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
         var fz = await Ler<FazendaResponse>(await gestor.PostAsJsonAsync("/api/v1/fazendas", new
         {
             agricultorId = ag.Id, nome = "Lavra da Maria", areaHectares = 4m,
-            localizacao = new { provincia = "Huila", municipio = "Lubango", latitude = -14.95, longitude = 13.55, origem = "Gps" }
+            localizacao = new { provincia = "Huila", municipio = "Mapunda", latitude = -14.95, longitude = 13.55, origem = "Gps" }
         }), HttpStatusCode.Created);
         var pc = await Ler<ParcelaResponse>(await gestor.PostAsJsonAsync("/api/v1/parcelas",
             new { fazendaId = fz.Id, nome = "Milho", cultura = "Milho", areaHectares = 2m }), HttpStatusCode.Created);
@@ -81,6 +81,7 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
         var prop = await Ler<PropostaResponse>(await cliente.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = pc.Id, dataSementeira = hoje.AddDays(-1) }),
             HttpStatusCode.Created);
         await Ler<PropostaResponse>(await cliente.PostAsJsonAsync($"/api/v1/propostas/{prop.Id}/aceitar", new { aceitoCondicoes = true }));
+        await VistoriaTeste.AprovarAsync(_factory, prop.Id); // a fazenda é validada presencialmente antes do pagamento
         var pag = await Ler<PagamentoPremioResponse>(await cliente.PostAsync($"/api/v1/propostas/{prop.Id}/pagamento", null));
         await Ler<PagamentoPremioResponse>(await gestor.PostAsync($"/api/v1/pagamentos-premio/{pag.Id}/simular-confirmacao", null));
 

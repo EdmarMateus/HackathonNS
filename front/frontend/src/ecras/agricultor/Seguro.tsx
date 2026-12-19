@@ -4,13 +4,14 @@ import { Link, useParams } from 'react-router'
 import { agricultor } from '../../api/servicos'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
 import { ApiErro } from '../../api/erros'
-import type { ApoliceListaItemResponse, CotacaoResponse, Cultura, MetodoPagamento, ParcelaCulturaResponse, ParcelaResponse, ProdutoResponse, PropostaListaItemResponse, PropostaResponse } from '../../api/openapi-tipos'
+import type { ApoliceListaItemResponse, CotacaoResponse, Cultura, EstadoVistoria, MetodoPagamento, ParcelaCulturaResponse, ParcelaResponse, PropostaListaItemResponse, PropostaResponse, VistoriaPropostaResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { dadosMudaram } from '../../estado/dados'
 import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, estadoPagamentoTexto, FaixaSimulado, ListaPaginada, mensagemDeErro, mm, numero, percentagem, plural } from '../kit'
 import { avisoLegivel } from './Lavra'
+import { ResponderVisita } from './Apoio'
 import { ehCulturaMvp } from '../../dominio/mvp'
 
 const METODOS: Record<MetodoPagamento, string> = { MulticaixaExpress: 'Multicaixa Express', ReferenciaBancaria: 'Referência bancária' }
@@ -183,9 +184,10 @@ function PropostaLinha({ id, resumo, onMudou }: { id: string; resumo: PropostaLi
     <Conteudo pedido={p}>{(d) => {
       const accoes = new Set((d.proximasAccoes ?? []).map((a) => a.accao))
       const podeAceitar = accoes.has('aceitar')
+      const emVistoria = d.estado === 'Aceite'
       return <div className="revisao-proposta-grelha">
         <article className="bloco revisao-proposta">
-          <div className="revisao-titulo"><div><span className="agricultor-mini-kicker">PROPOSTA {d.referencia ?? resumo.referencia ?? ''}</span><h2>Reveja antes de aceitar</h2></div><Etiqueta estado={d.estado} nome={d.estadoNome} /></div>
+          <div className="revisao-titulo"><div><span className="agricultor-mini-kicker">PROPOSTA {d.referencia ?? resumo.referencia ?? ''}</span><h2>{podeAceitar ? 'Reveja antes de aceitar' : 'A sua proposta'}</h2></div><Etiqueta estado={emVistoria ? d.vistoria?.estado ?? 'EmAnalise' : d.estado} nome={emVistoria ? d.vistoria?.estadoNome ?? 'À espera de validação' : d.estadoNome} /></div>
           <dl className="revisao-campos">
             <div><dt>Fazenda e parcela</dt><dd>{resumo.fazenda?.nome ?? '—'} · {resumo.parcela?.nome ?? '—'}</dd></div>
             <div><dt>Cultura e campanha</dt><dd>{d.cultura ?? '—'} · {d.campanha ?? '—'}</dd></div>
@@ -202,15 +204,18 @@ function PropostaLinha({ id, resumo, onMudou }: { id: string; resumo: PropostaLi
             <label><input type="checkbox" checked={compreendeRisco} onChange={(e) => setCompreendeRisco(e.target.checked)} /><span>Compreendo que pode haver perda sem activação do índice.</span></label>
             <label><input type="checkbox" checked={aceitaCondicoes} onChange={(e) => setAceitaCondicoes(e.target.checked)} /><span>Li e aceito as condições desta proposta.</span></label>
           </div>}
+          {d.motivoRecusa && <p className="estado estado-erro">Proposta recusada: {d.motivoRecusa}</p>}
+          {d.estado === 'Aceite' && d.vistoria && <VistoriaAgricultor v={d.vistoria} onMudou={() => { p.recarregar(); onMudou() }} />}
           {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
           <div className="revisao-accoes">
-            {podeAceitar && <button className="botao revisao-aceitar" disabled={ocupado || !compreendeRisco || !aceitaCondicoes} onClick={() => fazer(() => agricultor.aceitarProposta(id))}>{ocupado ? 'A registar aceitação…' : 'Aceitar e escolher pagamento'} <Icone nome="avancar" tamanho={16} /></button>}
-            {accoes.has('pagamento') && <Link className="botao revisao-aceitar" to={`/agricultor/pagamento?proposta=${id}`}>Pagar o prémio <Icone nome="avancar" tamanho={16} /></Link>}
+            {podeAceitar && <button className="botao revisao-aceitar" disabled={ocupado || !compreendeRisco || !aceitaCondicoes} onClick={() => fazer(() => agricultor.aceitarProposta(id))}>{ocupado ? 'A confirmar…' : 'Confirmar proposta'} <Icone nome="avancar" tamanho={16} /></button>}
+            {accoes.has('pagamento') && podePagar(d) && <Link className="botao revisao-aceitar" to={`/agricultor/pagamento?proposta=${id}`}>Pagar o prémio <Icone nome="avancar" tamanho={16} /></Link>}
+            {emVistoria && !podePagar(d) && <p className="secundario pequeno">O pagamento do prémio fica disponível depois de o inspector validar os dados na fazenda.</p>}
             {accoes.has('emitir') && <button className="botao revisao-aceitar" disabled={ocupado} onClick={() => fazer(() => agricultor.emitirProposta(id))}>Emitir a apólice <Icone nome="avancar" tamanho={16} /></button>}
             {d.apoliceId && <Link className="botao botao-sec" to={`/agricultor/apolices/${d.apoliceId}`}>Ver apólice</Link>}
           </div>
         </article>
-        <aside className="bloco revisao-informacao"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h3>{podeAceitar ? 'Aceitação informada' : 'Estado da contratação'}</h3><p>{podeAceitar ? 'Aceitar as condições não confirma o pagamento. A cobertura depende da cobrança do prémio e da data de início.' : d.estadoNome ?? 'Acompanhe aqui os próximos passos da proposta.'}</p>
+        <aside className="bloco revisao-informacao"><span className="revisao-selo"><Icone nome="escudo" tamanho={21} /></span><h3>{podeAceitar ? 'Aceitação informada' : 'Estado da contratação'}</h3><p>{podeAceitar ? 'Ao confirmar, a NOSSA é avisada e envia um inspector à sua fazenda. O pagamento do prémio só fica disponível depois de ele validar os dados.' : d.estado === 'Aceite' && d.vistoria ? d.vistoria.estadoNome : d.estadoNome ?? 'Acompanhe aqui os próximos passos da proposta.'}</p>
           {d.expiraEm && <div className="revisao-expira"><span>Válida até</span><strong>{dataHora(d.expiraEm)}</strong></div>}
           {d.apoliceId && <Link to={`/agricultor/apolices/${d.apoliceId}`}>Consultar apólice <Icone nome="avancar" tamanho={15} /></Link>}
         </aside>
@@ -219,16 +224,39 @@ function PropostaLinha({ id, resumo, onMudou }: { id: string; resumo: PropostaLi
   )
 }
 
+/** Uma proposta aceite só se paga depois de o inspector validar os dados; sem essa informação do servidor, não se paga. */
+const podePagar = (d: PropostaResponse) => d.estado !== 'Aceite' || d.vistoria?.estado === 'Aprovada'
+
+const TEXTO_VISTORIA: Record<EstadoVistoria, string> = {
+  PorAtribuir: 'A NOSSA foi avisada e vai enviar um inspector à sua fazenda para validar os dados.',
+  PorMarcar: 'O inspector já foi escolhido e vai marcar a data da visita.',
+  DataProposta: 'O inspector propôs uma data para visitar a fazenda.',
+  Marcada: 'A visita está marcada. Esteja na fazenda nessa data.',
+  EmCurso: 'O inspector está a validar os dados da fazenda.',
+  EmAnalise: 'A visita foi feita. A NOSSA está a analisar o relatório.',
+  Aprovada: 'O inspector validou os dados da fazenda. Já pode pagar o prémio.',
+}
+
+/** A06: em que ponto está a vistoria e, quando há uma data proposta, a resposta do agricultor. */
+function VistoriaAgricultor({ v, onMudou }: { v: VistoriaPropostaResponse; onMudou: () => void }) {
+  return <section className="pilha vistoria-agricultor" aria-label="Vistoria à fazenda">
+    <div className="linha"><strong>Vistoria à fazenda</strong><Etiqueta estado={v.estado} nome={v.estadoNome} /></div>
+    <p>{v.estadoVisita === 'Reagendada' ? 'Pediu outra data. O inspector vai confirmá-la.' : v.estado ? TEXTO_VISTORIA[v.estado] : ''}</p>
+    {v.dataVisita && v.estado !== 'Aprovada' && v.estado !== 'EmAnalise' && <p><strong>Data da visita:</strong> {dataHora(v.dataVisita)}</p>}
+    {v.podeResponder && v.missaoId && <ResponderVisita key={v.dataVisita} missaoId={v.missaoId} onFeito={onMudou} />}
+  </section>
+}
+
 // ---------- A07 ----------
 export function Pagamento() {
   const q = new URLSearchParams(window.location.search).get('proposta')
   const lista = usePedido((s) => agricultor.propostas(1, 100, { signal: s }), [])
-  const pendentes = (lista.dados?.itens ?? []).filter((p) => p.estado === 'Aceite' || p.estado === 'PremioPendente' || p.estado === 'ProntaAEmitir')
+  const pendentes = (lista.dados?.itens ?? []).filter((p) => (p.estado === 'Aceite' && p.estadoVistoria === 'Aprovada') || p.estado === 'PremioPendente' || p.estado === 'ProntaAEmitir')
   const [selecao, setSeleccao] = useState(q ?? '')
   const id = q ?? (selecao || pendentes[0]?.id || '')
   return (
     <div className="pilha-g pagamento-pagina">
-      <Conteudo pedido={lista} vazio={() => !id ? <Vazio titulo="Nenhum prémio por pagar">Quando aceitar uma proposta, o pagamento do prémio aparece aqui.</Vazio> : null}>
+      <Conteudo pedido={lista} vazio={() => !id ? <Vazio titulo="Nenhum prémio por pagar">Depois de o inspector validar os dados da sua fazenda, o pagamento do prémio aparece aqui.</Vazio> : null}>
         {() => <>
           {!q && pendentes.length > 1 && <label className="campo pagamento-seleccao"><span>Proposta</span><select value={id} onChange={(e) => setSeleccao(e.target.value)}>{pendentes.map((item) => <option key={item.id} value={item.id}>{item.referencia ?? 'Proposta'} · {aoa(item.premio ?? 0)}</option>)}</select></label>}
           <PagarProposta key={id} id={id} />
@@ -291,6 +319,12 @@ function PagarProposta({ id }: { id: string }) {
   async function copiarReferencia(referencia: string) {
     try { await navigator.clipboard.writeText(referencia); setCopiado(true); window.setTimeout(() => setCopiado(false), 1800) }
     catch { setErro('Não foi possível copiar a referência. Seleccione e copie o número apresentado.') }
+  }
+  // O botão só aparece quando a proposta já carregou e está validada, mesmo que se abra esta página por ligação directa.
+  if (!proposta.dados) return <Conteudo pedido={proposta}>{() => null}</Conteudo>
+  if (!podePagar(proposta.dados)) {
+    const v = proposta.dados.vistoria
+    return <section className="bloco"><Vazio titulo="Ainda não pode pagar o prémio" accao={<Link className="botao" to="/agricultor/propostas">Acompanhar a proposta</Link>}>{v?.estado ? TEXTO_VISTORIA[v.estado] : ''} O pagamento fica disponível depois de o inspector validar os dados na fazenda.</Vazio></section>
   }
   return (
     <Conteudo pedido={p}>{(d) => {

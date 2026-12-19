@@ -21,6 +21,8 @@ public interface IMissaoCampoService
     Task<MissaoResponse> ResponderVisitaAsync(Guid id, ResponderVisitaRequest request, CancellationToken ct);
     Task<MissaoResponse> PrepararAsync(Guid id, PreparacaoVisitaRequest request, CancellationToken ct);
     Task<CheckInResponse> CheckInAsync(Guid id, CheckInRequest request, CancellationToken ct);
+    /// <summary>A visita não se pôde fazer: a missão continua, mas a data tem de ser marcada de novo.</summary>
+    Task<MissaoResponse> RegistarImpedimentoAsync(Guid id, ImpedimentoVisitaRequest request, CancellationToken ct);
     Task<RelatorioMissaoV2Response> GuardarRelatorioAsync(Guid id, RelatorioMissaoV2Request request, CancellationToken ct);
     Task<RelatorioMissaoV2Response> EnviarRelatorioAsync(Guid id, CancellationToken ct);
     Task<RelatorioMissaoV2Response> RelatorioAsync(Guid id, CancellationToken ct);
@@ -44,10 +46,10 @@ public static class RegrasMissaoCampo
             [PassoMissao.DetalheMissao] = m.EstadoVisita is not null || m.IniciadaEm is not null || relatorioFeito ? EstadoPasso.Concluido : EstadoPasso.EmCurso,
             [PassoMissao.PreparacaoVisita] = m.PreparacaoEm is not null || relatorioFeito ? EstadoPasso.Concluido
                 : m.EstadoVisita is not null ? EstadoPasso.EmCurso : EstadoPasso.PorIniciar,
-            [PassoMissao.VisitaCampo] = m.CheckInEm is not null || relatorioFeito ? EstadoPasso.Concluido
+            [PassoMissao.VisitaCampo] = VisitaFeita(m) || relatorioFeito ? EstadoPasso.Concluido
                 : m.PreparacaoEm is not null || m.EstadoVisita == EstadoVisita.Confirmada ? EstadoPasso.EmCurso : EstadoPasso.PorIniciar,
             [PassoMissao.Evidencias] = relatorioFeito && (evidencias > 0 || legado) ? EstadoPasso.Concluido
-                : evidencias > 0 || m.CheckInEm is not null ? EstadoPasso.EmCurso : EstadoPasso.PorIniciar,
+                : evidencias > 0 || VisitaFeita(m) ? EstadoPasso.EmCurso : EstadoPasso.PorIniciar,
             [PassoMissao.Relatorio] = relatorioFeito ? EstadoPasso.Concluido
                 : m.EstadoRelatorio is not null ? EstadoPasso.EmCurso : EstadoPasso.PorIniciar,
             [PassoMissao.Complementos] = m.EstadoRelatorio == EstadoRelatorioMissao.Aprovado ? EstadoPasso.Concluido
@@ -57,8 +59,23 @@ public static class RegrasMissaoCampo
             .Select(kv => new PassoMissaoResponse(kv.Key, kv.Key.GetDescription(), kv.Value, kv.Value.GetDescription())).ToList();
     }
 
+    /// <summary>Houve check-in e nenhum impedimento depois dele.</summary>
+    public static bool VisitaFeita(Missao m) => m.CheckInEm is not null && m.ImpedimentoEm is null;
+
+    private static readonly JsonSerializerOptions JsonWeb = new(JsonSerializerDefaults.Web);
+
+    public static PreparacaoVisitaResponse? Preparacao(Missao m)
+    {
+        if (string.IsNullOrEmpty(m.PreparacaoJson)) return null;
+        try { return JsonSerializer.Deserialize<PreparacaoVisitaResponse>(m.PreparacaoJson, JsonWeb) is { Checklist: not null } p ? p : null; }
+        catch (JsonException) { return null; } // formato antigo: só fica a data
+    }
+
+    public static ImpedimentoVisitaResponse? Impedimento(Missao m) =>
+        m.ImpedimentoTipo is { } t && m.ImpedimentoEm is { } em ? new(t, t.GetDescription(), m.ImpedimentoDescricao ?? "", em) : null;
+
     public static CheckInResponse? CheckIn(Missao m, int raioM) =>
-        m.CheckInEm is { } em && m.CheckInLatitude is { } lat && m.CheckInLongitude is { } lon
+        m.ImpedimentoEm is null && m.CheckInEm is { } em && m.CheckInLatitude is { } lat && m.CheckInLongitude is { } lon
             ? new CheckInResponse(em, lat, lon, m.CheckInPrecisaoM, m.CheckInDistanciaM, raioM, m.CheckInForaDoRaio == true,
                 m.CheckInForaDoRaio == true ? $"Check-in a {m.CheckInDistanciaM:0} m da parcela (raio {raioM} m): confirme o local." :
                 m.CheckInDistanciaM is null ? "A fazenda não tem coordenadas: a distância não foi verificada." : null)
@@ -78,10 +95,14 @@ public class MissaoCampoService(
     IActorContext actor,
     IClock clock,
     IUnitOfWork unitOfWork,
-    OpcoesCampo? opcoes = null) : IMissaoCampoService
+    OpcoesCampo? opcoes = null,
+    IVistoriaPropostaService? vistorias = null,
+    IAvisosInspectorService? avisos = null) : IMissaoCampoService
 {
     public const string RelatorioJaEnviado = "RELATORIO_JA_ENVIADO";
     public const string RelatorioIncompleto = "RELATORIO_INCOMPLETO";
+    public const string VisitaPorFazer = "VISITA_POR_FAZER";
+    public const string DadosNaoConfirmados = "DADOS_NAO_CONFIRMADOS";
     public const string ContactoIndisponivel = "CONTACTO_INDISPONIVEL";
     public static readonly string[] TiposAnexo = ["image/jpeg", "image/png", "image/webp"];
     private readonly OpcoesCampo _opcoes = opcoes ?? new OpcoesCampo();
@@ -145,6 +166,17 @@ public class MissaoCampoService(
         if (motivo is not null) missao.MotivoVisita = motivo;
         missao.UpdatedAt = clock.AgoraUtc;
         await auditoria.RegistarAsync(AccoesAuditoria.ResponderVisita, nameof(Missao), missao.Id, $"{resumo} Por {actor.Perfil}.", ct);
+        if (avisos is not null)
+        {
+            var quando = $"{missao.DataProposta?.AddHours(1):dd/MM/yyyy HH:mm}"; // hora de Luanda
+            var (titulo, texto) = missao.EstadoVisita switch
+            {
+                EstadoVisita.Confirmada => ("Visita confirmada", $"O agricultor confirmou a visita de {quando}."),
+                EstadoVisita.Reagendada => ("Outra data pedida", $"O agricultor pediu a visita para {quando}. Confirme ou proponha outra."),
+                _ => ("Visita recusada", $"Motivo: {motivo}. Proponha outra data.")
+            };
+            await avisos.AvisarAsync(missao, $"{titulo}: {missao.Referencia}", texto, ct);
+        }
         await unitOfWork.SaveChangesAsync(ct);
         return await RespostaAsync(missao, ct);
     }
@@ -186,6 +218,7 @@ public class MissaoCampoService(
         missao.CheckInPrecisaoM = request.PrecisaoM;
         missao.CheckInDistanciaM = distancia;
         missao.CheckInForaDoRaio = distancia > raio;
+        (missao.ImpedimentoTipo, missao.ImpedimentoDescricao, missao.ImpedimentoEm) = (null, null, null); // conseguiu entrar
         if (missao.Estado == EstadoMissao.Atribuida) // o check-in inicia a missão
         {
             missao.Estado = EstadoMissao.EmCurso;
@@ -196,6 +229,33 @@ public class MissaoCampoService(
             $"Check-in a {(distancia is null ? "distância desconhecida" : $"{distancia:0} m")} (raio {raio} m){(missao.CheckInForaDoRaio == true ? ", fora do raio" : "")}.", ct);
         await unitOfWork.SaveChangesAsync(ct);
         return RegrasMissaoCampo.CheckIn(missao, raio)!;
+    }
+
+    public async Task<MissaoResponse> RegistarImpedimentoAsync(Guid id, ImpedimentoVisitaRequest request, CancellationToken ct)
+    {
+        var missao = await DoInspectorAsync(id, ct);
+        ExigirActiva(missao);
+        var descricao = request.Descricao?.Trim() ?? "";
+        var erros = new Dictionary<string, string[]>();
+        if (!Enum.IsDefined(request.Tipo)) erros["tipo"] = ["Indique o motivo do impedimento."];
+        if (descricao.Length is < 5 or > 1000) erros["descricao"] = ["Descreva o impedimento (5 a 1000 caracteres)."];
+        if (erros.Count > 0) throw new ValidacaoException("IMPEDIMENTO_INVALIDO", "Dados do impedimento inválidos.", erros);
+        missao.ImpedimentoTipo = request.Tipo;
+        missao.ImpedimentoDescricao = descricao;
+        missao.ImpedimentoEm = clock.AgoraUtc;
+        // A visita marcada não se fez: volta a precisar de data.
+        missao.DataProposta = null;
+        missao.EstadoVisita = null;
+        missao.MotivoVisita = null;
+        missao.UpdatedAt = clock.AgoraUtc;
+        var tipo = request.Tipo.GetDescription();
+        await auditoria.RegistarAsync(AccoesAuditoria.RegistarImpedimento, nameof(Missao), missao.Id, $"{tipo}: {Cortar(descricao, 300)}", ct);
+        if (avisos is not null) await avisos.AvisarEquipaAsync(missao, $"Visita impedida: {missao.Referencia}", $"{tipo}. {descricao}", ct);
+        if (await ContextoAsync(missao, ct) is { } c)
+            await notificacoes.NotificarAgricultorAsync(c.Agricultor, null, TipoNotificacao.Visita, $"Visita por remarcar: {missao.Referencia}",
+                $"A visita à parcela {c.Parcela} não se pôde fazer. O inspector vai propor outra data.", ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return await missaoService.GetAsync(missao.Id, ct);
     }
 
     public async Task<RelatorioMissaoV2Response> GuardarRelatorioAsync(Guid id, RelatorioMissaoV2Request request, CancellationToken ct)
@@ -220,6 +280,7 @@ public class MissaoCampoService(
         rascunho.CausaProvavel = Cortar(request.CausaProvavel?.Trim(), 500);
         rascunho.Observacoes = Cortar(request.Observacoes?.Trim(), 8000);
         rascunho.Recomendacao = Cortar(request.Recomendacao?.Trim(), 2000);
+        rascunho.DadosConfirmados = missao.PropostaId is null ? null : request.DadosConfirmados;
         rascunho.UpdatedAt = clock.AgoraUtc;
         if (missao.EstadoRelatorio != EstadoRelatorioMissao.ComplementoPedido) missao.EstadoRelatorio = EstadoRelatorioMissao.Rascunho;
         missao.UpdatedAt = clock.AgoraUtc;
@@ -235,6 +296,9 @@ public class MissaoCampoService(
             throw new ConflitoException(RelatorioJaEnviado, "O relatório já foi enviado.");
         if (missao.Estado == EstadoMissao.Cancelada || (missao.Estado == EstadoMissao.Concluida && missao.EstadoRelatorio is null))
             throw new ConflitoException(MissaoService.EstadoInvalido, $"Uma missão {missao.Estado} não recebe este relatório.");
+        // Validar uma proposta é presencial: sem chegada registada não há relatório.
+        if (missao.PropostaId is not null && missao.Estado is EstadoMissao.Atribuida or EstadoMissao.EmCurso && !RegrasMissaoCampo.VisitaFeita(missao))
+            throw new ConflitoException(VisitaPorFazer, "Registe primeiro a chegada à fazenda: os dados da proposta validam-se no local.");
         var rascunho = await relatorios.RascunhoAsync(missao.Id, ct);
         var erros = new Dictionary<string, string[]>();
         if (rascunho is null) erros["relatorio"] = ["Guarde primeiro o rascunho do relatório."];
@@ -242,8 +306,10 @@ public class MissaoCampoService(
         {
             if ((rascunho.Observacoes?.Length ?? 0) < MissaoService.RelatorioMinimo)
                 erros["observacoes"] = [$"As observações têm de ter pelo menos {MissaoService.RelatorioMinimo} caracteres."];
-            if (string.IsNullOrWhiteSpace(rascunho.CausaProvavel)) erros["causaProvavel"] = ["Indique a causa provável."];
-            if (rascunho.ExtensaoDanosPct is null) erros["extensaoDanosPct"] = ["Indique a extensão dos danos (0 a 100 %)."];
+            var sinistro = missao.PropostaId is null; // a vistoria de uma proposta não tem danos nem causa
+            if (sinistro && string.IsNullOrWhiteSpace(rascunho.CausaProvavel)) erros["causaProvavel"] = ["Indique a causa provável."];
+            if (sinistro && rascunho.ExtensaoDanosPct is null) erros["extensaoDanosPct"] = ["Indique a extensão dos danos (0 a 100 %)."];
+            if (!sinistro && rascunho.DadosConfirmados is null) erros["dadosConfirmados"] = ["Diga se os dados da proposta conferem com o que viu na fazenda."];
         }
         if (erros.Count > 0) throw new ValidacaoException(RelatorioIncompleto, "O relatório não está completo.", erros);
 
@@ -253,7 +319,7 @@ public class MissaoCampoService(
         {
             MissaoId = missao.Id, Versao = versoes.Count + 1, FaseCultura = rascunho!.FaseCultura, ExtensaoDanosPct = rascunho.ExtensaoDanosPct,
             CausaProvavel = rascunho.CausaProvavel, Observacoes = rascunho.Observacoes, Recomendacao = rascunho.Recomendacao,
-            EnviadoEm = clock.AgoraUtc, EnviadoPor = Cortar(actor.Nome, 150), ComplementoId = complementoAberto?.Id, CreatedAt = clock.AgoraUtc
+            DadosConfirmados = rascunho.DadosConfirmados, EnviadoEm = clock.AgoraUtc, EnviadoPor = Cortar(actor.Nome, 150), ComplementoId = complementoAberto?.Id, CreatedAt = clock.AgoraUtc
         };
         await relatorios.AddAsync(versao, ct);
         if (complementoAberto is not null)
@@ -263,7 +329,7 @@ public class MissaoCampoService(
         }
         missao.EstadoRelatorio = EstadoRelatorioMissao.Enviado;
         // Compatível com o fluxo antigo: o texto do relatório e a conclusão da missão.
-        missao.Relatorio = $"Causa provável: {versao.CausaProvavel}. Extensão dos danos: {versao.ExtensaoDanosPct:0.#} %. {versao.Observacoes}";
+        missao.Relatorio = missao.PropostaId is not null ? versao.Observacoes : $"Causa provável: {versao.CausaProvavel}. Extensão dos danos: {versao.ExtensaoDanosPct:0.#} %. {versao.Observacoes}";
         missao.RelatorioLatitude ??= missao.CheckInLatitude;
         missao.RelatorioLongitude ??= missao.CheckInLongitude;
         if (missao.Estado is EstadoMissao.Atribuida or EstadoMissao.EmCurso)
@@ -274,7 +340,21 @@ public class MissaoCampoService(
         }
         missao.UpdatedAt = clock.AgoraUtc;
         await auditoria.RegistarAsync(AccoesAuditoria.EnviarRelatorioV2, nameof(Missao), missao.Id,
-            $"Relatório v{versao.Versao} enviado{(complementoAberto is null ? "" : " (resposta a complemento)")}.", ct);
+            $"Relatório v{versao.Versao} enviado{(complementoAberto is null ? "" : " (resposta a complemento)")}{versao.DadosConfirmados switch { true => ", dados validados", false => ", dados não conferem", _ => "" }}.", ct);
+        if (versao.DadosConfirmados is { } conferem)
+        {
+            if (conferem) // a validação do Inspector liberta o pagamento do prémio
+            {
+                missao.EstadoRelatorio = EstadoRelatorioMissao.Aprovado;
+                missao.RelatorioAprovadoEm = clock.AgoraUtc;
+                missao.RelatorioAprovadoPor = Cortar(actor.Nome, 150);
+                if (vistorias is not null) await vistorias.AposAprovacaoAsync(missao, ct);
+            }
+            if (avisos is not null)
+                await avisos.AvisarEquipaAsync(missao, conferem ? $"Dados validados: {missao.Referencia}" : $"Dados não conferem: {missao.Referencia}",
+                    conferem ? "O inspector validou os dados na fazenda. O agricultor já pode pagar o prémio."
+                        : $"O inspector não validou os dados. Peça um complemento ou recuse a proposta. {versao.Observacoes}", ct);
+        }
         await unitOfWork.SaveChangesAsync(ct);
         return await MontarAsync(missao, ct);
     }
@@ -300,6 +380,8 @@ public class MissaoCampoService(
         if (missao.EstadoRelatorio != EstadoRelatorioMissao.Enviado)
             throw new ConflitoException(MissaoService.EstadoInvalido, "Só um relatório enviado (e ainda não revisto) se revê.");
         var versoes = await relatorios.VersoesAsync(missao.Id, ct);
+        if (aprovar && versoes.LastOrDefault()?.DadosConfirmados == false)
+            throw new ConflitoException(DadosNaoConfirmados, "O inspector não validou os dados. Peça um complemento ou recuse a proposta.");
         await relatorios.AddComplementoAsync(new ComplementoMissao
         {
             MissaoId = missao.Id, VersaoRevista = versoes.Count, Aprovado = aprovar, Texto = Cortar(texto, 2000) ?? "",
@@ -310,10 +392,14 @@ public class MissaoCampoService(
         {
             missao.RelatorioAprovadoEm = clock.AgoraUtc;
             missao.RelatorioAprovadoPor = Cortar(actor.Nome, 150);
+            if (vistorias is not null) await vistorias.AposAprovacaoAsync(missao, ct);
         }
         missao.UpdatedAt = clock.AgoraUtc;
         await auditoria.RegistarAsync(AccoesAuditoria.ReverRelatorio, nameof(Missao), missao.Id,
             aprovar ? $"Relatório v{versoes.Count} aprovado." : $"Complemento pedido ao relatório v{versoes.Count}: {Cortar(texto, 300)}", ct);
+        if (avisos is not null)
+            await avisos.AvisarAsync(missao, aprovar ? $"Relatório aprovado: {missao.Referencia}" : $"Complemento pedido: {missao.Referencia}",
+                aprovar ? $"A versão {versoes.Count} foi aprovada pela NOSSA." : texto, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await MontarAsync(missao, ct);
     }
@@ -340,8 +426,12 @@ public class MissaoCampoService(
         var activas = lista.Count(m => m.Estado is EstadoMissao.Atribuida or EstadoMissao.EmCurso);
         var rascunhos = lista.Count(m => m.EstadoRelatorio is EstadoRelatorioMissao.Rascunho or EstadoRelatorioMissao.ComplementoPedido);
         var (total, concluidas, ultima) = await idempotencia.ResumoAsync(ct);
+        var recentes = new List<RelatorioRecebidoResponse>();
+        foreach (var m in lista.Where(RegrasMissaoCampo.RelatorioFechado).OrderByDescending(m => m.UpdatedAt).Take(5))
+            if ((await relatorios.VersoesAsync(m.Id, ct)).LastOrDefault() is { } v)
+                recentes.Add(new RelatorioRecebidoResponse(m.Id, m.Referencia, v.Versao, v.EnviadoEm));
         return new SincronizacaoEstadoResponse(clock.AgoraUtc, activas, rascunhos, total, concluidas, ultima, _opcoes.IdempotenciaDias,
-            _opcoes.AnexoMaxBytes, _opcoes.AnexosMaxPorRecurso, TiposAnexo);
+            _opcoes.AnexoMaxBytes, _opcoes.AnexosMaxPorRecurso, TiposAnexo) { Recentes = recentes };
     }
 
     private async Task<RelatorioMissaoV2Response> MontarAsync(Missao missao, CancellationToken ct)
@@ -357,7 +447,7 @@ public class MissaoCampoService(
     }
 
     private static RelatorioVersaoResponse Versao(RelatorioMissaoVersao v) => new(v.Id, v.Versao, v.FaseCultura, v.ExtensaoDanosPct,
-        v.CausaProvavel, v.Observacoes, v.Recomendacao, v.EnviadoEm, v.EnviadoPor, v.ComplementoId, v.UpdatedAt ?? v.CreatedAt);
+        v.CausaProvavel, v.Observacoes, v.Recomendacao, v.EnviadoEm, v.EnviadoPor, v.ComplementoId, v.UpdatedAt ?? v.CreatedAt, v.DadosConfirmados);
 
     /// <summary>A missão do Inspector autenticado; a de outro (ou outro perfil) dá 404.</summary>
     private async Task<Missao> DoInspectorAsync(Guid id, CancellationToken ct)

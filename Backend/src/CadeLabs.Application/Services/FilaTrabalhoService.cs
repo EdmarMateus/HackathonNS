@@ -17,7 +17,7 @@ public interface IFilaTrabalhoService
 }
 
 /// <summary>
-/// Fila de trabalho (A3): junta o que espera por alguém da NOSSA — propostas prontas a emitir, pagamentos a autorizar ou em excepção,
+/// Fila de trabalho (A3): junta o que espera por alguém da NOSSA — propostas aceites à espera de inspector, propostas prontas a emitir, pagamentos a autorizar ou em excepção,
 /// casos por triar, eventos à espera de decisão do Operador, fontes de dados atrasadas e relatórios de campo por rever. Cada fonte é
 /// lida com limite (<see cref="LimitePorFonte"/>); a prioridade segue <see cref="RegrasPaineis.PrioridadeFila"/>.
 /// Ordem: prioridade (Alta primeiro), depois prazo (mais cedo primeiro), depois antiguidade.
@@ -49,6 +49,11 @@ public class FilaTrabalhoService(
             itens.Add(new(Novo(l.Proposta.Referencia, "Proposta", l.Contexto.AgricultorNome,
                 $"Emitir a apólice: prémio confirmado ({l.ProdutoNome})", l.Proposta.ExpiraEm, false, l.Proposta.Estado.ToString(),
                 CarteiraService.Rota(nameof(Proposta), l.Proposta.Id), l.Proposta.CreatedAt), l.Contexto.Provincia));
+        foreach (var l in c.PropostasPorVistoriar)
+            itens.Add(new(Novo(l.Proposta.Referencia, "Proposta", l.Contexto.AgricultorNome,
+                $"Enviar um inspector: proposta confirmada ({l.Contexto.FazendaNome} · {l.Contexto.ParcelaNome})", l.Proposta.ExpiraEm, true,
+                l.Proposta.Estado.ToString(), CarteiraService.Rota(nameof(Proposta), l.Proposta.Id), l.Proposta.UpdatedAt ?? l.Proposta.CreatedAt),
+                l.Contexto.Provincia));
         foreach (var l in c.PagamentosPendentes)
         {
             var excepcao = l.Pagamento.Estado == EstadoPagamentoIndemnizacao.Excepcao;
@@ -70,9 +75,9 @@ public class FilaTrabalhoService(
                 DateOnly.FromDateTime(l.Evento.CreatedAt).AddDays(RegrasPaineis.DiasPrazoPagamento), l.Evento.Limitrofe, l.Evento.Estado.ToString(),
                 CarteiraService.Rota(nameof(EventoSinistro), l.Evento.Id), l.Evento.CreatedAt), l.Contexto.Provincia));
         foreach (var (m, parcela) in c.RelatoriosPorRever)
-            itens.Add(new(Novo(m.Referencia, "Relatorio", parcela ?? "Missão de campo", "Rever o relatório da missão de campo",
+            itens.Add(new(Novo(m.Referencia, "Relatorio", parcela ?? "Missão de campo", m.PropostaId is null ? "Rever o relatório da missão de campo" : "Rever a vistoria da proposta",
                 DateOnly.FromDateTime(m.UpdatedAt ?? m.CreatedAt).AddDays(RegrasPaineis.DiasPrazoRelatorio), false, "Enviado",
-                CarteiraService.Rota(nameof(Missao), m.Id), m.UpdatedAt ?? m.CreatedAt), null));
+                m.PropostaId is { } prop ? CarteiraService.Rota(nameof(Proposta), prop) : CarteiraService.Rota(nameof(Missao), m.Id), m.UpdatedAt ?? m.CreatedAt), null));
         if (dados is not null)
             foreach (var f in (await dados.EstadoAsync(ct)).Fontes.Where(f => f.Activa && f.Frescura == "Atrasada"))
                 itens.Add(new(Novo(f.Codigo, "Fonte", f.Nome, $"Fonte atrasada: {f.DiasSemDados} dias sem dados", hoje, true, "Atrasada",

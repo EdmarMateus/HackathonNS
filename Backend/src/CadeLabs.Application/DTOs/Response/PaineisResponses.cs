@@ -69,7 +69,8 @@ public record FazendaFichaResponse(FazendaResponse Fazenda, IReadOnlyList<Parcel
 
 public record PropostaListaItemResponse(Guid Id, string? Referencia, RefResponse Agricultor, RefResponse Fazenda, RefResponse Parcela,
     string Provincia, ProdutoRefResponse Produto, decimal Capital, decimal Premio, VigenciaResponse Vigencia, EstadoProposta Estado,
-    string EstadoNome, IReadOnlyList<EtapaResponse> Etapas, DateTime CriadaEm, string Moeda = "AOA");
+    string EstadoNome, IReadOnlyList<EtapaResponse> Etapas, DateTime CriadaEm, string Moeda = "AOA",
+    EstadoVistoria? EstadoVistoria = null, string? EstadoVistoriaNome = null);
 
 public record ApoliceListaItemResponse(Guid Id, string? Referencia, string Numero, RefResponse Agricultor, RefResponse Fazenda, RefResponse Parcela,
     string Provincia, ProdutoRefResponse? Produto, decimal Capital, decimal Premio, VigenciaResponse Vigencia, EstadoApolice Estado,
@@ -135,7 +136,8 @@ public record InicioAgricultorResponse(string Saudacao, RefResponse? Fazenda, st
 public record MissaoInspectorResumoResponse(Guid Id, string? Referencia, TipoMissao Tipo, EstadoMissao Estado, string? ParcelaNome, string? FazendaNome,
     string? Provincia, DateOnly DataLimite, DateTime? DataProposta, EstadoVisita? EstadoVisita, bool Prioritaria, string? Objectivo = null);
 
-public record TarefaInspectorResponse(Guid MissaoId, string? Referencia, string Tarefa, DateOnly? Prazo);
+public record TarefaInspectorResponse(Guid MissaoId, string? Referencia, string Tarefa, DateOnly? Prazo, string? FazendaNome = null,
+    DateTime? DataVisita = null);
 
 public record InspectorInicioResponse(int MissoesAtribuidas, IReadOnlyList<MissaoInspectorResumoResponse> Atribuidas,
     IReadOnlyList<MissaoInspectorResumoResponse> Prioritarias, int VisitasAgendadas, MissaoInspectorResumoResponse? ProximaVisita,

@@ -25,13 +25,14 @@ public class MissaoService(
     IUnitOfWork unitOfWork,
     IAccoesDisponiveis accoes,
     IAnexoRepository? anexos = null,
-    Configuracao.OpcoesCampo? campo = null) : IMissaoService
+    Configuracao.OpcoesCampo? campo = null,
+    IAvisosInspectorService? avisos = null) : IMissaoService
 {
     public const string EstadoInvalido = "MISSAO_ESTADO_INVALIDO";
     public const int RelatorioMinimo = 20;
     private const int LimiteListagem = 500;
 
-    public async Task<MissaoResponse> CriarAsync(CriarMissaoRequest request, CancellationToken ct)
+    public async Task<MissaoResponse> CriarAsync(CriarMissaoRequest request, CancellationToken ct, Guid? propostaId = null)
     {
         var erros = new Dictionary<string, string[]>();
         if (!Enum.IsDefined(request.Tipo)) erros["tipo"] = ["Tipo de missão desconhecido."];
@@ -58,6 +59,7 @@ public class MissaoService(
         {
             Tipo = request.Tipo,
             ParcelaId = parcela.Id,
+            PropostaId = propostaId,
             EventoSinistroId = request.EventoSinistroId,
             InspectorId = inspector.Id,
             CriadaPorId = Guid.TryParse(actor.Sub, out var sub) ? sub : null,
@@ -69,6 +71,9 @@ public class MissaoService(
         await missoes.AddAsync(missao, ct);
         await auditoria.RegistarAsync("MissaoCriada", nameof(Missao), missao.Id,
             $"{missao.Tipo} na parcela {missao.ParcelaId}, atribuída a {inspector.Id}, até {missao.DataLimite:yyyy-MM-dd}.", ct);
+        if (avisos is not null)
+            await avisos.AvisarAsync(missao, propostaId is null ? "Nova missão atribuída" : "Nova vistoria de proposta",
+                $"Parcela {parcela.Nome}, até {missao.DataLimite:dd/MM/yyyy}. Proponha ao agricultor uma data para a visita.", ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await ToResponseAsync(missao, ct);
     }
@@ -103,6 +108,8 @@ public class MissaoService(
     {
         var missao = await ObterAsync(id, ct);
         ExigirInspectorDono(missao);
+        if (missao.PropostaId is not null) // a NOSSA tem de o poder rever: só o relatório com versões
+            throw new ConflitoException(EstadoInvalido, "A vistoria de uma proposta usa PUT /relatorio e POST /relatorio/enviar.");
         var texto = request.Relatorio?.Trim() ?? string.Empty;
         var erros = new Dictionary<string, string[]>();
         if (texto.Length is < RelatorioMinimo or > 8000) erros["relatorio"] = [$"O relatório tem de ter entre {RelatorioMinimo} e 8000 caracteres."];
@@ -135,6 +142,7 @@ public class MissaoService(
         missao.MotivoCancelamento = motivo;
         missao.UpdatedAt = clock.AgoraUtc;
         await auditoria.RegistarAsync("MissaoCancelada", nameof(Missao), missao.Id, $"{antes} → Cancelada. Motivo: {motivo}", ct);
+        if (avisos is not null) await avisos.AvisarAsync(missao, $"Missão {missao.Referencia} cancelada", $"Motivo: {motivo}", ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await ToResponseAsync(missao, ct);
     }
@@ -182,8 +190,9 @@ public class MissaoService(
             m.CriadaPorId, m.DataLimite, m.Instrucoes, m.Relatorio, m.RelatorioLatitude, m.RelatorioLongitude, m.MotivoCancelamento,
             m.CreatedAt, m.IniciadaEm, m.ConcluidaEm, parcela, accoes.DaMissao(m))
         {
-            Referencia = m.Referencia, CasoId = m.CasoId, Objectivo = m.Objectivo, DataProposta = m.DataProposta, EstadoVisita = m.EstadoVisita,
-            MotivoVisita = m.MotivoVisita, PreparadaEm = m.PreparacaoEm, CheckIn = RegrasMissaoCampo.CheckIn(m, (campo ?? new()).RaioCheckInMetros),
+            Referencia = m.Referencia, CasoId = m.CasoId, PropostaId = m.PropostaId, Objectivo = m.Objectivo, DataProposta = m.DataProposta, EstadoVisita = m.EstadoVisita,
+            MotivoVisita = m.MotivoVisita, PreparadaEm = m.PreparacaoEm, Preparacao = RegrasMissaoCampo.Preparacao(m),
+            Impedimento = RegrasMissaoCampo.Impedimento(m), CheckIn = RegrasMissaoCampo.CheckIn(m, (campo ?? new()).RaioCheckInMetros),
             EstadoRelatorio = m.EstadoRelatorio, Evidencias = evidencias, Passos = RegrasMissaoCampo.Passos(m, evidencias)
         };
     }

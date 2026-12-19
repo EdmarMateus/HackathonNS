@@ -217,6 +217,12 @@ public class EnumsController : ControllerBase
     [HttpGet("estadovisita")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoVisita() => Ok(EnumExtensions.ToOpcoes<EstadoVisita>());
 
+    [HttpGet("estadovistoria")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> EstadoVistoria() => Ok(EnumExtensions.ToOpcoes<EstadoVistoria>());
+
+    [HttpGet("tipoimpedimento")]
+    public ActionResult<IReadOnlyList<OpcaoResponse>> TipoImpedimento() => Ok(EnumExtensions.ToOpcoes<TipoImpedimento>());
+
     [HttpGet("passomissao")]
     public ActionResult<IReadOnlyList<OpcaoResponse>> PassoMissao() => Ok(EnumExtensions.ToOpcoes<PassoMissao>());
 

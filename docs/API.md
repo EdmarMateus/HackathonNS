@@ -1633,8 +1633,32 @@ Erros: 400 `PROPOSTA_NAO_ELEGIVEL` (motivos em `errors.elegibilidade`), 400 `CAP
 ```json
 { "aceitoCondicoes": true }
 ```
-200: `PropostaResponse` com `estado: "Aceite"` e `condicoesAceitesEm`. Não cobra nada. Repetir devolve o mesmo.
+200: `PropostaResponse` com `estado: "Aceite"` e `condicoesAceitesEm`. Não cobra nada. Repetir devolve o mesmo. Avisa a equipa da NOSSA (`GET /notificacoes-equipa` e fila de trabalho) para enviar um inspector.
 Erros: 400 `CONDICOES_NAO_ACEITES`, 409 `COTACAO_EXPIRADA` (a proposta fica `Expirada`: peça nova proposta), 409 `PROPOSTA_ESTADO_INVALIDO`.
+
+### POST /propostas/{id}/vistoria — Gestor, Operador
+```json
+{ "inspectorId": "5b0c…", "dataLimite": "2026-11-20", "instrucoes": "Opcional" }
+```
+Cria a missão do Inspector para validar a proposta aceite. 200: `PropostaResponse` com `vistoria: { estado, estadoNome, missaoId, missaoReferencia, inspectorNome, dataLimite, dataVisita, estadoVisita, visitadaEm, podeResponder }` (o Cliente não recebe `inspectorNome`).
+`estado`: `PorAtribuir` → `PorMarcar` → `DataProposta` → `Marcada` → `EmCurso` → `EmAnalise` → `Aprovada`. O Inspector marca a visita em `POST /missoes/{id}/proposta-visita`; o agricultor responde em `/visita/responder`; o relatório (`PUT /missoes/{id}/relatorio`) leva `dadosConfirmados` e não pede danos nem causa provável.
+- `POST /missoes/{id}/relatorio/enviar` com `dadosConfirmados: true`: a vistoria fica `Aprovada`, `expiraEm` é renovado, o agricultor e a equipa são avisados e o prémio pode ser pago.
+- Com `false`: fica `EmAnalise`. A equipa pede complemento em `/relatorio/revisao` ou recusa a proposta; aprovar dá 409 `DADOS_NAO_CONFIRMADOS`.
+- Sem chegada registada: 409 `VISITA_POR_FAZER`. Sem resposta: 400 `RELATORIO_INCOMPLETO`.
+
+Erros: 409 `PROPOSTA_ESTADO_INVALIDO` (só `Aceite`), 409 `VISTORIA_JA_ATRIBUIDA`, 400 `INSPECTOR_INVALIDO`, 400 `MISSAO_INVALIDA`.
+
+### POST /propostas/{id}/recusar — Gestor, Operador
+`{ "motivo": "…" }` (5 a 500 caracteres, visível ao agricultor). Só em `Aceite`; cancela a vistoria em curso.
+
+### GET /notificacoes-equipa?porLer= · POST /notificacoes-equipa/{id}/lida — Gestor, Operador
+Avisos partilhados pela equipa (`id`, `titulo`, `mensagem`, `propostaId`, `missaoId`, `lida`, `criadaEm`), as 50 mais recentes.
+
+### GET /notificacoes-inspector?porLer= · POST /notificacoes-inspector/{id}/lida — Inspector
+Mesmo formato, só os avisos do próprio: missão atribuída ou cancelada, resposta do agricultor à visita, complemento pedido e relatório aprovado. De outro: 404.
+
+### POST /missoes/{id}/impedimento — o Inspector atribuído
+`{ "tipo": "Ausencia" | "Acesso" | "Seguranca" | "Outro", "descricao": "5 a 1000 caracteres" }` (aceita `Idempotency-Key`). A visita marcada deixa de contar e volta a precisar de data; avisa a equipa e o agricultor. 200: `MissaoResponse` com `impedimento`, que sai no check-in seguinte. Erros: 400 `IMPEDIMENTO_INVALIDO`, 409 `MISSAO_ESTADO_INVALIDO`.
 
 ### POST /propostas/{id}/pagamento — Cliente, Gestor, Operador
 Sem corpo. 200:
@@ -1642,7 +1666,7 @@ Sem corpo. 200:
 { "id": "5d2b…", "propostaId": "a41f…", "valor": 18200.00, "estado": "Pendente", "estadoNome": "Pendente",
   "referencia": "SIM-3F9A0C1B2D4E", "simulado": true, "pedidoEm": "2026-11-02T09:00:00Z", "confirmadoEm": null }
 ```
-Repetir devolve o **mesmo** pagamento (não cria outro). Erros: 409 `PROPOSTA_ESTADO_INVALIDO` (aceite primeiro), 409 `COTACAO_EXPIRADA`.
+Repetir devolve o **mesmo** pagamento (não cria outro). Erros: 409 `PROPOSTA_ESTADO_INVALIDO` (aceite primeiro), 409 `VISTORIA_POR_APROVAR`, 409 `COTACAO_EXPIRADA`.
 
 ### POST /pagamentos-premio/{id}/simular-confirmacao — Gestor, Operador · só Development, Staging (e Testing)
 Sem corpo. 200: o pagamento com `estado: "Confirmado"`; a proposta passa a `ProntaAEmitir`. Repetir não muda nada. 404 noutros ambientes. 409 `PROPOSTA_ESTADO_INVALIDO` se o pagamento tiver falhado.

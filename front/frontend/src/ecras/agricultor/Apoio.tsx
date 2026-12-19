@@ -1,4 +1,4 @@
-/** A10 reportar problema, A11 pedidos e visitas, A12 avisos e conta. */
+/** A10 reportar problema, A11 pedidos e visitas, A12 ajuda e conta. */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { agricultor, auth, casos } from '../../api/servicos'
@@ -146,7 +146,7 @@ export function Pedidos() {
   )
 }
 
-function ResponderVisita({ missaoId, onFeito }: { missaoId: string; onFeito: () => void }) {
+export function ResponderVisita({ missaoId, onFeito }: { missaoId: string; onFeito: () => void }) {
   const chave = useMemo(() => novaChaveIdempotencia('visita'), [])
   const [novaData, setNovaData] = useState('')
   const [erro, setErro] = useState('')
@@ -187,13 +187,11 @@ function PedidoAndamento({ id }: { id: string }) {
 }
 
 // ---------- A12 ----------
-export function Avisos() {
+export function AjudaConta() {
   const s = useSessao()
-  const lista = usePedido((sig) => agricultor.notificacoes({ signal: sig }), [])
   const [senha, setSenha] = useState({ actual: '', nova: '' })
   const [msg, setMsg] = useState('')
   const [erro, setErro] = useState('')
-  async function lida(id: string) { setErro(''); try { await agricultor.marcarLida(id); lista.recarregar(); dadosMudaram() } catch (x) { setErro(mensagemDeErro(x)) } }
   async function alterar() {
     setMsg(''); setErro('')
     try { await auth.alterarPalavraPasse({ palavraPasseActual: senha.actual, palavraPasseNova: senha.nova }); setSenha({ actual: '', nova: '' }); setMsg('Palavra-passe alterada. As outras sessões foram terminadas.') } catch (x) { setErro(mensagemDeErro(x)) }
@@ -202,19 +200,13 @@ export function Avisos() {
     <div className="pilha-g ajuda-conta-pagina">
       <nav className="ajuda-cartoes" aria-label="Atalhos de ajuda e conta">
         <a className="bloco ajuda-cartao" href="#dados-pessoais"><span className="ajuda-cartao-icone"><Icone nome="pessoa" /></span><span><strong>Dados pessoais</strong><small>Contacto verificado e preferências</small></span><Icone nome="avancar" tamanho={16} /></a>
-        <a className="bloco ajuda-cartao" href="#notificacoes"><span className="ajuda-cartao-icone"><Icone nome="sino" /></span><span><strong>Notificações</strong><small>Cobranças, clima e visitas</small></span><Icone nome="avancar" tamanho={16} /></a>
+        <Link className="bloco ajuda-cartao" to="/agricultor/notificacoes"><span className="ajuda-cartao-icone"><Icone nome="sino" /></span><span><strong>Notificações</strong><small>Apólices, clima e visitas</small></span><Icone nome="avancar" tamanho={16} /></Link>
         <a className="bloco ajuda-cartao" href="#ajuda-seguro"><span className="ajuda-cartao-icone"><Icone nome="info" /></span><span><strong>Ajuda sobre o seguro</strong><small>Respostas simples por tarefa</small></span><Icone nome="avancar" tamanho={16} /></a>
         <a className="bloco ajuda-cartao ajuda-cartao-termos" href="#termos"><span className="ajuda-cartao-icone"><Icone nome="documento" /></span><span><strong>Termos e privacidade</strong><small>Condições e dados da conta</small></span><Icone nome="avancar" tamanho={16} /></a>
         <article id="ajuda-seguro" className="bloco ajuda-pergunta-destaque"><span>Uma dúvida frequente</span><strong>Previsão e valor observado são diferentes.</strong><p>A previsão ajuda no planeamento. O pagamento do seguro usa o indicador e a fonte definidos na sua apólice.</p></article>
       </nav>
       {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
       <div className="ajuda-conta-grelha">
-        <section id="notificacoes" className="bloco ajuda-conta-seccao">
-          <Cabecalho kicker="ACTIVIDADE DA CONTA" titulo="Notificações">{lista.dados ? plural(lista.dados.filter((n) => !n.lida).length, 'aviso por ler', 'avisos por ler') : 'Avisos sobre a sua actividade e apólice.'}</Cabecalho>
-          <Conteudo pedido={lista} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem notificações" /> : null}>
-            {(l) => <ol className="lista-avisos">{l.map((n) => <li key={n.id} className={n.lida ? '' : 'nova'}><span className={`aviso-icone aviso-${(n.tipo ?? '').toLowerCase()}`}><Icone nome="sino" tamanho={19} /></span><div className="aviso-corpo"><header><span className="aviso-categoria">{n.tipoNome ?? 'Aviso'}</span>{!n.lida && <span className="aviso-novo">Novo</span>}<time>{dataHora(n.criadaEm)}</time></header><strong className="aviso-titulo">{n.titulo ?? 'Actualização da conta'}</strong><p>{n.mensagem ?? n.preVisualizacao}</p>{!n.lida && <button className="botao-texto" onClick={() => lida(n.id!)}><Icone nome="certo" tamanho={16} /> Marcar como lido</button>}</div></li>)}</ol>}
-          </Conteudo>
-        </section>
         <section id="dados-pessoais" className="bloco ajuda-conta-seccao">
           <Cabecalho kicker="DADOS PESSOAIS" titulo={s.nome}>{s.eu?.email ?? 'Dados da sessão do agricultor'}</Cabecalho>
           <dl className="conta-cartao"><div className="conta-linha"><dt>Nome</dt><dd>{s.nome || '—'}</dd></div><div className="conta-linha"><dt>Email de acesso</dt><dd>{s.eu?.email ?? '—'}</dd></div><div className="conta-linha"><dt>Perfil</dt><dd>Agricultor</dd></div></dl>

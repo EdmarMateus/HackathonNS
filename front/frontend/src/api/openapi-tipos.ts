@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 380 schemas · 260 caminhos */
+/* CadeLabs.Api 1.0 · 397 schemas · 273 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -301,6 +301,12 @@ export interface AtribuirMissaoCasoRequest {
   parcelaId?: string | null
 }
 
+export interface AtribuirVistoriaRequest {
+  inspectorId?: string
+  dataLimite?: string
+  instrucoes?: string | null
+}
+
 export interface AvaliacaoFaseResponse {
   faseId?: string
   nome?: string | null
@@ -327,6 +333,33 @@ export interface AvaliacaoFaseResponse {
   indiceNome?: string | null
   valorIndice?: number | null
   unidadeIndice?: string | null
+}
+
+export interface AvaliacaoFonteGatilho {
+  fonteCodigo?: string | null
+  fonteNome?: string | null
+  chuvaMm?: number
+  diasComDados?: number
+  coberturaSuficiente?: boolean
+  disparouSeca?: boolean
+  disparouExcesso?: boolean
+  severidadeSeca?: number
+  severidadeExcesso?: number
+  detalhe?: string | null
+}
+
+export interface AvaliacaoMultiFonteApoliceResponse {
+  apoliceId?: string
+  apoliceNumero?: string | null
+  produtoNome?: string | null
+  capitalTotal?: number
+  minimoFontesExigido?: number
+  algumGatilhoDisparado?: boolean
+  indemnizacaoTotalEstimada?: number
+  fontesConfiguradas?: Array<string> | null
+  fases?: Array<FaseGatilhoMultiFonteResponse> | null
+  eventoSinistroId?: string | null
+  mensagem?: string | null
 }
 
 export interface AvaliarQualidadeRequest {
@@ -837,6 +870,7 @@ export interface CriarMissaoRequest {
   inspectorId?: string
   dataLimite?: string
   instrucoes?: string | null
+  objectivo?: string | null
 }
 
 export interface CriarUtilizadorRequest {
@@ -846,7 +880,7 @@ export interface CriarUtilizadorRequest {
   palavraPasse?: string | null
 }
 
-/** Amendoim · Arroz · BatataDoce = Batata-doce · Feijao = Feijão · Mandioca · Massambala · Massango · Milho · Soja */
+/** Amendoim = Ginguba · Arroz · BatataDoce = Batata-doce · Feijao = Feijão · Mandioca · Massambala · Massango · Milho · Soja */
 export type Cultura = "Amendoim" | "Arroz" | "BatataDoce" | "Feijao" | "Mandioca" | "Massambala" | "Massango" | "Milho" | "Soja"
 
 export interface CulturaParcelaRequest {
@@ -1205,6 +1239,9 @@ export type EstadoVersao = "Preliminar" | "Final"
 
 export type EstadoVisita = "Proposta" | "Confirmada" | "Reagendada" | "Recusada"
 
+/** PorAtribuir = À espera de inspector · PorMarcar = Inspector atribuído, visita por marcar · DataProposta = Data da visita proposta · Marcada = Visita marcada · EmCurso = Visita em curso · EmAnalise = Relatório em análise · Aprovada = Dados validados */
+export type EstadoVistoria = "PorAtribuir" | "PorMarcar" | "DataProposta" | "Marcada" | "EmCurso" | "EmAnalise" | "Aprovada"
+
 export interface EtapaResponse {
   codigo?: string | null
   nome?: string | null
@@ -1430,6 +1467,19 @@ export interface FaseCotacaoResponse {
   unidadeIndice?: string | null
 }
 
+export interface FaseGatilhoMultiFonteResponse {
+  faseId?: string
+  faseNome?: string | null
+  dataInicio?: string
+  dataFim?: string
+  capitalFase?: number
+  gatilhoSecaMm?: number
+  saidaSecaMm?: number
+  gatilhoExcessoMm?: number
+  saidaExcessoMm?: number
+  resultado?: ResultadoGatilhoMultiFonte | null
+}
+
 export interface FaseParametroRequest {
   nome?: string | null
   diaInicio?: number
@@ -1602,6 +1652,18 @@ export interface ImpactoApoliceResponse {
   variacao?: number
 }
 
+export interface ImpedimentoVisitaRequest {
+  tipo?: TipoImpedimento
+  descricao?: string | null
+}
+
+export interface ImpedimentoVisitaResponse {
+  tipo?: TipoImpedimento
+  tipoNome?: string | null
+  descricao?: string | null
+  em?: string
+}
+
 export interface ImportacaoEstacoesResponse {
   lidas?: number
   criadas?: number
@@ -1770,6 +1832,11 @@ export interface InspectorInicioResponse {
   geradoEm?: string
 }
 
+export interface InspectorOpcaoResponse {
+  id?: string
+  nomeCompleto?: string | null
+}
+
 export interface ItemCatalogoResponse {
   codigo?: string | null
   rotulo?: string | null
@@ -1851,6 +1918,12 @@ export interface LeituraEnviadaResponse {
   milimetros?: number
   eventoNovo?: boolean
   acumuladoMudou?: boolean
+}
+
+export interface LeituraFonteSimuladaRequest {
+  fonteCodigo?: string | null
+  chuvaMm?: number
+  diasComDados?: number | null
 }
 
 export interface LeituraResponse {
@@ -2060,6 +2133,7 @@ export interface MissaoInspectorResumoResponse {
   dataProposta?: string | null
   estadoVisita?: EstadoVisita | null
   prioritaria?: boolean
+  objectivo?: string | null
 }
 
 export interface MissaoResponse {
@@ -2084,11 +2158,14 @@ export interface MissaoResponse {
   proximasAccoes?: Array<AccaoDisponivelResponse> | null
   referencia?: string | null
   casoId?: string | null
+  propostaId?: string | null
   objectivo?: string | null
   dataProposta?: string | null
   estadoVisita?: EstadoVisita | null
   motivoVisita?: string | null
   preparadaEm?: string | null
+  preparacao?: PreparacaoVisitaResponse | null
+  impedimento?: ImpedimentoVisitaResponse | null
   checkIn?: CheckInResponse | null
   estadoRelatorio?: EstadoRelatorioMissao | null
   evidencias?: number
@@ -2139,6 +2216,16 @@ export interface NivelIndemnizacaoResponse {
 
 /** Provincia = Província */
 export type NivelZona = "Provincia"
+
+export interface NotificacaoEquipaResponse {
+  id?: string
+  titulo?: string | null
+  mensagem?: string | null
+  propostaId?: string | null
+  lida?: boolean
+  criadaEm?: string
+  missaoId?: string | null
+}
 
 export interface NotificacaoResponse {
   id?: string
@@ -2595,6 +2682,11 @@ export interface PreparacaoVisitaRequest {
   notas?: string | null
 }
 
+export interface PreparacaoVisitaResponse {
+  checklist?: Array<string> | null
+  notas?: string | null
+}
+
 export interface PreviaFicheiroDadosResponse {
   loteId?: string
   estadoLote?: EstadoLote
@@ -2683,6 +2775,8 @@ export interface PropostaListaItemResponse {
   etapas?: Array<EtapaResponse> | null
   criadaEm?: string
   moeda?: string | null
+  estadoVistoria?: EstadoVistoria | null
+  estadoVistoriaNome?: string | null
 }
 
 export interface PropostaListaItemResponsePaginaNumeradaResponse {
@@ -2716,6 +2810,7 @@ export interface PropostaResponse {
   motivoRecusa?: string | null
   condicoes?: string | null
   referencia?: string | null
+  vistoria?: VistoriaPropostaResponse | null
   avisos?: Array<string> | null
   proximasAccoes?: Array<AccaoDisponivelResponse> | null
 }
@@ -2826,6 +2921,10 @@ export interface RecursoEmFaltaResponse {
   desbloqueia?: EstadoCobertura
 }
 
+export interface RecusarPropostaRequest {
+  motivo?: string | null
+}
+
 export interface RefResponse {
   id?: string
   nome?: string | null
@@ -2927,6 +3026,7 @@ export interface RelatorioMissaoV2Request {
   causaProvavel?: string | null
   observacoes?: string | null
   recomendacao?: string | null
+  dadosConfirmados?: boolean | null
 }
 
 export interface RelatorioMissaoV2Response {
@@ -2939,6 +3039,13 @@ export interface RelatorioMissaoV2Response {
   complementos?: Array<ComplementoMissaoResponse> | null
   aprovadoEm?: string | null
   aprovadoPor?: string | null
+}
+
+export interface RelatorioRecebidoResponse {
+  missaoId?: string
+  referencia?: string | null
+  versao?: number
+  enviadoEm?: string | null
 }
 
 export interface RelatorioValidacaoLote {
@@ -2976,6 +3083,7 @@ export interface RelatorioVersaoResponse {
   enviadoPor?: string | null
   complementoId?: string | null
   alteradoEm?: string
+  dadosConfirmados?: boolean | null
 }
 
 export interface RenovarRequest {
@@ -2997,6 +3105,18 @@ export interface ResultadoCadeiaResponse {
   valor?: number
   unidade?: string | null
   descricao?: string | null
+}
+
+export interface ResultadoGatilhoMultiFonte {
+  gatilhoDisparado?: boolean
+  tipoEvento?: string | null
+  minimoFontesExigido?: number
+  fontesElegiveis?: number
+  fontesQueDispararam?: number
+  severidadeConsolidada?: number
+  valorIndemnizacaoEstimado?: number
+  fontes?: Array<AvaliacaoFonteGatilho> | null
+  passos?: Array<string> | null
 }
 
 export interface ResumoComparacaoResponse {
@@ -3111,6 +3231,14 @@ export interface SimulacaoImpactoResponse {
   aviso?: string | null
 }
 
+export interface SimularGatilhoMultiFonteRequest {
+  faseId?: string | null
+  gatilhoExcessoMm?: number | null
+  saidaExcessoMm?: number | null
+  leituras?: Array<LeituraFonteSimuladaRequest> | null
+  persistirEvento?: boolean
+}
+
 export interface SimularPagamentoRequest {
   metodo?: MetodoPagamento | null
 }
@@ -3126,6 +3254,7 @@ export interface SincronizacaoEstadoResponse {
   anexoMaxBytes?: number
   anexosMaxPorRecurso?: number
   tiposAnexoAceites?: Array<string> | null
+  recentes?: Array<RelatorioRecebidoResponse> | null
 }
 
 export interface SinistrosIndicadoresResponse {
@@ -3149,6 +3278,8 @@ export interface TarefaInspectorResponse {
   referencia?: string | null
   tarefa?: string | null
   prazo?: string | null
+  fazendaNome?: string | null
+  dataVisita?: string | null
 }
 
 export interface TemperaturaResponse {
@@ -3182,14 +3313,17 @@ export type TipoFonteChuva = "Estacao" | "ChirpsGrade"
 /** Estacao = Estação meteorológica · Grelha = Grelha de satélite · Reanalise = Reanálise */
 export type TipoFonteDados = "Estacao" | "Grelha" | "Reanalise"
 
-/** AcumuladaMm = Chuva acumulada · Cdd = Dias secos seguidos (CDD) · Spi = Índice padronizado de precipitação (SPI) */
-export type TipoIndice = "AcumuladaMm" | "Cdd" | "Spi"
+/** Ausencia = Agricultor ausente · Acesso = Sem acesso ao local · Seguranca = Condições de segurança · Outro = Outro motivo */
+export type TipoImpedimento = "Ausencia" | "Acesso" | "Seguranca" | "Outro"
+
+/** AcumuladaMm = Chuva acumulada · Cdd = Dias secos seguidos (CDD) · Spi = Índice padronizado de precipitação (SPI) · ExcessoMm = Excesso de chuva acumulada */
+export type TipoIndice = "AcumuladaMm" | "Cdd" | "Spi" | "ExcessoMm"
 
 /** Estacao = Estação · Celula = Célula de grelha */
 export type TipoLocalObservacao = "Estacao" | "Celula"
 
-/** VistoriaDeParcela = Vistoria de parcela · VerificacaoDeEvento = Verificação de evento */
-export type TipoMissao = "VistoriaDeParcela" | "VerificacaoDeEvento"
+/** VistoriaDeParcela = Vistoria de parcela · VerificacaoDeEvento = Verificação de evento · Outro */
+export type TipoMissao = "VistoriaDeParcela" | "VerificacaoDeEvento" | "Outro"
 
 /** ApoliceActiva = Apólice activa · ApoliceRecusada = Apólice recusada · AlertaChuva = Alerta de chuva · Indemnizacao = Indemnização · SemIndemnizacao = Sem indemnização · AlertaSeca = Alerta de seca · Caso = Processo · Visita = Visita ao campo */
 export type TipoNotificacao = "ApoliceActiva" | "ApoliceRecusada" | "AlertaChuva" | "Indemnizacao" | "SemIndemnizacao" | "AlertaSeca" | "Caso" | "Visita"
@@ -3350,6 +3484,19 @@ export interface VisitaAgricultorResponsePaginaNumeradaResponse {
   total?: number
 }
 
+export interface VistoriaPropostaResponse {
+  estado?: EstadoVistoria
+  estadoNome?: string | null
+  missaoId?: string | null
+  missaoReferencia?: string | null
+  inspectorNome?: string | null
+  dataLimite?: string | null
+  dataVisita?: string | null
+  estadoVisita?: EstadoVisita | null
+  visitadaEm?: string | null
+  podeResponder?: boolean
+}
+
 export interface ZonaCoberturaResponse {
   codigo?: string | null
   nome?: string | null
@@ -3401,6 +3548,8 @@ export const CAMINHOS_API = [
   "/api/v1/agricultores/{id}",
   "/api/v1/apolices",
   "/api/v1/apolices/{id}",
+  "/api/v1/apolices/{id}/avaliacao-fontes",
+  "/api/v1/apolices/{id}/avaliacao-fontes/simular",
   "/api/v1/apolices/{id}/clima",
   "/api/v1/apolices/{id}/eventos",
   "/api/v1/apolices/{id}/explicacao",
@@ -3441,6 +3590,7 @@ export const CAMINHOS_API = [
   "/api/v1/catalogos",
   "/api/v1/catalogos/culturas",
   "/api/v1/catalogos/indices",
+  "/api/v1/catalogos/municipios",
   "/api/v1/catalogos/provincias",
   "/api/v1/catalogos/regioes",
   "/api/v1/catalogos/unidades-area",
@@ -3502,6 +3652,7 @@ export const CAMINHOS_API = [
   "/api/v1/estadoutilizador",
   "/api/v1/estadoversao",
   "/api/v1/estadovisita",
+  "/api/v1/estadovistoria",
   "/api/v1/eventos",
   "/api/v1/eventos/gerar",
   "/api/v1/eventos/gerar-automatico",
@@ -3555,6 +3706,7 @@ export const CAMINHOS_API = [
   "/api/v1/metodocalibracao",
   "/api/v1/metodopagamento",
   "/api/v1/missoes",
+  "/api/v1/missoes/inspectores",
   "/api/v1/missoes/{id}",
   "/api/v1/missoes/{id}/cancelar",
   "/api/v1/missoes/{id}/check-in",
@@ -3563,6 +3715,7 @@ export const CAMINHOS_API = [
   "/api/v1/missoes/{id}/evidencias",
   "/api/v1/missoes/{id}/evidencias/{anexoId}",
   "/api/v1/missoes/{id}/evidencias/{anexoId}/conteudo",
+  "/api/v1/missoes/{id}/impedimento",
   "/api/v1/missoes/{id}/iniciar",
   "/api/v1/missoes/{id}/preparacao",
   "/api/v1/missoes/{id}/proposta-visita",
@@ -3574,6 +3727,10 @@ export const CAMINHOS_API = [
   "/api/v1/motivorevogacaosessao",
   "/api/v1/nivelzona",
   "/api/v1/notificacoes",
+  "/api/v1/notificacoes-equipa",
+  "/api/v1/notificacoes-equipa/{id}/lida",
+  "/api/v1/notificacoes-inspector",
+  "/api/v1/notificacoes-inspector/{id}/lida",
   "/api/v1/notificacoes/{id}/lida",
   "/api/v1/observacoes",
   "/api/v1/observacoes/exportar",
@@ -3618,6 +3775,8 @@ export const CAMINHOS_API = [
   "/api/v1/propostas/{id}/emitir",
   "/api/v1/propostas/{id}/pagamento",
   "/api/v1/propostas/{id}/pagamento/simular",
+  "/api/v1/propostas/{id}/recusar",
+  "/api/v1/propostas/{id}/vistoria",
   "/api/v1/provincia",
   "/api/v1/provincias",
   "/api/v1/qualidade/avaliar",
@@ -3639,6 +3798,7 @@ export const CAMINHOS_API = [
   "/api/v1/tipoeventoseguranca",
   "/api/v1/tipofontechuva",
   "/api/v1/tipofontedados",
+  "/api/v1/tipoimpedimento",
   "/api/v1/tipoindice",
   "/api/v1/tipolocalobservacao",
   "/api/v1/tipomissao",
@@ -3667,6 +3827,8 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/agricultores/{id}": ['GET'],
   "/api/v1/apolices": ['GET', 'POST'],
   "/api/v1/apolices/{id}": ['GET'],
+  "/api/v1/apolices/{id}/avaliacao-fontes": ['GET'],
+  "/api/v1/apolices/{id}/avaliacao-fontes/simular": ['POST'],
   "/api/v1/apolices/{id}/clima": ['GET'],
   "/api/v1/apolices/{id}/eventos": ['GET'],
   "/api/v1/apolices/{id}/explicacao": ['GET'],
@@ -3707,6 +3869,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/catalogos": ['GET'],
   "/api/v1/catalogos/culturas": ['GET'],
   "/api/v1/catalogos/indices": ['GET'],
+  "/api/v1/catalogos/municipios": ['GET'],
   "/api/v1/catalogos/provincias": ['GET'],
   "/api/v1/catalogos/regioes": ['GET'],
   "/api/v1/catalogos/unidades-area": ['GET'],
@@ -3768,6 +3931,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/estadoutilizador": ['GET'],
   "/api/v1/estadoversao": ['GET'],
   "/api/v1/estadovisita": ['GET'],
+  "/api/v1/estadovistoria": ['GET'],
   "/api/v1/eventos": ['GET'],
   "/api/v1/eventos/gerar": ['POST'],
   "/api/v1/eventos/gerar-automatico": ['POST'],
@@ -3821,6 +3985,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/metodocalibracao": ['GET'],
   "/api/v1/metodopagamento": ['GET'],
   "/api/v1/missoes": ['GET', 'POST'],
+  "/api/v1/missoes/inspectores": ['GET'],
   "/api/v1/missoes/{id}": ['GET'],
   "/api/v1/missoes/{id}/cancelar": ['POST'],
   "/api/v1/missoes/{id}/check-in": ['POST'],
@@ -3829,6 +3994,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/missoes/{id}/evidencias": ['GET', 'POST'],
   "/api/v1/missoes/{id}/evidencias/{anexoId}": ['DELETE'],
   "/api/v1/missoes/{id}/evidencias/{anexoId}/conteudo": ['GET'],
+  "/api/v1/missoes/{id}/impedimento": ['POST'],
   "/api/v1/missoes/{id}/iniciar": ['POST'],
   "/api/v1/missoes/{id}/preparacao": ['POST'],
   "/api/v1/missoes/{id}/proposta-visita": ['POST'],
@@ -3840,6 +4006,10 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/motivorevogacaosessao": ['GET'],
   "/api/v1/nivelzona": ['GET'],
   "/api/v1/notificacoes": ['GET'],
+  "/api/v1/notificacoes-equipa": ['GET'],
+  "/api/v1/notificacoes-equipa/{id}/lida": ['POST'],
+  "/api/v1/notificacoes-inspector": ['GET'],
+  "/api/v1/notificacoes-inspector/{id}/lida": ['POST'],
   "/api/v1/notificacoes/{id}/lida": ['POST'],
   "/api/v1/observacoes": ['GET'],
   "/api/v1/observacoes/exportar": ['GET'],
@@ -3884,6 +4054,8 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/propostas/{id}/emitir": ['POST'],
   "/api/v1/propostas/{id}/pagamento": ['GET', 'POST'],
   "/api/v1/propostas/{id}/pagamento/simular": ['POST'],
+  "/api/v1/propostas/{id}/recusar": ['POST'],
+  "/api/v1/propostas/{id}/vistoria": ['POST'],
   "/api/v1/provincia": ['GET'],
   "/api/v1/provincias": ['GET'],
   "/api/v1/qualidade/avaliar": ['POST'],
@@ -3905,6 +4077,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/tipoeventoseguranca": ['GET'],
   "/api/v1/tipofontechuva": ['GET'],
   "/api/v1/tipofontedados": ['GET'],
+  "/api/v1/tipoimpedimento": ['GET'],
   "/api/v1/tipoindice": ['GET'],
   "/api/v1/tipolocalobservacao": ['GET'],
   "/api/v1/tipomissao": ['GET'],

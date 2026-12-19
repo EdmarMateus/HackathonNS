@@ -12,4 +12,8 @@ public interface IMissaoRepository
     Task AddAsync(Missao missao, CancellationToken ct);
     /// <summary>A9: a missão mais recente de um caso (não cancelada primeiro).</summary>
     Task<Missao?> GetPorCasoAsync(Guid casoId, CancellationToken ct) => Task.FromResult<Missao?>(null);
+    /// <summary>A missão de vistoria de uma proposta: a não cancelada, ou então a cancelada mais recente.</summary>
+    Task<Missao?> GetPorPropostaAsync(Guid propostaId, CancellationToken ct);
+    /// <summary>Missões não canceladas destas propostas (no máximo uma por proposta).</summary>
+    Task<IReadOnlyList<Missao>> ListPorPropostasAsync(IReadOnlyCollection<Guid> propostaIds, CancellationToken ct);
 }

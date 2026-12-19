@@ -534,6 +534,117 @@
                 }
             }
         },
+        "/api/v1/apolices/{id}/avaliacao-fontes": {
+            "get": {
+                "tags": [
+                    "Apolices"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/apolices/{id}/avaliacao-fontes/simular": {
+            "post": {
+                "tags": [
+                    "Apolices"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/SimularGatilhoMultiFonteRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/SimularGatilhoMultiFonteRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/SimularGatilhoMultiFonteRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvaliacaoMultiFonteApoliceResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/parcelas/{id}/zona": {
             "get": {
                 "tags": [
@@ -4541,6 +4652,50 @@
             }
         },
         "/api/v1/estadovisita": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/estadovistoria": {
+            "get": {
+                "tags": [
+                    "Enums"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OpcaoResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/tipoimpedimento": {
             "get": {
                 "tags": [
                     "Enums"
@@ -8600,6 +8755,77 @@
                 }
             }
         },
+        "/api/v1/missoes/{id}/impedimento": {
+            "post": {
+                "tags": [
+                    "Missoes"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ImpedimentoVisitaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ImpedimentoVisitaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ImpedimentoVisitaRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MissaoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MissaoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MissaoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/missoes/{id}/evidencias": {
             "post": {
                 "tags": [
@@ -9592,6 +9818,180 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/NotificacaoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/notificacoes-equipa": {
+            "get": {
+                "tags": [
+                    "NotificacoesEquipa"
+                ],
+                "parameters": [
+                    {
+                        "name": "porLer",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/notificacoes-equipa/{id}/lida": {
+            "post": {
+                "tags": [
+                    "NotificacoesEquipa"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/notificacoes-inspector": {
+            "get": {
+                "tags": [
+                    "NotificacoesInspector"
+                ],
+                "parameters": [
+                    {
+                        "name": "porLer",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/notificacoes-inspector/{id}/lida": {
+            "post": {
+                "tags": [
+                    "NotificacoesInspector"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificacaoEquipaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificacaoEquipaResponse"
                                 }
                             }
                         }
@@ -11509,6 +11909,148 @@
                 }
             }
         },
+        "/api/v1/propostas/{id}/vistoria": {
+            "post": {
+                "tags": [
+                    "Propostas"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AtribuirVistoriaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AtribuirVistoriaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AtribuirVistoriaRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PropostaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PropostaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PropostaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/propostas/{id}/recusar": {
+            "post": {
+                "tags": [
+                    "Propostas"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/RecusarPropostaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/RecusarPropostaRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/RecusarPropostaRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PropostaResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PropostaResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PropostaResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/propostas/{id}/emitir": {
             "post": {
                 "tags": [
@@ -11840,6 +12382,27 @@
             "get": {
                 "tags": [
                     "Referencias"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/catalogos/municipios": {
+            "get": {
+                "tags": [
+                    "Referencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "provincia",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -13875,6 +14438,24 @@
                 },
                 "additionalProperties": false
             },
+            "AtribuirVistoriaRequest": {
+                "type": "object",
+                "properties": {
+                    "inspectorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "dataLimite": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "instrucoes": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "AvaliacaoFaseResponse": {
                 "type": "object",
                 "properties": {
@@ -13993,6 +14574,105 @@
                         "nullable": true
                     },
                     "unidadeIndice": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AvaliacaoFonteGatilho": {
+                "type": "object",
+                "properties": {
+                    "fonteCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonteNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "chuvaMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "diasComDados": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "coberturaSuficiente": {
+                        "type": "boolean"
+                    },
+                    "disparouSeca": {
+                        "type": "boolean"
+                    },
+                    "disparouExcesso": {
+                        "type": "boolean"
+                    },
+                    "severidadeSeca": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "severidadeExcesso": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "detalhe": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AvaliacaoMultiFonteApoliceResponse": {
+                "type": "object",
+                "properties": {
+                    "apoliceId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "apoliceNumero": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "produtoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "capitalTotal": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "minimoFontesExigido": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "algumGatilhoDisparado": {
+                        "type": "boolean"
+                    },
+                    "indemnizacaoTotalEstimada": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "fontesConfiguradas": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "fases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FaseGatilhoMultiFonteResponse"
+                        },
+                        "nullable": true
+                    },
+                    "eventoSinistroId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "mensagem": {
                         "type": "string",
                         "nullable": true
                     }
@@ -16111,7 +16791,7 @@
                     "Soja"
                 ],
                 "type": "string",
-                "description": "Amendoim \u00b7 Arroz \u00b7 BatataDoce = Batata-doce \u00b7 Feijao = Feij\u00e3o \u00b7 Mandioca \u00b7 Massambala \u00b7 Massango \u00b7 Milho \u00b7 Soja",
+                "description": "Amendoim = Ginguba \u00b7 Arroz \u00b7 BatataDoce = Batata-doce \u00b7 Feijao = Feij\u00e3o \u00b7 Mandioca \u00b7 Massambala \u00b7 Massango \u00b7 Milho \u00b7 Soja",
                 "x-enum-varnames": [
                     "Amendoim",
                     "Arroz",
@@ -16124,7 +16804,7 @@
                     "Soja"
                 ],
                 "x-enum-descriptions": [
-                    "Amendoim",
+                    "Ginguba",
                     "Arroz",
                     "Batata-doce",
                     "Feij\u00e3o",
@@ -17932,6 +18612,37 @@
                     "Recusada"
                 ]
             },
+            "EstadoVistoria": {
+                "enum": [
+                    "PorAtribuir",
+                    "PorMarcar",
+                    "DataProposta",
+                    "Marcada",
+                    "EmCurso",
+                    "EmAnalise",
+                    "Aprovada"
+                ],
+                "type": "string",
+                "description": "PorAtribuir = \u00c0 espera de inspector \u00b7 PorMarcar = Inspector atribu\u00eddo, visita por marcar \u00b7 DataProposta = Data da visita proposta \u00b7 Marcada = Visita marcada \u00b7 EmCurso = Visita em curso \u00b7 EmAnalise = Relat\u00f3rio em an\u00e1lise \u00b7 Aprovada = Dados validados",
+                "x-enum-varnames": [
+                    "PorAtribuir",
+                    "PorMarcar",
+                    "DataProposta",
+                    "Marcada",
+                    "EmCurso",
+                    "EmAnalise",
+                    "Aprovada"
+                ],
+                "x-enum-descriptions": [
+                    "\u00c0 espera de inspector",
+                    "Inspector atribu\u00eddo, visita por marcar",
+                    "Data da visita proposta",
+                    "Visita marcada",
+                    "Visita em curso",
+                    "Relat\u00f3rio em an\u00e1lise",
+                    "Dados validados"
+                ]
+            },
             "EtapaResponse": {
                 "type": "object",
                 "properties": {
@@ -18889,6 +19600,56 @@
                 },
                 "additionalProperties": false
             },
+            "FaseGatilhoMultiFonteResponse": {
+                "type": "object",
+                "properties": {
+                    "faseId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "faseNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataInicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "dataFim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "capitalFase": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "gatilhoSecaMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "saidaSecaMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "gatilhoExcessoMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "saidaExcessoMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "resultado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ResultadoGatilhoMultiFonte"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "FaseParametroRequest": {
                 "type": "object",
                 "properties": {
@@ -19521,6 +20282,48 @@
                     "variacao": {
                         "type": "number",
                         "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "ImpedimentoVisitaRequest": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoImpedimento"
+                            }
+                        ]
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "ImpedimentoVisitaResponse": {
+                "type": "object",
+                "properties": {
+                    "tipo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TipoImpedimento"
+                            }
+                        ]
+                    },
+                    "tipoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "em": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 },
                 "additionalProperties": false
@@ -20541,6 +21344,25 @@
                 },
                 "additionalProperties": false
             },
+            "LeituraFonteSimuladaRequest": {
+                "type": "object",
+                "properties": {
+                    "fonteCodigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "chuvaMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "diasComDados": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "LeituraResponse": {
                 "type": "object",
                 "properties": {
@@ -21484,6 +22306,11 @@
                         "format": "uuid",
                         "nullable": true
                     },
+                    "propostaId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
                     "objectivo": {
                         "type": "string",
                         "nullable": true
@@ -21508,6 +22335,22 @@
                     "preparadaEm": {
                         "type": "string",
                         "format": "date-time",
+                        "nullable": true
+                    },
+                    "preparacao": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PreparacaoVisitaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "impedimento": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ImpedimentoVisitaResponse"
+                            }
+                        ],
                         "nullable": true
                     },
                     "checkIn": {
@@ -21715,6 +22558,41 @@
                 "x-enum-descriptions": [
                     "Prov\u00edncia"
                 ]
+            },
+            "NotificacaoEquipaResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "mensagem": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "propostaId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "lida": {
+                        "type": "boolean"
+                    },
+                    "criadaEm": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "missaoId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
             },
             "NotificacaoResponse": {
                 "type": "object",
@@ -23602,6 +24480,23 @@
                 },
                 "additionalProperties": false
             },
+            "PreparacaoVisitaResponse": {
+                "type": "object",
+                "properties": {
+                    "checklist": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "notas": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "PreviaFicheiroDadosResponse": {
                 "type": "object",
                 "properties": {
@@ -23994,6 +24889,18 @@
                     "moeda": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "estadoVistoria": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoVistoria"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "estadoVistoriaNome": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -24131,6 +25038,14 @@
                     },
                     "referencia": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "vistoria": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/VistoriaPropostaResponse"
+                            }
+                        ],
                         "nullable": true
                     },
                     "avisos": {
@@ -24620,6 +25535,16 @@
                 },
                 "additionalProperties": false
             },
+            "RecusarPropostaRequest": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "RefResponse": {
                 "type": "object",
                 "properties": {
@@ -25045,6 +25970,10 @@
                     "recomendacao": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "dadosConfirmados": {
+                        "type": "boolean",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -25101,6 +26030,29 @@
                     },
                     "aprovadoPor": {
                         "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "RelatorioRecebidoResponse": {
+                "type": "object",
+                "properties": {
+                    "missaoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "referencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "versao": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "enviadoEm": {
+                        "type": "string",
+                        "format": "date-time",
                         "nullable": true
                     }
                 },
@@ -25254,6 +26206,10 @@
                     "alteradoEm": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "dadosConfirmados": {
+                        "type": "boolean",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -25314,6 +26270,53 @@
                     },
                     "descricao": {
                         "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "ResultadoGatilhoMultiFonte": {
+                "type": "object",
+                "properties": {
+                    "gatilhoDisparado": {
+                        "type": "boolean"
+                    },
+                    "tipoEvento": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "minimoFontesExigido": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "fontesElegiveis": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "fontesQueDispararam": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "severidadeConsolidada": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "valorIndemnizacaoEstimado": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "fontes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AvaliacaoFonteGatilho"
+                        },
+                        "nullable": true
+                    },
+                    "passos": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
                         "nullable": true
                     }
                 },
@@ -25755,6 +26758,37 @@
                 },
                 "additionalProperties": false
             },
+            "SimularGatilhoMultiFonteRequest": {
+                "type": "object",
+                "properties": {
+                    "faseId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "gatilhoExcessoMm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "saidaExcessoMm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "leituras": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LeituraFonteSimuladaRequest"
+                        },
+                        "nullable": true
+                    },
+                    "persistirEvento": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false
+            },
             "SimularPagamentoRequest": {
                 "type": "object",
                 "properties": {
@@ -25813,6 +26847,13 @@
                         "type": "array",
                         "items": {
                             "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "recentes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RelatorioRecebidoResponse"
                         },
                         "nullable": true
                     }
@@ -25891,6 +26932,15 @@
                     "prazo": {
                         "type": "string",
                         "format": "date",
+                        "nullable": true
+                    },
+                    "fazendaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataVisita": {
+                        "type": "string",
+                        "format": "date-time",
                         "nullable": true
                     }
                 },
@@ -26102,23 +27152,48 @@
                     "Rean\u00e1lise"
                 ]
             },
+            "TipoImpedimento": {
+                "enum": [
+                    "Ausencia",
+                    "Acesso",
+                    "Seguranca",
+                    "Outro"
+                ],
+                "type": "string",
+                "description": "Ausencia = Agricultor ausente \u00b7 Acesso = Sem acesso ao local \u00b7 Seguranca = Condi\u00e7\u00f5es de seguran\u00e7a \u00b7 Outro = Outro motivo",
+                "x-enum-varnames": [
+                    "Ausencia",
+                    "Acesso",
+                    "Seguranca",
+                    "Outro"
+                ],
+                "x-enum-descriptions": [
+                    "Agricultor ausente",
+                    "Sem acesso ao local",
+                    "Condi\u00e7\u00f5es de seguran\u00e7a",
+                    "Outro motivo"
+                ]
+            },
             "TipoIndice": {
                 "enum": [
                     "AcumuladaMm",
                     "Cdd",
-                    "Spi"
+                    "Spi",
+                    "ExcessoMm"
                 ],
                 "type": "string",
-                "description": "AcumuladaMm = Chuva acumulada \u00b7 Cdd = Dias secos seguidos (CDD) \u00b7 Spi = \u00cdndice padronizado de precipita\u00e7\u00e3o (SPI)",
+                "description": "AcumuladaMm = Chuva acumulada \u00b7 Cdd = Dias secos seguidos (CDD) \u00b7 Spi = \u00cdndice padronizado de precipita\u00e7\u00e3o (SPI) \u00b7 ExcessoMm = Excesso de chuva acumulada",
                 "x-enum-varnames": [
                     "AcumuladaMm",
                     "Cdd",
-                    "Spi"
+                    "Spi",
+                    "ExcessoMm"
                 ],
                 "x-enum-descriptions": [
                     "Chuva acumulada",
                     "Dias secos seguidos (CDD)",
-                    "\u00cdndice padronizado de precipita\u00e7\u00e3o (SPI)"
+                    "\u00cdndice padronizado de precipita\u00e7\u00e3o (SPI)",
+                    "Excesso de chuva acumulada"
                 ]
             },
             "TipoLocalObservacao": {
@@ -26839,6 +27914,62 @@
                     "total": {
                         "type": "integer",
                         "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "VistoriaPropostaResponse": {
+                "type": "object",
+                "properties": {
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoVistoria"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "missaoId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "missaoReferencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "inspectorNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataLimite": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "dataVisita": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "estadoVisita": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoVisita"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "visitadaEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "podeResponder": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
