@@ -4,9 +4,8 @@ import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { provinciaEm, type LimitesPiloto, type Vertice } from '../dominio/geometria'
 import { PROVINCIAS_MVP_OPCOES } from '../dominio/mvp'
+import { MAPA_RUAS, MAPA_SATELITE } from '../dominio/mosaicos'
 
-const RUAS = import.meta.env.VITE_MAPA_RUAS || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const SATELITE = import.meta.env.VITE_MAPA_SATELITE || 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 const COR = '#f2b134'
 const CORES: Record<string, string> = { Huila: '#e4572e', CuanzaSul: '#2e86de', IcoloEBengo: '#9b59b6' }
 const ANGOLA: L.LatLngTuple = [-12, 14.6]
@@ -38,8 +37,8 @@ export function MapaParcela({ vertices, onMudar, onFora, limites, provincia, est
   useEffect(() => {
     if (!caixa.current) return
     const m = L.map(caixa.current, { minZoom: 6, maxBoundsViscosity: 1, doubleClickZoom: false }).setView(ANGOLA, 6)
-    const ruas = L.tileLayer(RUAS, { maxZoom: 19, attribution: '© OpenStreetMap' })
-    const satelite = L.tileLayer(SATELITE, { maxZoom: 19, attribution: 'Imagem © Esri, Maxar, Earthstar Geographics' }).addTo(m)
+    const ruas = L.tileLayer(MAPA_RUAS, { maxZoom: 19, attribution: '© OpenStreetMap' })
+    const satelite = L.tileLayer(MAPA_SATELITE, { maxZoom: 19, attribution: 'Imagem © Esri, Maxar, Earthstar Geographics' }).addTo(m)
     L.control.layers({ Satélite: satelite, Mapa: ruas }, undefined, { collapsed: false }).addTo(m)
     L.control.scale({ imperial: false }).addTo(m)
     fundo.current = L.layerGroup().addTo(m)

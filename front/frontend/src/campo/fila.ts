@@ -61,6 +61,7 @@ export async function reduzirFotografia(f: File): Promise<Blob> {
 
 export function criarFila(armazem: ArmazemFila, enviar: (i: ItemFila) => Promise<unknown> = enviarItem) {
   const ouvintes = new Set<() => void>()
+  const ouvintesEnvio = new Set<(i: ItemFila) => void>()
   const avisar = () => ouvintes.forEach((f) => f())
   let aCorrer = false
 
@@ -83,6 +84,7 @@ export function criarFila(armazem: ArmazemFila, enviar: (i: ItemFila) => Promise
     await armazem.gravar(emCurso); avisar()
     try {
       await enviar(emCurso) // mesma chave em todas as tentativas
+      ouvintesEnvio.forEach((f) => f(emCurso))
       await armazem.apagar(item.id); avisar()
       return 'enviada'
     } catch (e) {
@@ -125,7 +127,9 @@ export function criarFila(armazem: ArmazemFila, enviar: (i: ItemFila) => Promise
   }
 
   function ouvir(f: () => void) { ouvintes.add(f); return () => { ouvintes.delete(f) } }
-  return { listar, enfileirar, tentar, reenviarPendentes, descartar, repor, ouvir }
+  /** Avisa quando o servidor aceita uma operação, antes de ela sair da fila. */
+  function ouvirEnvios(f: (i: ItemFila) => void) { ouvintesEnvio.add(f); return () => { ouvintesEnvio.delete(f) } }
+  return { listar, enfileirar, tentar, reenviarPendentes, descartar, repor, ouvir, ouvirEnvios }
 }
 
 export async function enviarItem(i: ItemFila): Promise<unknown> {

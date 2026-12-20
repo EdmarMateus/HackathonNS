@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, createBrowserRouter, Link, Outlet, RouterProvider } from 'react-router'
 import { Faixas, Toasts } from './componentes/Global'
+import { ErroDaPagina } from './componentes/ErroDaPagina'
 import { Carregando } from './componentes/Estados'
 import { retomarSessao } from './estado/sessao'
 import { Layout } from './perfis/Layouts'
@@ -25,6 +26,7 @@ function NaoEncontrado() {
 const router = createBrowserRouter([
   {
     element: <Raiz />,
+    errorElement: <ErroDaPagina />,
     hydrateFallbackElement: <main className="principal"><Carregando texto="A abrir a página…" /></main>,
     children: [
       { path: '/', lazy: async () => ({ Component: (await import('./perfis/Publica')).Publica }) },
@@ -33,7 +35,7 @@ const router = createBrowserRouter([
       {
         path: '/agricultor',
         element: <Layout perfil="agricultor" />,
-        children: [
+        children: [{ errorElement: <ErroDaPagina />, children: [
           { index: true, lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Inicio }) },
           { path: 'fazendas', lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Fazendas }) },
           { path: 'fazendas/nova', lazy: async () => ({ Component: (await import('./ecras/agricultor/EditorParcela')).NovaFazenda }) },
@@ -52,12 +54,12 @@ const router = createBrowserRouter([
           { path: 'notificacoes', lazy: async () => ({ Component: (await import('./ecras/agricultor/Notificacoes')).Notificacoes }) },
           { path: 'ajuda', lazy: async () => ({ Component: (await import('./ecras/agricultor/Apoio')).AjudaConta }) },
           { path: 'avisos', element: <Navigate to="/agricultor/notificacoes" replace /> },
-        ],
+        ] }],
       },
       {
         path: '/nossa',
         element: <Layout perfil="nossa" />,
-        children: [
+        children: [{ errorElement: <ErroDaPagina />, children: [
           { index: true, lazy: async () => ({ Component: (await import('./ecras/nossa/Painel')).VisaoGeral }) },
           { path: 'agricultores', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Agricultores }) },
           { path: 'provincias', lazy: async () => ({ Component: (await import('./ecras/nossa/Painel')).Distribuicao }) },
@@ -72,18 +74,20 @@ const router = createBrowserRouter([
           { path: 'casos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Casos }) },
           { path: 'casos/:id', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).CasoDetalhe }) },
           { path: 'missoes', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Missoes }) },
+          { path: 'missoes/nova', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).NovaMissao }) },
           { path: 'relatorios', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).RelatoriosEquipa }) },
           ...(DEMO_ACTIVA ? [{ path: 'demo', lazy: async () => ({ Component: (await import('./ecras/demo/Demo')).Demo }) }] : []),
-        ],
+        ] }],
       },
       {
         path: '/inspector',
         element: <Layout perfil="inspector" />,
-        children: [
+        children: [{ errorElement: <ErroDaPagina />, children: [
           { index: true, lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Inicio }) },
+          { path: 'missoes', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Missoes }) },
           { path: 'missoes/:id/:passo?', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Missao }) },
           { path: 'sincronizacao', lazy: async () => ({ Component: (await import('./ecras/inspector/Campo')).Sincronizacao }) },
-        ],
+        ] }],
       },
       { path: '*', element: <NaoEncontrado /> },
     ],

@@ -88,8 +88,8 @@ export function SessaoDemo() {
         <button className="botao botao-perigo" disabled={ocupado} onClick={() => fazer(async () => `${(await demo.repor()).apolicesRemovidas} apólices DEMO apagadas, com os eventos de demonstração e a chuva injectada. As apólices reais ficam.`)}>Repor demo</button>
       </div>
       {a.evento && <>
-        <Metricas itens={[{ rotulo: 'Índice (I)', valor: `${num(a.evento.indicePct)} %`, nota: `${mm(a.evento.chuvaMm)} de ${mm(a.evento.normalMm)}` }, { rotulo: 'Nível', valor: a.evento.nivelNome ?? 'Sem evento' },
-          { rotulo: 'Montante', valor: aoa(a.evento.valorCalculado ?? 0), nota: 'simulado' }, { rotulo: 'Decisão', valor: a.decisao, nota: <Etiqueta estado={a.evento.estado} nome={a.evento.estadoNome} /> }]} />
+        <Metricas itens={[{ rotulo: 'Índice (I)', icone: 'grafico', tom: 'azul', valor: `${num(a.evento.indicePct)} %`, nota: `${mm(a.evento.chuvaMm)} de ${mm(a.evento.normalMm)}` }, { rotulo: 'Nível', icone: 'balanca', tom: 'ambar', valor: a.evento.nivelNome ?? 'Sem evento' },
+          { rotulo: 'Montante', icone: 'moeda', tom: 'folha', valor: aoa(a.evento.valorCalculado ?? 0), nota: 'simulado' }, { rotulo: 'Decisão', icone: 'escudo', tom: 'violeta', valor: a.decisao, nota: <Etiqueta estado={a.evento.estado} nome={a.evento.estadoNome} /> }]} />
         {a.evento.estado === 'EmRevisao' && <p className="estado estado-aviso" role="status">À espera do Operador. Entre como Operador em <Link to="/nossa/eventos">Eventos</Link>, decida e depois <button type="button" className="botao-texto" disabled={ocupado} onClick={() => fazer(() => demo.apolice(a.id!))}>actualize aqui</button>.</p>}
         {eventos.length > 0 && <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Evento</th><th>Nível</th><th className="num">Já pago</th><th className="num">A pagar agora</th><th>Estado</th></tr></thead><tbody>
           {eventos.map((e) => <tr key={e.id}><td>{e.referencia}</td><td>{e.nivelNome ?? 'Sem evento'}</td><td className="num">{aoa(e.jaPago ?? 0)}</td><td className="num">{aoa(e.valorCalculado ?? 0)}</td><td><Etiqueta estado={e.estado} nome={e.estadoNome} /></td></tr>)}

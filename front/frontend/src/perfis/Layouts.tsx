@@ -6,17 +6,19 @@ import { ROTULO_PAPEL, terminarSessao, useSessao, type Perfil } from '../estado/
 import { AvisosEquipa } from './AvisosEquipa'
 import { LigacaoCampo } from './LigacaoCampo'
 import { SinoAgricultor } from './SinoAgricultor'
+import { etapasStore } from '../estado/etapas'
+import { useStore } from '../estado/store'
 import { DEMO_ACTIVA } from '../ecras/demo/flag'
 import { EcraPrincipal } from '../estado/simulado'
 import { FaixaDemo } from '../componentes/Global'
 
-type Item = { para: string; rotulo: string; icone: NomeIcone; codigo: string; fim?: boolean; secao: string; so?: 'Gestor'; curto?: string }
+type Item = { para: string; rotulo: string; icone: NomeIcone; codigo: string; fim?: boolean; secao: string; so?: 'Gestor'; curto?: string; fechado?: boolean }
 
 /** Atalhos do menu de baixo (ecrã estreito), por perfil; o resto fica no botão Menu. */
 const ATALHOS: Record<Perfil, string[]> = {
   agricultor: ['/agricultor', '/agricultor/clima', '/agricultor/simular', '/agricultor/apolices'],
   nossa: ['/nossa', '/nossa/casos', '/nossa/pagamentos', '/nossa/missoes'],
-  inspector: ['/inspector', '/inspector/sincronizacao'],
+  inspector: ['/inspector', '/inspector/missoes', '/inspector/sincronizacao'],
 }
 
 const ITENS: Record<Perfil, Item[]> = {
@@ -53,6 +55,7 @@ const ITENS: Record<Perfil, Item[]> = {
   ],
   inspector: [
     { para: '/inspector', rotulo: 'O meu trabalho', curto: 'Trabalho', icone: 'casa', codigo: 'I01', fim: true, secao: 'Principal' },
+    { para: '/inspector/missoes', rotulo: 'Missões', icone: 'lista', codigo: '', fim: true, secao: 'Principal' },
     { para: '/inspector/sincronizacao', rotulo: 'Sincronização', icone: 'nuvem', codigo: 'I08', secao: 'Conta' },
   ],
 }
@@ -60,13 +63,15 @@ const ITENS: Record<Perfil, Item[]> = {
 /** Página aberta pelo sino: dá título ao topo, mas não está no menu. */
 const NOTIFICACOES: Item = { para: '/agricultor/notificacoes', rotulo: 'Notificações', icone: 'sino', codigo: '', secao: 'Conta' }
 
-/** Os passos da missão estão sempre no menu; "actual" abre a última missão vista ou a mais urgente. */
-function itensInspector(missaoId: string): Item[] {
+/** As etapas só entram no menu dentro de uma missão; as que ainda não se podem abrir ficam à vista, mas fechadas. */
+function itensInspector(missaoId: string | undefined, fechadas: string[]): Item[] {
+  const [trabalho, missoes, sincronizacao] = ITENS.inspector
+  if (!missaoId) return ITENS.inspector
   const passos: [string, string, NomeIcone, string][] = [
     ['', 'Detalhe da missão', 'prancheta', 'I02'], ['/preparacao', 'Preparação da visita', 'calendario', 'I03'], ['/visita', 'Visita de campo', 'localizacao', 'I04'],
     ['/evidencias', 'Evidências', 'camera', 'I05'], ['/relatorio', 'Relatório', 'documento', 'I06'], ['/complementos', 'Complementos', 'actualizar', 'I07'],
   ]
-  return [ITENS.inspector[0], ...passos.map(([p, rotulo, icone, codigo]): Item => ({ para: `/inspector/missoes/${missaoId}${p}`, rotulo, icone, codigo, fim: true, secao: 'Missão' })), ITENS.inspector[1]]
+  return [trabalho, missoes, ...passos.map(([p, rotulo, icone, codigo]): Item => ({ para: `/inspector/missoes/${missaoId}${p}`, rotulo, icone, codigo, fim: true, secao: 'Missão', fechado: fechadas.includes(p.slice(1)) })), sincronizacao]
 }
 
 const AREA: Record<Perfil, [string, NomeIcone]> = { agricultor: ['Agricultor', 'escudo'], nossa: ['Funcionário NOSSA', 'edificio'], inspector: ['Inspector', 'lista'] }
@@ -76,7 +81,8 @@ function Navegacao({ itens, rotulo, onEscolher }: { itens: Item[]; rotulo: strin
     <nav aria-label={rotulo} className="nav-lateral">
       <ul>{itens.map((i, n) => <Fragment key={i.para}>
         {(n === 0 || itens[n - 1].secao !== i.secao) && <li className="nav-grupo-titulo" aria-hidden="true">{i.secao}</li>}
-        <li><NavLink to={i.para} end={i.fim} onClick={onEscolher}><Icone nome={i.icone} /><span>{i.rotulo}</span></NavLink></li>
+        <li>{i.fechado ? <span className="nav-fechado" aria-disabled="true" title="Conclua primeiro as etapas anteriores"><Icone nome={i.icone} /><span>{i.rotulo}</span></span>
+          : <NavLink to={i.para} end={i.fim} onClick={onEscolher}><Icone nome={i.icone} /><span>{i.rotulo}</span></NavLink>}</li>
       </Fragment>)}</ul>
     </nav>
   )
@@ -138,7 +144,8 @@ export function Layout({ perfil }: { perfil: Perfil }) {
   const ref = useFocoNoConteudo()
   const { pathname } = useLocation()
   const naMissao = perfil === 'inspector' ? pathname.match(/^\/inspector\/missoes\/([^/]+)/)?.[1] : undefined
-  const itens = perfil === 'inspector' ? itensInspector(naMissao ?? 'actual') : ITENS[perfil].filter((i) => !i.so || s.papel === i.so)
+  const etapas = useStore(etapasStore)
+  const itens = perfil === 'inspector' ? itensInspector(naMissao, etapas?.missaoId === naMissao ? etapas?.fechadas ?? [] : []) : ITENS[perfil].filter((i) => !i.so || s.papel === i.so)
   const ecra = useEcraActual(perfil === 'agricultor' ? [...itens, NOTIFICACOES] : itens)
   if (s.estado === 'a-verificar') return <main id="conteudo" className="principal pilha"><Carregando texto="A retomar a sessão…" /></main>
   if (s.estado !== 'autenticado') return <Navigate to="/entrar" replace />
