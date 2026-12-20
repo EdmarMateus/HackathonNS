@@ -17,7 +17,7 @@ namespace CadeLabs.Api.Controllers;
 [Route("api/v1/demo")]
 public class DemoController(IDemoService service) : ControllerBase
 {
-    /// <summary>Apólices [DEMO] nas 3 províncias do piloto: com seca, com excesso, sem evento e por começar. Apaga e recria.</summary>
+    /// <summary>Apólices [DEMO] nas províncias do piloto com culturas à venda (Huíla e Cuanza-Sul): com seca, com excesso, sem evento e por começar. Apaga e recria.</summary>
     [HttpPost("carteira")]
     public async Task<ActionResult<DemoCarteiraResponse>> Carteira(CancellationToken ct) =>
         Ok(await service.CriarCarteiraAsync(ct));

@@ -74,7 +74,7 @@ public class DemonstracoesObrigatoriasTests : IAsyncLifetime
         Assert.Equal(6, cot.Limites.Count); // seca e excesso, três níveis cada
         Assert.All(cot.Limites, n => Assert.Equal(Math.Round(cot.Capital * n.IndemnizacaoPct / 100m, 2), n.ValorAoa));
         Assert.Equal(Math.Round(cot.NormalMm!.Value * 0.45m, 0), Math.Round(cot.Limites.Single(n => n.Nome == "Seca severa").LimiteMm, 0));
-        Assert.Contains("anos teria recebido algo", cot.Risco!.Frase);
+        Assert.Contains("anos com dados teria recebido algo", cot.Risco!.Frase);
         Assert.Equal("sugerido pelo sistema", cot.Referencia!.Sugestao);
 
         // 3. Aceitar as condições e simular o pagamento do prémio.

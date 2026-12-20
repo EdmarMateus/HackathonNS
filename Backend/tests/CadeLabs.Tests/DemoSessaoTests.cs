@@ -71,6 +71,17 @@ public class DemoSessaoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Carteira_CriaAsOitoApolices()
+    {
+        var c = await Ler<DemoCarteiraResponse>(await Como("Gestor").PostAsync("/api/v1/demo/carteira", null));
+        Assert.Equal((8, 8), (c.Apolices, c.Itens.Count));
+        var i = c.Itens.ToDictionary(x => x.Codigo);
+        foreach (var (codigo, pct) in new[] { ("01", 50m), ("02", 0m), ("04", 100m), ("05", 0m), ("07", 50m) })
+            Assert.Equal((codigo, i[codigo].Capital * pct / 100m), (codigo, i[codigo].Indemnizacao));
+        Assert.All(new[] { "03", "06", "08" }, x => Assert.Null(i[x].Indemnizacao));
+    }
+
+    [Fact]
     public async Task Sessao_CenariosDuplicadoFalhaEReposicao()
     {
         var parcela = await ParcelaMarcadaAsync();

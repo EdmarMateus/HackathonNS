@@ -38,7 +38,6 @@ public record LocalDemo(Provincia Provincia, string Municipio, double Latitude, 
     /// <summary>A 1 km da estação INAMET do Dongo.</summary>
     public static readonly LocalDemo Dongo = new(Provincia.Huila, "Dongo", -14.5985, 15.7335);
     public static readonly LocalDemo CuanzaSul = new(Provincia.CuanzaSul, "Cela", -11.40, 15.12);
-    public static readonly LocalDemo IcoloEBengo = new(Provincia.IcoloEBengo, "Quiminha", -9.87, 14.27);
 
     public string Quadrado(decimal hectares)
     {

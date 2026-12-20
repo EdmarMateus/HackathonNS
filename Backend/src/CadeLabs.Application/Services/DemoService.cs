@@ -14,6 +14,7 @@ public class DemoService(IDadosReferenciaSeeder seeder, IDemoRepository demoRepo
     /// <param name="IndicePct">Chuva do período, em % da normal, se a campanha já terminou; nulo: apólice da próxima campanha.</param>
     private record Item(string Codigo, string Nome, LocalDemo Local, decimal Area, decimal? IndicePct, string Nota);
 
+    // Icolo e Bengo fica de fora: sem solo apto segundo o GGPN, nenhuma cultura se segura lá.
     private static readonly Item[] Carteira =
     [
         new("01", "Ana Mbala", LocalDemo.Huila, 3m, 55m, "Campanha anterior: seca moderada."),
@@ -22,8 +23,8 @@ public class DemoService(IDadosReferenciaSeeder seeder, IDemoRepository demoRepo
         new("04", "Marta Chilombo", LocalDemo.CuanzaSul, 2m, 40m, "Campanha anterior: seca severa."),
         new("05", "Pedro Muachissengue", LocalDemo.CuanzaSul, 1.5m, 110m, "Campanha anterior: chuva normal, sem indemnização."),
         new("06", "Rosa Kalunga", LocalDemo.CuanzaSul, 1.5m, null, "Próxima campanha: cobertura por começar."),
-        new("07", "Cooperativa Ngola", LocalDemo.IcoloEBengo, 10m, 165m, "Campanha anterior: excesso moderado em 10 ha."),
-        new("08", "António Kiala", LocalDemo.IcoloEBengo, 2m, null, "Próxima campanha: cobertura por começar.")
+        new("07", "Cooperativa Ngola", LocalDemo.Huila, 10m, 165m, "Campanha anterior: excesso moderado em 10 ha."),
+        new("08", "António Kiala", LocalDemo.Huila, 2m, null, "Próxima campanha: cobertura por começar.")
     ];
 
     public async Task<DemoCarteiraResponse> CriarCarteiraAsync(CancellationToken ct)
