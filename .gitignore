@@ -15,5 +15,3 @@ tools/.cache/
 tools/out/*
 !tools/out/qualidade.md
 __pycache__/
-
-
