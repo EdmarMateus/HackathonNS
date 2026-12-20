@@ -363,6 +363,10 @@
 @media (max-width: 1000px) { .avisos-ferramentas { grid-template-columns: 1fr auto; } .avisos-pesquisa { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .avisos-bloco { padding: 16px; } .avisos-ferramentas { grid-template-columns: minmax(0, 1fr); } }
 .avisos-pagina .lista-avisos { gap: 12px; }
+.relatorios-ferramentas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.relatorios-cabeca { justify-content: space-between; }
+.relatorios-ferramentas .avisos-pesquisa { flex: 1 1 260px; }
+@media (max-width: 560px) { .relatorios-ferramentas > label { flex: 1 1 100%; } }
 .avisos-pagina .lista-avisos li { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; gap: 14px; padding: 18px; border: 1px solid var(--linhas); border-radius: 14px; background: var(--superficie); box-shadow: 0 4px 14px rgb(19 58 40 / .035); }
 .avisos-pagina .lista-avisos li.nova { border-left: 3px solid var(--folha); background: #fcfefc; }
 .aviso-icone { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #e8f2e9; color: var(--folha); }
@@ -402,6 +406,12 @@
 .nossa-modal form > label input, .nossa-modal form > label select { width: 100%; }
 .nossa-modal-duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .nossa-modal-duas-colunas input { width: 100%; }
+.nossa-modal .campo > textarea { width: 100%; min-height: 120px; padding: 10px 12px; border: 1.5px solid #128849; border-radius: 12px; background: #f8f9f8; color: var(--tinta); font: inherit; font-size: .84rem; resize: vertical; }
+.nossa-modal form > label.caso-interna { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
+.nossa-modal form > label.caso-interna input { width: 18px; min-height: 18px; height: 18px; padding: 0; }
+.caso-pedido { max-height: 160px; margin: 0; padding: 12px 14px; overflow: auto; border-left: 3px solid var(--linhas); border-radius: 8px; background: #f3f6f3; font-size: .8rem; }
+.caso-pedido p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.caso-pedido small { color: var(--tinta-2); }
 .nossa-filtros .campo { margin: 0; }
 .nossa-filtros .campo-caixa { min-height: 42px; }
 .nossa-filtros .campo-caixa > .icone { margin-left: 10px; color: var(--tinta-2); }
@@ -420,7 +430,7 @@
 .nossa-tabela-bloco { display: grid; gap: 13px; padding: 18px; }
 .nossa-tabela-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .nossa-tabela-cabeca h2 { margin: 4px 0 0; font-size: 1rem; }
-.nossa-tabela-cabeca > a { color: var(--nossa-verde); font-size: .74rem; font-weight: 700; white-space: nowrap; }
+.nossa-tabela-cabeca > a:not(.botao) { color: var(--nossa-verde); font-size: .74rem; font-weight: 700; white-space: nowrap; }
 .nossa-tabela-bloco .tabela thead th { border-bottom: 1px solid var(--linhas); font-size: .7rem; }
 .nossa-tabela-bloco .tabela tbody tr:nth-child(even) { background: #f7f9f7; }
 .nossa-tabela-bloco .tabela td { vertical-align: middle; }
@@ -434,9 +444,12 @@
 .nossa-linha-detalhe strong { font-size: .74rem; }
 .nossa-linha-detalhe a { color: var(--nossa-verde); font-size: .72rem; font-weight: 700; }
 .nossa-mini-metricas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.nossa-mini-metricas article { display: grid; gap: 6px; min-width: 0; padding: 18px; border: 1px solid var(--linhas); border-radius: 14px; background: var(--superficie); }
-.nossa-mini-metricas article > span, .nossa-mini-metricas article > small { color: var(--tinta-2); font-size: .74rem; }
-.nossa-mini-metricas article > strong { font-size: 1.35rem; overflow-wrap: anywhere; }
+.cartao-valor { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 13px; min-width: 0; padding: 18px; border: 1px solid var(--linhas); border-radius: 14px; background: var(--superficie); }
+.cartao-valor > div { display: grid; gap: 5px; min-width: 0; }
+.cartao-valor > div > span, .cartao-valor > div > small { color: var(--tinta-2); font-size: .74rem; }
+.cartao-valor > div > strong { font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+.nossa-detalhes-grelha .cartao-valor { display: grid; gap: 10px; padding: 12px; border-radius: 10px; }
+.nossa-detalhes-grelha .cartao-valor > div > strong { font-size: .88rem; }
 .nossa-nota { display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid #efd7a7; border-radius: 10px; background: #fff8eb; color: #805719; font-size: .74rem; }
 .nossa-nota > .icone { flex: none; }
 .nossa-hero-financeiro { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 96px; padding: 20px 24px; border-radius: 14px; background: linear-gradient(110deg, #073f30, #236044); color: #fff; }

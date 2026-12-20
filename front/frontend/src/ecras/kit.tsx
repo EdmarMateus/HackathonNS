@@ -94,9 +94,20 @@ export function Campos({ itens }: { itens: [string, ReactNode][] }) {
   return <dl className="contexto">{itens.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? '—'}</dd></div>)}</dl>
 }
 
-/** Métricas curtas no topo de um ecrã. */
-export function Metricas({ itens }: { itens: { rotulo: string; valor: ReactNode; nota?: ReactNode }[] }) {
-  return <div className="nossa-mini-metricas">{itens.map((i) => <article key={i.rotulo}><span>{i.rotulo}</span><strong>{i.valor}</strong>{i.nota && <small>{i.nota}</small>}</article>)}</div>
+export type TomCartao = 'folha' | 'terra' | 'azul' | 'violeta' | 'ambar' | 'coral'
+export type Cartao = { rotulo: string; valor: ReactNode; nota?: ReactNode; icone: NomeIcone; tom?: TomCartao }
+
+/** Quadrado colorido com o ícone de um cartão de valor. */
+export function IconeCartao({ nome, tom = 'folha' }: { nome: NomeIcone; tom?: TomCartao }) {
+  return <i className={`nossa-destaque-icone ${tom}`}><Icone nome={nome} tamanho={24} /></i>
+}
+
+/** Cartões de rótulo e valor. O ícone é obrigatório e segue o assunto do cartão; a cor nunca é a única pista. */
+export function Metricas({ itens, className = 'nossa-mini-metricas' }: { itens: Cartao[]; className?: string }) {
+  return <div className={className}>{itens.map((i) => <article className="cartao-valor" key={i.rotulo}>
+    <IconeCartao nome={i.icone} tom={i.tom} />
+    <div><span>{i.rotulo}</span><strong>{i.valor}</strong>{i.nota && <small>{i.nota}</small>}</div>
+  </article>)}</div>
 }
 
 export function Separadores<K extends string>({ abas, activa, onMudar }: { abas: [K, string][]; activa: K; onMudar: (k: K) => void }) {

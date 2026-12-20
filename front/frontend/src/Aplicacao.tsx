@@ -69,6 +69,7 @@ const router = createBrowserRouter([
           { path: 'casos', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Casos }) },
           { path: 'casos/:id', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).CasoDetalhe }) },
           { path: 'missoes', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Missoes }) },
+          { path: 'missoes/nova', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).NovaMissao }) },
           { path: 'relatorios', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).RelatoriosEquipa }) },
           ...(DEMO_ACTIVA ? [{ path: 'demo', lazy: async () => ({ Component: (await import('./ecras/demo/Demo')).Demo }) }] : []),
         ],
