@@ -27,7 +27,7 @@ export function Publica() {
           <div className="publica-hero-texto">
             <p className="entrada-kicker">SEGURO AGRÍCOLA PARAMÉTRICO · ANGOLA</p>
             <h1 id="t-hero">Seguro de chuva que paga pela chuva medida.</h1>
-            <p className="publica-sub">Para agricultores: quando a chuva medida na sua zona fica abaixo do normal, o seguro calcula o valor a receber pela regra da apólice. Sem vistoria para decidir, sem papelada para provar a perda.</p>
+            <p className="publica-sub">Para agricultores: quando a chuva medida na sua zona fica abaixo do normal, o seguro calcula o valor a receber pela regra da apólice.</p>
             <div className="publica-cta">
               <Link className="botao botao-grande botao-milho" to="/criar-conta">Criar conta de agricultor <Icone nome="avancar" /></Link>
               <Link className="botao botao-grande botao-sec botao-claro" to="/entrar">Já tenho conta</Link>
