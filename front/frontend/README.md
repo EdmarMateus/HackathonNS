@@ -1,34 +1,21 @@
 # Front: seguro paramétrico de chuva (NOSSA)
 
-React 19 + Vite + TypeScript + react-router 7. São três perfis, escolhidos na entrada ("só na demonstração"): Agricultor, Funcionário NOSSA e Inspector.
+React 19 + Vite + TypeScript + react-router 7. Há três áreas, conforme o perfil da conta com que se entra: Agricultor, NOSSA (Gestor e Operador) e Inspector.
 
 ## Correr
 
+Precisa de Node.js 22.12 ou superior da série 22, ou Node.js 24. A instalação completa, com API, base de dados e primeira conta, está no [README da raiz](../../README.md#instalação-rápida).
+
 ```bash
 npm ci
-npm run dev        # http://localhost:5173; usa a API dev do Render, não precisa de BD local
+cp .env.example .env.local
+npm run dev        # http://localhost:5173
 ```
 
-O servidor gratuito do Render pode estar a dormir. A app mostra "A acordar o servidor, pode demorar até 1 minuto" e repete sozinha. Na consola demo (Ctrl+Shift+D) há o botão **Acordar servidor**. Se a API/BD remota estiver indisponível, os ecrãs apresentam o erro de carregamento e continuam navegáveis; dados e acções que dependem do servidor ficam indisponíveis até a ligação voltar.
+- **Com a API local:** em `.env.local`, preencha `API_PROXY_ALVO=http://localhost:5003` e deixe `VITE_API_URL` vazio.
+- **Sem configurar nada:** o Vite usa a API de desenvolvimento partilhada, no Render. Não precisa de base local, mas o que gravar fica visível para a equipa. O servidor gratuito pode estar a dormir e demorar cerca de um minuto a responder.
 
-## Back local
-
-```bash
-cd ../../Backend/src/CadeLabs.Api
-ConnectionStrings__Default='Host=localhost;Database=cadelabs;Username=postgres;Password=…' \
-Database__ApplyMigrationsOnStartup=true dotnet run   # http://localhost:5003
-```
-
-Depois, no front, crie `.env.local` com `API_PROXY_ALVO=http://localhost:5003` (veja `.env.example`). Sem essa variável, o proxy do Vite usa a API dev publicada; assim não precisas de iniciar backend nem BD locais.
-
-## Modo contingência (sem servidor)
-
-Liga-se de três maneiras:
-- `VITE_USE_MOCK=1` no `.env.local`;
-- o endereço `http://localhost:5173/?mock=1` (e `?mock=0` desliga);
-- o interruptor **Modo contingência** na consola demo.
-
-Todos os cenários (A, B, B2, C e carteira) correm em memória e ficam guardados no navegador. A faixa "Dados de exemplo, sem ligação ao servidor" está sempre visível.
+Se a API estiver indisponível, os ecrãs mostram o erro de carregamento. Não há modo com dados de exemplo.
 
 ## Verificar
 
@@ -40,11 +27,13 @@ npm run build && npm run lint && npm test
 
 | Pasta | Conteúdo |
 |---|---|
-| `src/api` | `http.ts` (espera longa, repetição, cabeçalhos X-Demo), `client.ts` (servidor), `adaptadores.ts` (DTOs do back → ecrã), `mock/` (contingência), `tipos.ts` |
-| `src/dominio` | calculadoras puras (prémio, severidade, regra dos 80%), formatos pt-AO, fórmulas e indicadores, com testes de casos de ouro |
-| `src/componentes` | pluviómetro, gráfico com tabela, estados, badges, consola demo |
-| `src/perfis/{agricultor,nossa,inspector}` | ecrãs |
-| `src/estado` | sessão, modo e estado do servidor (localStorage com try/catch) |
+| `src/api` | `http.ts` (espera longa, repetição), `servicos.ts` (chamadas por área), `openapi-tipos.ts` (gerado de `docs/openapi.json` com `npm run gerar:tipos`) |
+| `src/dominio` | cálculos e formatos puros, com testes |
+| `src/componentes` | peças comuns: mapa, gráficos, diálogos, estados |
+| `src/ecras/{agricultor,nossa,inspector,demo}` | ecrãs |
+| `src/perfis` | entrada, menus e página pública |
+| `src/campo` | trabalho do inspector sem rede: cópia local e fila de envio |
+| `src/estado` | sessão e estado do servidor |
 
 Mais informação:
 - `../../docs/DESIGN_FRONT.md`: direcção de design;

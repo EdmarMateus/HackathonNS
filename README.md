@@ -4,7 +4,60 @@ Plataforma de seguro paramétrico de chuva para a NOSSA Seguros. O repositório 
 
 Esta aplicação é um protótipo de apoio operacional. As decisões de cobertura dependem da qualidade e homologação das fontes configuradas; não usar dados de demonstração como decisão real.
 
-## Frontend em desenvolvimento com Docker 
+## Instalação rápida
+
+Do zero até entrar como Gestor, com tudo no seu computador. Os comandos são para bash; em PowerShell, use `$env:NOME='valor'` em vez de `export NOME='valor'`.
+
+**1. Obter o código**
+
+```bash
+git clone https://github.com/EdmarMateus/HackathonNS.git
+cd HackathonNS
+```
+
+**2. Criar a base de dados.** Com Docker:
+
+```bash
+docker run -d --name cadelabs-pg -p 5432:5432 -e POSTGRES_PASSWORD='ESCOLHA_UMA_SENHA' -e POSTGRES_DB=cadelabs postgres:16
+```
+
+Se já tem PostgreSQL instalado, basta `createdb -U postgres cadelabs`.
+
+**3. Iniciar a API**, na raiz do repositório:
+
+```bash
+export DATABASE_URL='Host=localhost;Port=5432;Database=cadelabs;Username=postgres;Password=ESCOLHA_UMA_SENHA;SSL Mode=Prefer'
+export Database__ApplyMigrationsOnStartup=true
+export Autenticacao__GestorInicial__Email='gestor@exemplo.ao'
+export Autenticacao__GestorInicial__PalavraPasse='ESCOLHA_OUTRA_SENHA'
+dotnet run --project Backend/src/CadeLabs.Api/CadeLabs.Api.csproj
+```
+
+A palavra-passe do Gestor precisa de 10 caracteres ou mais e não pode ser uma palavra comum. O primeiro arranque cria as tabelas, os dados de referência e a conta do Gestor, e depois importa as séries do INAMET. Deixe este terminal aberto.
+
+**4. Iniciar o frontend**, noutro terminal:
+
+```bash
+cd front/frontend
+npm ci
+cp .env.example .env.local
+```
+
+Em `.env.local`, preencha `API_PROXY_ALVO=http://localhost:5003` e deixe `VITE_API_URL` vazio. Depois:
+
+```bash
+npm run dev
+```
+
+> Sem `API_PROXY_ALVO` nem `VITE_API_URL`, o frontend liga-se à **API de desenvolvimento partilhada** no Render: o que gravar fica visível para a equipa.
+
+**5. Confirmar que ficou bem**
+
+- <http://localhost:5003/health/ready> responde 200. Enquanto a base é preparada, responde 503.
+- <http://localhost:5173/> abre, e entra com o email e a palavra-passe do passo 3.
+- Em **Dados climáticos → Fontes de dados** aparecem as 13 estações do INAMET. A importação continua depois de a API abrir: se faltarem, espere um pouco e actualize a página.
+
+Se algo falhar, veja [Problemas comuns](#problemas-comuns).
 
 ## Estrutura
 
@@ -18,60 +71,82 @@ Esta aplicação é um protótipo de apoio operacional. As decisões de cobertur
 
 - Git.
 - .NET SDK 8.
-- Node.js e npm compatíveis com a versão de Vite fixada em `front/frontend/package-lock.json` (Node 22+ recomendado).
-- PostgreSQL 14+ acessível para executar a API.
-- Docker Desktop/Engine e Docker Compose, apenas se preferir o frontend em contentor.
+- Node.js 22.12 ou superior da série 22, ou Node.js 24, com npm.
+- PostgreSQL 14+ para executar a API (instalado ou em Docker).
+- Docker com Docker Compose, só para correr o PostgreSQL, a API ou o frontend em contentores.
 
-## Executar o frontend
+## Contas e perfis
 
-### Com Node.js
+- **Gestor inicial:** criado no arranque, só se ainda não existir nenhum Gestor, com `Autenticacao__GestorInicial__Email` e `Autenticacao__GestorInicial__PalavraPasse`.
+- **Sem essas variáveis, em desenvolvimento:** a API cria `gestor@cadelabs.local` com uma palavra-passe aleatória, escrita **uma só vez** no log (procure `Gestor de desenvolvimento criado`). Nos outros ambientes não cria nenhuma conta.
+- **Uma conta por perfil, para demonstração:** antes de iniciar a API, defina também:
 
-```bash
-cd front/frontend
-npm ci
-cp .env.example .env.local
-```
+  ```bash
+  export Autenticacao__Demo__Activo=true
+  export Autenticacao__Demo__PalavraPasse='ESCOLHA_UMA_SENHA'
+  ```
 
-Edite `.env.local`: para usar a API local, defina `VITE_API_URL=http://localhost:5003`; para usar a API de desenvolvimento, indique a URL disponibilizada pela equipa. Não coloque credenciais neste ficheiro nem o versione. Depois:
+  Cria `cliente@`, `gestor@`, `operador@` e `inspector@demo.cadelabs.local`, todas com essa palavra-passe (10 caracteres ou mais).
 
-```bash
-npm run dev
-```
+**Ecrã de demonstração:** precisa de `DEMO_ENABLED=true` na API e de `VITE_DEMO=1` em `front/frontend/.env.local`. Só o Gestor o vê. O guião está em [`docs/DEMO.md`](docs/DEMO.md). Não ligue as contas nem o ecrã de demonstração em produção.
 
-Abra <http://localhost:5173/>. `npm run build` executa a verificação de tipos e gera `dist/`; `npm run lint` executa o linter.
+## Outras formas de executar
 
-### Com Docker Compose
+### Ligar o frontend à API
+
+| Variável em `.env.local` | Quando usar |
+|---|---|
+| `API_PROXY_ALVO=http://localhost:5003` | `npm run dev` com a API local. O Vite encaminha os pedidos, sem problemas de CORS. |
+| `VITE_API_URL=http://localhost:5003` | Frontend em Docker com a API local em desenvolvimento: o browser chama a API directamente. |
+| `VITE_API_URL=https://…` | Build publicado. É obrigatória no ambiente do deploy. |
+
+Se `VITE_API_URL` estiver preenchida, `API_PROXY_ALVO` não tem efeito. Reinicie o Vite depois de mudar o ficheiro. Não ponha segredos em variáveis `VITE_`: ficam visíveis no JavaScript publicado.
+
+### Frontend com Docker Compose
 
 ```bash
 cd front
 docker compose up --build
 ```
 
-Abra <http://localhost:5173/>. Este Compose só arranca o Vite; a API e a base de dados têm de estar acessíveis separadamente. Para parar: `docker compose down`.
+Só arranca o Vite, em <http://localhost:5173/>. A API e a base correm à parte. Para parar: `docker compose down`.
 
-## Executar a API localmente
+### API com Docker
 
-1. Crie uma base PostgreSQL vazia (por exemplo, `cadelabs`) e confirme host, porta, utilizador e palavra-passe.
-2. Configure a ligação fora do repositório. A API aceita `DATABASE_URL` ou `ConnectionStrings:Default`. Exemplo para bash, apenas na sessão local:
+A partir da raiz do repositório, com o contentor `cadelabs-pg` do passo 2:
 
-   ```bash
-   export DATABASE_URL='Host=localhost;Port=5432;Database=cadelabs;Username=SEU_UTILIZADOR;Password=SUA_SENHA;SSL Mode=Prefer'
-   export Database__ApplyMigrationsOnStartup=true
-   ```
+```bash
+docker build -f Backend/Dockerfile -t cadelabs-api .
+docker network create cadelabs
+docker network connect cadelabs cadelabs-pg
+docker run --rm --name cadelabs-api --network cadelabs -p 5003:8080 \
+  -e ASPNETCORE_ENVIRONMENT=Staging \
+  -e DATABASE_URL='Host=cadelabs-pg;Port=5432;Database=cadelabs;Username=postgres;Password=ESCOLHA_UMA_SENHA;SSL Mode=Prefer' \
+  -e Autenticacao__GestorInicial__Email='gestor@exemplo.ao' \
+  -e Autenticacao__GestorInicial__PalavraPasse='ESCOLHA_OUTRA_SENHA' \
+  cadelabs-api
+```
 
-   Substitua os marcadores pelos seus valores locais. Nunca grave a ligação completa, tokens ou passwords no Git, em screenshots ou logs.
+`Staging` aplica as migrações sozinho. Fora de desenvolvimento a API recusa pedidos directos de `localhost` (CORS), por isso ligue o frontend com `API_PROXY_ALVO`.
 
-3. Inicie a API:
+### Publicação
 
-   ```bash
-   dotnet run --project Backend/src/CadeLabs.Api/CadeLabs.Api.csproj
-   ```
+O `render.yaml` descreve a base e as APIs de `dev` e `main` no Render; o frontend é publicado na Vercel com `VITE_API_URL`. Em `Production` as migrações **não** correm no arranque, a não ser com `Database__ApplyMigrationsOnStartup=true`. No Render, use a ligação interna da base; fora dele, a externa.
 
-   A API escuta em <http://localhost:5003>. O arranque aplica migrações e dados de referência se `Database__ApplyMigrationsOnStartup=true`. Para desligar esta opção, use `false` depois de preparar a base por outro processo.
+## Problemas comuns
 
-4. Configure `front/frontend/.env.local` com `VITE_API_URL=http://localhost:5003` e inicie o frontend. Verifique `/health` e `/swagger` na API; o Swagger pode estar desactivado conforme o ambiente/configuração.
-
-Em PowerShell, use `$env:DATABASE_URL` e `$env:Database__ApplyMigrationsOnStartup` em vez de `export`. Em Render, use o campo de ambiente do serviço e uma URL interna da base; não use a URL interna fora da rede Render.
+| O que acontece | O que fazer |
+|---|---|
+| `Base de dados não configurada` | Falta `DATABASE_URL` no terminal onde corre a API. As variáveis com `export` perdem-se ao fechar o terminal. |
+| A API responde 503 `A_INICIAR` durante muito tempo | A base não responde ou a ligação está errada. O log diz em que etapa falhou; a API volta a tentar sozinha. |
+| Erros de tabelas inexistentes | Reinicie com `Database__ApplyMigrationsOnStartup=true`. |
+| Não sei a palavra-passe do Gestor | Numa base local sem dados a guardar, apague-a, crie-a de novo e arranque com as variáveis `Autenticacao__GestorInicial__*`. Mudá-las não altera uma conta que já existe. |
+| O Gestor não foi criado | Procure `GestorInicial ignorado` no log: a palavra-passe não cumpre as regras. |
+| Não há estações do INAMET | Com `dotnet run`, a importação só corre se o host da base for `localhost`, `127.0.0.1` ou `::1`, para não escrever numa base remota. |
+| Porta 5432 ocupada | Mude a porta do contentor (`-p 5433:5432`) e use `Port=5433` em `DATABASE_URL`. |
+| Porta 5003 ocupada | Junte `--urls http://localhost:5010` ao `dotnet run` e mude `API_PROXY_ALVO`. |
+| O frontend mostra dados que não são meus | Está ligado à API partilhada: preencha `API_PROXY_ALVO` e reinicie o Vite. |
+| A versão do .NET não é encontrada | Instale o SDK 8. `dotnet --list-sdks` mostra as versões instaladas. |
 
 ## Fluxo dos dados de chuva
 
@@ -98,7 +173,7 @@ O código já permite comparar duas fontes por região e período. A comparaçã
 
 - Segredos ficam em variáveis locais/secret manager do fornecedor, nunca em `.env` versionado, código-fonte, documentação ou commits.
 - Frontend: `VITE_API_URL` (URL pública da API).
-- Backend: `DATABASE_URL` ou `ConnectionStrings:Default`; opções externas usam secções como `FontesExternas__Era5Activo`.
+- Backend: `DATABASE_URL` ou `ConnectionStrings:Default` (a primeira tem prioridade). Nunca grave a ligação, tokens ou palavras-passe no Git, em capturas de ecrã ou em logs. Opções externas usam secções como `FontesExternas__Era5Activo`.
 - `X-Demo-Perfil` e modos de demonstração destinam-se apenas a Development/Testing; não os active em produção.
 - Consulte [`docs/seguranca.md`](docs/seguranca.md), [`docs/dados/FONTES-DADOS.md`](docs/dados/FONTES-DADOS.md) e [`docs/datasets-nossa.md`](docs/datasets-nossa.md) antes de carregar dados institucionais.
 
@@ -108,15 +183,15 @@ O código já permite comparar duas fontes por região e período. A comparaçã
 - [`docs/dados/FONTES-DADOS.md`](docs/dados/FONTES-DADOS.md) — papéis, qualidade e fontes.
 - [`docs/FECHO-DADOS.md`](docs/FECHO-DADOS.md) — decisões de implementação.
 - [`tools/README.md`](tools/README.md) — planeamento e execução da extracção de séries.
-- [`Backend/README.md`](Backend/README.md) e [`front/frontend/README.md`](front/frontend/README.md) — instruções específicas dos componentes.
+- [`front/frontend/README.md`](front/frontend/README.md) — frontend: comandos e estrutura.
+- [`docs/API.md`](docs/API.md) — endpoints da API.
 
 ## Verificações disponíveis
 
 ```bash
 dotnet build Backend/CadeLabs.sln
 dotnet test Backend/CadeLabs.sln
-cd front/frontend && npm run build && npm run lint
+cd front/frontend && npm run build && npm run lint && npm test
 ```
-
 
 Testes com serviços externos/rede podem exigir configuração adicional. Os comandos acima são sugestões; os resultados só devem ser reportados depois de os executar no ambiente correspondente.
