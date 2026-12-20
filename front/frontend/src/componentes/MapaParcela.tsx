@@ -4,7 +4,7 @@ import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { provinciaEm, type LimitesPiloto, type Vertice } from '../dominio/geometria'
 import { PROVINCIAS_MVP_OPCOES } from '../dominio/mvp'
-import { MAPA_RUAS, MAPA_SATELITE } from '../dominio/mosaicos'
+import { MAPA_RUAS, MAPA_SATELITE, ZOOM_MAX_RUAS, ZOOM_MAX_SATELITE } from '../dominio/mosaicos'
 
 const COR = '#f2b134'
 const CORES: Record<string, string> = { Huila: '#e4572e', CuanzaSul: '#2e86de', IcoloEBengo: '#9b59b6' }
@@ -37,8 +37,9 @@ export function MapaParcela({ vertices, onMudar, onFora, limites, provincia, est
   useEffect(() => {
     if (!caixa.current) return
     const m = L.map(caixa.current, { minZoom: 6, maxBoundsViscosity: 1, doubleClickZoom: false }).setView(ANGOLA, 6)
-    const ruas = L.tileLayer(MAPA_RUAS, { maxZoom: 19, attribution: '© OpenStreetMap' })
-    const satelite = L.tileLayer(MAPA_SATELITE, { maxZoom: 19, attribution: 'Imagem © Esri, Maxar, Earthstar Geographics' }).addTo(m)
+    // O mapa trava no zoom máximo da camada visível: o botão + desliga-se e, ao mudar de camada, recua se for preciso.
+    const ruas = L.tileLayer(MAPA_RUAS, { maxZoom: ZOOM_MAX_RUAS, attribution: '© OpenStreetMap' })
+    const satelite = L.tileLayer(MAPA_SATELITE, { maxZoom: ZOOM_MAX_SATELITE, attribution: 'Imagem © Esri, Maxar, Earthstar Geographics' }).addTo(m)
     L.control.layers({ Satélite: satelite, Mapa: ruas }, undefined, { collapsed: false }).addTo(m)
     L.control.scale({ imperial: false }).addTo(m)
     fundo.current = L.layerGroup().addTo(m)
@@ -74,7 +75,7 @@ export function MapaParcela({ vertices, onMudar, onFora, limites, provincia, est
   useEffect(() => {
     const m = mapa.current, v = actual.current.vertices
     if (!m) return
-    if (v.length > 2) { m.fitBounds(L.latLngBounds(v.map((p) => [p.lat, p.lon])), { padding: [40, 40], maxZoom: 17, animate: false }); return }
+    if (v.length > 2) { m.fitBounds(L.latLngBounds(v.map((p) => [p.lat, p.lon])), { padding: [40, 40], maxZoom: ZOOM_MAX_SATELITE, animate: false }); return }
     const anel = limites?.features.find((f) => f.properties.provincia === provincia)?.geometry.coordinates[0]
     if (anel && v.length === 0 && !centroInicial.current) m.fitBounds(L.latLngBounds(anel.map(([lon, lat]) => [lat, lon] as L.LatLngTuple)), { animate: false })
   }, [limites, provincia])

@@ -6,7 +6,7 @@ import type { MissaoResponse } from '../../api/openapi-tipos'
 import { Icone } from '../../componentes/Icone'
 import { podeAbrir, type Etapa } from '../../campo/etapas'
 import { filaCampo, type ItemFila, type OperacaoCampo } from '../../campo/fila'
-import { mosaicosEmVolta, MAPA_RUAS, MAPA_SATELITE, paraPixeis } from '../../dominio/mosaicos'
+import { mosaicosEmVolta, MAPA_RUAS, MAPA_SATELITE, paraPixeis, ZOOM_MAX_RUAS, ZOOM_MAX_SATELITE } from '../../dominio/mosaicos'
 import { dadosMudaram } from '../../estado/dados'
 import { plural } from '../kit'
 
@@ -77,13 +77,14 @@ export function DiaMes({ iso, tom }: { iso?: string | null; tom: 'folha' | 'milh
 /** O que conta para as etapas: tudo o que está guardado, menos o que o servidor recusou. */
 export const operacoesValidas = (fila: ItemFila[], missaoId?: string) => fila.filter((i) => i.missaoId === missaoId && i.estado !== 'rejeitada')
 
-const ZOOM = { inicial: 15, min: 6, max: 18 }
+const ZOOM = { inicial: 15, min: 6 }
 
 /** Minimapa centrado nas coordenadas da fazenda; mostra também o ponto da chegada, quando existe. */
 export function MapaMissao({ missao }: { missao: MissaoResponse }) {
   const online = useOnline()
   const [zoom, setZoom] = useState(ZOOM.inicial)
   const [satelite, setSatelite] = useState(true)
+  const zoomMax = satelite ? ZOOM_MAX_SATELITE : ZOOM_MAX_RUAS
   const l = missao.parcela?.localizacao
   const fazenda = missao.parcela?.nomeFazenda ?? 'Fazenda'
   if (l?.latitude == null || l.longitude == null) return <div className="inspector-mapa inspector-mapa-vazio" role="note">
@@ -100,8 +101,8 @@ export function MapaMissao({ missao }: { missao: MissaoResponse }) {
     {chegada && <span className="inspector-mapa-chegada" style={a(chegada.x - meio.x, chegada.y - meio.y)} title="Onde registou a chegada" />}
     <span className="inspector-mapa-pino"><Icone nome="localizacao" tamanho={18} /></span>
     <div className="inspector-mapa-botoes">
-      <button type="button" onClick={() => setSatelite(!satelite)}>{satelite ? 'Ver ruas' : 'Ver satélite'}</button>
-      <button type="button" aria-label="Aproximar" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + 1)}>+</button>
+      <button type="button" onClick={() => { if (!satelite) setZoom(Math.min(zoom, ZOOM_MAX_SATELITE)); setSatelite(!satelite) }}>{satelite ? 'Ver ruas' : 'Ver satélite'}</button>
+      <button type="button" aria-label="Aproximar" disabled={zoom >= zoomMax} onClick={() => setZoom(zoom + 1)}>+</button>
       <button type="button" aria-label="Afastar" disabled={zoom <= ZOOM.min} onClick={() => setZoom(zoom - 1)}>−</button>
     </div>
     <div className="inspector-mapa-rodape">

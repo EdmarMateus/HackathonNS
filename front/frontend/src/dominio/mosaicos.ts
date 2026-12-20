@@ -3,6 +3,9 @@ import type { Vertice } from './geometria'
 
 export const MAPA_RUAS = import.meta.env.VITE_MAPA_RUAS || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const MAPA_SATELITE = import.meta.env.VITE_MAPA_SATELITE || 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+/** Zoom máximo com imagem. No piloto, a Esri só tem satélite até ao 17 (escala de 100 m); acima disso devolve um aviso em vez da imagem. */
+export const ZOOM_MAX_SATELITE = 17
+export const ZOOM_MAX_RUAS = 19
 export const LADO = 256
 
 /** Píxeis do mundo inteiro neste zoom, com origem no canto noroeste. */
