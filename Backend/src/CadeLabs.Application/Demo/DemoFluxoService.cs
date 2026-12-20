@@ -11,6 +11,7 @@ using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Demo;
 
@@ -28,7 +29,10 @@ public enum CenarioFluxo
     /// <summary>O mesmo evento pedido duas vezes → o segundo pedido é ignorado e registado como duplicado.</summary>
     EventoDuplicado = 5,
     /// <summary>Oito dias seguidos sem dados da estação → Operador, com o motivo.</summary>
-    FalhaDeDados = 6
+    FalhaDeDados = 6,
+    /// <summary>Houve prejuízo, mas a chuva recebida não chegava ao limite. O agricultor reclama antes da decisão, a NOSSA descobre 8 dias de leituras
+    /// erradas e anula-os → Operador decide à mão se paga.</summary>
+    PrejuizoAnaliseManual = 7
 }
 
 /// <summary>Lavra de demonstração: um quadrado com a área pedida à volta do ponto. Pontos escolhidos em zonas vendáveis (taxa até 12 %).</summary>
@@ -94,6 +98,8 @@ public class DemoFluxoService(
 
     private const decimal ExcessoFinalPct = 165m;
     private const int DiasDeFalha = 8;
+    /// <summary>Índice que as leituras erradas davam: entre a seca ligeira (75 %) e o normal, por isso não pagava.</summary>
+    private const decimal IndiceRecebidoPct = 80m;
 
     public async Task<DemoFluxoResponse> CorrerAsync(CenarioFluxo cenario, CancellationToken ct)
     {
@@ -104,7 +110,7 @@ public class DemoFluxoService(
         await demoRepository.RemoverAgricultoresDemoAsync([email], ct);
 
         var local = (await riscos.EstacoesComSerieAsync(ct)).FirstOrDefault(e => e.Codigo == Estacao);
-        var (agricultorId, propostaId, apolice) = await EmitirAsync(new($"[DEMO] Fluxo {cenario}", email, $"DEMOF{(int)cenario:000}", $"92300010{(int)cenario}"),
+        var (agricultorId, propostaId, apolice) = await EmitirAsync(new($"{MarcaDemo.AgricultorCaso}{cenario}", email, $"DEMOF{(int)cenario:000}", $"92300010{(int)cenario}"),
             local is null ? LocalDemo.Huila : LocalDemo.Dongo, 2m, true, ct, local is null ? null : Ano(cenario));
         var c = apolice.Condicoes!;
         var real = local is null ? null : await riscos.SerieDiariaAsync(local.Id, c.PeriodoInicio, c.PeriodoFim, ct);
@@ -118,6 +124,7 @@ public class DemoFluxoService(
         Task<EventoSinistroResponse> Final() => Avaliar(ficticia ? new(fim, serie, 1m, "chuva fictícia") : new(fim));
 
         var lista = new List<EventoSinistroResponse>();
+        var historia = "";
         switch (cenario)
         {
             case CenarioFluxo.Seca:
@@ -139,16 +146,34 @@ public class DemoFluxoService(
                 break;
             case CenarioFluxo.Divergencia:
                 lista.Add(await Avaliar(new(fim, serie, 1.6m, "a fonte de confirmação é fictícia: 60 % acima da principal")));
-                await CasoEMissaoAsync(agricultorId, apolice, lista[0], ct);
+                await CasoEMissaoAsync(agricultorId, apolice, lista[0], $"Fontes divergentes no evento {lista[0].Referencia}",
+                    "A fonte decisora e a de confirmação não concordam sobre a chuva da janela: é preciso confirmar no campo antes de decidir.",
+                    TipoCaso.Outro, OrigemCaso.Sistema, "Sistema", PerfilActor.Sistema, ct);
                 break;
             case CenarioFluxo.EventoDuplicado:
                 lista.Add(await PagarAsync(await Final(), ct));
                 lista.Add(await eventos.GerarAsync(new GerarEventoRequest(apolice.Id), ct)); // o pedido repetido
                 break;
             case CenarioFluxo.FalhaDeDados:
-                var inicioFalha = c.PeriodoInicio.AddDays(70);
-                var comFalha = serie.Where(x => x.Key < inicioFalha || x.Key >= inicioFalha.AddDays(DiasDeFalha)).ToDictionary(x => x.Key, x => x.Value);
+                var (inicioFalha, comFalha) = SemDias(c, serie);
                 lista.Add(await Avaliar(new(fim, comFalha, ficticia ? 1m : null, $"retirados {DiasDeFalha} dias seguidos à série, a partir de {inicioFalha:yyyy-MM-dd}")));
+                break;
+            case CenarioFluxo.PrejuizoAnaliseManual:
+                // A campanha só se decide uma vez (A.5): a reclamação e a correcção das leituras vêm antes da decisão, dentro do prazo de consolidação.
+                var (inicioErro, semErro) = SemDias(c, serie);
+                var limiteSeca = c.Tabela().Seca.First().LimitePct;
+                await dadosQualidade.AddIndiceAsync(new Domain.Entities.IndiceVegetacao
+                {
+                    IdExterno = $"DEMO-{apolice.ParcelaId:N}", Data = c.PeriodoFim.AddDays(-30), Valor = 0.28m, Anomalia = -0.25m, ResolucaoMetros = 10,
+                    Provincia = c.Parcela.Provincia, ParcelaId = apolice.ParcelaId, Fonte = CatalogoFontes.Simulada, RecebidoEm = clock.AgoraUtc
+                }, ct);
+                await unitOfWork.SaveChangesAsync(ct);
+                historia = $"Com as leituras recebidas o índice era {IndiceRecebidoPct:0} % e a seca só paga abaixo de {limiteSeca:0.##} %: não havia indemnização. " +
+                    $"O agricultor reclamou da perda. A análise encontrou {DiasDeFalha} dias de leituras erradas, a partir de {inicioErro.ToData()}, e anulou-os.";
+                lista.Add(await Avaliar(new(fim, semErro, ficticia ? 1m : null, $"caso simulado. {historia}")));
+                await CasoEMissaoAsync(agricultorId, apolice, lista[0], "Perdi a colheita e não há indemnização",
+                    $"O milho secou e perdi a maior parte da lavra. {historia} O Operador decide depois da visita ao campo.",
+                    TipoCaso.Reclamacao, OrigemCaso.Agricultor, $"{MarcaDemo.AgricultorCaso}{cenario}", PerfilActor.Agricultor, ct);
                 break;
             default:
                 lista.Add(await Final());
@@ -156,7 +181,7 @@ public class DemoFluxoService(
         }
 
         var evento = lista[^1];
-        var mensagem = $"Cenário {cenario}: apólice {apolice.Numero}, campanha {c.Campanha}. " + string.Join(" ", lista.Select(e =>
+        var mensagem = $"Cenário {cenario}: apólice {apolice.Numero}, campanha {c.Campanha}. " + (historia.Length > 0 ? historia + " " : "") + string.Join(" ", lista.Select(e =>
             e.Duplicado ? "O segundo pedido foi ignorado e registado como duplicado."
             : $"Índice {e.IndicePct:0.0} %: {e.NivelNome?.ToLowerInvariant() ?? "sem evento"}, {e.EstadoNome.ToLowerInvariant()}{(e.ValorCalculado > 0 ? $", {e.ValorCalculado.ToValor()} Kz" : "")}."));
         await auditoria.RegistarAsync(AccoesAuditoria.CenarioDemo, EntidadesAuditoria.Demo, null, mensagem, ct);
@@ -172,6 +197,13 @@ public class DemoFluxoService(
     {
         var dias = c.PeriodoFim.DayNumber - c.PeriodoInicio.DayNumber + 1;
         return Enumerable.Range(0, dias).ToDictionary(c.PeriodoInicio.AddDays, _ => c.NormalMm * pct / 100m / dias);
+    }
+
+    /// <summary>A série sem <see cref="DiasDeFalha"/> dias seguidos a meio do período (em falta não é zero).</summary>
+    private static (DateOnly Inicio, IReadOnlyDictionary<DateOnly, decimal> Serie) SemDias(CondicoesApolice c, IReadOnlyDictionary<DateOnly, decimal> serie)
+    {
+        var inicio = c.PeriodoInicio.AddDays(70);
+        return (inicio, serie.Where(x => x.Key < inicio || x.Key >= inicio.AddDays(DiasDeFalha)).ToDictionary(x => x.Key, x => x.Value));
     }
 
     private static DateOnly DiaEmQuePassa(CondicoesApolice c, IReadOnlyDictionary<DateOnly, decimal> serie, decimal limitePct)
@@ -235,16 +267,14 @@ public class DemoFluxoService(
     }
 
     /// <summary>
-    /// Painéis: a divergência abre um caso por triar (prioridade Alta, prazo pela regra) e, se houver um Inspector activo, uma missão de
+    /// Painéis: a divergência ou a reclamação abre um caso por triar (prioridade Alta, prazo pela regra) e, se houver um Inspector activo, uma missão de
     /// verificação ligada ao caso e ao evento (Atribuida, com os passos por fazer). Sem Inspector, só o caso.
     /// </summary>
-    private async Task CasoEMissaoAsync(Guid agricultorId, ApoliceResponse apolice, EventoSinistroResponse evento, CancellationToken ct)
+    private async Task CasoEMissaoAsync(Guid agricultorId, ApoliceResponse apolice, EventoSinistroResponse evento, string assunto, string descricao,
+        TipoCaso tipo, OrigemCaso origem, string autor, PerfilActor perfil, CancellationToken ct)
     {
         if (casoRegisto is null) return;
-        var caso = await casoRegisto.AbrirAsync(agricultorId, apolice.Id, TipoCaso.Outro, PrioridadeCaso.Alta, OrigemCaso.Sistema,
-            $"Fontes divergentes no evento {evento.Referencia}",
-            "A fonte decisora e a de confirmação não concordam sobre a chuva da janela: é preciso confirmar no campo antes de decidir.",
-            "Sistema", PerfilActor.Sistema, ct);
+        var caso = await casoRegisto.AbrirAsync(agricultorId, apolice.Id, tipo, PrioridadeCaso.Alta, origem, assunto, descricao, autor, perfil, ct);
         caso.AssuntoCodigo = AssuntoCaso.Seca.ToString();
         caso.SubmetidoEm = clock.AgoraUtc;
         caso.PrazoResposta = CasoFluxoService.Prazo(clock.AgoraUtc, caso.Prioridade);
@@ -255,7 +285,7 @@ public class DemoFluxoService(
         {
             Tipo = TipoMissao.VerificacaoDeEvento, ParcelaId = apolice.ParcelaId, EventoSinistroId = evento.Id, InspectorId = inspector.Id,
             CasoId = caso.Id, DataLimite = clock.Hoje.AddDays(7), Objectivo = "Confirmar no campo o estado da cultura e a chuva da janela.",
-            Instrucoes = $"Processo {caso.Numero}: fontes divergentes no evento {evento.Referencia}.", CreatedAt = clock.AgoraUtc
+            Instrucoes = $"Processo {caso.Numero}, evento {evento.Referencia}: {assunto}.", CreatedAt = clock.AgoraUtc
         }, ct);
     }
 }

@@ -74,6 +74,29 @@ public class AnexoAEventosEndpointTests : IAsyncLifetime
         Assert.Equal(8, i.Serie.Count(p => p.Origem != OrigemDia.Principal));
     }
 
+    /// <summary>Prejuízo sem limite atingido nas leituras recebidas: reclamação, leituras anuladas, e só o Operador pode aprovar o pagamento.</summary>
+    [Fact]
+    public async Task PrejuizoAnaliseManual_OperadorAprova_ENaoContaNosTotais()
+    {
+        var antes = await (await Como("Gestor").GetAsync("/api/v1/painel/resumo")).Content.ReadFromJsonAsync<JsonElement>();
+        var (f, _) = await Correr("PrejuizoAnaliseManual");
+        Assert.Equal((EstadoEventoSinistro.EmRevisao, TipoEventoIndice.Seca), (f.Evento.Estado, f.Evento.Tipo!.Value));
+        Assert.True(f.Evento.ValorCalculado > 0);
+        Assert.Contains("não havia indemnização", f.Mensagem);
+        Assert.Null(f.Evento.OrdemPagamentoEm);
+        var casos = (await Como("Gestor").GetFromJsonAsync<List<CasoResumoResponse>>("/api/v1/casos", Json))!;
+        Assert.Contains(casos, x => x.ApoliceId == f.Apolice.Id && x.Tipo == TipoCaso.Reclamacao);
+
+        var depois = await (await Como("Gestor").GetAsync("/api/v1/painel/resumo")).Content.ReadFromJsonAsync<JsonElement>();
+        foreach (var campo in new[] { "agricultores", "apolicesActivas", "premios", "pedidosPendentes" })
+            Assert.Equal(antes.GetProperty(campo).ToString(), depois.GetProperty(campo).ToString());
+
+        var decidido = await Ler<EventoSinistroResponse>(await Como("Operador").PostAsJsonAsync($"/api/v1/eventos/{f.Evento.Id}/decisao",
+            new { aprovar = true, motivo = "Visita ao campo e leituras erradas confirmadas." }));
+        Assert.Equal(EstadoEventoSinistro.Aprovado, decidido.Estado);
+        Assert.Equal(f.Evento.ValorCalculado, decidido.ValorCalculado);
+    }
+
     [Fact]
     public async Task CampanhaEmCurso_EstadoProvisorio_NaoGeraEvento()
     {

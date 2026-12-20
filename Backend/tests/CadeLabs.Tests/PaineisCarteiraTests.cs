@@ -173,7 +173,13 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
         Assert.Contains(dist.GetProperty("porProvincia").EnumerateArray(), p => p.GetProperty("apolicesActivas").GetInt32() == 0);
     }
 
-    /// <summary>Depois das demos os painéis têm dados coerentes e os totais batem com as listas.</summary>
+    private static bool EhCasoPreparado(string? nome) => nome?.StartsWith(Domain.Regras.MarcaDemo.AgricultorCaso, StringComparison.Ordinal) == true;
+
+    /// <summary>Linhas de uma lista que contam nos totais: todas menos as dos casos preparados da demonstração.</summary>
+    private static List<JsonElement> QueContam(JsonElement lista, Func<JsonElement, string?> nome) =>
+        lista.GetProperty("itens").EnumerateArray().Where(i => !EhCasoPreparado(nome(i))).ToList();
+
+    /// <summary>Os totais batem com as listas, sem os casos preparados da demonstração (continuam visíveis nas listas).</summary>
     [Fact]
     public async Task Painel_DepoisDasDemos_NaoVazio_ETotaisBatemComAsListas()
     {
@@ -182,18 +188,19 @@ public class PaineisCarteiraTests(PaineisCenario c) : IClassFixture<PaineisCenar
         var resumo = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/painel/resumo"));
         var activas = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/apolices?estado=Activa&tamanho=100"));
         Assert.True(activas.GetProperty("total").GetInt32() > 0);
-        Assert.Equal(activas.GetProperty("total").GetInt32(), resumo.GetProperty("apolicesActivas").GetProperty("total").GetInt32());
+        Assert.Equal(QueContam(activas, i => i.GetProperty("agricultor").GetProperty("nome").GetString()).Count, resumo.GetProperty("apolicesActivas").GetProperty("total").GetInt32());
 
         var agricultores = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/agricultores?pagina=1&tamanho=100"));
-        Assert.Equal(agricultores.GetProperty("total").GetInt32(), resumo.GetProperty("agricultores").GetProperty("total").GetInt32());
+        Assert.Contains(agricultores.GetProperty("itens").EnumerateArray(), i => EhCasoPreparado(i.GetProperty("nome").GetString()));
+        Assert.Equal(QueContam(agricultores, i => i.GetProperty("nome").GetString()).Count, resumo.GetProperty("agricultores").GetProperty("total").GetInt32());
 
         var recebidos = await PaineisCenario.JsonAsync(await g.GetAsync("/api/v1/pagamentos?estado=Recebida&tamanho=100"));
-        var somaRecebida = recebidos.GetProperty("itens").EnumerateArray().Sum(p => p.GetProperty("valor").GetDecimal());
+        var somaRecebida = QueContam(recebidos, p => p.GetProperty("agricultor").GetProperty("nome").GetString()).Sum(p => p.GetProperty("valor").GetDecimal());
         Assert.Equal(somaRecebida, resumo.GetProperty("indemnizacoes").GetProperty("total").GetDecimal());
-        Assert.True(somaRecebida > 0); // a Seca foi paga e recebida
+        Assert.True(recebidos.GetProperty("total").GetInt32() > 0); // a Seca foi paga e recebida: aparece na lista
 
         var casos = (await g.GetFromJsonAsync<List<CasoResumoResponse>>("/api/v1/casos", Json))!;
-        var pendentes = casos.Count(x => x.Estado is EstadoCaso.Aberto or EstadoCaso.EmAnalise or EstadoCaso.AguardaInformacao);
+        var pendentes = casos.Count(x => !EhCasoPreparado(x.Agricultor.Nome) && x.Estado is EstadoCaso.Aberto or EstadoCaso.EmAnalise or EstadoCaso.AguardaInformacao);
         Assert.Equal(pendentes, resumo.GetProperty("pedidosPendentes").GetProperty("total").GetInt32());
 
         // Há pagamento por autorizar (aprovado pelo Operador) e caso por triar (Divergencia).

@@ -540,7 +540,7 @@ export interface CatalogosResponse {
 /** SecaSevera = Seca severa · SecaModerada = Seca moderada · SecaLigeira = Seca ligeira · Normal · ExcessoLigeiro = Excesso ligeiro · ExcessoModerado = Excesso moderado */
 export type CenarioChuva = "SecaSevera" | "SecaModerada" | "SecaLigeira" | "Normal" | "ExcessoLigeiro" | "ExcessoModerado"
 
-export type CenarioFluxo = "Seca" | "ExcessoChuva" | "Divergencia" | "SemActivacao" | "EventoDuplicado" | "FalhaDeDados"
+export type CenarioFluxo = "Seca" | "ExcessoChuva" | "Divergencia" | "SemActivacao" | "EventoDuplicado" | "FalhaDeDados" | "PrejuizoAnaliseManual"
 
 export interface CheckInRequest {
   latitude?: number | null

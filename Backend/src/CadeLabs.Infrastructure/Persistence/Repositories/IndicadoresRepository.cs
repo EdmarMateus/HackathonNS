@@ -11,7 +11,9 @@ public class IndicadoresRepository(AppDbContext context) : IIndicadoresRepositor
         var apolicesQ = from a in context.Apolices.AsNoTracking()
                         join p in context.Parcelas on a.ParcelaId equals p.Id
                         join f in context.Fazendas on p.FazendaId equals f.Id
-                        where !a.Numero.StartsWith(Domain.Regras.MarcaDemo.Apolice) && (provincia == null || f.Localizacao.Provincia == provincia)
+                        where !a.Numero.StartsWith(Domain.Regras.MarcaDemo.Apolice)
+                              && !context.Agricultores.Any(g => g.Id == f.AgricultorId && g.Nome.StartsWith(Domain.Regras.MarcaDemo.AgricultorCaso))
+                              && (provincia == null || f.Localizacao.Provincia == provincia)
                         select new { a, f.AgricultorId, FazendaId = f.Id, ParcelaId = p.Id, f.Localizacao.Provincia };
         var apolices = (await apolicesQ.ToListAsync(ct))
             .Select(x => new ApoliceIndicador(x.a.Id, x.AgricultorId, x.FazendaId, x.ParcelaId, x.Provincia, x.a.Estado,

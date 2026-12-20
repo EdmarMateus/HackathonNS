@@ -17,6 +17,7 @@ const CASOS: Caso[] = [
   { codigo: 'EventoDuplicado', titulo: 'Pedido repetido: não paga duas vezes', historia: 'O mesmo evento é enviado outra vez depois de pago.', desfecho: 'O segundo pedido é ignorado e registado', tom: 'aviso' },
   { codigo: 'FalhaDeDados', titulo: 'Faltam dados: não paga sozinha', historia: 'A estação ficou 8 dias seguidos sem medir.', desfecho: 'Vai para o Operador decidir', tom: 'aviso' },
   { codigo: 'Divergencia', titulo: 'Fontes não concordam: não paga sozinha', historia: 'A fonte de confirmação mostra outra chuva.', desfecho: 'Vai para o Operador, com caso aberto', tom: 'aviso' },
+  { codigo: 'PrejuizoAnaliseManual', titulo: 'Perdeu a colheita, mas o limite não foi atingido', historia: 'Com as leituras recebidas não havia indemnização. O agricultor reclama e a análise encontra 8 dias de leituras erradas.', desfecho: 'O Operador decide à mão e pode aprovar o pagamento', tom: 'aviso' },
 ]
 
 function ResultadoEvento({ e }: { e: EventoSinistroResponse }) {
@@ -44,7 +45,7 @@ export function Demo() {
   const correrCaso = (c: Caso) => correr(c.codigo, async () => {
     const r = await demo.fluxo(c.codigo)
     setResultados((x) => ({ ...x, [c.codigo]: r }))
-    return `${c.titulo}. Apólice ${r.apolice?.numero ?? ''}.`
+    return r.mensagem ?? `${c.titulo}. Apólice ${r.apolice?.numero ?? ''}.`
   })
 
   if (!sessao.dados) return <Bloco>
@@ -67,6 +68,7 @@ export function Demo() {
             <button className="botao botao-sec" disabled={!!aCorrer} onClick={() => correrCaso(c)}>{aCorrer === c.codigo ? 'A correr…' : r ? 'Correr outra vez' : 'Correr este caso'}</button>
             {eventos.length > 0 && <div className="demo-resultado">
               {eventos.map((e, i) => <ResultadoEvento key={`${e.id}-${i}`} e={e} />)}
+              {eventos.some((e) => e.estado === 'EmRevisao') && <p>Para decidir, entre como Operador e abra Eventos. Se aprovar, o Gestor autoriza em <Link to="/nossa/pagamentos">Pagamentos</Link>.</p>}
               <Link to="/nossa/eventos">Ver em Eventos</Link>
             </div>}
           </li>

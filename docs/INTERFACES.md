@@ -92,7 +92,7 @@ flowchart LR
 | N13 | `/nossa/missoes` | Missões | Cria, acompanha e cancela visitas | `/missoes` |
 | N14 | `/nossa/relatorios` | Relatórios e equipa | Auditoria, equipa e segurança. A exportação em CSV e PDF ainda não existe | `GET /auditoria`, `/utilizadores`, `GET /auditoria/seguranca` |
 | N15 | `/nossa/risco` | Risco e acumulação | Indicadores por localização e capital exposto | `GET /risco/localizacoes`, `GET /risco/acumulacao` |
-| D01 | `/nossa/demo` | Demonstração | Só para o Gestor. Seis casos preparados e passo a passo. Em produção só com `DEMO_ENABLED=true`. Ver [`DEMO.md`](DEMO.md) | `/demo/…` |
+| D01 | `/nossa/demo` | Demonstração | Só para o Gestor. Sete casos preparados e passo a passo. Em produção só com `DEMO_ENABLED=true`. Ver [`DEMO.md`](DEMO.md) | `/demo/…` |
 
 ### A.4.1 Regras e aprovações (N05)
 

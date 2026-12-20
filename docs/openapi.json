@@ -15440,7 +15440,8 @@
                     "Divergencia",
                     "SemActivacao",
                     "EventoDuplicado",
-                    "FalhaDeDados"
+                    "FalhaDeDados",
+                    "PrejuizoAnaliseManual"
                 ],
                 "type": "string",
                 "x-enum-varnames": [
@@ -15449,7 +15450,8 @@
                     "Divergencia",
                     "SemActivacao",
                     "EventoDuplicado",
-                    "FalhaDeDados"
+                    "FalhaDeDados",
+                    "PrejuizoAnaliseManual"
                 ],
                 "x-enum-descriptions": [
                     "Seca",
@@ -15457,7 +15459,8 @@
                     "Divergencia",
                     "SemActivacao",
                     "EventoDuplicado",
-                    "FalhaDeDados"
+                    "FalhaDeDados",
+                    "PrejuizoAnaliseManual"
                 ]
             },
             "CheckInRequest": {

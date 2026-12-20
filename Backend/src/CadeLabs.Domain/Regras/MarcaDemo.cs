@@ -13,6 +13,8 @@ public static class MarcaDemo
     public const string Aviso = "[DEMO]";
     /// <summary>Começo da referência dos eventos decididos com a chuva injectada, também quando a apólice é real.</summary>
     public const string Evento = "EVT-DEMO-";
+    /// <summary>Começo do nome do agricultor dos casos preparados: aparecem nas listas, mas não contam nos totais da Visão geral.</summary>
+    public const string AgricultorCaso = "[DEMO] Fluxo ";
     public const string OrigemObservacao = "demo";
 
     public static bool EhApolice(string? numero) => numero?.StartsWith(Apolice, StringComparison.Ordinal) == true;

@@ -35,7 +35,8 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
                 from pr in prs.DefaultIfEmpty()
                 join prod in db.ProdutosSeguro on ap.ProdutoId equals (Guid?)prod.Id into prods
                 from prod in prods.DefaultIfEmpty()
-                where !ap.Numero.StartsWith(Domain.Regras.MarcaDemo.Apolice) // a demonstração não conta nos totais
+                where !ap.Numero.StartsWith(MarcaDemo.Apolice) // a demonstração não conta nos totais
+                      && !db.Agricultores.Any(a => a.Id == fz.AgricultorId && a.Nome.StartsWith(MarcaDemo.AgricultorCaso))
                 select new ApoliceFiltrada
                 {
                     Ap = ap, Provincia = fz.Localizacao.Provincia, Cultura = ap.Cultura ?? p.Cultura,
@@ -49,7 +50,7 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
 
     private IQueryable<Fazenda> Fazendas(FiltroPainel f)
     {
-        var q = db.Fazendas.AsQueryable();
+        var q = db.Fazendas.Where(x => !db.Agricultores.Any(a => a.Id == x.AgricultorId && a.Nome.StartsWith(MarcaDemo.AgricultorCaso)));
         if (f.Provincia is { } prov) q = q.Where(x => x.Localizacao.Provincia == prov);
         if (f.Cultura is { } cult) q = q.Where(x => db.Parcelas.Any(p => p.FazendaId == x.Id && p.Cultura == cult));
         return q;
@@ -57,7 +58,7 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
 
     private IQueryable<Agricultor> Agricultores(FiltroPainel f)
     {
-        var q = db.Agricultores.AsQueryable();
+        var q = db.Agricultores.Where(a => !a.Nome.StartsWith(MarcaDemo.AgricultorCaso));
         if (f.Provincia is not null || f.Cultura is not null)
         {
             var fazendas = Fazendas(f);
@@ -82,7 +83,8 @@ public class ConsultasPaineis(AppDbContext db) : IConsultasPaineis
             .Select(g => new { g.Key, Total = g.Count(), Premio = g.Sum(x => x.Ap.PremioTotal) }).ToListAsync(ct);
         var pagos = await PagamentosFiltrados(f).Where(p => p.Estado == EstadoPagamentoIndemnizacao.Recebida)
             .GroupBy(_ => 1).Select(g => new { Total = g.Sum(p => p.Valor), N = g.Count() }).FirstOrDefaultAsync(ct);
-        var casos = db.Casos.Where(c => CasosPendentes.Contains(c.Estado));
+        var casos = db.Casos.Where(c => CasosPendentes.Contains(c.Estado)
+            && !db.Agricultores.Any(a => a.Id == c.AgricultorId && a.Nome.StartsWith(MarcaDemo.AgricultorCaso)));
         if (f.Provincia is not null || f.Cultura is not null)
         {
             var ags = agricultores;
