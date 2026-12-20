@@ -4,7 +4,8 @@ Dez passos para as 10 demonstrações obrigatórias. A versão só com pedidos �
 
 ## Antes de começar
 
-- API com `DEMO_ENABLED=true` e frontend compilado com `VITE_DEMO=1`. Sem as duas, o ecrã **Demo** não existe ou responde 403.
+- Entrar como Gestor e abrir **Demonstração** no menu. Em desenvolvimento e em dev (Staging) já vem ligada. Em produção a API precisa de `DEMO_ENABLED=true`; sem isso, o ecrã diz que está desligado.
+- Para mostrar só os desfechos, use **Casos preparados**: seca paga, excesso que paga a diferença, chuva normal, pedido repetido, falha de dados e fontes que não concordam.
 - As séries do INAMET têm de estar importadas (`Inamet__ImportarNoArranque`). No fim da importação o INAMET fica ativo como fonte principal; confirma-se em **Dados climáticos → Fontes de dados**.
 - Três sessões abertas: **Cliente**, **Gestor** e **Operador**.
 - O cliente precisa de uma conta de pagamento validada. Sem ela o evento é aprovado, mas não sai nenhuma ordem de pagamento.

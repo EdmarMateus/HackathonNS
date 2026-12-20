@@ -15,7 +15,7 @@ Documento vivo. Estado: **I0 a I8 concluídas** (17/12/2026). Falta só o que es
 
 - O front lê o URL só de `VITE_API_URL` (`src/api/config.ts`). Sem a variável usa a mesma origem.
 - Em local: `API_PROXY_ALVO=http://127.0.0.1:<porta>` põe o `vite dev` a encaminhar `/api` e `/health` (sem CORS). Ver `.env.example`.
-- `VITE_DEMO=1` (opcional, desligado por omissão) mostra o ecrã `/nossa/demo` ao Gestor. **Nunca** no projecto `main`.
+- O ecrã `/nossa/demo` está sempre no menu do Gestor. Quem o liga é a API (`DEMO_ENABLED`): ligado em Development e Staging, desligado em Production.
 - O front nunca envia `X-Demo-*`: só `Authorization: Bearer` (removido do `http.ts` na I1).
 
 ## Regras transversais (cumpridas em todos os ecrãs)
@@ -196,7 +196,6 @@ Corrida contra uma API local descartável (Postgres 16 em contentor, segredos s�
 2. **Vercel, `VITE_API_URL` por ambiente:**
    - ramo `dev`: `https://cadelabs-api-dev.onrender.com`;
    - ramo `main`: `https://cadelabs-api-prod.onrender.com`.
-   - `VITE_DEMO`: só, opcionalmente, no `dev`. Nunca no `main`.
 3. **Gestor inicial** nos dois serviços Render: `Autenticacao__GestorInicial__Email` e `Autenticacao__GestorInicial__PalavraPasse` (a palavra-passe tem de cumprir a política). Só é criado se ainda não houver Gestor. Depois, apagar a variável da palavra-passe.
 4. **Ordem do deploy:**
    1. PR de `feature/integracao-backend` → `dev`;

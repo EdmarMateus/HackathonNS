@@ -88,7 +88,7 @@ Se algo falhar, veja [Problemas comuns](#problemas-comuns).
 
   Cria `cliente@`, `gestor@`, `operador@` e `inspector@demo.cadelabs.local`, todas com essa palavra-passe (10 caracteres ou mais).
 
-**Ecrã de demonstração:** precisa de `DEMO_ENABLED=true` na API e de `VITE_DEMO=1` em `front/frontend/.env.local`. Só o Gestor o vê. O guião está em [`docs/DEMO.md`](docs/DEMO.md). Não ligue as contas nem o ecrã de demonstração em produção.
+**Ecrã de demonstração:** está sempre no menu do Gestor. Em desenvolvimento e no ambiente dev já vem ligado; em produção é preciso pôr `DEMO_ENABLED=true` na API, e só durante a apresentação. O guião está em [`docs/DEMO.md`](docs/DEMO.md). Não ligue as contas de demonstração em produção.
 
 ## Outras formas de executar
 

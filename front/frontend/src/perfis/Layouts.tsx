@@ -8,7 +8,6 @@ import { LigacaoCampo } from './LigacaoCampo'
 import { SinoAgricultor } from './SinoAgricultor'
 import { etapasStore } from '../estado/etapas'
 import { useStore } from '../estado/store'
-import { DEMO_ACTIVA } from '../ecras/demo/flag'
 import { EcraPrincipal } from '../estado/simulado'
 import { FaixaDemo } from '../componentes/Global'
 
@@ -51,7 +50,7 @@ const ITENS: Record<Perfil, Item[]> = {
     { para: '/nossa/casos', rotulo: 'Casos e triagem', curto: 'Casos', icone: 'mensagem', codigo: 'N10', secao: 'Operação' },
     { para: '/nossa/missoes', rotulo: 'Missões', icone: 'localizacao', codigo: 'N13', secao: 'Operação' },
     { para: '/nossa/relatorios', rotulo: 'Relatórios e equipa', icone: 'lista', codigo: 'N14', secao: 'Operação' },
-    ...(DEMO_ACTIVA ? [{ para: '/nossa/demo', rotulo: 'Demonstração', icone: 'consola', codigo: 'D01', secao: 'Demonstração', so: 'Gestor' } as Item] : []),
+    { para: '/nossa/demo', rotulo: 'Demonstração', icone: 'consola', codigo: 'D01', secao: 'Demonstração', so: 'Gestor' },
   ],
   inspector: [
     { para: '/inspector', rotulo: 'O meu trabalho', curto: 'Trabalho', icone: 'casa', codigo: 'I01', fim: true, secao: 'Principal' },

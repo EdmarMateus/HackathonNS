@@ -5,7 +5,6 @@ import { ErroDaPagina } from './componentes/ErroDaPagina'
 import { Carregando } from './componentes/Estados'
 import { retomarSessao } from './estado/sessao'
 import { Layout } from './perfis/Layouts'
-import { DEMO_ACTIVA } from './ecras/demo/flag'
 
 function Raiz() {
   useEffect(() => { void retomarSessao() }, [])
@@ -76,7 +75,7 @@ const router = createBrowserRouter([
           { path: 'missoes', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).Missoes }) },
           { path: 'missoes/nova', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).NovaMissao }) },
           { path: 'relatorios', lazy: async () => ({ Component: (await import('./ecras/nossa/Operacao')).RelatoriosEquipa }) },
-          ...(DEMO_ACTIVA ? [{ path: 'demo', lazy: async () => ({ Component: (await import('./ecras/demo/Demo')).Demo }) }] : []),
+          { path: 'demo', lazy: async () => ({ Component: (await import('./ecras/demo/Demo')).Demo }) },
         ] }],
       },
       {
