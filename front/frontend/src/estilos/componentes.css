@@ -251,7 +251,6 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 
 /* ---------- Faixas, toasts, consola ---------- */
 .faixa { display: flex; gap: var(--esp-2); align-items: center; justify-content: center; padding: 8px var(--esp-4); font-weight: 700; text-align: center; font-size: 0.95rem; }
-.faixa-mock { background: var(--milho); color: var(--tinta); position: sticky; top: 0; z-index: 30; }
 .faixa-acordar { background: var(--chuva-forte); color: #fff; }
 .faixa-pagamento { background: var(--tinta); color: #fff; border-radius: var(--raio-pequeno); letter-spacing: 0.02em; }
 .toasts { position: fixed; z-index: 60; right: 16px; bottom: 88px; display: grid; gap: var(--esp-2); width: min(380px, calc(100vw - 32px)); }

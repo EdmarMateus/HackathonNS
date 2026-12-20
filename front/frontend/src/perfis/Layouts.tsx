@@ -8,8 +8,6 @@ import { LigacaoCampo } from './LigacaoCampo'
 import { SinoAgricultor } from './SinoAgricultor'
 import { etapasStore } from '../estado/etapas'
 import { useStore } from '../estado/store'
-import { EcraPrincipal } from '../estado/simulado'
-import { FaixaDemo } from '../componentes/Global'
 
 type Item = { para: string; rotulo: string; icone: NomeIcone; codigo: string; fim?: boolean; secao: string; so?: 'Gestor'; curto?: string; fechado?: boolean }
 
@@ -162,7 +160,7 @@ export function Layout({ perfil }: { perfil: Perfil }) {
         <Navegacao itens={itens} rotulo={`Menu de ${area}`} />
         <div className="lateral-rodape"><BotaoSair /></div>
       </aside>
-      <main id="conteudo" ref={ref} tabIndex={-1} className="principal"><FaixaDemo /><EcraPrincipal.Provider value><Outlet /></EcraPrincipal.Provider></main>
+      <main id="conteudo" ref={ref} tabIndex={-1} className="principal"><Outlet /></main>
       <MenuMovel perfil={perfil} itens={itens} area={area} nome={s.nome} papel={s.papel && perfil === 'nossa' ? ROTULO_PAPEL[s.papel] : ''} />
     </div>
   )

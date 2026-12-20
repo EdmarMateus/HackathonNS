@@ -4,6 +4,29 @@ Plataforma de seguro paramétrico de chuva para a NOSSA Seguros. O repositório 
 
 Esta aplicação é um protótipo de apoio operacional. As decisões de cobertura dependem da qualidade e homologação das fontes configuradas; não usar dados de demonstração como decisão real.
 
+## O que faz
+
+O agricultor marca a lavra no mapa e faz um seguro contra seca e excesso de chuva. O pagamento não depende de uma peritagem dos estragos: depende da chuva medida.
+
+1. **Aceitação:** o GGPN diz se o solo é apto para a cultura.
+2. **Preço:** calcula-se com a chuva de 1991 a 2025 da estação INAMET de referência. Sem estação adequada por perto, usa-se a célula de satélite CHIRPS.
+3. **Acompanhamento:** durante a campanha, o índice é a chuva medida a dividir pela normal.
+4. **Indemnização:** se o índice passar um limite, há pagamento. É automático quando todas as condições se cumprem; nos outros casos decide um Operador e o Gestor autoriza.
+
+- **Províncias:** Huíla, Cuanza-Sul e Icolo e Bengo (nesta última só há monitorização: o solo não é apto para as culturas do piloto).
+- **Culturas:** milho, feijão e batata-doce.
+- **Perfis:** Agricultor, Gestor, Operador e Inspector.
+- **Simulado nesta versão:** o pagamento do prémio e da indemnização.
+
+## Índice
+
+- [Instalação rápida](#instalação-rápida): no seu computador
+- [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Instalar noutro servidor](#instalar-noutro-servidor): produção, actualizações e cópias de segurança
+- [Custos](#custos)
+- [Problemas comuns](#problemas-comuns)
+- [Verificações disponíveis](#verificações-disponíveis): build e testes
+
 ## Instalação rápida
 
 Do zero até entrar como Gestor, com tudo no seu computador. Os comandos são para bash; em PowerShell, use `$env:NOME='valor'` em vez de `export NOME='valor'`.
@@ -129,9 +152,198 @@ docker run --rm --name cadelabs-api --network cadelabs -p 5003:8080 \
 
 `Staging` aplica as migrações sozinho. Fora de desenvolvimento a API recusa pedidos directos de `localhost` (CORS), por isso ligue o frontend com `API_PROXY_ALVO`.
 
-### Publicação
+## Variáveis de ambiente
 
-O `render.yaml` descreve a base e as APIs de `dev` e `main` no Render; o frontend é publicado na Vercel com `VITE_API_URL`. Em `Production` as migrações **não** correm no arranque, a não ser com `Database__ApplyMigrationsOnStartup=true`. No Render, use a ligação interna da base; fora dele, a externa.
+Em variáveis de ambiente, `__` (dois traços baixos) separa as secções: `Cors:AllowedOrigins` escreve-se `Cors__AllowedOrigins__0`.
+
+### API
+
+| Variável | Obrigatória | Para que serve |
+|---|---|---|
+| `DATABASE_URL` | **Sim** | Ligação ao PostgreSQL: `postgres://utilizador:senha@servidor:5432/base` ou `Host=…;Port=…;Database=…`. Tem prioridade sobre `ConnectionStrings__Default`. |
+| `ASPNETCORE_ENVIRONMENT` | Recomendada | `Development`, `Staging` ou `Production`. Com `dotnet run` é `Development`; no Docker, sem nada definido, é `Production`. |
+| `Database__ApplyMigrationsOnStartup` | **Sim, em `Production`** | `true` cria ou actualiza as tabelas e os dados de referência no arranque. Por omissão só está ligada em `Staging`. |
+| `Autenticacao__GestorInicial__Email` e `…__PalavraPasse` | **No primeiro arranque** | Criam o primeiro Gestor. São ignoradas se já houver um. |
+| `Cors__AllowedOrigins__0` | Se o site e a API tiverem endereços diferentes | Endereço do site, com `https://` e sem barra final. Para mais endereços, use `__1`, `__2`… Cada número substitui o da mesma posição em `appsettings.json`. |
+| `Autenticacao__ChaveAssinatura` | Não | Chave dos tokens, com 32 bytes ou mais. Sem ela, a API gera uma e guarda-a na base. |
+| `PORT` | Não | Porta da API. No Docker é 8080; com `dotnet run` é 5003. |
+| `FontesExternas__Era5Activo` | Não | Leituras complementares do Open-Meteo. Desligada em `Production`, ligada nos outros ambientes. |
+| `DEMO_ENABLED` | Não | Ecrã de demonstração. Desligado em `Production`, ligado nos outros ambientes. |
+| `Autenticacao__Demo__Activo` e `…__PalavraPasse` | Não | Contas de demonstração. Nunca em produção. |
+| `ProxyReverso__Saltos` | Não | Número de proxies à frente da API (1 por omissão). Errado, os limites por IP deixam de funcionar bem. |
+| `Inamet__Pasta` | Não | Pasta das séries INAMET, se não for `data/INAMET`. |
+| `Logging__Formato` | Não | `simples` mostra os logs em texto em vez de JSON. |
+
+### Frontend
+
+São lidas **no build**: depois de as mudar, é preciso voltar a gerar e publicar o site.
+
+| Variável | Para que serve |
+|---|---|
+| `VITE_API_URL` | Endereço da API, sem barra final. Vazia quando o site e a API estão no mesmo endereço. |
+| `API_PROXY_ALVO` | Só para `npm run dev`: API para onde o Vite encaminha os pedidos. |
+| `VITE_MAPA_SATELITE` e `VITE_MAPA_RUAS` | Outro fornecedor de mapas. Vazias, usam-se a Esri e o OpenStreetMap. |
+
+## Instalar noutro servidor
+
+Há dois caminhos: um servidor próprio com Docker ou a nuvem (Render e Vercel). Estes passos foram escritos a partir do código e ainda não foram ensaiados num servidor novo: faça primeiro um ensaio sem dados reais.
+
+### Opção A: servidor próprio
+
+O site e a API ficam no mesmo endereço, por isso não é preciso mexer em CORS. Precisa de Linux com Docker, Git, Node.js (só para o build do site), nginx e um domínio com certificado HTTPS.
+
+**1. Base de dados**, depois de obter o código como na instalação rápida:
+
+```bash
+docker network create cadelabs
+docker run -d --name cadelabs-pg --network cadelabs --restart unless-stopped \
+  -v cadelabs-dados:/var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD='ESCOLHA_UMA_SENHA' -e POSTGRES_DB=cadelabs postgres:16
+```
+
+A base não fica exposta à Internet: só a API lhe chega.
+
+**2. Configuração da API.** Crie `/etc/cadelabs.env` fora do repositório, **sem aspas** nos valores, e proteja-o com `sudo chmod 600 /etc/cadelabs.env`:
+
+```ini
+ASPNETCORE_ENVIRONMENT=Production
+DATABASE_URL=Host=cadelabs-pg;Port=5432;Database=cadelabs;Username=postgres;Password=ESCOLHA_UMA_SENHA;SSL Mode=Prefer
+Database__ApplyMigrationsOnStartup=true
+Autenticacao__GestorInicial__Email=gestor@exemplo.ao
+Autenticacao__GestorInicial__PalavraPasse=ESCOLHA_OUTRA_SENHA
+```
+
+**3. API**, na raiz do repositório:
+
+```bash
+docker build -f Backend/Dockerfile -t cadelabs-api .
+sudo docker run -d --name cadelabs-api --network cadelabs --restart unless-stopped \
+  -p 127.0.0.1:5003:8080 --env-file /etc/cadelabs.env cadelabs-api
+docker logs -f cadelabs-api
+```
+
+**4. Site:**
+
+```bash
+cd front/frontend
+npm ci
+VITE_API_URL= npm run build
+sudo mkdir -p /var/www/cadelabs
+sudo cp -r dist/. /var/www/cadelabs/
+```
+
+**5. nginx.** Dentro de `server { … }`, já com HTTPS configurado:
+
+```nginx
+root /var/www/cadelabs;
+client_max_body_size 100m;
+
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header X-Frame-Options DENY always;
+add_header X-Content-Type-Options nosniff always;
+add_header Referrer-Policy strict-origin-when-cross-origin always;
+add_header Permissions-Policy "geolocation=(self), camera=(self), microphone=()" always;
+
+location / { try_files $uri /index.html; }
+location /assets/ { try_files $uri =404; }
+location ~ ^/(api|health) {
+    proxy_pass http://127.0.0.1:5003;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Aplique com `sudo nginx -t && sudo systemctl reload nginx`. O HTTPS é necessário: sem ele, o browser não dá a localização, e as palavras-passe circulariam sem protecção.
+
+### Opção B: Render e Vercel
+
+1. **Render:** crie um Blueprint a partir do `render.yaml`, que descreve a base e duas APIs (`dev` e `main`). Para uma instalação separada, mude os nomes. **As duas APIs partilham a mesma base:** em produção real, crie uma para cada.
+2. **API de produção no Render:** acrescente `Database__ApplyMigrationsOnStartup=true`, as variáveis `Autenticacao__GestorInicial__*` e `Cors__AllowedOrigins__0` com o endereço do site.
+3. **Vercel:** importe o repositório com a pasta raiz `front/frontend`, o comando `npm run build` e a saída `dist`. Defina `VITE_API_URL` com o endereço da API.
+4. **`front/frontend/vercel.json`:** em `connect-src`, ponha o endereço da sua API. Sem isto o browser bloqueia todos os pedidos. Se mudar o fornecedor de mapas, acrescente-o em `img-src`.
+5. Volte a publicar o site.
+
+No Render, use a ligação interna da base. O `render.yaml` aceita ligações à base de qualquer IP; para fechar, use `ipAllowList: []`.
+
+### Confirmar a instalação
+
+```bash
+curl -i https://SEU_DOMINIO/health         # 200: a API está de pé
+curl -i https://SEU_DOMINIO/health/ready   # 200: a base está pronta (503 enquanto prepara)
+```
+
+Na opção B, use o endereço da API. Depois:
+
+1. Entre com a conta do Gestor e veja as 13 estações em **Dados climáticos → Fontes de dados**.
+2. Retire as variáveis `Autenticacao__GestorInicial__*` e volte a criar o contentor.
+3. Crie as contas de Operador e Inspector.
+4. Reveja com a NOSSA os parâmetros do seguro antes de vender: alguns são estimativas.
+
+### Actualizar
+
+Faça primeiro uma cópia de segurança. Depois, na raiz do repositório:
+
+```bash
+git pull
+docker build -f Backend/Dockerfile -t cadelabs-api .
+docker rm -f cadelabs-api
+```
+
+Repita o `docker run` do passo 3 e o passo 4. As tabelas são actualizadas no arranque, com `Database__ApplyMigrationsOnStartup=true`.
+
+### Cópias de segurança
+
+Tudo o que é gravado, incluindo fotografias e anexos, está no PostgreSQL: basta copiar a base.
+
+```bash
+docker exec cadelabs-pg pg_dump -U postgres -Fc cadelabs > cadelabs-$(date +%F).dump
+```
+
+Para repor, pare a API e carregue a cópia. **Isto substitui os dados actuais:**
+
+```bash
+docker stop cadelabs-api
+docker exec -i cadelabs-pg pg_restore -U postgres -d cadelabs --clean --if-exists < cadelabs-AAAA-MM-DD.dump
+docker start cadelabs-api
+```
+
+Faça uma cópia por dia, guarde-a noutro servidor e ensaie a reposição. A cópia contém dados pessoais: proteja-a.
+
+## Custos
+
+Preços de lista consultados a 20/12/2026, em dólares e sem impostos. Confirme-os antes de orçamentar.
+
+### Hoje
+
+**0 USD por mês**, com os planos gratuitos descritos no `render.yaml` e o site na Vercel. Servem para demonstração, não para produção:
+
+- A base gratuita do Render tem 1 GB e **expira 30 dias depois de criada**. Há mais 14 dias para a passar a paga; depois é apagada.
+- As APIs gratuitas adormecem sem uso, e o primeiro pedido demora cerca de um minuto.
+- A Vercel Hobby e o Open-Meteo gratuito são só para uso não comercial.
+
+### Produção na nuvem (estimativa mínima)
+
+| Item | USD por mês |
+|---|---|
+| API no Render, plano Starter (512 MB) | 7 |
+| PostgreSQL no Render, 1 GB de memória | 19, mais 0,30 por GB de disco |
+| Vercel Pro, 1 lugar | 20 |
+| **Total** | **cerca de 46, mais o disco** |
+| Ambiente de testes separado (API e base pequena) | + 13, mais o disco |
+| Open-Meteo comercial, só se ligar o ERA5 | + 29 ou mais |
+
+Num servidor próprio (opção A), estas linhas são substituídas pelo custo do servidor. O ERA5 não decide pagamentos e pode ficar desligado.
+
+### Por orçamentar
+
+- Acesso aos dados actualizados do INAMET e do GGPN.
+- Contrato para os mapas: confirmar as condições da Esri e do OpenStreetMap.
+- Gateway de pagamento, SMS e email, que ainda não estão ligados.
+- Domínio, cópias de segurança noutro local, vigilância e manutenção.
+- Visitas dos Inspectores.
+
+Fontes: [Render](https://render.com/pricing), [planos gratuitos do Render](https://render.com/docs/free), [Vercel](https://vercel.com/docs/pricing), [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Open-Meteo](https://open-meteo.com/en/pricing).
 
 ## Problemas comuns
 
@@ -143,6 +355,8 @@ O `render.yaml` descreve a base e as APIs de `dev` e `main` no Render; o fronten
 | Não sei a palavra-passe do Gestor | Numa base local sem dados a guardar, apague-a, crie-a de novo e arranque com as variáveis `Autenticacao__GestorInicial__*`. Mudá-las não altera uma conta que já existe. |
 | O Gestor não foi criado | Procure `GestorInicial ignorado` no log: a palavra-passe não cumpre as regras. |
 | Não há estações do INAMET | Com `dotnet run`, a importação só corre se o host da base for `localhost`, `127.0.0.1` ou `::1`, para não escrever numa base remota. |
+| O site abre, mas todos os pedidos à API falham | Veja a consola do browser. Se falar de `Content-Security-Policy`, falta a API em `connect-src`; se falar de `CORS`, falta o site em `Cors__AllowedOrigins__0`. |
+| Mudei `VITE_API_URL` e nada mudou | É lida no build: volte a gerar e a publicar o site. |
 | Porta 5432 ocupada | Mude a porta do contentor (`-p 5433:5432`) e use `Port=5433` em `DATABASE_URL`. |
 | Porta 5003 ocupada | Junte `--urls http://localhost:5010` ao `dotnet run` e mude `API_PROXY_ALVO`. |
 | O frontend mostra dados que não são meus | Está ligado à API partilhada: preencha `API_PROXY_ALVO` e reinicie o Vite. |
@@ -154,9 +368,9 @@ Não há carregamento de ficheiros pela aplicação. As séries do INAMET estão
 
 ### Fontes e actualização automática
 
-- **INAMET (principal):** 13 estações, importadas de `data/INAMET` no arranque da API. Só o INAMET decide o índice e o pagamento.
+- **INAMET (principal):** 13 estações, importadas de `data/INAMET` no arranque da API. Onde há estação de referência, é o INAMET que decide o índice e o pagamento.
 - **GGPN (confirmação):** camadas de aptidão por cultura, NDVI, SPI-3 e % da normal, lidas de `Backend/dados`. Ver [`docs/DADOS_GGPN.md`](docs/DADOS_GGPN.md).
-- **CHIRPS (comparação histórica e contingência):** acumulados por célula em `Backend/dados`, gerados por `tools/chirps_celulas.py`. Nunca decide o pagamento.
+- **CHIRPS (comparação histórica e contingência):** acumulados por célula em `Backend/dados`, gerados por `tools/chirps_celulas.py`. Serve de referência onde não há estação INAMET adequada; nesse caso, um Operador confirma antes de pagar.
 - **ERA5/Open-Meteo:** é a integração externa automática actualmente implementada. Quando `FontesExternas__Era5Activo=true`, o worker consulta a API Archive para os locais ligados a apólices activas, converte `precipitation_sum` diária em observações e as encaminha pelo pipeline da API. A disponibilidade e o uso permitido dependem do plano Open-Meteo configurado.
 
 Depois da ingestão, o worker de eventos avalia janelas de apólices com os dados gravados, respeitando papel, atribuição, completude e estado de qualidade. A ingestão de uma fonte não significa por si só que houve sinistro ou que uma apólice deve pagar. Estado, qualidade e fundamento da decisão são consultáveis em **Dados**, **Eventos** e na auditoria.
@@ -172,8 +386,7 @@ O código já permite comparar duas fontes por região e período. A comparaçã
 ## Configuração e segurança
 
 - Segredos ficam em variáveis locais/secret manager do fornecedor, nunca em `.env` versionado, código-fonte, documentação ou commits.
-- Frontend: `VITE_API_URL` (URL pública da API).
-- Backend: `DATABASE_URL` ou `ConnectionStrings:Default` (a primeira tem prioridade). Nunca grave a ligação, tokens ou palavras-passe no Git, em capturas de ecrã ou em logs. Opções externas usam secções como `FontesExternas__Era5Activo`.
+- A lista completa está em [Variáveis de ambiente](#variáveis-de-ambiente). Nunca grave ligações, tokens ou palavras-passe no Git, em capturas de ecrã ou em logs.
 - `X-Demo-Perfil` e modos de demonstração destinam-se apenas a Development/Testing; não os active em produção.
 - Consulte [`docs/seguranca.md`](docs/seguranca.md), [`docs/dados/FONTES-DADOS.md`](docs/dados/FONTES-DADOS.md) e [`docs/datasets-nossa.md`](docs/datasets-nossa.md) antes de carregar dados institucionais.
 

@@ -87,7 +87,6 @@ a { color: var(--floresta-2); }
 .aviso-texto { color: var(--aviso-texto); }
 .erro-texto, .campo-erro, .estado-erro h3, .recusa h2, .erros-lista, .consola-registo .falhou { color: var(--laterite-texto); }
 .ok-texto { color: var(--folha-texto); }
-.faixa-mock { background: var(--milho); color: var(--tinta); }
 .faixa-acordar { background: var(--floresta-2); color: #fff; }
 /* PAGAMENTO SIMULADO: escuro com texto claro, sempre */
 .faixa-pagamento { background: var(--tinta); color: #fff; border-left: 6px solid var(--milho); }
