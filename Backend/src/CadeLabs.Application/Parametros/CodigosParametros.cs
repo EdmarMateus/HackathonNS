@@ -198,4 +198,11 @@ public static class CodigosParametros
     public static IReadOnlyList<string> Evento =>
         [.. Tabela, EventoConsolidacaoDias, EventoEsperaMaxDias, IndiceFaltasMaxPct, IndiceFalhaMaxDias, IndicePreenchimentoMaxPct,
          IndiceDiferencaFontesPp, PagamentoPrazoDiasUteis, MargemErroFonteMm, AprovacaoAutomaticaLimiarAoa, .. Sinal];
+
+    /// <summary>Regras comerciais que o Gestor muda no ecrã "Preço e cobertura". Só valem para os seguros seguintes.</summary>
+    public static IReadOnlyList<string> Configuraveis =>
+        [LambdaPadrao, LambdaPrudente, LambdaAnosMin, EncargoGestaoPct, EncargoDistribuicaoPct, EncargoMargemPct, ImpostosPct,
+         TaxaComercialMaxPct, PremioMinimoAoa, .. Tabela, AprovacaoAutomaticaLimiarAoa, PagamentoPrazoDiasUteis,
+         CustoProducaoHa(Cultura.Milho), CustoProducaoHa(Cultura.Feijao), CustoProducaoHa(Cultura.BatataDoce), CapitalMinAoa, CapitalMaxAoa,
+         AreaToleranciaPct, AcumulacaoCelulaAoa, AcumulacaoRegiaoAoa, VendaFechoDias, CotacaoValidadeDias, VendaSuspensa];
 }

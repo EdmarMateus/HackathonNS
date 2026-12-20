@@ -195,6 +195,8 @@ export const regras = {
   acumulacao: (o: O = {}) => http.get<T.AcumulacaoResponse>(rota('/api/v1/risco/acumulacao'), o),
   parametros: (f: { estado?: string; escopo?: string } = {}, o: O = {}) => http.get<T.ParametroActuarialResponse[]>(rota('/api/v1/parametros'), { ...o, query: f }),
   pendentesResumo: (o: O = {}) => http.get<T.ParametrosPendentesResumoResponse>(rota('/api/v1/parametros/pendentes/resumo'), o),
+  doSeguro: (o: O = {}) => http.get<T.RegraSeguroResponse[]>(rota('/api/v1/parametros/seguro'), o),
+  alterarDoSeguro: (b: T.AlterarRegrasSeguroRequest) => http.put<T.RegraSeguroResponse[]>(rota('/api/v1/parametros/seguro'), b, { semRepeticao: true }),
   versoesParametro: (codigo: string, o: O = {}) => http.get<T.ParametroVersaoResponse[]>(rota('/api/v1/parametros/{codigo}/versoes', { codigo }), o),
   alterarParametro: (codigo: string, b: T.AlterarParametroRequest) => http.put<T.ParametroActuarialResponse>(rota('/api/v1/parametros/{codigo}', { codigo }), b, { semRepeticao: true }),
 }

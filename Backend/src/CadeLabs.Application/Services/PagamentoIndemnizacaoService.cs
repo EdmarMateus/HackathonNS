@@ -125,7 +125,8 @@ public class PagamentoIndemnizacaoRegisto(
             return;
         }
         var limite = LimiteEvento.Calcular(evento);
-        var prazo = (await Parametros.LeitorParametros.ObterAsync(parametros, [Parametros.CodigosParametros.PagamentoPrazoDiasUteis], clock.Hoje, ct))
+        var emissao = (await apolices.GetByIdAsync(evento.ApoliceId, ct))?.CreatedAt ?? clock.AgoraUtc; // o prazo é o da emissão da apólice
+        var prazo = (await Parametros.LeitorParametros.NaDataAsync(parametros, [Parametros.CodigosParametros.PagamentoPrazoDiasUteis], emissao, clock.Hoje, ct))
             [Parametros.CodigosParametros.PagamentoPrazoDiasUteis].Valor;
         var p = new PagamentoIndemnizacao
         {

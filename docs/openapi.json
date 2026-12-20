@@ -10498,6 +10498,111 @@
                 }
             }
         },
+        "/api/v1/parametros/seguro": {
+            "get": {
+                "tags": [
+                    "Parametros"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RegraSeguroResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RegraSeguroResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RegraSeguroResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Parametros"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AlterarRegrasSeguroRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AlterarRegrasSeguroRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/AlterarRegrasSeguroRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RegraSeguroResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RegraSeguroResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RegraSeguroResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/parametros/pendentes": {
             "get": {
                 "tags": [
@@ -13706,6 +13811,25 @@
                 },
                 "additionalProperties": false
             },
+            "AlteracaoRegraSeguro": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "valor": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "versao": {
+                        "type": "integer",
+                        "format": "int32",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "AlterarEstadoFonteRequest": {
                 "type": "object",
                 "properties": {
@@ -13849,6 +13973,27 @@
                     "incertezaMax": {
                         "type": "number",
                         "format": "double",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AlterarRegrasSeguroRequest": {
+                "type": "object",
+                "properties": {
+                    "alteracoes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AlteracaoRegraSeguro"
+                        },
+                        "nullable": true
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "referenciaDocumento": {
+                        "type": "string",
                         "nullable": true
                     }
                 },
@@ -26330,6 +26475,62 @@
                         "nullable": true
                     },
                     "detalhe": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "RegraSeguroResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "valor": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "valorInicial": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unidade": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "valorMin": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "valorMax": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "versao": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoParametro"
+                            }
+                        ]
+                    },
+                    "alteradaEm": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "alteradaPor": {
                         "type": "string",
                         "nullable": true
                     }

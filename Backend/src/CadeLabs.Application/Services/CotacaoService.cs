@@ -174,7 +174,8 @@ public class CotacaoService(
         // O preço é o da proposta; o resto volta a medir-se hoje. As propostas antigas de "capital mais baixo" mediam-se pelo capital-padrão.
         factos = await ComCapitalAsync(factos, regras, risco, c.PeriodoInicio, provincia, Celula(geo), p.Capital,
             Taxa(c.Premio, c.Alternativa == AlternativaPremio.CapitalReduzido ? padrao : p.Capital), p.Id, ct);
-        return CondicoesSubscricao.Avaliar(factos);
+        // O tecto da taxa também é o da proposta: baixá-lo hoje não pode anular um preço já dado ao cliente.
+        return CondicoesSubscricao.Avaliar(factos with { TaxaMaximaPct = c.Premio.TaxaMaximaPct });
     }
 
     /// <summary>Regras de contingência (A.7) que ficam escritas na apólice.</summary>

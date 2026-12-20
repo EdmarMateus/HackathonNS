@@ -99,3 +99,10 @@ O anexo é a regra. Este ficheiro diz o que foi preciso assumir para o aplicar, 
 - Um ano com mais dias em falta do que o parâmetro permite não conta. Com menos anos do que o mínimo, não se mostra a época.
 - O CHIRPS incluído é mensal e não serve para o início das chuvas. Nas parcelas medidas por satélite usa-se a estação do INAMET mais próxima da mesma província, com a distância à vista.
 - O gráfico só informa: nada daqui entra no prémio nem na indemnização.
+
+## Regras do seguro alteráveis pela NOSSA
+
+- O Gestor altera prémio, indemnização, capital e venda em "Regras e aprovações" → "Preço e cobertura". Os valores de partida são os do Anexo A e os provisórios da equipa.
+- Uma alteração vale só para os seguros seguintes. A apólice guarda preço, capital e tabela; o limite de aprovação automática, o prazo de pagamento, a diferença entre fontes, a margem de erro e o raio da estação lêem-se na versão em vigor à data da emissão.
+- Uma cotação já feita mantém o preço, a tabela e a taxa máxima. A suspensão das vendas, o fecho, a tolerância de área e a acumulação voltam a verificar-se na emissão.
+- As regras de qualidade dos dados (consolidação, dias em falta, sinal GGPN) são operacionais: uma alteração aplica-se já a todas as apólices. Só se mudam na lista técnica.

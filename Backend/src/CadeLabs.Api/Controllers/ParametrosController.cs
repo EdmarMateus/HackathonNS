@@ -27,6 +27,20 @@ public class ParametrosController(IParametroActuarialService service) : Controll
         [FromQuery] EstadoParametro? estado, [FromQuery] EscopoParametro? escopo, CancellationToken ct) =>
         Ok(await service.ListAsync(estado, escopo, ct));
 
+    /// <summary>Regras comerciais do seguro (prémio, indemnização, capital e venda) em vigor, para o ecrã "Preço e cobertura".</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("seguro")]
+    public async Task<ActionResult<IReadOnlyList<RegraSeguroResponse>>> RegrasSeguro(CancellationToken ct) => Ok(await service.RegrasSeguroAsync(ct));
+
+    /// <summary>
+    /// Altera várias regras de uma vez, tudo ou nada, e valida o conjunto (REGRAS_SEGURO_INVALIDAS). Vale só para os seguros seguintes:
+    /// as apólices emitidas e as cotações já feitas guardam o preço e a tabela que tinham.
+    /// </summary>
+    [Authorize(Policy = Politicas.PodeConfigurar)]
+    [HttpPut("seguro")]
+    public async Task<ActionResult<IReadOnlyList<RegraSeguroResponse>>> AlterarRegrasSeguro(AlterarRegrasSeguroRequest request, CancellationToken ct) =>
+        Ok(await service.AlterarRegrasSeguroAsync(request, ct));
+
     /// <summary>O que ainda é Ilustrativo ou Provisório, com a pergunta a fazer à NOSSA (para o painel).</summary>
     // TODO(P12): gerar docs/justificacao-parametros.md a partir da base (tabela por parâmetro e esta lista de perguntas).
     [Authorize(Policy = Politicas.PodeVerCarteira)]

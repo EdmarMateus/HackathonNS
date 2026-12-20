@@ -58,6 +58,50 @@ public class ParametrosJustificadosTests
         Assert.Equal([60m, 75m], versoes.Select(v => v.Valor));
     }
 
+    private static AlterarRegrasSeguroRequest Regras(params AlteracaoRegraSeguro[] a) => new(a, "Revisão de preços");
+
+    [Fact]
+    public async Task RegrasSeguro_GravamEmConjunto_ESoValemParaOsSegurosSeguintes()
+    {
+        var (s, repo, aud, _) = Novo();
+        var inicio = await s.RegrasSeguroAsync(default);
+        Assert.Equal(CodigosParametros.Configuraveis.Count, inicio.Count);
+        Assert.All(inicio, r => Assert.Equal(r.ValorInicial, r.Valor));
+        var apoliceAntiga = DateTime.UtcNow;
+
+        // Uma de cada vez a tabela ficava inválida (60 = 60); em conjunto é válida.
+        var depois = await s.AlterarRegrasSeguroAsync(Regras(new(Limite1, 60m, 1), new(CodigosParametros.SecaLimitePct(2), 50m, 1),
+            new(CodigosParametros.PagamentoPrazoDiasUteis, 8m, 1), new(CodigosParametros.PremioMinimoAoa, 5_000m, 1)), default);
+
+        var limite = depois.Single(r => r.Codigo == Limite1);
+        Assert.Equal((60m, 75m, 2), (limite.Valor, limite.ValorInicial, limite.Versao));
+        Assert.Equal(1, depois.Single(r => r.Codigo == CodigosParametros.PremioMinimoAoa).Versao); // valor igual: não cria versão
+        Assert.Equal(60m, (await RegrasSeguro.LerAsync(repo, DateOnly.FromDateTime(DateTime.UtcNow), default)).Tabela.Seca.First().LimitePct);
+
+        var prazo = CodigosParametros.PagamentoPrazoDiasUteis;
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
+        var antiga = (await LeitorParametros.NaDataAsync(repo, [prazo], apoliceAntiga, hoje, default))[prazo];
+        var nova = (await LeitorParametros.NaDataAsync(repo, [prazo], DateTime.UtcNow.AddMinutes(1), hoje, default))[prazo];
+        Assert.Equal((5m, 1, 8m, 2), (antiga.Valor, antiga.Versao, nova.Valor, nova.Versao));
+    }
+
+    [Fact]
+    public async Task RegrasSeguro_CombinacaoImpossivel_OuVersaoAntiga_NaoGravamNada()
+    {
+        var (s, repo, _, uow) = Novo();
+        async Task Recusa(string campo, params AlteracaoRegraSeguro[] a) => Assert.Contains(campo,
+            (await Assert.ThrowsAsync<ValidacaoException>(() => s.AlterarRegrasSeguroAsync(Regras(a), default))).Erros!.Keys);
+
+        await Recusa("niveis", new AlteracaoRegraSeguro(Limite1, 60m), new AlteracaoRegraSeguro(CodigosParametros.PremioMinimoAoa, 9_000m));
+        await Recusa("encargos", new(CodigosParametros.EncargoGestaoPct, 50m), new(CodigosParametros.EncargoDistribuicaoPct, 50m));
+        await Recusa(CodigosParametros.VendaFechoDias, new AlteracaoRegraSeguro(CodigosParametros.VendaFechoDias, 10.5m));
+        await Recusa(CodigosParametros.SerieAnoInicio, new AlteracaoRegraSeguro(CodigosParametros.SerieAnoInicio, 2000m));
+        await Assert.ThrowsAsync<ConflitoException>(() => s.AlterarRegrasSeguroAsync(Regras(new AlteracaoRegraSeguro(CodigosParametros.PremioMinimoAoa, 9_000m, 7)), default));
+
+        Assert.All(repo.Parametros, p => Assert.Equal(1, p.Versao));
+        Assert.Empty(repo.VersoesParametros);
+    }
+
     [Fact]
     public async Task Oficial_SemReferencia_ERejeitado()
     {

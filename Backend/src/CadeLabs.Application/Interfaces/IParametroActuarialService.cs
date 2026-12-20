@@ -12,6 +12,10 @@ public interface IParametroActuarialService
     Task<ParametroActuarialResponse> GetAsync(string codigo, CancellationToken ct);
     /// <summary>Altera um parâmetro: cria uma versão nova (as anteriores ficam) e regista antes, depois e motivo na auditoria.</summary>
     Task<ParametroActuarialResponse> AlterarAsync(string codigo, AlterarParametroRequest request, CancellationToken ct);
+    /// <summary>Regras comerciais (prémio, indemnização, capital e venda) em vigor, com o valor inicial de cada uma.</summary>
+    Task<IReadOnlyList<RegraSeguroResponse>> RegrasSeguroAsync(CancellationToken ct);
+    /// <summary>Altera as regras comerciais em conjunto: valida o resultado todo e grava tudo ou nada. Vale só para os seguros seguintes.</summary>
+    Task<IReadOnlyList<RegraSeguroResponse>> AlterarRegrasSeguroAsync(AlterarRegrasSeguroRequest request, CancellationToken ct);
     /// <summary>Versões do parâmetro, da mais recente para a mais antiga.</summary>
     Task<IReadOnlyList<ParametroVersaoResponse>> ListVersoesAsync(string codigo, CancellationToken ct);
     /// <summary>O que ainda é Ilustrativo ou Provisório, com a pergunta a fazer à NOSSA.</summary>

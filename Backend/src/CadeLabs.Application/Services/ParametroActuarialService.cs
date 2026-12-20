@@ -10,6 +10,7 @@ using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
 using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
+using CadeLabs.Domain.Regras;
 
 namespace CadeLabs.Application.Services;
 
@@ -75,6 +76,95 @@ public class ParametroActuarialService(
         if (versoes.All(v => v.Versao != p.Versao)) // parâmetros de antes do P3a: a versão em vigor ainda não tem fotografia
             versoes.Insert(0, ToResponse(Fotografia(p, "Versão em vigor (sem histórico gravado antes do P3a).", "Sistema")));
         return versoes;
+    }
+
+    public const string RegrasInvalidas = "REGRAS_SEGURO_INVALIDAS";
+    public const string RegraMudouEntretanto = "REGRA_MUDOU_ENTRETANTO";
+
+    public async Task<IReadOnlyList<RegraSeguroResponse>> RegrasSeguroAsync(CancellationToken ct)
+    {
+        var todos = (await parametros.ListAsync(ct)).ToDictionary(p => p.Codigo, StringComparer.OrdinalIgnoreCase);
+        var r = new List<RegraSeguroResponse>();
+        foreach (var p in CodigosParametros.Configuraveis.Where(todos.ContainsKey).Select(c => todos[c]))
+        {
+            var versoes = p.Versao > 1 ? await parametros.ListVersoesAsync(p.Codigo, ct) : [];
+            var ultima = versoes.FirstOrDefault(v => v.Versao == p.Versao);
+            r.Add(new(p.Codigo, p.Descricao, p.Valor, versoes.MinBy(v => v.Versao)?.Valor ?? p.Valor, p.Unidade, p.ValorMin, p.ValorMax, p.Versao, p.Estado,
+                ultima?.CreatedAt, ultima?.CriadaPor));
+        }
+        return r;
+    }
+
+    public async Task<IReadOnlyList<RegraSeguroResponse>> AlterarRegrasSeguroAsync(AlterarRegrasSeguroRequest r, CancellationToken ct)
+    {
+        Permissoes.ExigirFuncionario(actor, "alterar as regras do seguro");
+        var motivo = r.Motivo?.Trim();
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new ValidacaoException("MOTIVO_OBRIGATORIO", "motivo", "Indique o motivo da alteração (fica na auditoria).");
+        var referencia = string.IsNullOrWhiteSpace(r.ReferenciaDocumento) ? null : r.ReferenciaDocumento.Trim();
+
+        var erros = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        void Erro(string campo, string texto) { if (erros.TryGetValue(campo, out var l)) l.Add(texto); else erros[campo] = [texto]; }
+
+        var mudar = new List<(ParametroActuarial Actual, ParametroActuarial Novo)>();
+        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in r.Alteracoes ?? [])
+        {
+            if (!CodigosParametros.Configuraveis.Contains(a.Codigo, StringComparer.OrdinalIgnoreCase)) { Erro(a.Codigo ?? "codigo", "Esta regra não se altera neste ecrã."); continue; }
+            if (!vistos.Add(a.Codigo)) { Erro(a.Codigo, "A regra aparece mais de uma vez no pedido."); continue; }
+            var p = await Obter(a.Codigo, ct);
+            if (a.Versao is { } lida && lida != p.Versao)
+                throw new ConflitoException(RegraMudouEntretanto, $"Outra pessoa alterou entretanto \"{p.Descricao}\" Actualize a página e volte a tentar.");
+            if (a.Valor == p.Valor) continue;
+            var novo = Clonar(p);
+            novo.Valor = a.Valor;
+            novo.Estado = referencia is null ? EstadoParametro.Provisorio : EstadoParametro.Oficial;
+            novo.OrigemTipo = OrigemParametro.NOSSA;
+            novo.Origem = "Definido pela NOSSA no ecrã Preço e cobertura";
+            novo.Justificacao = motivo;
+            novo.ReferenciaDocumento = referencia;
+            novo.ValidoDe = clock?.Hoje ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            // O estudo e o aprovador do valor antigo não justificam o novo.
+            novo.AprovadoPor = null; novo.Metodo = null; novo.PeriodoInicio = null; novo.PeriodoFim = null; novo.IncertezaMin = null; novo.IncertezaMax = null;
+            foreach (var e in RegrasParametro.Validar(novo)) Erro(p.Codigo, e);
+            if (Inteira(p) && a.Valor != decimal.Truncate(a.Valor)) Erro(p.Codigo, $"{p.Descricao} Só aceita números inteiros.");
+            mudar.Add((p, novo));
+        }
+        if (erros.Count == 0 && mudar.Count > 0) ValidarConjunto(await parametros.ListAsync(ct), mudar.Select(m => m.Novo), Erro);
+        if (erros.Count > 0)
+            throw new ValidacaoException(RegrasInvalidas, $"Nada foi gravado. {string.Join(" ", erros.Values.SelectMany(x => x))}", erros.ToDictionary(x => x.Key, x => x.Value.ToArray()));
+
+        foreach (var (actual, novo) in mudar)
+            await NovaVersaoAsync(actual, novo, motivo, AccoesAuditoria.AlterarParametroActuarial, ct);
+        if (mudar.Count > 0) await unitOfWork.SaveChangesAsync(ct);
+        return await RegrasSeguroAsync(ct);
+    }
+
+    private static bool Inteira(ParametroActuarial p) => p.Unidade is "dias" or "dias úteis" or "anos" or "sim/não";
+
+    /// <summary>Regras que dependem umas das outras: uma combinação impossível parava todas as cotações.</summary>
+    private static void ValidarConjunto(IReadOnlyList<ParametroActuarial> emVigor, IEnumerable<ParametroActuarial> novos, Action<string, string> erro)
+    {
+        var v = emVigor.ToDictionary(p => p.Codigo, p => p.Valor, StringComparer.OrdinalIgnoreCase);
+        foreach (var n in novos) v[n.Codigo] = n.Valor;
+
+        if (v[CodigosParametros.EncargoGestaoPct] + v[CodigosParametros.EncargoDistribuicaoPct] + v[CodigosParametros.EncargoMargemPct] >= 100m)
+            erro("encargos", "A soma de gestão, distribuição e margem tem de ficar abaixo de 100 %.");
+        if (v[CodigosParametros.LambdaPrudente] < v[CodigosParametros.LambdaPadrao])
+            erro(CodigosParametros.LambdaPrudente, "A margem de segurança com poucos dados não pode ser menor do que a normal.");
+        if (v[CodigosParametros.CapitalMinAoa] > v[CodigosParametros.CapitalMaxAoa])
+            erro(CodigosParametros.CapitalMaxAoa, "O capital máximo não pode ser menor do que o mínimo.");
+        if (v[CodigosParametros.AcumulacaoCelulaAoa] > v[CodigosParametros.AcumulacaoRegiaoAoa])
+            erro(CodigosParametros.AcumulacaoCelulaAoa, "O limite por zona não pode passar o limite por província.");
+        try
+        {
+            _ = new TabelaIndice([.. CodigosParametros.Graus.SelectMany(g => new[]
+            {
+                new NivelIndice(TipoEventoIndice.Seca, g, v[CodigosParametros.SecaLimitePct(g)], v[CodigosParametros.SecaIndemnizacaoPct(g)]),
+                new NivelIndice(TipoEventoIndice.Excesso, g, v[CodigosParametros.ExcessoLimitePct(g)], v[CodigosParametros.ExcessoIndemnizacaoPct(g)])
+            })]).Validar();
+        }
+        catch (ValidacaoException e) { erro("niveis", e.Message); }
     }
 
     public const string EstadoSoPorHomologacao = "PARAMETRO_ESTADO_SO_POR_HOMOLOGACAO";

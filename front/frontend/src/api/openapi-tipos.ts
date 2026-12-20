@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 415 schemas · 279 caminhos */
+/* CadeLabs.Api 1.0 · 418 schemas · 280 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -139,6 +139,12 @@ export interface AlteracaoEndossoResponse {
   depois?: string | null
 }
 
+export interface AlteracaoRegraSeguro {
+  codigo?: string | null
+  valor?: number
+  versao?: number | null
+}
+
 export interface AlterarEstadoFonteRequest {
   activa?: boolean | null
   estado?: EstadoFonte | null
@@ -173,6 +179,12 @@ export interface AlterarParametroRequest {
   periodoFim?: string | null
   incertezaMin?: number | null
   incertezaMax?: number | null
+}
+
+export interface AlterarRegrasSeguroRequest {
+  alteracoes?: Array<AlteracaoRegraSeguro> | null
+  motivo?: string | null
+  referenciaDocumento?: string | null
 }
 
 /** Nenhuma = Condições-padrão · CapitalReduzido = Capital mais baixo (já não se oferece) · LimitesReduzidos = Limites de seca mais baixos · SoSeca = Cobrir só a seca (sem excesso de chuva) */
@@ -3122,6 +3134,20 @@ export interface RegistoAuditoriaResponse {
   detalhe?: string | null
 }
 
+export interface RegraSeguroResponse {
+  codigo?: string | null
+  descricao?: string | null
+  valor?: number
+  valorInicial?: number
+  unidade?: string | null
+  valorMin?: number | null
+  valorMax?: number | null
+  versao?: number
+  estado?: EstadoParametro
+  alteradaEm?: string | null
+  alteradaPor?: string | null
+}
+
 export interface RejeitarPagamentoRequest {
   motivo?: string | null
 }
@@ -3886,6 +3912,7 @@ export const CAMINHOS_API = [
   "/api/v1/parametros/modelo.csv",
   "/api/v1/parametros/pendentes",
   "/api/v1/parametros/pendentes/resumo",
+  "/api/v1/parametros/seguro",
   "/api/v1/parametros/{codigo}",
   "/api/v1/parametros/{codigo}/versoes",
   "/api/v1/parcelas",
@@ -4171,6 +4198,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/parametros/modelo.csv": ['GET'],
   "/api/v1/parametros/pendentes": ['GET'],
   "/api/v1/parametros/pendentes/resumo": ['GET'],
+  "/api/v1/parametros/seguro": ['GET', 'PUT'],
   "/api/v1/parametros/{codigo}": ['GET', 'PUT'],
   "/api/v1/parametros/{codigo}/versoes": ['GET'],
   "/api/v1/parcelas": ['GET', 'POST'],

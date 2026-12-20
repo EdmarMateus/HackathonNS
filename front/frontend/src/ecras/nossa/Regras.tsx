@@ -1,4 +1,4 @@
-/** N05 regras e aprovações: parâmetros actuariais (versões, estado, justificação) e nova versão de produto. */
+/** N05 regras e aprovações: preço e cobertura por temas, parâmetros actuariais (versões, estado, justificação) e nova versão de produto. */
 import { useState } from 'react'
 import { regras } from '../../api/servicos'
 import type { EstadoParametro, OrigemParametro, ParametroActuarialResponse, ProdutoResponse } from '../../api/openapi-tipos'
@@ -8,6 +8,7 @@ import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
 import { contemTexto } from '../../dominio/busca'
 import { ListaFiltrada, opcoesDe } from './comum'
+import { PrecoCobertura } from './PrecoCobertura'
 import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, EtiquetaIlustrativa, mensagemDeErro, Metricas, numero, Separadores } from '../kit'
 
 const ESTADOS: EstadoParametro[] = ['Ilustrativo', 'Provisorio', 'Calibrado', 'Oficial']
@@ -15,11 +16,11 @@ const NOME_ESTADO: Record<EstadoParametro, string> = { Ilustrativo: 'Ilustrativo
 const ORIGENS: OrigemParametro[] = ['NOSSA', 'INAMET', 'Backtest', 'Literatura', 'EquipaCadeLabs']
 
 export function RegrasAprovacoes() {
-  const [aba, setAba] = useState<'parametros' | 'produtos'>('parametros')
+  const [aba, setAba] = useState<'seguro' | 'parametros' | 'produtos'>('seguro')
   return (
     <div className="pilha-g">
-      <Separadores abas={[['parametros', 'Parâmetros actuariais'], ['produtos', 'Versões de produto']]} activa={aba} onMudar={setAba} />
-      {aba === 'parametros' ? <Parametros /> : <VersoesProduto />}
+      <Separadores abas={[['seguro', 'Preço e cobertura'], ['parametros', 'Lista técnica de parâmetros'], ['produtos', 'Versões de produto']]} activa={aba} onMudar={setAba} />
+      {aba === 'seguro' ? <PrecoCobertura /> : aba === 'parametros' ? <Parametros /> : <VersoesProduto />}
     </div>
   )
 }

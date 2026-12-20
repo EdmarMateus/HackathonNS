@@ -91,8 +91,9 @@ public class EventoSinistroService(
         }
 
         var chave = $"{apolice.Id:N}:{c.Campanha}:{(det.Nivel?.Tipo.ToString() ?? "SemEvento").ToLowerInvariant()}:{det.Nivel?.Grau ?? 0}";
-        var p = await LeitorParametros.ObterAsync(parametroRepository, [CodigosParametros.MargemErroFonteMm, CodigosParametros.IndiceDiferencaFontesPp,
-            CodigosParametros.AprovacaoAutomaticaLimiarAoa, CodigosParametros.VegetacaoAnomaliaLimiar], clock.Hoje, ct);
+        // Na versão da emissão: mudar uma regra hoje não muda um seguro a decorrer.
+        var p = await LeitorParametros.NaDataAsync(parametroRepository, [CodigosParametros.MargemErroFonteMm, CodigosParametros.IndiceDiferencaFontesPp,
+            CodigosParametros.AprovacaoAutomaticaLimiarAoa, CodigosParametros.VegetacaoAnomaliaLimiar, CodigosParametros.PagamentoPrazoDiasUteis], apolice.CreatedAt, clock.Hoje, ct);
         var dias = evidencia.Dias.Where(d => d.Data <= det.Ate).ToList();
         evidencia = evidencia with { Dias = dias };
         var origem = simulacao?.Principal is null ? OrigensDadosEvento.Serie : OrigensDadosEvento.Demonstracao;
@@ -123,7 +124,7 @@ public class EventoSinistroService(
         IReadOnlyList<string> avisos = [];
         if (parametrosActuariais is not null)
             avisos = await parametrosActuariais.RegistarUsoAsync(TipoEntidadeParametro.Evento, evento.Id,
-                await parametrosActuariais.EmVigorAsync(CodigosParametros.Evento, ct), null, ct);
+                [.. (await parametrosActuariais.EmVigorAsync(CodigosParametros.Evento, ct)).Select(x => p.TryGetValue(x.Codigo, out var daApolice) ? daApolice : x)], null, ct);
         await auditoria.RegistarAsync(AccoesAuditoria.GerarEventoSinistro, EntidadesAuditoria.EventoSinistro, evento.Id,
             $"Estado: — → {evento.Estado}. Apólice {apolice.Numero}, campanha {c.Campanha}, índice {res.IndicePct:0.0} % ({res.NivelNome ?? "sem evento"}), " +
             $"valor calculado {res.Valor.ToValor()} AOA, dados {evento.HashDados![..12]}. {string.Join(" ", res.Motivos)}", ct);
@@ -176,7 +177,7 @@ public class EventoSinistroService(
     {
         if (await parcelaRepository.GetByIdAsync(a.ParcelaId, ct) is not { Latitude: { } lat, Longitude: { } lon }) return false;
         if (!c.Referencia.EhEstacao) return FonteChuva.Celula(lat, lon, ReferenciaService.PassoCelula).Codigo == c.Referencia.Codigo;
-        var raio = (await LeitorParametros.ObterAsync(parametroRepository, [CodigosParametros.ReferenciaRaioKm], clock.Hoje, ct))[CodigosParametros.ReferenciaRaioKm].Valor;
+        var raio = (await LeitorParametros.NaDataAsync(parametroRepository, [CodigosParametros.ReferenciaRaioKm], a.CreatedAt, clock.Hoje, ct))[CodigosParametros.ReferenciaRaioKm].Valor;
         return (decimal)DistanciaCalculator.Km(lat, lon, c.Referencia.Latitude, c.Referencia.Longitude) < raio;
     }
 
@@ -376,7 +377,7 @@ public class EventoSinistroService(
     /// <summary>O título não leva montantes (aparece na pré-visualização); a mensagem leva o índice, o nível, a regra e o valor (A.6).</summary>
     private async Task NotificarAprovadoAsync(Apolice apolice, EventoSinistro e, CancellationToken ct)
     {
-        var prazo = (await LeitorParametros.ObterAsync(parametroRepository, [CodigosParametros.PagamentoPrazoDiasUteis], clock.Hoje, ct))[CodigosParametros.PagamentoPrazoDiasUteis].Valor;
+        var prazo = (await LeitorParametros.NaDataAsync(parametroRepository, [CodigosParametros.PagamentoPrazoDiasUteis], apolice.CreatedAt, clock.Hoje, ct))[CodigosParametros.PagamentoPrazoDiasUteis].Valor;
         var tabela = LimiteEvento.Entradas(e)?.Niveis;
         var nome = tabela?.FirstOrDefault(n => n.Tipo == e.Tipo && n.Grau == e.Nivel)?.Nome ?? "Evento";
         await AvisarAsync(apolice, e, TipoNotificacao.Indemnizacao, $"{nome}: indemnização aprovada",

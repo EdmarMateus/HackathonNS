@@ -21,6 +21,11 @@ public record ParametroVersaoResponse(string Codigo, int Versao, decimal Valor, 
 /// <summary>Parâmetro ainda Ilustrativo ou Provisório, com a pergunta a fazer à NOSSA.</summary>
 public record ParametroPendenteResponse(string Codigo, string Descricao, decimal Valor, string Unidade, EstadoParametro Estado, string Pergunta);
 
+/// <summary>Uma regra comercial do ecrã "Preço e cobertura": o valor em vigor, o inicial (para repor) e os limites aceites.</summary>
+/// <param name="AlteradaEm">Última alteração; nulo se ainda é o valor inicial.</param>
+public record RegraSeguroResponse(string Codigo, string Descricao, decimal Valor, decimal ValorInicial, string Unidade, decimal? ValorMin, decimal? ValorMax,
+    int Versao, EstadoParametro Estado, DateTime? AlteradaEm, string? AlteradaPor);
+
 /// <param name="Antes">Resumo antes; nulo se o código não existe.</param>
 /// <param name="Depois">Resumo depois; nulo se a linha tem erros.</param>
 /// <param name="Ok">Sem erros (no modo aplicar, só grava se todas as linhas estiverem ok).</param>
