@@ -77,6 +77,8 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 - **Refresh token** de 256 bits, válido 7 dias e guardado **só como hash SHA-256**. Cada renovação roda o refresh.
   - Se um refresh já rodado voltar a aparecer, **toda a família é revogada** (`RefreshReutilizado`).
   - Para quem renova em vários separadores ao mesmo tempo, existe `Autenticacao:SegundosToleranciaRenovacao` (por omissão 0, ou seja desligado). Dentro desse intervalo, o refresh antigo recebe `401 RENOVACAO_CONCORRENTE`, sem tokens novos, e a família não é revogada.
+- **No browser:** o access token fica só em memória e o refresh em `sessionStorage` (`front/frontend/src/api/tokens.ts`). O refresh é legível por JavaScript; o passo seguinte é um cookie HttpOnly, com a API no mesmo domínio do site.
+- **Cabeçalhos do site** (`front/frontend/vercel.json`): a CSP só deixa correr scripts do próprio site e só deixa ligar às duas APIs, à Esri, ao OpenStreetMap e ao Google Maps. O site não abre dentro de outro. Ao mudar `VITE_API_URL`, `VITE_MAPA_SATELITE` ou `VITE_MAPA_RUAS` para outro endereço, acrescente-o também à CSP, senão o browser bloqueia-o.
 - Sair, alterar a palavra-passe, ou bloquear e desactivar a conta revogam as sessões. A partir daí os access tokens dessas sessões são recusados logo, sem esperar que expirem.
 - **Bloqueio crescente**: 5 falhas seguidas bloqueiam a conta 1 min, depois 5 min e depois 15 min. Os emails sem conta seguem as mesmas regras, para o comportamento não revelar quais existem.
 - **Limite por conta**: no máximo 10 pedidos a `entrar` ou `registar` por minuto e por email, contados a partir do primeiro pedido.
