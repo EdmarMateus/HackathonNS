@@ -190,6 +190,13 @@ public class AnexoAEndpointTests : IAsyncLifetime
         await ParametroAsync(CodigosParametros.TaxaComercialMaxPct, (await Cotar(http, parcela)).Premio!.TaxaComercialPct - 0.01m);
         var c = await Cotar(http, parcela);
         Assert.Equal([(AlternativaPremio.SoSeca, false), (AlternativaPremio.LimitesReduzidos, true)], c.Alternativas.Select(a => (a.Codigo, a.Vendavel)));
+        // A que não baixa o preço di-lo; a sugerida é a que se vende.
+        Assert.Equal((0m, false), (c.Alternativas[0].PoupancaAoa, c.Alternativas[0].Sugerida));
+        Assert.Contains("O preço não baixa", c.Alternativas[0].EmTroca);
+        Assert.True(c.Alternativas[1] is { Sugerida: true, PoupancaAoa: > 0m });
+        Assert.True(c.Alternativas[1].AnosComPagamento <= c.Risco!.AnosComPagamento);
+        Assert.Contains(c.ComoPagarMenos, s => s.Titulo == "Segurar só uma parte" && s.APagar < c.Premio!.APagar);
+        Assert.Contains(c.ComoPagarMenos, s => s.Titulo == "Água perto da lavra");
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = parcela, alternativa = "SoSeca" })).StatusCode);
 
         var b = await Cotar(http, parcela, AlternativaPremio.LimitesReduzidos);

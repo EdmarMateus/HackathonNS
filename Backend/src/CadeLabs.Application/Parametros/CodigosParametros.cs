@@ -41,6 +41,11 @@ public static class CodigosParametros
     public static readonly IReadOnlyList<string> Fases = ["INICIAL", "DESENVOLVIMENTO", "MEDIA", "FINAL"];
     public static string FaseDias(Cultura c, string fase) => $"FASE_{c}_{fase}_DIAS".ToUpperInvariant();
     public static string FaseKc(Cultura c, string fase) => $"KC_{c}_{fase}".ToUpperInvariant();
+    /// <summary>Água de que a cultura precisa no ciclo inteiro, em mm. Só para explicar a chuva ao cliente: não entra no prémio.</summary>
+    public static string NecessidadeAguaMin(Cultura c) => $"NECESSIDADE_AGUA_{c}_MIN_MM".ToUpperInvariant();
+    public static string NecessidadeAguaMax(Cultura c) => $"NECESSIDADE_AGUA_{c}_MAX_MM".ToUpperInvariant();
+    /// <summary>Desvio, em %, até ao qual a chuva fica só "um pouco" fora do intervalo.</summary>
+    public const string NecessidadeAguaToleranciaPct = "NECESSIDADE_AGUA_TOLERANCIA_PCT";
     /// <summary>Dias entre o início típico das chuvas e a última sementeira que o período ainda cobre.</summary>
     public const string JanelaSementeiraDias = "JANELA_SEMENTEIRA_DIAS";
 
