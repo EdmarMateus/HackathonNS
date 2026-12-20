@@ -179,6 +179,7 @@ O código já permite comparar duas fontes por região e período. A comparaçã
 
 ## Documentação relacionada
 
+- [`docs/INTERFACES.md`](docs/INTERFACES.md) — ecrãs por perfil, API e ligações às fontes de dados.
 - [`docs/DADOS_GGPN.md`](docs/DADOS_GGPN.md) — camadas do GGPN, classes, aptidão e limitações.
 - [`docs/dados/FONTES-DADOS.md`](docs/dados/FONTES-DADOS.md) — papéis, qualidade e fontes.
 - [`docs/FECHO-DADOS.md`](docs/FECHO-DADOS.md) — decisões de implementação.
