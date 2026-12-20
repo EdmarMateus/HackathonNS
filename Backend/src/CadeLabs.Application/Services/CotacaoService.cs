@@ -44,6 +44,7 @@ public class CotacaoService(
     public const string ProdutoInvalido = "PRODUTO_INVALIDO";
     public const string CapitalInvalido = "CAPITAL_INVALIDO";
     public const string AlternativaInvalida = "ALTERNATIVA_INDISPONIVEL";
+    private const string AjusteAgua = "AGUA";
     private const decimal PassoReducaoSeca = 5m, PrimeiraReducaoSeca = 10m;
 
     public async Task<CotacaoResponse> CreateAsync(CreateCotacaoRequest request, CancellationToken ct) => (await CotarAsync(request, ct)).Resposta;
@@ -77,6 +78,7 @@ public class CotacaoService(
             throw new ValidacaoException(CapitalInvalido, "capital", $"O capital tem de ficar entre 0 e {padrao.ToValor()} Kz (custo de produção × área).");
         var explicacao = $"{area.Hectares.ToArea()} ha (área validada) × {custo.ToValor()} Kz/ha (custo de produção) = {padrao.ToValor()} Kz";
         var alternativas = new List<AlternativaResponse>();
+        IReadOnlyList<SugestaoPremioResponse> sugestoes = [];
         DecomposicaoPremio? premio = null;
         var tabela = regras.Tabela;
         var ind = risco.Indicadores;
@@ -90,13 +92,18 @@ public class CotacaoService(
             if (basePadrao.AcimaDaTaxaMaxima)
             {
                 var normal = ind.NormalMm;
+                var ind0 = ind;
                 // (a) Sem o excesso de chuva: PE, σ e prémio recalculados só com a seca. Se a taxa continuar acima do máximo mostra-se, mas não se vende.
                 var soSeca = regras.Tabela.SoSeca();
                 var indSeca = RiscoCalculator.Calcular(risco.Serie, soSeca, regras.NormalInicio, regras.NormalFim)!;
                 var premioSeca = PremioCalculator.Calcular(padrao, indSeca.PerdaEsperada, indSeca.DesvioPadrao, rp, ajustes);
                 alternativas.Add(new(AlternativaPremio.SoSeca, AlternativaPremio.SoSeca.GetDescription(),
                     "Mantém o capital e os limites de seca, mas deixa de receber quando chove demais.",
-                    padrao, CondicoesApolice.LimitesDe(soSeca, normal, padrao), premioSeca.PremioComercial, premioSeca.APagar, Taxa(premioSeca, padrao)) { Vendavel = !premioSeca.AcimaDaTaxaMaxima });
+                    padrao, CondicoesApolice.LimitesDe(soSeca, normal, padrao), premioSeca.PremioComercial, premioSeca.APagar, Taxa(premioSeca, padrao))
+                {
+                    Vendavel = !premioSeca.AcimaDaTaxaMaxima, PoupancaAoa = basePadrao.APagar - premioSeca.APagar, AnosComPagamento = indSeca.AnosComPagamento, EmTroca = EmTroca(ind0, indSeca,
+                        "O preço não baixa: nos anos passados nunca choveu o bastante para o excesso pagar, por isso essa parte já não pesava na conta.")
+                });
                 if (request.Alternativa == AlternativaPremio.SoSeca)
                     (tabela, ind, premio) = (soSeca, indSeca, PremioCalculator.Calcular(capital, indSeca.PerdaEsperada, indSeca.DesvioPadrao, rp, ajustes));
                 // (b) Limites de seca mais baixos, de 5 em 5 pontos, até a taxa caber.
@@ -104,11 +111,16 @@ public class CotacaoService(
                 {
                     alternativas.Add(new(AlternativaPremio.LimitesReduzidos, AlternativaPremio.LimitesReduzidos.GetDescription(),
                         $"Mantém o capital, mas a seca ligeira só conta abaixo de {b.Tabela.Seca.First().LimitePct:0.##} % da normal (em vez de {regras.Tabela.Seca.First().LimitePct:0.##} %). Recebe menos vezes.",
-                        padrao, CondicoesApolice.LimitesDe(b.Tabela, normal, padrao), b.Premio.PremioComercial, b.Premio.APagar, Taxa(b.Premio, padrao)));
+                        padrao, CondicoesApolice.LimitesDe(b.Tabela, normal, padrao), b.Premio.PremioComercial, b.Premio.APagar, Taxa(b.Premio, padrao))
+                        { PoupancaAoa = basePadrao.APagar - b.Premio.APagar, AnosComPagamento = b.Indicadores.AnosComPagamento, EmTroca = EmTroca(ind0, b.Indicadores, "Nos anos passados teria recebido o mesmo número de vezes.") });
                     if (request.Alternativa == AlternativaPremio.LimitesReduzidos)
                         (tabela, ind, premio) = (b.Tabela, b.Indicadores, PremioCalculator.Calcular(capital, b.Indicadores.PerdaEsperada, b.Indicadores.DesvioPadrao, rp, ajustes));
                 }
             }
+            // Sugere-se, entre as que se vendem, a que teria pago em mais anos; com igual número, a mais barata.
+            var sugerida = alternativas.Where(a => a.Vendavel).OrderByDescending(a => a.AnosComPagamento).ThenBy(a => a.APagar).FirstOrDefault();
+            alternativas = [.. alternativas.Select(a => a with { Sugerida = a == sugerida })];
+            sugestoes = Sugestoes(regras, risco, ind, capital, premio, rp, ajustes, parcela, request.FonteAgua);
             if (request.Alternativa != AlternativaPremio.Nenhuma && alternativas.All(a => a.Codigo != request.Alternativa))
                 throw new ValidacaoException(AlternativaInvalida, "alternativa", "Esta alternativa só existe quando o prémio passa o máximo e ela o resolve.");
             if (capital < padrao) explicacao += $"; capital escolhido: {capital.ToValor()} Kz";
@@ -141,7 +153,8 @@ public class CotacaoService(
             AvisoRiscoBase(referencia), RegrasParametro.Avisos(usados))
         {
             AreaDeclaradaHa = factos.AreaDeclaradaHa, AreaMedidaHa = factos.AreaMedidaHa, Terreno = factos.Terreno,
-            SinalGgpn = SinalGgpnCalculator.PorDeterminar(camadas.Agroclima(geo.Latitude, geo.Longitude), "A campanha ainda não começou: não há evento do INAMET para confirmar.")
+            SinalGgpn = SinalGgpnCalculator.PorDeterminar(camadas.Agroclima(geo.Latitude, geo.Longitude), "A campanha ainda não começou: não há evento do INAMET para confirmar."),
+            ComoPagarMenos = sugestoes
         };
         return new(resposta, cultura, produto, digital, usados);
     }
@@ -237,12 +250,47 @@ public class CotacaoService(
         return null;
     }
 
+    /// <summary>O que se perde com a alternativa, medido nos mesmos anos passados; <paramref name="igual"/> quando nada muda.</summary>
+    private static string EmTroca(IndicadoresRisco padrao, IndicadoresRisco alternativa, string igual) =>
+        alternativa.PerdaEsperada == padrao.PerdaEsperada ? igual
+        : alternativa.AnosComPagamento == padrao.AnosComPagamento ? "Nos anos passados teria recebido as mesmas vezes, mas menos dinheiro em algumas."
+        : $"Nos {padrao.AnosTotal} anos passados teria recebido {Vezes(alternativa.AnosComPagamento)}, em vez de {Vezes(padrao.AnosComPagamento)}. Nos outros anos maus ficava sem receber.";
+
+    private static string Vezes(int n) => n == 1 ? "1 vez" : $"{n} vezes";
+
+    /// <summary>Formas de baixar o valor a pagar e o que cada uma custa. Não muda nenhuma regra: só explica a conta.</summary>
+    private static IReadOnlyList<SugestaoPremioResponse> Sugestoes(RegrasSeguro regras, ResultadoRisco risco, IndicadoresRisco ind, decimal capital,
+        DecomposicaoPremio premio, RegrasPremio rp, IReadOnlyList<AjustePremio> ajustes, Parcela parcela, bool comAgua)
+    {
+        var l = new List<SugestaoPremioResponse>();
+        var metade = PremioCalculator.Calcular(Arredondamento.Aoa(capital / 2m), ind.PerdaEsperada, ind.DesvioPadrao, rp, ajustes);
+        if (metade.APagar < premio.APagar)
+            l.Add(new("Segurar só uma parte", $"Se segurar metade ({metade.Capital.ToValor()} Kz), paga {metade.APagar.ToValor()} Kz. Se houver seca, também recebe metade. "
+                + $"A percentagem do prémio não muda{(premio.AcimaDaTaxaMaxima ? ", por isso só isto não chega para o seguro se poder vender" : "")}.", metade.APagar));
+
+        var agua = parcela.FonteAgua is { } f && f != TipoFonteAgua.SoChuva ? f.GetDescription().ToLowerInvariant() : null;
+        var desconto = ajustes.FirstOrDefault(a => a.Codigo == AjusteAgua);
+        l.Add(desconto is not null ? new("Água perto da lavra", $"Já entrou na conta: o prémio foi multiplicado por {desconto.Factor.ToFraccao()}.", null)
+            : agua is not null || comAgua ? new("Água perto da lavra", $"Indicou que tem água perto{(agua is null ? "" : $" ({agua})")}. Serve para regar quando a chuva falhar, mas hoje não baixa o prémio: o seguro paga pela chuva medida e a NOSSA ainda não definiu um desconto.", null)
+            : new("Água perto da lavra", "Se tiver rio, poço ou furo perto, indique-o na parcela. Ajuda a salvar a colheita, mas hoje ainda não baixa o prémio.", null));
+
+        // Com outra fonte de chuva mais segura, o λ desce do prudente para o normal (A.3).
+        var lambda = regras.V(CodigosParametros.LambdaPadrao);
+        if (risco.Lambda > lambda)
+        {
+            var medida = PremioCalculator.Calcular(capital, ind.PerdaEsperada, ind.DesvioPadrao, regras.Premio(lambda), ajustes);
+            l.Add(new("Onde se mede a chuva", $"O prémio leva uma margem maior porque {risco.LambdaMotivo}. Com uma estação medida a menos de {regras.V(CodigosParametros.ReferenciaRaioKm):0} km, "
+                + $"na mesma zona e com a mesma chuva, seria cerca de {medida.APagar.ToValor()} Kz. Não depende de si: muda quando o INAMET tiver uma estação perto.", null));
+        }
+        return l;
+    }
+
     /// <summary>Ajustes de subscrição ligados pelo Gestor e que se aplicam a esta parcela. Vazio por omissão.</summary>
     private async Task<IReadOnlyList<AjustePremio>> AjustesAsync(RegrasSeguro r, CreateCotacaoRequest request, Parcela parcela, Cultura cultura, GeometriaParcela geo, CancellationToken ct)
     {
         var l = new List<AjustePremio>();
         if (r.Ligado(CodigosParametros.AjusteAguaActivo) && request.FonteAgua)
-            l.Add(new("AGUA", "fonte de água declarada", r.V(CodigosParametros.AjusteAguaFactor)));
+            l.Add(new(AjusteAgua, "fonte de água declarada", r.V(CodigosParametros.AjusteAguaFactor)));
         if (r.Ligado(CodigosParametros.AjusteAptidaoActivo) && camadas.Aptidao(cultura, geo.Latitude, geo.Longitude)?.Classe is "Muito boa")
             l.Add(new("APTIDAO", "aptidão do solo muito boa (GGPN)", r.V(CodigosParametros.AjusteAptidaoFactor)));
         if (r.Ligado(CodigosParametros.AjusteNdviActivo)

@@ -61,6 +61,51 @@ public class ClimaMensalCalculatorTests
     }
 }
 
+public class AguaCulturaCalculatorTests
+{
+    private static readonly NecessidadeAgua N = new(500m, 800m, 10m, [new(30, 1m), new(31, 1m)]);
+
+    [Theory]
+    [InlineData(449, SituacaoAgua.Abaixo)]
+    [InlineData(450, SituacaoAgua.PoucoAbaixo)]
+    [InlineData(500, SituacaoAgua.Dentro)]
+    [InlineData(800, SituacaoAgua.Dentro)]
+    [InlineData(880, SituacaoAgua.PoucoAcima)]
+    [InlineData(881, SituacaoAgua.Acima)]
+    public void Situar_NosLimites(int mm, SituacaoAgua esperado) => Assert.Equal(esperado, AguaCulturaCalculator.Situar(mm, N));
+
+    [Fact]
+    public void Avaliar_SomaOsMeses_EContaOsAnosForaDoIntervalo()
+    {
+        // 1 de Novembro + 61 dias = Novembro e Dezembro inteiros. Um ano seco, um bom e um sem dados.
+        decimal? Mes(int a, int m) => a switch { 2000 => 200m, 2001 => 400m, _ => null };
+        var r = AguaCulturaCalculator.Avaliar(Mes, new(2027, 11, 1), N, 2000, 2002, 2)!;
+        Assert.Equal((600m, SituacaoAgua.Dentro, true, 1, 0, 2), (r.TotalMm, r.Situacao, r.ATempo, r.AnosAbaixo, r.AnosAcima, r.Anos));
+        Assert.Equal(new DateOnly(2027, 12, 31), r.Colheita);
+        Assert.Null(AguaCulturaCalculator.Avaliar(Mes, new(2027, 11, 1), N, 2000, 2002, 3));
+    }
+
+    [Theory]
+    [InlineData(6, true)]
+    [InlineData(7, false)]
+    public void Fiavel_NoMaximoUmAnoEmCadaCincoComFalta(int abaixo, bool esperado)
+    {
+        var c = new ChuvaNoCiclo(new(2027, 11, 1), new(2028, 3, 1), 600m, SituacaoAgua.Dentro, true, abaixo, 0, 30);
+        Assert.Equal(esperado, c.Fiavel);
+        Assert.False((c with { ATempo = false }).Fiavel);
+    }
+
+    [Fact]
+    public void Avaliar_ChuvaTardia_NaoChegaATempo_EMesPartidoContaEmProporcao()
+    {
+        var r = AguaCulturaCalculator.Avaliar((_, m) => m == 12 ? 620m : 0m, new(2027, 11, 1), N, 2000, 2000, 1)!;
+        Assert.Equal((SituacaoAgua.Dentro, false), (r.Situacao, r.ATempo));
+        // De 15 de Janeiro a 16 de Março: 17 dias de Janeiro; o ano é o seguinte ao da campanha.
+        var jan = AguaCulturaCalculator.Avaliar((a, m) => a == 2001 && m == 1 ? 310m : 0m, new(2028, 1, 15), N, 2000, 2000, 1)!;
+        Assert.Equal(170m, jan.TotalMm);
+    }
+}
+
 /// <summary>GET /parcelas/{id}/chuva-mensal: o que o gráfico da parcela e da simulação mostra.</summary>
 public class ClimaMensalEndpointTests : IAsyncLifetime
 {
@@ -131,7 +176,13 @@ public class ClimaMensalEndpointTests : IAsyncLifetime
         Assert.Equal((r.Cobertura.Inicio.Year, "10-21", "10-26", "10-31", 5, 30), (e.Media.Year, $"{e.Inicio:MM-dd}", $"{e.Media:MM-dd}", $"{e.Fim:MM-dd}", e.DesvioDias, e.Anos));
         Assert.Equal(2, r.Frases.Count);
         Assert.Contains("Janeiro", r.Frases[0]);
-        Assert.Contains("semear milho vai de 21 de Outubro a 31 de Outubro", r.Frases[1]);
+        Assert.Contains("costumam começar entre 21 de Outubro e 31 de Outubro", r.Frases[1]);
+        Assert.False(e.Longe);
+        // Nesta série só chove em Janeiro (155 mm) e Outubro: o ciclo do milho fica muito abaixo dos 500 mm da FAO.
+        Assert.Equal((500m, 800m, 140, SituacaoAgua.Abaixo, 155m, 30), (r.Agua!.MinMm, r.Agua.MaxMm, r.Agua.CicloDias, r.Agua.Principal.Situacao, r.Agua.Principal.TotalMm, r.Agua.Principal.AnosAbaixo));
+        Assert.True(r.Agua.Principal.Coberta);
+        Assert.Equal(12, r.Agua.Epocas.Count);
+        Assert.Contains(r.Agua.Explicacao, x => x.Contains("não de um mês"));
 
         var feijao = await Ler<ClimaMensalResponse>(await Como("Cliente", ag).GetAsync($"/api/v1/parcelas/{pc}/chuva-mensal?cultura=Feijao"));
         Assert.Equal(Cultura.Feijao, feijao.Cultura);
@@ -147,7 +198,17 @@ public class ClimaMensalEndpointTests : IAsyncLifetime
         Assert.Contains("CHIRPS", r.Fonte);
         Assert.All(r.Meses, m => Assert.NotNull(m.P50Mm));
         Assert.Null(r.Sementeira);
+        Assert.InRange(r.Agua!.Principal.TotalMm, 400m, 1200m);
         Assert.Contains("Ainda não há chuva diária", r.Frases[1]);
+    }
+
+    [Fact]
+    public void AvisoLocal_SoQuandoAParcelaFicaLongeDaEstacaoComEsseNome()
+    {
+        LocalObservacao[] estacoes = [new() { Codigo = "INAMET-CHIPINDO-VS", Latitude = -13.831388, Longitude = 15.801111 }];
+        Assert.Contains("176 km", CadeLabs.Application.Services.ClimaMensalService.AvisoLocal("Chipindo", estacoes, -13.925, 14.175, 50m));
+        Assert.Null(CadeLabs.Application.Services.ClimaMensalService.AvisoLocal("Chipindo", estacoes, -13.9, 15.9, 50m));
+        Assert.Null(CadeLabs.Application.Services.ClimaMensalService.AvisoLocal("Mapunda", estacoes, -13.925, 14.175, 50m));
     }
 
     [Fact]

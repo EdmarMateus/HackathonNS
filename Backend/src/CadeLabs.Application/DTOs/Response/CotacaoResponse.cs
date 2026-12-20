@@ -40,7 +40,12 @@ public record CotacaoResponse(
     public TerrenoParcela? Terreno { get; init; }
     /// <summary>O que o GGPN diz do evento (A.5). Na simulação ainda não há evento: traz só as últimas leituras.</summary>
     public SinalGgpn? SinalGgpn { get; init; }
+    /// <summary>O que baixa (ou não) o valor a pagar nesta parcela, em palavras simples.</summary>
+    public IReadOnlyList<SugestaoPremioResponse> ComoPagarMenos { get; init; } = [];
 }
+
+/// <param name="APagar">Quanto pagaria; nulo quando a sugestão não muda o preço hoje.</param>
+public record SugestaoPremioResponse(string Titulo, string Texto, decimal? APagar);
 
 /// <param name="Nota">Ex.: "A calibrar com o INAMET" nas regiões sem datas confirmadas.</param>
 public record PeriodoResponse(DateOnly Inicio, DateOnly Fim, string Campanha, DateOnly VendaAte, string Nota);
@@ -68,4 +73,12 @@ public record AlternativaResponse(AlternativaPremio Codigo, string Titulo, strin
 {
     /// <summary>Falso quando a taxa desta alternativa continua acima do máximo: mostra-se, mas não se vende.</summary>
     public bool Vendavel { get; init; } = true;
+    /// <summary>Quanto se paga a menos do que nas condições-padrão.</summary>
+    public decimal PoupancaAoa { get; init; }
+    /// <summary>Em quantos dos anos passados teria pago.</summary>
+    public int AnosComPagamento { get; init; }
+    /// <summary>O que se perde em troca, com os anos passados.</summary>
+    public string EmTroca { get; init; } = string.Empty;
+    /// <summary>A alternativa à venda que teria pago em mais anos.</summary>
+    public bool Sugerida { get; init; }
 }

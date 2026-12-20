@@ -80,6 +80,18 @@ O anexo é a regra. Este ficheiro diz o que foi preciso assumir para o aplicar, 
 - O município vem da fazenda, ou é escolhido na lista da província: não temos os limites dos municípios do Cuanza-Sul.
 - A fonte de água é informativa. Só muda o prémio se o Gestor ligar o parâmetro `AJUSTE_AGUA_ACTIVO`, que vem desligado.
 
+## Água de que a cultura precisa
+
+- **Compara-se a soma do ciclo, não um mês.** Soma-se a chuva da sementeira à colheita em cada ano de 1991 a 2020 e compara-se a média com o intervalo da cultura. Os ficheiros de aptidão do GGPN só trazem a classe do solo: não têm mínimos nem máximos de chuva.
+- **Milho 500 a 800 mm e feijão 300 a 500 mm**, por ciclo: [FAO, manual 3, tabela 14](https://www.fao.org/4/s2022e/s2022e07.htm).
+- **Batata-doce 500 a 800 mm: a confirmar.** A tabela da FAO não a traz. Os estudos encontrados vão de 468 mm (KwaZulu-Natal) e cerca de 500 mm (guia de Queensland) a 788 e 815 mm (Quénia).
+- O intervalo é a água que a planta gasta. Chover mais não quer dizer que a lavra alague: parte escorre. Até 15 % fora conta como "um pouco" (`NECESSIDADE_AGUA_TOLERANCIA_PCT`).
+- "Chega a tempo" quer dizer que, no fim de cada fase, a chuva somada cobre a parte do mínimo que a planta já gastou (dias × Kc da FAO-56).
+- Uma data só se indica como segura se a média cabe no intervalo, a chuva chega a tempo e o total fica abaixo do mínimo em não mais de 1 ano em cada 5.
+- As datas comparadas são os dias 1 e 15, de Setembro a Fevereiro. Só vêem a chuva: não vêem o solo, o frio nem as pragas.
+- Nada disto entra no prémio, na aceitação nem na indemnização.
+- **Local da parcela.** A lista de municípios só tem os nomes das estações do INAMET. Se a parcela fica a mais de `COBERTURA_RAIO_ESTACAO_KM` da estação escolhida, mostra-se um aviso.
+
 ## Chuva ao longo do ano e época de sementeira
 
 - O início das chuvas é o primeiro dia, a partir de 1 de outubro, em que três dias seguidos somam 20 mm ou mais. A época mostrada é a média ± um desvio-padrão de 1991 a 2020. Não é um conselho agronómico validado.

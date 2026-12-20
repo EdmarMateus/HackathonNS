@@ -103,8 +103,13 @@ function Resultado({ c, parcelaId, ocupado, capital, onCapital, onCotar }: { c: 
       <div className="simulador-opcoes">{c.alternativas!.map((a) => {
         const activa = c.alternativa === a.codigo
         return <button type="button" key={a.codigo} aria-pressed={activa} disabled={ocupado} className={`simulacao-opcao${activa ? ' seleccionada' : ''}`} onClick={() => onCotar(activa ? 'Nenhuma' : a.codigo!)}>
-          <strong>{a.titulo}</strong><small>{a.descricao}</small><span>Prémio {aoa(a.aPagar ?? 0)} · {(a.taxaComercialPct ?? 0).toLocaleString('pt-PT', { maximumFractionDigits: 2 })} % do capital{(a.premioComercial ?? 0) < (c.premio?.premioMinimo ?? 0) && ' (aplica-se o prémio mínimo)'}{a.vendavel === false && ` · continua acima do máximo de ${c.premio?.taxaMaximaPct} %: não se vende`}</span>{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>
+          <strong>{a.titulo}</strong><small>{a.descricao}</small><span>Prémio {aoa(a.aPagar ?? 0)} · {(a.taxaComercialPct ?? 0).toLocaleString('pt-PT', { maximumFractionDigits: 2 })} % do capital{(a.premioComercial ?? 0) < (c.premio?.premioMinimo ?? 0) && ' (aplica-se o prémio mínimo)'}{a.vendavel === false && ` · continua acima do máximo de ${c.premio?.taxaMaximaPct} %: não se vende`}</span>{a.emTroca && <small>{a.emTroca}</small>}{(a.poupancaAoa ?? 0) > 0 && <span>Paga menos {aoa(a.poupancaAoa ?? 0)}</span>}{a.sugerida && <em className="sugerido">Sugerida: é a que teria pago em mais anos, das que se podem vender</em>}{activa && <span className="simulacao-seleccionada"><Icone nome="certo" tamanho={17} /></span>}</button>
       })}</div>
+    </section>}
+
+    {(c.comoPagarMenos?.length ?? 0) > 0 && <section aria-label="Como pagar menos">
+      <h3>Como pagar menos</h3>
+      <ul className="agua-explicacao">{c.comoPagarMenos!.map((s) => <li key={s.titulo}><strong>{s.titulo}.</strong> {s.texto}</li>)}</ul>
     </section>}
 
     <ChuvaMensal parcelaId={parcelaId} cultura={c.cultura} />

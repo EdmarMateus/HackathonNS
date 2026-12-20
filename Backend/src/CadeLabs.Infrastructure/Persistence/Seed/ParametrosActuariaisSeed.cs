@@ -140,6 +140,18 @@ public static class ParametrosActuariaisSeed
             }
             Prov(CodigosParametros.JanelaSementeiraDias, "Dias de sementeira, a contar do início típico das chuvas, que o período cobre.", JanelaSementeira, "dias", 0m, 60m,
                 "Anexo A (A.1)", "Deduzido do período do milho no anexo: 151 dias, menos 140 de ciclo e o próprio dia de início. A confirmar pela NOSSA.");
+            const string agua = " Só explica a chuva ao cliente: não entra no prémio nem na indemnização. A confirmar pelos serviços agrícolas.";
+            const string fao = "FAO, Irrigation Water Management, manual 3 (S2022E), tabela 14", estudos = "Estudos publicados (ver docs/PRESSUPOSTOS.md)";
+            foreach (var (c, nome, min, max, origem) in new[]
+            {
+                (Cultura.Milho, "Milho", 500m, 800m, fao), (Cultura.Feijao, "Feijão", 300m, 500m, fao), (Cultura.BatataDoce, "Batata-doce", 500m, 800m, estudos)
+            })
+            {
+                Prov(CodigosParametros.NecessidadeAguaMin(c), $"{nome}: água mínima de que precisa no ciclo inteiro.", min, "mm", 1m, 3000m, origem, "Intervalo indicativo para o ciclo inteiro." + agua);
+                Prov(CodigosParametros.NecessidadeAguaMax(c), $"{nome}: água máxima que costuma gastar no ciclo inteiro.", max, "mm", 1m, 3000m, origem, "Intervalo indicativo para o ciclo inteiro." + agua);
+            }
+            Prov(CodigosParametros.NecessidadeAguaToleranciaPct, "Desvio até ao qual a chuva do ciclo fica só um pouco fora do que a cultura precisa.", 15m, "%", 0m, 100m,
+                "Estimativa CADE Labs, a confirmar pela NOSSA", "Valor de partida." + agua);
             foreach (var (c, nome, dias, kc, custo, porque) in new (Cultura, string, int[], decimal[], decimal?, string)[]
             {
                 (Cultura.Milho, "Milho", [25, 40, 40, 35], [0.40m, 0.80m, 1.20m, 0.55m], null, ""),

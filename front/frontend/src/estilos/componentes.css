@@ -387,6 +387,15 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .colunas-faixa { position: absolute; top: 0; bottom: 0; }
 .colunas-faixa.faixa-cobertura, .grafico-legenda .faixa-cobertura { border-top: 2px solid #8a978f; background: rgb(18 49 40 / .08); }
 .colunas-faixa.faixa-sementeira, .grafico-legenda .faixa-sementeira { border-top: 2px solid #248151; background: rgb(60 170 100 / .35); }
+.agua-cultura { display: grid; gap: 10px; margin: 8px 0 20px; }
+.agua-titulo { margin: 0; padding: 10px 14px; border-left: 4px solid #248151; border-radius: 6px; background: #f1f8f3; }
+.agua-titulo.fora { border-color: #c8641f; background: #fdf5ee; }
+.agua-barra { position: relative; height: 18px; border-radius: 9px; background: rgb(18 49 40 / .08); }
+.agua-barra .agua-intervalo { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.agua-barra .agua-intervalo, .grafico-legenda .agua-intervalo { background: #8fcaa6; }
+.agua-barra > i { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; }
+.agua-barra > i, .grafico-legenda .agua-marca { background: #2f6f9f; }
+.agua-explicacao { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
 .grafico-legenda .linha-indice { height: 3px; background: var(--tinta); }
 .grafico-legenda .linha-emitidos { height: 3px; background: #218258; }
 .grafico-legenda .linha-recebidos { height: 0; border-top: 2px dashed #91b99f; background: none; }

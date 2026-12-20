@@ -51,6 +51,23 @@ public sealed class RegrasSeguro
 
     public decimal? CustoPorHa(Cultura cultura) => _p.TryGetValue(CodigosParametros.CustoProducaoHa(cultura), out var c) ? c.Valor : null;
 
+    /// <summary>Água de que a cultura precisa e as suas fases, com a origem dos números; nulo se faltar algum parâmetro (não se inventa).</summary>
+    public (NecessidadeAgua Necessidade, string Origem)? Agua(Cultura c)
+    {
+        if (!_p.TryGetValue(CodigosParametros.NecessidadeAguaMin(c), out var min) || !_p.TryGetValue(CodigosParametros.NecessidadeAguaMax(c), out var max)
+            || !_p.TryGetValue(CodigosParametros.NecessidadeAguaToleranciaPct, out var folga)) return null;
+        var fases = new List<FaseAgua>();
+        foreach (var f in CodigosParametros.Fases)
+        {
+            if (!_p.TryGetValue(CodigosParametros.FaseDias(c, f), out var dias) || !_p.TryGetValue(CodigosParametros.FaseKc(c, f), out var kc)) return null;
+            fases.Add(new((int)dias.Valor, kc.Valor));
+        }
+        return (new(min.Valor, max.Valor, folga.Valor, fases), min.Origem);
+    }
+
+    /// <summary>Distância a partir da qual uma estação já não representa a lavra; nula sem o parâmetro.</summary>
+    public decimal? RaioEstacaoKm => _p.TryGetValue(CodigosParametros.CoberturaRaioEstacaoKm, out var r) ? r.Valor : null;
+
     public decimal AptidaoParcelaMinPct => V(CodigosParametros.AptidaoParcelaMinPct);
     public decimal AptidaoProvinciaMinPct => V(CodigosParametros.AptidaoProvinciaMinPct);
     public decimal NdviMinimo => V(CodigosParametros.NdviTerrenoMinimo);

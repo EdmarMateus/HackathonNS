@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 411 schemas · 279 caminhos */
+/* CadeLabs.Api 1.0 · 415 schemas · 279 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -93,6 +93,17 @@ export interface AgricultorResponse {
   casos?: Array<CasoResumoResponse> | null
 }
 
+export interface AguaCulturaResponse {
+  minMm?: number
+  maxMm?: number
+  cicloDias?: number
+  titulo?: string | null
+  explicacao?: Array<string> | null
+  principal?: EpocaAguaResponse | null
+  epocas?: Array<EpocaAguaResponse> | null
+  origem?: string | null
+}
+
 export interface AjustePremio {
   codigo?: string | null
   descricao?: string | null
@@ -177,6 +188,10 @@ export interface AlternativaResponse {
   aPagar?: number
   taxaComercialPct?: number
   vendavel?: boolean
+  poupancaAoa?: number
+  anosComPagamento?: number
+  emTroca?: string | null
+  sugerida?: boolean
 }
 
 export interface AnexoResponse {
@@ -597,6 +612,8 @@ export interface ClimaMensalResponse {
   cobertura?: IntervaloDatasResponse | null
   sementeira?: EpocaSementeiraResponse | null
   frases?: Array<string> | null
+  agua?: AguaCulturaResponse | null
+  avisoLocal?: string | null
 }
 
 export interface ClimatologiaResponse {
@@ -810,6 +827,7 @@ export interface CotacaoResponse {
   areaMedidaHa?: number | null
   terreno?: TerrenoParcela | null
   sinalGgpn?: SinalGgpn | null
+  comoPagarMenos?: Array<SugestaoPremioResponse> | null
 }
 
 export interface CreateAgricultorRequest {
@@ -1215,6 +1233,19 @@ export interface EntrarRequest {
   palavraPasse?: string | null
 }
 
+export interface EpocaAguaResponse {
+  sementeira?: string
+  colheita?: string
+  totalMm?: number
+  situacao?: SituacaoAgua
+  situacaoNome?: string | null
+  aTempo?: boolean
+  coberta?: boolean
+  anosAbaixo?: number
+  anosAcima?: number
+  anos?: number
+}
+
 export interface EpocaSementeiraResponse {
   inicio?: string
   fim?: string
@@ -1224,6 +1255,7 @@ export interface EpocaSementeiraResponse {
   estacao?: string | null
   virtual?: boolean
   distanciaKm?: number
+  longe?: boolean
 }
 
 /** Global · Produto · Regiao = Região */
@@ -3349,6 +3381,15 @@ export interface SinistrosIndicadoresResponse {
   aguardaAutorizacao?: number
   suspensas?: number
   sinistralidade?: number | null
+}
+
+/** Abaixo = Falta chuva · PoucoAbaixo = Um pouco abaixo · Dentro = Dentro do que precisa · PoucoAcima = Um pouco acima · Acima = Chuva a mais */
+export type SituacaoAgua = "Abaixo" | "PoucoAbaixo" | "Dentro" | "PoucoAcima" | "Acima"
+
+export interface SugestaoPremioResponse {
+  titulo?: string | null
+  texto?: string | null
+  aPagar?: number | null
 }
 
 export interface SuspenderIndemnizacaoRequest {

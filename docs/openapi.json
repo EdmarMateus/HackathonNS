@@ -13543,6 +13543,54 @@
                 },
                 "additionalProperties": false
             },
+            "AguaCulturaResponse": {
+                "type": "object",
+                "properties": {
+                    "minMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "maxMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "cicloDias": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "titulo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "explicacao": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "principal": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EpocaAguaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "epocas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EpocaAguaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "origem": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "AjustePremio": {
                 "type": "object",
                 "properties": {
@@ -13870,6 +13918,21 @@
                         "format": "double"
                     },
                     "vendavel": {
+                        "type": "boolean"
+                    },
+                    "poupancaAoa": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "anosComPagamento": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "emTroca": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sugerida": {
                         "type": "boolean"
                     }
                 },
@@ -15578,6 +15641,18 @@
                             "type": "string"
                         },
                         "nullable": true
+                    },
+                    "agua": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AguaCulturaResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "avisoLocal": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -16471,6 +16546,13 @@
                                 "$ref": "#/components/schemas/SinalGgpn"
                             }
                         ],
+                        "nullable": true
+                    },
+                    "comoPagarMenos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SugestaoPremioResponse"
+                        },
                         "nullable": true
                     }
                 },
@@ -18116,6 +18198,53 @@
                 },
                 "additionalProperties": false
             },
+            "EpocaAguaResponse": {
+                "type": "object",
+                "properties": {
+                    "sementeira": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "colheita": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "totalMm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "situacao": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SituacaoAgua"
+                            }
+                        ]
+                    },
+                    "situacaoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "aTempo": {
+                        "type": "boolean"
+                    },
+                    "coberta": {
+                        "type": "boolean"
+                    },
+                    "anosAbaixo": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "anosAcima": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "anos": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
             "EpocaSementeiraResponse": {
                 "type": "object",
                 "properties": {
@@ -18149,6 +18278,9 @@
                     "distanciaKm": {
                         "type": "number",
                         "format": "double"
+                    },
+                    "longe": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -27194,6 +27326,50 @@
                         "format": "double"
                     },
                     "sinistralidade": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "SituacaoAgua": {
+                "enum": [
+                    "Abaixo",
+                    "PoucoAbaixo",
+                    "Dentro",
+                    "PoucoAcima",
+                    "Acima"
+                ],
+                "type": "string",
+                "description": "Abaixo = Falta chuva \u00b7 PoucoAbaixo = Um pouco abaixo \u00b7 Dentro = Dentro do que precisa \u00b7 PoucoAcima = Um pouco acima \u00b7 Acima = Chuva a mais",
+                "x-enum-varnames": [
+                    "Abaixo",
+                    "PoucoAbaixo",
+                    "Dentro",
+                    "PoucoAcima",
+                    "Acima"
+                ],
+                "x-enum-descriptions": [
+                    "Falta chuva",
+                    "Um pouco abaixo",
+                    "Dentro do que precisa",
+                    "Um pouco acima",
+                    "Chuva a mais"
+                ]
+            },
+            "SugestaoPremioResponse": {
+                "type": "object",
+                "properties": {
+                    "titulo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "texto": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "aPagar": {
                         "type": "number",
                         "format": "double",
                         "nullable": true
