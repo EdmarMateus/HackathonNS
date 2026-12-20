@@ -89,7 +89,34 @@ public class InametSeeder(AppDbContext context, IParametroActuarialRepository pa
         }
         logger.LogInformation("INAMET: {Estacoes} estações verificadas, {Linhas} linhas novas, versão {Versao}.", resultado.Count, resultado.Values.Sum(), versao);
         if (resultado.Values.Any(n => n > 0)) versoesRecursos.Invalidar(IVersoesRecursos.Mapa); // o COPY não passa pelo SaveChanges
+        if (resultado.Count > 0) await ActivarFonteAsync(versao, ct);
         return resultado;
+    }
+
+    /// <summary>
+    /// Depois de uma importação completa o INAMET passa a decidir: fonte activa e Principal. Só uma vez por versão dos dados: se um Gestor a
+    /// desactivar depois, o arranque seguinte não lhe desfaz a decisão. Devolve falso se esta versão já tinha sido tratada.
+    /// </summary>
+    public async Task<bool> ActivarFonteAsync(string versao, CancellationToken ct)
+    {
+        await using var tx = context.Database.IsNpgsql() ? await context.Database.BeginTransactionAsync(ct) : null;
+        if (tx is not null) await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({Cadeado})", ct);
+        var marca = $"ativado pelo sistema após importação, versão {versao}";
+        var fonte = await context.FontesDados.FirstAsync(f => f.Codigo == CatalogoFontes.Inamet, ct);
+        if (await context.RegistosAuditoria.AnyAsync(r => r.Accao == AccoesAuditoria.AlterarEstadoFonte && r.EntidadeId == fonte.Id && r.Detalhe!.Contains(marca), ct)) return false;
+
+        var antes = Resumo(fonte);
+        (fonte.Activa, fonte.Papel) = (true, PapelFonte.Principal);
+        if (fonte.Estado is EstadoFonte.Quarentena or EstadoFonte.Sombra) fonte.Estado = EstadoFonte.Provisoria; // fora destes estados nenhuma fonte decide
+        fonte.Justificacao = FontesObservacoesSeed.JustificacaoInamet;
+        await auditoria.RegistarSistemaAsync(AccoesAuditoria.AlterarEstadoFonte, EntidadesAuditoria.FonteDados, fonte.Id,
+            $"INAMET {marca}. Antes: {antes}. Depois: {Resumo(fonte)}.", ct);
+        await context.SaveChangesAsync(ct);
+        if (tx is not null) await tx.CommitAsync(ct);
+        logger.LogInformation("INAMET activado como fonte principal, versão {Versao}.", versao);
+        return true;
+
+        static string Resumo(FonteDados f) => $"{f.Papel.GetDescription()} · {f.Estado.GetDescription()} · {(f.Activa ? "activa" : "inactiva")}";
     }
 
     private async Task<int> ImportarEstacaoAsync(string caminho, string codigo, string hash, Guid fonteId, string versao, decimal maximo, CancellationToken ct)

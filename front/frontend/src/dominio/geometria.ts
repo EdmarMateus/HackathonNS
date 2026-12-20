@@ -13,6 +13,12 @@ export function areaHa(v: Vertice[]): number {
   return Math.abs(dobro) / 2 / 10_000
 }
 
+/** Meio dos cantos: onde fica a fazenda registada com a primeira parcela. */
+export function centroDe(v: Vertice[]): Vertice {
+  const media = (f: (p: Vertice) => number) => Number((v.reduce((s, p) => s + f(p), 0) / v.length).toFixed(6))
+  return { lat: media((p) => p.lat), lon: media((p) => p.lon) }
+}
+
 /** Um vértice é um ponto; três ou mais são um polígono fechado. Nulo com 0 ou 2. */
 export function paraGeoJson(v: Vertice[]) {
   const c = v.map((p) => [Number(p.lon.toFixed(6)), Number(p.lat.toFixed(6))])

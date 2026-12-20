@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IAcessoDadosService, AcessoDadosService>();
         services.AddScoped<IFazendaService, FazendaService>();
         services.AddScoped<IParcelaService, ParcelaService>();
+        services.AddScoped<IClimaMensalService, ClimaMensalService>();
         services.AddScoped<IProdutoService, ProdutoService>();
         services.AddScoped<IEstacaoService, EstacaoService>();
         services.AddScoped<ICotacaoService, CotacaoService>();

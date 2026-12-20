@@ -69,7 +69,8 @@ public class EventoSinistroService(
         // Seca e "sem evento" só se determinam no fim: depois disso a campanha está fechada, mesmo que os dados sejam revistos.
         if (existentes.FirstOrDefault(e => e.Tipo != TipoEventoIndice.Excesso) is { } fechado) return await DuplicadoAsync(fechado, automatico, ct);
         // Uma apólice DEMO só se decide com a chuva injectada: nem o ciclo automático nem um pedido avulso a avaliam com dados reais.
-        if (simulacao is null && MarcaDemo.EhApolice(apolice.Numero))
+        // Numa apólice real com um evento da demonstração também não se misturam os dois: primeiro repõe-se a demonstração.
+        if (simulacao is null && (MarcaDemo.EhApolice(apolice.Numero) || existentes.Any(e => MarcaDemo.EhEvento(e.Referencia))))
             return existentes.MaxBy(e => e.Nivel) is { } registado ? await DuplicadoAsync(registado, automatico, ct)
                 : throw new ConflitoException(PorDeterminar, $"A apólice {apolice.Numero} é de demonstração: só se avalia no modo demonstração.");
 
@@ -114,7 +115,7 @@ public class EventoSinistroService(
             PassosJson = JsonSerializer.Serialize(Passos(det, evidencia).Concat(res.Passos), Json), MotivosJson = JsonSerializer.Serialize(res.Motivos, Json),
             AlertaRiscoBase = sinal is { Estado: EstadoSinalGgpn.NaoConcorda } ? $"Sinal GGPN: {sinal.Texto}" : await RiscoBaseAsync(apolice, c, det.Nivel, p[CodigosParametros.VegetacaoAnomaliaLimiar].Valor, ct), CreatedAt = clock.AgoraUtc
         };
-        if (MarcaDemo.EhApolice(apolice.Numero)) evento.Referencia = $"EVT-{MarcaDemo.Apolice}{MarcaDemo.NovoCodigo()}";
+        if (MarcaDemo.EhApolice(apolice.Numero) || simulacao?.Fonte == MarcaDemo.Fonte) evento.Referencia = MarcaDemo.Evento + MarcaDemo.NovoCodigo();
         await repository.AddAsync(evento, ct);
         if (pagamentos is not null)
             using (agente?.Activar()) // aprovação automática: o pagamento nasce em nome do Sistema, peça quem pedir a avaliação
@@ -329,7 +330,7 @@ public class EventoSinistroService(
         await auditoria.RegistarAsync(AccoesAuditoria.PagarEventoSinistro, EntidadesAuditoria.EventoSinistro, e.Id,
             $"Estado: {EstadoEventoSinistro.Aprovado} → {EstadoEventoSinistro.Pago}. Pagamento recebido (simulação), referência {e.ReferenciaPagamento}.", ct);
         if (await apoliceRepository.GetByIdAsync(e.ApoliceId, ct) is { } apolice)
-            await notificacaoService.NotificarAsync(apolice, TipoNotificacao.Indemnizacao, "Pagamento recebido",
+            await AvisarAsync(apolice, e, TipoNotificacao.Indemnizacao, "Pagamento recebido",
                 $"O pagamento da indemnização da apólice {apolice.Numero} foi recebido. Veja o valor e a explicação na sua apólice.", ct);
         await unitOfWork.SaveChangesAsync(ct);
         return await ToResponseAsync(e, ct);
@@ -357,14 +358,18 @@ public class EventoSinistroService(
             EstadosPendentes.ToDictionary(s => s, s => pendentes.Count(e => e.Estado == s)), resp);
     }
 
+    /// <summary>Um evento da demonstração numa apólice real leva [DEMO] no título (nas apólices DEMO já o põe o serviço de notificações).</summary>
+    private Task<bool> AvisarAsync(Apolice apolice, EventoSinistro e, TipoNotificacao tipo, string titulo, string mensagem, CancellationToken ct) =>
+        notificacaoService.NotificarAsync(apolice, tipo, MarcaDemo.EhEvento(e.Referencia) && !MarcaDemo.EhApolice(apolice.Numero) ? $"{MarcaDemo.Aviso} {titulo}" : titulo, mensagem, ct);
+
     private async Task NotificarAsync(Apolice apolice, EventoSinistro e, ResultadoSinistro r, CondicoesApolice c, CancellationToken ct)
     {
         if (e.Estado == EstadoEventoSinistro.Aprovado) await NotificarAprovadoAsync(apolice, e, ct);
         else if (e.Estado == EstadoEventoSinistro.Rejeitado)
-            await notificacaoService.NotificarAsync(apolice, TipoNotificacao.SemIndemnizacao, $"Campanha {c.Campanha} sem indemnização",
+            await AvisarAsync(apolice, e, TipoNotificacao.SemIndemnizacao, $"Campanha {c.Campanha} sem indemnização",
                 $"Índice de chuva: {r.IndicePct:0.0} % da normal. Regra: nenhum limite da apólice {apolice.Numero} foi passado. Por isso não há indemnização.", ct);
         else
-            await notificacaoService.NotificarAsync(apolice, TipoNotificacao.Indemnizacao, $"{(r.NivelNome is null ? "Campanha" : r.NivelNome)} em análise",
+            await AvisarAsync(apolice, e, TipoNotificacao.Indemnizacao, $"{(r.NivelNome is null ? "Campanha" : r.NivelNome)} em análise",
                 $"Índice de chuva: {r.IndicePct:0.0} % da normal ({r.NivelNome ?? "sem evento"}). Uma pessoa da NOSSA vai confirmar os dados da apólice {apolice.Numero} antes da decisão.", ct);
     }
 
@@ -374,7 +379,7 @@ public class EventoSinistroService(
         var prazo = (await LeitorParametros.ObterAsync(parametroRepository, [CodigosParametros.PagamentoPrazoDiasUteis], clock.Hoje, ct))[CodigosParametros.PagamentoPrazoDiasUteis].Valor;
         var tabela = LimiteEvento.Entradas(e)?.Niveis;
         var nome = tabela?.FirstOrDefault(n => n.Tipo == e.Tipo && n.Grau == e.Nivel)?.Nome ?? "Evento";
-        await notificacaoService.NotificarAsync(apolice, TipoNotificacao.Indemnizacao, $"{nome}: indemnização aprovada",
+        await AvisarAsync(apolice, e, TipoNotificacao.Indemnizacao, $"{nome}: indemnização aprovada",
             $"Índice de chuva: {e.IndicePct:0.0} % da normal. Nível: {nome.ToLowerInvariant()}. Regra: {LimiteEvento.Calcular(e).Regra} " +
             $"Valor a receber: {e.ValorCalculado.ToValor()} Kz{(Ler<EntradasSinistro>(e.EntradasJson) is { } x && (e.Tipo == TipoEventoIndice.Excesso ? x.JaPagoExcesso : x.JaPagoSeca) is > 0 and var ja ? $", já descontados {ja.ToValor()} Kz pagos antes" : "")}. " +
             $"O pagamento demora até {prazo:0} dias úteis (simulação).", ct);

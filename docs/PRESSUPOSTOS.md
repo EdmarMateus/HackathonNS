@@ -79,3 +79,11 @@ O anexo é a regra. Este ficheiro diz o que foi preciso assumir para o aplicar, 
 - A parcela guarda o contorno, a área medida, a província (pelos limites do piloto), o município, a localização de referência e a fonte de água. A cotação volta a escolher a referência com os dados do dia; a guardada serve para mostrar.
 - O município vem da fazenda, ou é escolhido na lista da província: não temos os limites dos municípios do Cuanza-Sul.
 - A fonte de água é informativa. Só muda o prémio se o Gestor ligar o parâmetro `AJUSTE_AGUA_ACTIVO`, que vem desligado.
+
+## Chuva ao longo do ano e época de sementeira
+
+- O início das chuvas é o primeiro dia, a partir de 1 de outubro, em que três dias seguidos somam 20 mm ou mais. A época mostrada é a média ± um desvio-padrão de 1991 a 2020. Não é um conselho agronómico validado.
+- A regra é a mesma para as três culturas: o que muda com a cultura é o período de cobertura. Falta a confirmação dos serviços agrícolas.
+- Um ano com mais dias em falta do que o parâmetro permite não conta. Com menos anos do que o mínimo, não se mostra a época.
+- O CHIRPS incluído é mensal e não serve para o início das chuvas. Nas parcelas medidas por satélite usa-se a estação do INAMET mais próxima da mesma província, com a distância à vista.
+- O gráfico só informa: nada daqui entra no prémio nem na indemnização.

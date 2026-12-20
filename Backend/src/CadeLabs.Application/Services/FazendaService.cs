@@ -85,6 +85,7 @@ public class FazendaService(
             fazenda.AreaUnidade = area.Unidade;
             fazenda.AreaValorOriginal = area.Valor;
         }
+        if (request.Localizacao is not null) fazenda.Localizacao = LocalizacaoValidator.ValidateAndNormalize(request.Localizacao);
         await unitOfWork.SaveChangesAsync(ct);
         return ToResponse(fazenda);
     }

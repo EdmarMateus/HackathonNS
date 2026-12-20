@@ -1,5 +1,5 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 403 schemas · 273 caminhos */
+/* CadeLabs.Api 1.0 · 411 schemas · 279 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
@@ -586,6 +586,19 @@ export interface ClimaIndicadoresResponse {
   alertasGgpenActivos?: number
 }
 
+export interface ClimaMensalResponse {
+  parcelaId?: string
+  cultura?: Cultura
+  culturaNome?: string | null
+  fonte?: string | null
+  anoInicio?: number
+  anoFim?: number
+  meses?: Array<MesChuvaResponse> | null
+  cobertura?: IntervaloDatasResponse | null
+  sementeira?: EpocaSementeiraResponse | null
+  frases?: Array<string> | null
+}
+
 export interface ClimatologiaResponse {
   localId?: string
   fonteCodigo?: string | null
@@ -1002,6 +1015,14 @@ export interface DefinirGeometriaRequest {
   geometria?: unknown
 }
 
+export interface DemoApoliceRealResponse {
+  id?: string
+  numero?: string | null
+  parcela?: string | null
+  agricultor?: string | null
+  cultura?: Cultura | null
+}
+
 export interface DemoApoliceResponse {
   id?: string
   numero?: string | null
@@ -1024,6 +1045,9 @@ export interface DemoApoliceResponse {
   notificacao?: DemoNotificacaoResponse | null
   duplicado?: boolean
   mensagem?: string | null
+  real?: boolean
+  eventos?: Array<EventoSinistroResponse> | null
+  porPagar?: boolean
 }
 
 export interface DemoCarteiraItemResponse {
@@ -1084,6 +1108,26 @@ export interface DemoParcelaResponse {
   areaHectares?: number
 }
 
+export interface DemoPassoResponse {
+  titulo?: string | null
+  detalhe?: string | null
+}
+
+export interface DemoPercursoResponse {
+  passos?: Array<DemoPassoResponse> | null
+  apolice?: DemoApoliceResponse | null
+}
+
+export interface DemoPropostaResponse {
+  id?: string
+  referencia?: string | null
+  parcela?: string | null
+  agricultor?: string | null
+  cultura?: Cultura
+  estadoNome?: string | null
+  premio?: number
+}
+
 export interface DemoRemocaoResponse {
   agricultoresRemovidos?: number
 }
@@ -1096,6 +1140,8 @@ export interface DemoSessaoResponse {
   parcelas?: Array<DemoParcelaResponse> | null
   cenarios?: Array<DemoCenarioResponse> | null
   apolices?: Array<DemoApoliceResponse> | null
+  reais?: Array<DemoApoliceRealResponse> | null
+  propostas?: Array<DemoPropostaResponse> | null
 }
 
 export interface DistribuicaoCulturaResponse {
@@ -1167,6 +1213,17 @@ export interface EndossoResponse {
 export interface EntrarRequest {
   email?: string | null
   palavraPasse?: string | null
+}
+
+export interface EpocaSementeiraResponse {
+  inicio?: string
+  fim?: string
+  media?: string
+  desvioDias?: number
+  anos?: number
+  estacao?: string | null
+  virtual?: boolean
+  distanciaKm?: number
 }
 
 /** Global · Produto · Regiao = Região */
@@ -1925,6 +1982,11 @@ export interface InspectorOpcaoResponse {
   nomeCompleto?: string | null
 }
 
+export interface IntervaloDatasResponse {
+  inicio?: string
+  fim?: string
+}
+
 export interface ItemCatalogoResponse {
   codigo?: string | null
   rotulo?: string | null
@@ -2125,6 +2187,13 @@ export interface MedidoResponse {
 export interface MensagemCasoRequest {
   texto?: string | null
   visivelAgricultor?: boolean
+}
+
+export interface MesChuvaResponse {
+  mes?: number
+  nome?: string | null
+  p50Mm?: number | null
+  anos?: number
 }
 
 /** Nenhuma · FactorMultiplicativo = Factor multiplicativo · MapeamentoPorQuantis = Mapeamento por quantis */
@@ -3417,6 +3486,7 @@ export interface UpdateFazendaRequest {
   nome?: string | null
   areaHectares?: number | null
   area?: AreaRequest | null
+  localizacao?: LocalizacaoRequest | null
 }
 
 export interface UpdateParcelaRequest {
@@ -3631,11 +3701,16 @@ export const CAMINHOS_API = [
   "/api/v1/demo/carteira",
   "/api/v1/demo/fluxo/{cenario}",
   "/api/v1/demo/sessao",
+  "/api/v1/demo/sessao/apolices/{id}",
   "/api/v1/demo/sessao/apolices/{id}/avancar",
   "/api/v1/demo/sessao/apolices/{id}/chuva/{cenario}",
+  "/api/v1/demo/sessao/apolices/{id}/excesso-sobe",
   "/api/v1/demo/sessao/apolices/{id}/falha",
+  "/api/v1/demo/sessao/apolices/{id}/pagar",
   "/api/v1/demo/sessao/apolices/{id}/reenviar",
   "/api/v1/demo/sessao/parcelas/{parcelaId}/apolice",
+  "/api/v1/demo/sessao/percorrer",
+  "/api/v1/demo/sessao/propostas/{id}/concluir",
   "/api/v1/donoanexo",
   "/api/v1/ecras/apolice/{id}",
   "/api/v1/ecras/inicio-agricultor",
@@ -3774,6 +3849,7 @@ export const CAMINHOS_API = [
   "/api/v1/parametros/{codigo}/versoes",
   "/api/v1/parcelas",
   "/api/v1/parcelas/{id}",
+  "/api/v1/parcelas/{id}/chuva-mensal",
   "/api/v1/parcelas/{id}/culturas",
   "/api/v1/parcelas/{id}/geometria",
   "/api/v1/parcelas/{id}/limites",
@@ -3910,11 +3986,16 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/demo/carteira": ['POST'],
   "/api/v1/demo/fluxo/{cenario}": ['POST'],
   "/api/v1/demo/sessao": ['GET', 'DELETE'],
+  "/api/v1/demo/sessao/apolices/{id}": ['GET'],
   "/api/v1/demo/sessao/apolices/{id}/avancar": ['POST'],
   "/api/v1/demo/sessao/apolices/{id}/chuva/{cenario}": ['POST'],
+  "/api/v1/demo/sessao/apolices/{id}/excesso-sobe": ['POST'],
   "/api/v1/demo/sessao/apolices/{id}/falha": ['POST'],
+  "/api/v1/demo/sessao/apolices/{id}/pagar": ['POST'],
   "/api/v1/demo/sessao/apolices/{id}/reenviar": ['POST'],
   "/api/v1/demo/sessao/parcelas/{parcelaId}/apolice": ['POST'],
+  "/api/v1/demo/sessao/percorrer": ['POST'],
+  "/api/v1/demo/sessao/propostas/{id}/concluir": ['POST'],
   "/api/v1/donoanexo": ['GET'],
   "/api/v1/ecras/apolice/{id}": ['GET'],
   "/api/v1/ecras/inicio-agricultor": ['GET'],
@@ -4053,6 +4134,7 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/parametros/{codigo}/versoes": ['GET'],
   "/api/v1/parcelas": ['GET', 'POST'],
   "/api/v1/parcelas/{id}": ['GET', 'PUT'],
+  "/api/v1/parcelas/{id}/chuva-mensal": ['GET'],
   "/api/v1/parcelas/{id}/culturas": ['GET', 'PUT'],
   "/api/v1/parcelas/{id}/geometria": ['PUT'],
   "/api/v1/parcelas/{id}/limites": ['GET'],

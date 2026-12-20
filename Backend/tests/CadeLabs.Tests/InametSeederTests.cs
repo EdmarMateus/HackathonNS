@@ -69,6 +69,59 @@ public class InametSeederTests : IDisposable
     }
 }
 
+/// <summary>Depois da importação o INAMET decide sozinho, sem ninguém o activar à mão.</summary>
+public class InametActivacaoTests : IAsyncLifetime
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    private readonly ApiFactory _factory = new();
+    public Task InitializeAsync() => _factory.SemearAsync();
+    public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
+
+    private async Task<bool> Activar(string versao)
+    {
+        using var s = _factory.Services.CreateScope();
+        return await s.ServiceProvider.GetRequiredService<InametSeeder>().ActivarFonteAsync(versao, default);
+    }
+
+    [Fact]
+    public async Task DepoisDaImportacao_OInametDecide_EADecisaoDoGestorFica()
+    {
+        Guid estacao;
+        using (var s = _factory.Services.CreateScope())
+            estacao = (await CoberturaTeste.EstacaoComSerieAsync(s.ServiceProvider.GetRequiredService<AppDbContext>(), "INAMET-TESTE", Provincia.Huila,
+                CoberturaTeste.LatHuila, CoberturaTeste.LonHuila, 1)).Id;
+        Assert.True(await Activar("v1"));
+
+        var http = _factory.CreateClient();
+        http.DefaultRequestHeaders.Add("X-Demo-Perfil", "Gestor");
+        foreach (var provincia in new[] { "Huila", "CuanzaSul", "IcoloEBengo" })
+        {
+            var at = (await http.GetFromJsonAsync<List<AtribuicaoFonteResponse>>($"/api/v1/atribuicoes?provincia={provincia}", Json))!;
+            Assert.Equal("INAMET", at.Single(a => a.Papel == PapelFonte.Principal && a.Efectiva).FonteCodigo);
+            Assert.All(at.Where(a => a.FonteCodigo is "CHIRPS" or "ERA5"), a => Assert.Equal(PapelFonte.Contingencia, a.Papel));
+        }
+        var c = (await http.GetFromJsonAsync<ConsensoResponse>($"/api/v1/consenso?provincia=Huila&localId={estacao}&inicio=2025-11-01&fim=2025-11-30", Json))!;
+        Assert.NotEmpty(c.Pentadas);
+        Assert.All(c.Pentadas, p => Assert.Equal("INAMET", p.Decisora?.FonteCodigo));
+
+        Guid fonte;
+        using (var s = _factory.Services.CreateScope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<AppDbContext>();
+            var f = await db.FontesDados.SingleAsync(x => x.Codigo == "INAMET");
+            Assert.Equal((true, PapelFonte.Principal), (f.Activa, f.Papel));
+            fonte = f.Id;
+            Assert.Single(await db.RegistosAuditoria.Where(r => r.EntidadeId == f.Id && r.Detalhe.Contains("ativado pelo sistema após importação, versão v1")).ToListAsync());
+        }
+
+        // Um Gestor desactiva-a: o arranque seguinte, com os mesmos dados, respeita a decisão. Dados novos voltam a activá-la.
+        Assert.Equal(HttpStatusCode.OK, (await http.PutAsJsonAsync($"/api/v1/fontes/{fonte}/estado", new { activa = false, motivo = "Em verificação." })).StatusCode);
+        Assert.False(await Activar("v1"));
+        Assert.False((await http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!.Single(f => f.Codigo == "INAMET").Activa);
+        Assert.True(await Activar("v2"));
+    }
+}
+
 /// <summary>Importação completa num PostgreSQL local (opcional, ver <see cref="FactPostgresAttribute"/>): base própria, apagada no fim.</summary>
 public class InametSeederPostgresTests : IAsyncLifetime
 {
@@ -143,6 +196,12 @@ public class InametSeederPostgresTests : IAsyncLifetime
         var ao = await Task.WhenAll(Importar(), Importar());
         Assert.Equal(13 * 12_784, ao.Sum(x => x.Values.Sum()));
         Assert.All((await Importar()).Values, n => Assert.Equal(0, n));
+        using (var sf = _factory!.Services.CreateScope()) // activada uma só vez, apesar das três importações
+        {
+            var db = sf.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.True((await db.FontesDados.SingleAsync(f => f.Codigo == "INAMET")).Activa);
+            Assert.Equal(1, await db.RegistosAuditoria.CountAsync(r => r.Detalhe.Contains("ativado pelo sistema após importação")));
+        }
 
         // Simular junto à Mapunda (Lubango): estação medida, com o CHIRPS como comparação histórica.
         var local = new LocalDemo(Provincia.Huila, "Mapunda", -14.92, 13.47);

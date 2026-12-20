@@ -22,13 +22,44 @@ public class DemoSessaoRepository(AppDbContext db) : IDemoSessaoRepository
         (await (from p in db.Parcelas.AsNoTracking()
                 join fz in db.Fazendas on p.FazendaId equals fz.Id
                 join a in db.Agricultores on fz.AgricultorId equals a.Id
-                where p.GeometriaGeoJson != null && p.Provincia != null
+                where p.AreaMedidaHa != null && p.Provincia != null // só um ponto não chega
                 orderby a.Nome, p.Nome
                 select new { p, Agricultor = a.Nome, Fazenda = fz.Nome }).ToListAsync(ct))
         .Select(x => new ParcelaDemo(x.p, x.Agricultor, x.Fazenda)).ToList();
 
+    /// <summary>Números das apólices com chuva injectada.</summary>
+    private IQueryable<string> ComChuva() =>
+        from v in db.VersoesConjuntoDados join f in db.FontesDados on v.FonteDadosId equals f.Id where f.Codigo == MarcaDemo.Fonte select v.Versao;
+
+    private IQueryable<Apolice> Reais() => db.Apolices.AsNoTracking().Where(a => !a.Numero.StartsWith(MarcaDemo.Apolice) && a.Estado == EstadoApolice.Activa && a.PeriodoInicio != null);
+
     public async Task<IReadOnlyList<Apolice>> ApolicesAsync(CancellationToken ct) =>
-        await db.Apolices.AsNoTracking().Where(a => a.Numero.StartsWith(MarcaDemo.Apolice)).OrderByDescending(a => a.CreatedAt).ToListAsync(ct);
+        await db.Apolices.AsNoTracking().Where(a => a.Numero.StartsWith(MarcaDemo.Apolice) || ComChuva().Contains(a.Numero)).OrderByDescending(a => a.CreatedAt).ToListAsync(ct);
+
+    public async Task<Apolice?> ApoliceAsync(Guid id, CancellationToken ct) =>
+        await db.Apolices.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id && a.Numero.StartsWith(MarcaDemo.Apolice), ct)
+        ?? await Reais().FirstOrDefaultAsync(a => a.Id == id, ct);
+
+    public async Task<IReadOnlyList<ApoliceReal>> ApolicesReaisAsync(int limite, CancellationToken ct) =>
+        (await (from a in Reais()
+                join p in db.Parcelas on a.ParcelaId equals p.Id
+                join fz in db.Fazendas on p.FazendaId equals fz.Id
+                join ag in db.Agricultores on fz.AgricultorId equals ag.Id
+                where !ComChuva().Contains(a.Numero)
+                orderby a.CreatedAt descending
+                select new { a.Id, a.Numero, Parcela = p.Nome, Agricultor = ag.Nome, a.Cultura }).Take(limite).ToListAsync(ct))
+        .Select(x => new ApoliceReal(x.Id, x.Numero, x.Parcela, x.Agricultor, x.Cultura)).ToList();
+
+    public async Task<IReadOnlyList<PropostaPorConcluir>> PropostasPorConcluirAsync(int limite, CancellationToken ct) =>
+        (await (from x in db.Propostas.AsNoTracking()
+                join p in db.Parcelas on x.ParcelaId equals p.Id
+                join fz in db.Fazendas on p.FazendaId equals fz.Id
+                join ag in db.Agricultores on fz.AgricultorId equals ag.Id
+                where (x.Referencia == null || !x.Referencia.StartsWith(MarcaDemo.Proposta))
+                      && (x.Estado == EstadoProposta.Aceite || x.Estado == EstadoProposta.PremioPendente || x.Estado == EstadoProposta.ProntaAEmitir)
+                orderby x.CreatedAt descending
+                select new { x.Id, x.Referencia, Parcela = p.Nome, Agricultor = ag.Nome, x.Cultura, x.Estado, x.PremioTotal }).Take(limite).ToListAsync(ct))
+        .Select(x => new PropostaPorConcluir(x.Id, x.Referencia, x.Parcela, x.Agricultor, x.Cultura, x.Estado, x.PremioTotal)).ToList();
 
     public Task<Notificacao?> NotificacaoDoEventoAsync(Guid apoliceId, CancellationToken ct) =>
         db.Notificacoes.AsNoTracking().Where(n => n.ApoliceId == apoliceId && AvisosDeEvento.Contains(n.Tipo)).OrderByDescending(n => n.CriadaEm).FirstOrDefaultAsync(ct);
@@ -77,7 +108,14 @@ public class DemoSessaoRepository(AppDbContext db) : IDemoSessaoRepository
 
     public async Task LimparEventosAsync(Guid apoliceId, CancellationToken ct)
     {
-        var demo = await db.Apolices.Where(a => a.Id == apoliceId && a.Numero.StartsWith(MarcaDemo.Apolice)).Select(a => a.Id).ToListAsync(ct);
+        var numero = await db.Apolices.Where(a => a.Id == apoliceId).Select(a => a.Numero).FirstOrDefaultAsync(ct);
+        if (!MarcaDemo.EhApolice(numero))
+        {
+            await LimparEventosReaisAsync(apoliceId, ct);
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+        var demo = new List<Guid> { apoliceId };
         await MarcarEventosAsync(demo, ct);
         await Remover(db.Notificacoes.Where(n => n.ApoliceId != null && demo.Contains(n.ApoliceId.Value) && AvisosDeEvento.Contains(n.Tipo)), ct);
         await db.SaveChangesAsync(ct);
@@ -93,6 +131,7 @@ public class DemoSessaoRepository(AppDbContext db) : IDemoSessaoRepository
         var numeros = apolices.Select(a => a.Numero).ToList();
 
         await MarcarEventosAsync(ids, ct);
+        if (parcelaId is null) await LimparEventosReaisAsync(null, ct);
         await MissoesAsync(db.Missoes.Where(m => m.PropostaId != null && propostaIds.Contains(m.PropostaId.Value)), ct);
         await Remover(db.Notificacoes.Where(n => n.ApoliceId != null && ids.Contains(n.ApoliceId.Value)), ct);
         await Remover(db.NotificacoesEquipa.Where(n => n.PropostaId != null && propostaIds.Contains(n.PropostaId.Value)), ct);
@@ -130,6 +169,23 @@ public class DemoSessaoRepository(AppDbContext db) : IDemoSessaoRepository
         await Remover(db.PagamentosIndemnizacao.Where(p => apolices.Contains(p.ApoliceId)), ct);
         await Remover(db.PedidosDuplicados.Where(d => apolices.Contains(d.ApoliceId)), ct);
         await Remover(db.DecisoesOperador.Where(d => ids.Contains(d.EventoSinistroId)), ct);
+        db.EventosSinistro.RemoveRange(eventos);
+    }
+
+    /// <summary>Apólices reais: sai só o que a demonstração criou (eventos EVT-DEMO-… e o que depende deles). Os casos e os eventos reais ficam.</summary>
+    private async Task LimparEventosReaisAsync(Guid? apoliceId, CancellationToken ct)
+    {
+        var eventos = await (from e in db.EventosSinistro
+                             join a in db.Apolices on e.ApoliceId equals a.Id
+                             where e.Referencia != null && e.Referencia.StartsWith(MarcaDemo.Evento) && !a.Numero.StartsWith(MarcaDemo.Apolice) && (apoliceId == null || a.Id == apoliceId)
+                             select e).ToListAsync(ct);
+        var ids = eventos.Select(e => e.Id).ToList();
+        var apolices = eventos.Select(e => e.ApoliceId).Distinct().ToList();
+        await MissoesAsync(db.Missoes.Where(m => m.EventoSinistroId != null && ids.Contains(m.EventoSinistroId.Value)), ct);
+        await Remover(db.PagamentosIndemnizacao.Where(p => ids.Contains(p.EventoSinistroId)), ct);
+        await Remover(db.PedidosDuplicados.Where(d => ids.Contains(d.EventoSinistroId)), ct);
+        await Remover(db.DecisoesOperador.Where(d => ids.Contains(d.EventoSinistroId)), ct);
+        await Remover(db.Notificacoes.Where(n => n.ApoliceId != null && apolices.Contains(n.ApoliceId.Value) && AvisosDeEvento.Contains(n.Tipo) && n.Titulo.StartsWith(MarcaDemo.Aviso)), ct);
         db.EventosSinistro.RemoveRange(eventos);
     }
 

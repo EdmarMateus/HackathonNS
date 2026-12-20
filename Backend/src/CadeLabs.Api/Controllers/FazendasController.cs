@@ -28,7 +28,7 @@ public class FazendasController(IFazendaService service) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Alterar nome e/ou área ({ "area": { "valor": 2.5, "unidade": "km2" } }).</summary>
+    /// <summary>Alterar nome, área e/ou localização ({ "area": { "valor": 2.5, "unidade": "km2" } }).</summary>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<FazendaResponse>> Update(Guid id, UpdateFazendaRequest request, CancellationToken ct) =>
         Ok(await service.UpdateAsync(id, request, ct));

@@ -39,7 +39,9 @@ public class DemoSessaoTests : IAsyncLifetime
         return JsonSerializer.Deserialize<T>(corpo, Json)!;
     }
 
-    private async Task<Guid> ParcelaMarcadaAsync()
+    private async Task<Guid> ParcelaMarcadaAsync() => (await ParcelaAsync(Cultura.Milho)).Parcela;
+
+    private async Task<(Guid Agricultor, Guid Parcela)> ParcelaAsync(Cultura cultura)
     {
         var gestor = Como("Gestor");
         var ag = await Ler<AgricultorResponse>(await gestor.PostAsJsonAsync("/api/v1/agricultores",
@@ -49,10 +51,10 @@ public class DemoSessaoTests : IAsyncLifetime
         var fz = await Ler<FazendaResponse>(await gestor.PostAsJsonAsync("/api/v1/fazendas",
             new { agricultorId = ag.Id, nome = "Lavra", areaHectares = 4m, localizacao = new { provincia = "Huila", municipio = "Chipindo" } }), HttpStatusCode.Created);
         var pc = await Ler<ParcelaResponse>(await gestor.PostAsJsonAsync("/api/v1/parcelas",
-            new { fazendaId = fz.Id, nome = "Talhão", cultura = "Milho", areaHectares = 2m }), HttpStatusCode.Created);
+            new { fazendaId = fz.Id, nome = "Talhão", cultura = cultura.ToString(), areaHectares = 2m }), HttpStatusCode.Created);
         await Ler<ParcelaResponse>(await Como("Cliente", ag.Id).PutAsJsonAsync($"/api/v1/parcelas/{pc.Id}/geometria",
             new { geometria = JsonDocument.Parse(LocalDemo.Huila.Quadrado(2m)).RootElement }));
-        return pc.Id;
+        return (ag.Id, pc.Id);
     }
 
     [Fact]
@@ -127,6 +129,92 @@ public class DemoSessaoTests : IAsyncLifetime
         Assert.False(await db.ObservacoesPrecipitacao.IgnoreQueryFilters().AnyAsync(o => o.OrigemDados == MarcaDemo.OrigemObservacao));
         Assert.False(await db.FontesDados.AnyAsync(f => f.Codigo == MarcaDemo.Fonte));
         Assert.NotNull(await db.Parcelas.AsNoTracking().FirstOrDefaultAsync(p => p.Id == parcela));
+    }
+
+    /// <summary>O fluxo normal do cliente (cotar, propor, aceitar) e o fecho pela demonstração: prémio simulado e apólice real.</summary>
+    private async Task<DemoApoliceResponse> ApoliceRealAsync(Cultura cultura)
+    {
+        var (agricultor, parcela) = await ParcelaAsync(cultura);
+        var cliente = Como("Cliente", agricultor);
+        var cot = await Ler<CotacaoResponse>(await cliente.PostAsJsonAsync("/api/v1/cotacoes", new { parcelaId = parcela }));
+        // Se as condições-padrão passarem a taxa máxima, vende-se uma alternativa, como no simulador.
+        var alternativa = cot.Elegivel ? "Nenhuma" : cot.Alternativas.First(a => a.Vendavel).Codigo.ToString();
+        var prop = await Ler<PropostaResponse>(await cliente.PostAsJsonAsync("/api/v1/propostas", new { parcelaId = parcela, alternativa }), HttpStatusCode.Created);
+        var http = Como("Gestor");
+        Assert.Equal(HttpStatusCode.NotFound, (await http.PostAsync($"/api/v1/demo/sessao/propostas/{prop.Id}/concluir", null)).StatusCode); // o cliente ainda não aceitou
+        await Ler<PropostaResponse>(await cliente.PostAsJsonAsync($"/api/v1/propostas/{prop.Id}/aceitar", new { aceitoCondicoes = true }));
+        Assert.Equal(prop.Id, Assert.Single((await Ler<DemoSessaoResponse>(await http.GetAsync("/api/v1/demo/sessao"))).Propostas).Id);
+        var a = await Ler<DemoApoliceResponse>(await http.PostAsync($"/api/v1/demo/sessao/propostas/{prop.Id}/concluir", null));
+        Assert.True(a.Real);
+        Assert.False(MarcaDemo.EhApolice(a.Numero), a.Numero);
+        return a;
+    }
+
+    [Theory]
+    [InlineData(Cultura.Milho)]
+    [InlineData(Cultura.Feijao)]
+    [InlineData(Cultura.BatataDoce)]
+    public async Task ApoliceReal_DaSimulacaoAoPagamento_EAReposicaoSoApagaODaDemonstracao(Cultura cultura)
+    {
+        var a = await ApoliceRealAsync(cultura);
+        var http = Como("Gestor");
+        var url = $"/api/v1/demo/sessao/apolices/{a.Id}";
+        Assert.Equal(a.Id, Assert.Single((await Ler<DemoSessaoResponse>(await http.GetAsync("/api/v1/demo/sessao"))).Reais).Id);
+
+        await Ler<DemoApoliceResponse>(await http.PostAsync($"{url}/chuva/SecaModerada", null));
+        var e = await Ler<DemoApoliceResponse>(await http.PostAsync($"{url}/avancar", null));
+        Assert.True(e.Decisao == "Automática", string.Join(" ", e.Porque));
+        Assert.Equal(("Seca moderada", true), (e.Evento!.NivelNome, e.PorPagar));
+        Assert.Equal(Math.Round(a.Capital * 0.5m, 2), e.Evento.ValorCalculado);
+        Assert.StartsWith(MarcaDemo.Evento, e.Evento.Referencia);
+        Assert.StartsWith(MarcaDemo.Aviso, e.Notificacao!.Titulo);
+        // Um pedido normal não mistura dados reais com o evento da demonstração: devolve o que existe.
+        Assert.True((await Ler<DemoApoliceResponse>(await http.PostAsync($"{url}/reenviar", null))).Duplicado);
+
+        var pago = await Ler<DemoApoliceResponse>(await http.PostAsync($"{url}/pagar", null));
+        Assert.Equal((EstadoEventoSinistro.Pago, false), (pago.Evento!.Estado, pago.PorPagar));
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsync($"{url}/pagar", null)).StatusCode);
+
+        await Ler<DemoReporResponse>(await http.DeleteAsync("/api/v1/demo/sessao"));
+        using var s = _factory.Services.CreateScope();
+        var db = s.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(a.Id, Assert.Single(await db.Apolices.AsNoTracking().ToListAsync()).Id);
+        Assert.Empty(await db.EventosSinistro.AsNoTracking().ToListAsync());
+        Assert.Empty(await db.PagamentosIndemnizacao.AsNoTracking().ToListAsync());
+        Assert.DoesNotContain(await db.Notificacoes.AsNoTracking().ToListAsync(), n => n.Titulo.StartsWith(MarcaDemo.Aviso));
+        Assert.False(await db.ObservacoesPrecipitacao.IgnoreQueryFilters().AnyAsync(o => o.OrigemDados == MarcaDemo.OrigemObservacao));
+    }
+
+    [Fact]
+    public async Task ExcessoQueSobe_PagaSoADiferenca_ENaoDuplica()
+    {
+        var parcela = await ParcelaMarcadaAsync();
+        var http = Como("Gestor");
+        var a = await Ler<DemoApoliceResponse>(await http.PostAsync($"/api/v1/demo/sessao/parcelas/{parcela}/apolice", null));
+        var url = $"/api/v1/demo/sessao/apolices/{a.Id}";
+        var r = await Ler<DemoApoliceResponse>(await http.PostAsync($"{url}/excesso-sobe", null));
+        Assert.Equal(["Excesso ligeiro", "Excesso moderado"], r.Eventos.Select(e => e.NivelNome));
+        Assert.Equal([a.Capital * 0.25m, a.Capital * 0.25m], r.Eventos.Select(e => e.ValorCalculado));
+        Assert.Equal((0m, a.Capital * 0.25m), (r.Eventos[0].JaPago, r.Eventos[1].JaPago));
+        Assert.Equal((EstadoEventoSinistro.Pago, EstadoEventoSinistro.Aprovado), (r.Eventos[0].Estado, r.Eventos[1].Estado));
+        Assert.True((await Ler<DemoApoliceResponse>(await http.PostAsync($"{url}/reenviar", null))).Duplicado);
+    }
+
+    [Fact]
+    public async Task PercorrerTudo_MostraCadaPasso_ERepetirNaoAcumula()
+    {
+        var http = Como("Gestor");
+        await Ler<DemoPercursoResponse>(await http.PostAsync("/api/v1/demo/sessao/percorrer", null));
+        var r = await Ler<DemoPercursoResponse>(await http.PostAsync("/api/v1/demo/sessao/percorrer", null));
+        Assert.Equal(["Agricultor", "Parcela no mapa", "Simulação e prémio", "Apólice", "Chuva injectada", "Relógio", "Gatilho", "Indemnização", "Decisão", "Pagamento", "Notificação"],
+            r.Passos.Select(p => p.Titulo));
+        Assert.Equal(("Seca moderada", EstadoEventoSinistro.Pago, r.Apolice.Capital / 2), (r.Apolice.Evento!.NivelNome, r.Apolice.Evento.Estado, r.Apolice.Evento.ValorCalculado));
+        Assert.Contains("× 50 %", r.Passos[7].Detalhe);
+        Assert.StartsWith(MarcaDemo.Aviso, r.Passos[10].Detalhe);
+        using var s = _factory.Services.CreateScope();
+        var db = s.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Agricultores.CountAsync(x => x.Email == "demo.percurso@cadelabs.ao"));
+        Assert.Single(await db.Apolices.AsNoTracking().ToListAsync());
     }
 
     [Fact]

@@ -36,6 +36,8 @@ const router = createBrowserRouter([
         children: [
           { index: true, lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Inicio }) },
           { path: 'fazendas', lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Fazendas }) },
+          { path: 'fazendas/nova', lazy: async () => ({ Component: (await import('./ecras/agricultor/EditorParcela')).NovaFazenda }) },
+          { path: 'fazendas/:id/editar', lazy: async () => ({ Component: (await import('./ecras/agricultor/EditorFazenda')).EditorFazenda }) },
           { path: 'fazendas/parcela/:id', lazy: async () => ({ Component: (await import('./ecras/agricultor/EditorParcela')).EditorParcela }) },
           { path: 'localizacao', lazy: async () => ({ Component: (await import('./ecras/agricultor/Lavra')).Localizacao }) },
           { path: 'clima', lazy: async () => ({ Component: (await import('./ecras/agricultor/Seguro')).Clima }) },

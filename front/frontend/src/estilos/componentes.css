@@ -292,6 +292,10 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .simulador-etapas.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mapa-parcela { height: clamp(300px, 52vh, 460px); border-radius: 12px; overflow: hidden; border: 1px solid #dfe8df; isolation: isolate; }
 .mapa-accoes { flex-wrap: wrap; margin-bottom: 12px; }
+.mapa-modos { display: inline-flex; padding: 3px; border: 1px solid #dfe8df; border-radius: 10px; background: #f3f7f2; }
+.mapa-modos button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: var(--tinta-2); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.mapa-modos button[aria-pressed='true'] { background: var(--superficie); color: var(--chuva-forte); box-shadow: 0 1px 4px rgb(18 49 40 / .14); }
+.demo-passos { display: grid; gap: 10px; margin: 14px 0 0; padding-left: 24px; }
 .mapa-estado { margin: 10px 0; font-weight: 700; }
 .mapa-coordenadas { flex-wrap: wrap; align-items: end; margin: 12px 0; }
 .mapa-coordenadas .campo { flex: 1 1 240px; }
@@ -379,6 +383,10 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .colunas .pagou, .grafico-legenda .pagou { background: #c8641f; }
 .colunas .falta, .grafico-legenda .falta { border: 1px dashed #9aa8a0; background: none; }
 .colunas-grupo > i.falta { height: 8px; border-bottom: 0; }
+.colunas .chuva-p50, .grafico-legenda .chuva-p50 { background: #2f6f9f; }
+.colunas-faixa { position: absolute; top: 0; bottom: 0; }
+.colunas-faixa.faixa-cobertura, .grafico-legenda .faixa-cobertura { border-top: 2px solid #8a978f; background: rgb(18 49 40 / .08); }
+.colunas-faixa.faixa-sementeira, .grafico-legenda .faixa-sementeira { border-top: 2px solid #248151; background: rgb(60 170 100 / .35); }
 .grafico-legenda .linha-indice { height: 3px; background: var(--tinta); }
 .grafico-legenda .linha-emitidos { height: 3px; background: #218258; }
 .grafico-legenda .linha-recebidos { height: 0; border-top: 2px dashed #91b99f; background: none; }

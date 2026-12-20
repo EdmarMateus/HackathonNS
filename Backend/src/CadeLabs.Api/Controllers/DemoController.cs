@@ -36,7 +36,7 @@ public class DemoController(IDemoService service) : ControllerBase
     [HttpGet("sessao")]
     public async Task<ActionResult<DemoSessaoResponse>> Sessao([FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.ObterAsync(ct));
 
-    /// <summary>Repõe a demonstração: apaga só as apólices e propostas DEMO, o que depende delas e a chuva injectada.</summary>
+    /// <summary>Repõe a demonstração: apaga só as apólices e propostas DEMO, o que depende delas, os eventos da demonstração nas apólices reais e a chuva injectada.</summary>
     [HttpDelete("sessao")]
     public async Task<ActionResult<DemoReporResponse>> Repor([FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.ReporAsync(ct));
 
@@ -53,6 +53,27 @@ public class DemoController(IDemoService service) : ControllerBase
     /// <summary>Avança o relógio para o fim do período mais a consolidação e corre o motor A.5 a A.7.</summary>
     [HttpPost("sessao/apolices/{id:guid}/avancar")]
     public async Task<ActionResult<DemoApoliceResponse>> Avancar(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.AvancarAsync(id, ct));
+
+    /// <summary>Estado de uma apólice na demonstração: DEMO ou real em vigor.</summary>
+    [HttpGet("sessao/apolices/{id:guid}")]
+    public async Task<ActionResult<DemoApoliceResponse>> Apolice(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.ObterApoliceAsync(id, ct));
+
+    /// <summary>Proposta real já aceite pelo cliente: paga o prémio (simulado), sem vistoria, e emite a apólice. Fica na auditoria.</summary>
+    [HttpPost("sessao/propostas/{id:guid}/concluir")]
+    public async Task<ActionResult<DemoApoliceResponse>> ConcluirProposta(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) =>
+        Ok(await sessao.ConcluirPropostaAsync(id, ct));
+
+    /// <summary>Excesso ligeiro pago a meio do período e moderado no fim: o segundo paga só a diferença.</summary>
+    [HttpPost("sessao/apolices/{id:guid}/excesso-sobe")]
+    public async Task<ActionResult<DemoApoliceResponse>> SubirExcesso(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.SubirExcessoAsync(id, ct));
+
+    /// <summary>Paga (simulado) a indemnização aprovada. Um evento em revisão espera pela decisão do Operador.</summary>
+    [HttpPost("sessao/apolices/{id:guid}/pagar")]
+    public async Task<ActionResult<DemoApoliceResponse>> Pagar(Guid id, [FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.PagarAsync(id, ct));
+
+    /// <summary>Percorre tudo: agricultor, parcela, apólice, seca moderada, decisão, pagamento e notificação. Repetir apaga o percurso anterior.</summary>
+    [HttpPost("sessao/percorrer")]
+    public async Task<ActionResult<DemoPercursoResponse>> Percorrer([FromServices] IDemoSessaoService sessao, CancellationToken ct) => Ok(await sessao.PercorrerAsync(ct));
 
     /// <summary>Envia outra vez o mesmo evento: é rejeitado e registado como duplicado.</summary>
     [HttpPost("sessao/apolices/{id:guid}/reenviar")]

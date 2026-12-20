@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { agricultor, catalogos } from '../../api/servicos'
 import type { AlternativaPremio, CotacaoResponse, ParcelaResponse, PropostaResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
+import { ChuvaMensal } from '../../componentes/ChuvaMensal'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { SinalGgpn } from '../../componentes/SinalGgpn'
@@ -64,7 +65,7 @@ export function Simular() {
               })}</div>{parcela && !temPoligono(parcela.geometriaGeoJson) && <p className="estado estado-aviso" role="status">Marque primeiro a parcela. <Link to={`/agricultor/fazendas/parcela/${parcela.id}`}>Marcar {parcela.nome} no mapa</Link></p>}
               {avisoOferta && <p className="estado estado-aviso" role="status">{avisoOferta}</p>}</>}
 
-            {etapa === 2 && cotacao && <Resultado c={cotacao} ocupado={ocupado} capital={capital} onCapital={setCapital} onCotar={cotar} />}
+            {etapa === 2 && cotacao && <Resultado c={cotacao} parcelaId={parcela!.id!} ocupado={ocupado} capital={capital} onCapital={setCapital} onCotar={cotar} />}
 
             {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
             {proposta && <div className="simulador-proposta"><strong>Proposta criada: {proposta.referencia ?? 'com sucesso'}</strong><span>Válida até {dataHora(proposta.expiraEm)}.</span><Link to="/agricultor/propostas">Ver e aceitar proposta <Icone nome="avancar" /></Link></div>}
@@ -83,7 +84,7 @@ export function Simular() {
 
 const ha = (v?: number | null) => `${(v ?? 0).toLocaleString('pt-PT', { maximumFractionDigits: 2 })} ha`
 
-function Resultado({ c, ocupado, capital, onCapital, onCotar }: { c: CotacaoResponse; ocupado: boolean; capital: string; onCapital: (v: string) => void; onCotar: (a: AlternativaPremio) => void }) {
+function Resultado({ c, parcelaId, ocupado, capital, onCapital, onCotar }: { c: CotacaoResponse; parcelaId: string; ocupado: boolean; capital: string; onCapital: (v: string) => void; onCotar: (a: AlternativaPremio) => void }) {
   const limites = c.limites ?? []
   const pendentes = (c.condicoes ?? []).filter((x) => x.cumprida === false)
   const severa = limites.find((l) => l.tipo === 'Seca' && l.grau === 3)
@@ -106,6 +107,7 @@ function Resultado({ c, ocupado, capital, onCapital, onCotar }: { c: CotacaoResp
       })}</div>
     </section>}
 
+    <ChuvaMensal parcelaId={parcelaId} cultura={c.cultura} />
     {c.risco && <HistoricoRisco r={c.risco} />}
     {limites.length > 0 && <TabelaLimites limites={limites} normalMm={c.normalMm ?? 0} />}
     {c.premio && <DecomposicaoDoPremio p={c.premio} />}

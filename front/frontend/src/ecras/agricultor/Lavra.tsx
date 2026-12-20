@@ -1,18 +1,14 @@
 /** A01 início, A02 fazendas e parcelas, A03 zona e localização — tudo da API (sem dados de exemplo). */
 import { GraficoColunas } from '../../componentes/GraficoColunas'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { agricultor, catalogos } from '../../api/servicos'
-import type { Provincia, SerieDiariaPontoResponse } from '../../api/openapi-tipos'
+import { agricultor } from '../../api/servicos'
+import type { SerieDiariaPontoResponse } from '../../api/openapi-tipos'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
-import { useSessao } from '../../estado/sessao'
-import { dadosMudaram } from '../../estado/dados'
 import { temPoligono } from '../../dominio/geometria'
-import { erroArea, UNIDADES } from '../../dominio/area'
-import type { UnidadeArea } from '../../api/tipos'
-import { aoa, Bloco, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero, plural, MarcaEstacao } from '../kit'
+import { aoa, Bloco, Cabecalho, Campos, data, dataHora, mm, numero, plural, MarcaEstacao } from '../kit'
 
 /** Série diária: uma coluna por dia; dia sem valor = tracejado (em falta não é zero). */
 export function SerieChuva({ serie }: { serie: SerieDiariaPontoResponse[] }) {
@@ -63,85 +59,21 @@ export function avisoLegivel(a: string) {
   return /^[A-Z_]+$/.test(a.slice(0, i)) ? a.slice(i + 2) : a
 }
 
-import { ehProvinciaMvp, municipiosDaProvincia, PROVINCIAS_MVP_OPCOES, type ProvinciaCatalogoItem } from '../../dominio/mvp'
-const unidadeApi = (u: UnidadeArea) => u === 'm2' ? 'm' : u === 'km2' ? 'km' : 'ha'
 
 export function Fazendas() {
-  const s = useSessao()
-  const [versao, setVersao] = useState(0)
-  const fazendas = usePedido((sig) => agricultor.fazendas({ signal: sig }), [versao])
-  const parcelas = usePedido((sig) => agricultor.parcelas(undefined, { signal: sig }), [versao])
-  const provincias = usePedido((sig) => catalogos.provinciasDetalhadas({ signal: sig }), [])
-  const provinciasFiltradas = (provincias.dados?.provincias ?? []).filter((p): p is ProvinciaCatalogoItem => ehProvinciaMvp(p.codigo) && Boolean(p.nome))
-  const listaProvincias = provinciasFiltradas.length > 0 ? provinciasFiltradas : PROVINCIAS_MVP_OPCOES
-  const [nova, setNova] = useState({ nome: '', provincia: '' as Provincia | '', municipio: '', latitude: '', longitude: '', area: '' })
-  const municipiosDisponiveis = municipiosDaProvincia(nova.provincia, listaProvincias)
-  const [unidadeArea, setUnidadeArea] = useState<UnidadeArea>('ha')
-  const [registoAberto, setRegistoAberto] = useState(false)
-  const dialogoRegisto = useRef<HTMLDialogElement>(null)
-  const abrirRegisto = useRef<HTMLButtonElement>(null)
-  const [erro, setErro] = useState('')
-  const [ocupado, setOcupado] = useState(false)
-  const [localizacaoOcupada, setLocalizacaoOcupada] = useState(false)
-  const [erroLocalizacao, setErroLocalizacao] = useState('')
-  const erroDaArea = nova.area.trim() ? erroArea(Number(nova.area.replace(',', '.')), unidadeArea) : ''
-
-  useEffect(() => {
-    const d = dialogoRegisto.current
-    if (!d) return
-    if (registoAberto && !d.open) d.showModal()
-    else if (!registoAberto && d.open) {
-      d.close()
-      abrirRegisto.current?.focus()
-    }
-  }, [registoAberto])
-
-  function usarLocalizacaoAtual() {
-    setErroLocalizacao('')
-    if (!navigator.geolocation) {
-      setErroLocalizacao('Este navegador não permite obter a localização. Pode continuar sem coordenadas.')
-      return
-    }
-    setLocalizacaoOcupada(true)
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setNova((actual) => ({ ...actual, latitude: String(coords.latitude), longitude: String(coords.longitude) }))
-        setLocalizacaoOcupada(false)
-      },
-      (falha) => {
-        setErroLocalizacao(falha.code === falha.PERMISSION_DENIED
-          ? 'A permissão de localização foi negada. Autorize-a nas definições do navegador e tente novamente.'
-          : falha.code === falha.TIMEOUT
-            ? 'Não foi possível obter a localização a tempo. Tente novamente.'
-            : 'Não foi possível obter a localização deste dispositivo. Pode continuar sem coordenadas.')
-        setLocalizacaoOcupada(false)
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
-    )
-  }
-
-  async function criarFazenda(e: FormEvent) {
-    e.preventDefault(); setErro(''); setOcupado(true)
-    try {
-      await agricultor.criarFazenda({
-        agricultorId: s.agricultorId ?? undefined, nome: nova.nome.trim(), area: { valor: Number(nova.area.replace(',', '.')), unidade: unidadeApi(unidadeArea) },
-        localizacao: { provincia: nova.provincia as Provincia, municipio: nova.municipio, latitude: nova.latitude ? Number(nova.latitude) : null, longitude: nova.longitude ? Number(nova.longitude) : null, origem: nova.latitude ? 'Informada' : null },
-      })
-      setNova({ nome: '', provincia: '', municipio: '', latitude: '', longitude: '', area: '' }); setUnidadeArea('ha'); setRegistoAberto(false); setVersao((v) => v + 1); dadosMudaram()
-    } catch (x) { setErro(mensagemDeErro(x)) } finally { setOcupado(false) }
-  }
-
+  const fazendas = usePedido((sig) => agricultor.fazendas({ signal: sig }), [])
+  const parcelas = usePedido((sig) => agricultor.parcelas(undefined, { signal: sig }), [])
   return (
     <div className="pilha-g">
       <Bloco>
-        <Cabecalho kicker="A SUA LAVRA" titulo="Fazendas e parcelas" accoes={<span className="linha"><button ref={abrirRegisto} className="botao" onClick={() => { setErro(''); setRegistoAberto(true) }}>Registar fazenda</button>{(fazendas.dados?.length ?? 0) > 0 && <Link className="botao botao-sec" to="/agricultor/fazendas/parcela/nova">Acrescentar parcela</Link>}</span>} />
-        <Conteudo pedido={fazendas} vazio={(l) => l.length === 0 ? <Vazio titulo="Ainda não registou nenhuma fazenda">Registe a fazenda abaixo para poder simular um seguro.</Vazio> : null}>
+        <Cabecalho kicker="A SUA LAVRA" titulo="Fazendas e parcelas" accoes={<span className="linha"><Link className="botao" to="/agricultor/fazendas/nova">Registar fazenda</Link>{(fazendas.dados?.length ?? 0) > 0 && <Link className="botao botao-sec" to="/agricultor/fazendas/parcela/nova">Acrescentar parcela</Link>}</span>} />
+        <Conteudo pedido={fazendas} vazio={(l) => l.length === 0 ? <Vazio titulo="Ainda não registou nenhuma fazenda">Registe a fazenda e marque a parcela no mapa para poder simular um seguro.</Vazio> : null}>
           {(l) => <div className="pilha">{l.map((f) => {
             const ps = (parcelas.dados ?? []).filter((p) => p.fazendaId === f.id)
             return <article key={f.id} className="bloco">
               <h3>{f.nome}</h3>
               <Campos itens={[['Província', f.localizacao?.provinciaNome ?? f.localizacao?.provincia], ['Município', f.localizacao?.municipio], ['Área', `${numero(f.areaHa ?? f.areaHectares ?? 0)} ha`], ['Coordenadas', f.localizacao?.latitude != null ? `${f.localizacao.latitude}, ${f.localizacao.longitude}` : 'Sem coordenadas']]} />
-              <p className="secundario">{plural(ps.length, 'parcela', 'parcelas')}</p>
+              <p className="secundario">{plural(ps.length, 'parcela', 'parcelas')} · <Link to={`/agricultor/fazendas/${f.id}/editar`}>Editar fazenda</Link></p>
               {ps.length > 0 && <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Parcela</th><th>Cultura</th><th className="num">Área</th><th>Onde se mede a chuva</th><th /></tr></thead><tbody>
                 {ps.map((p) => {
                   const marcada = temPoligono(p.geometriaGeoJson)
@@ -152,27 +84,6 @@ export function Fazendas() {
           })}</div>}
         </Conteudo>
       </Bloco>
-      {erro && !registoAberto && <p className="estado estado-erro" role="alert">{erro}</p>}
-      <div className="duas-colunas">
-        <dialog ref={dialogoRegisto} className="dialogo dialogo-fazenda" aria-labelledby="titulo-registo-fazenda" onCancel={(e) => { e.preventDefault(); if (!ocupado) setRegistoAberto(false) }}>
-          <form className="pilha dialogo-fazenda-form" onSubmit={criarFazenda}>
-            <header><p className="agricultor-mini-kicker">A SUA LAVRA</p><h2 id="titulo-registo-fazenda">Registar fazenda</h2><p className="secundario pequeno">Indique os dados da propriedade. A localização GPS é opcional.</p></header>
-            {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
-            <label className="campo"><span>Nome da fazenda</span><input required maxLength={150} value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
-            <div className="fazenda-form-grelha">
-              <label className="campo"><span>Província</span><select required value={nova.provincia} onChange={(e) => setNova({ ...nova, provincia: e.target.value as Provincia | '', municipio: '' })}><option value="">Selecionar…</option>{listaProvincias.map((o) => <option key={o.codigo} value={o.codigo}>{o.nome}</option>)}</select></label>
-              <label className="campo"><span>Município</span><select required disabled={!nova.provincia} value={nova.municipio} onChange={(e) => setNova({ ...nova, municipio: e.target.value })}><option value="">{nova.provincia ? 'Selecionar…' : 'Escolha a província primeiro'}</option>{municipiosDisponiveis.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
-            </div>
-            <div className="fazenda-localizacao-accao">
-              <button className="botao botao-sec" type="button" disabled={localizacaoOcupada} onClick={usarLocalizacaoAtual}>{localizacaoOcupada ? 'A obter localização…' : 'Usar localização atual'}</button>
-              {erroLocalizacao && <p className="estado estado-erro" role="alert">{erroLocalizacao}</p>}
-              {nova.latitude && nova.longitude && <p className="secundario pequeno" role="status">Localização obtida: {Number(nova.latitude).toFixed(6)}, {Number(nova.longitude).toFixed(6)}</p>}
-            </div>
-            <label className="campo"><span>Área total</span><div className="fazenda-area-campo"><input required aria-label="Área total" inputMode="decimal" placeholder="Ex.: 2,5" value={nova.area} onChange={(e) => setNova({ ...nova, area: e.target.value })} aria-invalid={Boolean(erroDaArea)} aria-describedby={erroDaArea ? 'erro-area-fazenda' : undefined} /><select aria-label="Unidade da área" value={unidadeArea} onChange={(e) => setUnidadeArea(e.target.value as UnidadeArea)}>{UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{unidadeApi(u.valor).toUpperCase()}</option>)}</select></div>{erroDaArea && <small id="erro-area-fazenda" className="campo-erro">{erroDaArea}</small>}</label>
-            <div className="dialogo-accoes fazenda-modal-accoes"><button type="button" className="botao botao-sec" disabled={ocupado} onClick={() => setRegistoAberto(false)}>Cancelar</button><button className="botao fazenda-submit" disabled={ocupado || nova.nome.trim().length < 2 || !nova.provincia || !nova.municipio.trim() || !nova.area.trim() || Boolean(erroDaArea) || Boolean(nova.latitude) !== Boolean(nova.longitude)}>{ocupado ? 'A registar…' : 'Registar fazenda'}</button></div>
-          </form>
-        </dialog>
-      </div>
     </div>
   )
 }

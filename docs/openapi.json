@@ -3314,6 +3314,195 @@
                 }
             }
         },
+        "/api/v1/demo/sessao/apolices/{id}": {
+            "get": {
+                "tags": [
+                    "Demo"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/demo/sessao/propostas/{id}/concluir": {
+            "post": {
+                "tags": [
+                    "Demo"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/demo/sessao/apolices/{id}/excesso-sobe": {
+            "post": {
+                "tags": [
+                    "Demo"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/demo/sessao/apolices/{id}/pagar": {
+            "post": {
+                "tags": [
+                    "Demo"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoApoliceResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/demo/sessao/percorrer": {
+            "post": {
+                "tags": [
+                    "Demo"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoPercursoResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoPercursoResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DemoPercursoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/demo/sessao/apolices/{id}/reenviar": {
             "post": {
                 "tags": [
@@ -10874,6 +11063,57 @@
                 }
             }
         },
+        "/api/v1/parcelas/{id}/chuva-mensal": {
+            "get": {
+                "tags": [
+                    "Parcelas"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "cultura",
+                        "in": "query",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Cultura"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClimaMensalResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClimaMensalResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClimaMensalResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/parcelas/{id}/culturas": {
             "get": {
                 "tags": [
@@ -15279,6 +15519,69 @@
                 },
                 "additionalProperties": false
             },
+            "ClimaMensalResponse": {
+                "type": "object",
+                "properties": {
+                    "parcelaId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "cultura": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Cultura"
+                            }
+                        ]
+                    },
+                    "culturaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonte": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "anoInicio": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "anoFim": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "meses": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MesChuvaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "cobertura": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/IntervaloDatasResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "sementeira": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EpocaSementeiraResponse"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "frases": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "ClimatologiaResponse": {
                 "type": "object",
                 "properties": {
@@ -16976,6 +17279,36 @@
                 },
                 "additionalProperties": false
             },
+            "DemoApoliceRealResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "numero": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "parcela": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "agricultor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "cultura": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Cultura"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "DemoApoliceResponse": {
                 "type": "object",
                 "properties": {
@@ -17079,6 +17412,19 @@
                     "mensagem": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "real": {
+                        "type": "boolean"
+                    },
+                    "eventos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventoSinistroResponse"
+                        },
+                        "nullable": true
+                    },
+                    "porPagar": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -17308,6 +17654,78 @@
                 },
                 "additionalProperties": false
             },
+            "DemoPassoResponse": {
+                "type": "object",
+                "properties": {
+                    "titulo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "detalhe": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "DemoPercursoResponse": {
+                "type": "object",
+                "properties": {
+                    "passos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DemoPassoResponse"
+                        },
+                        "nullable": true
+                    },
+                    "apolice": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DemoApoliceResponse"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "DemoPropostaResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "referencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "parcela": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "agricultor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "cultura": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Cultura"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "premio": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "additionalProperties": false
+            },
             "DemoRemocaoResponse": {
                 "type": "object",
                 "properties": {
@@ -17349,6 +17767,20 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/DemoApoliceResponse"
+                        },
+                        "nullable": true
+                    },
+                    "reais": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DemoApoliceRealResponse"
+                        },
+                        "nullable": true
+                    },
+                    "propostas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DemoPropostaResponse"
                         },
                         "nullable": true
                     }
@@ -17680,6 +18112,43 @@
                     "palavraPasse": {
                         "type": "string",
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "EpocaSementeiraResponse": {
+                "type": "object",
+                "properties": {
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "media": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "desvioDias": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "anos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "estacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "distanciaKm": {
+                        "type": "number",
+                        "format": "double"
                     }
                 },
                 "additionalProperties": false
@@ -21173,6 +21642,20 @@
                 },
                 "additionalProperties": false
             },
+            "IntervaloDatasResponse": {
+                "type": "object",
+                "properties": {
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "fim": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "additionalProperties": false
+            },
             "ItemCatalogoResponse": {
                 "type": "object",
                 "properties": {
@@ -21925,6 +22408,29 @@
                     },
                     "visivelAgricultor": {
                         "type": "boolean"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "MesChuvaResponse": {
+                "type": "object",
+                "properties": {
+                    "mes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "p50Mm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "anos": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "additionalProperties": false
@@ -27391,6 +27897,14 @@
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/AreaRequest"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "localizacao": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LocalizacaoRequest"
                             }
                         ],
                         "nullable": true

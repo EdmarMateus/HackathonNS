@@ -38,6 +38,11 @@ public class ParcelasController(IParcelaService service) : ControllerBase
     public async Task<ActionResult<ParcelaResponse>> DefinirGeometria(Guid id, DefinirGeometriaRequest request, CancellationToken ct) =>
         Ok(await service.DefinirGeometriaAsync(id, request, ct));
 
+    /// <summary>Chuva típica de cada mês (P50), período de cobertura e melhor época para semear a cultura (?cultura=Milho; por omissão, a da parcela).</summary>
+    [HttpGet("{id:guid}/chuva-mensal")]
+    public async Task<ActionResult<ClimaMensalResponse>> ChuvaMensal(Guid id, [FromQuery] CadeLabs.Domain.Enums.Cultura? cultura,
+        [FromServices] CadeLabs.Application.Services.IClimaMensalService clima, CancellationToken ct) => Ok(await clima.ObterAsync(id, cultura, ct));
+
     /// <summary>Culturas da parcela (todas as campanhas, ou só ?campanha=2026/2027).</summary>
     [HttpGet("{id:guid}/culturas")]
     public async Task<ActionResult<IReadOnlyList<ParcelaCulturaResponse>>> Culturas(Guid id, [FromQuery] string? campanha, CancellationToken ct) =>

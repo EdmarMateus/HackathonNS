@@ -58,6 +58,8 @@ public interface IDemoFluxoService
     /// ou da que começou em <paramref name="anoCampanha"/>.</summary>
     Task<(Guid AgricultorId, Guid PropostaId, ApoliceResponse Apolice)> EmitirAsync(PessoaDemo pessoa, LocalDemo local, decimal hectares, bool terminada, CancellationToken ct,
         int? anoCampanha = null);
+    /// <summary>Cria o agricultor (com conta de pagamento validada), a fazenda e a parcela de milho já marcada no mapa.</summary>
+    Task<(Guid AgricultorId, ParcelaResponse Parcela)> CriarParcelaAsync(PessoaDemo pessoa, LocalDemo local, decimal hectares, CancellationToken ct);
     /// <summary>Evento final da apólice com uma chuva fictícia igual todos os dias, em % da normal (marcado "demonstracao").</summary>
     Task<EventoSinistroResponse> GerarEventoAsync(ApoliceResponse apolice, decimal indicePct, CancellationToken ct);
 }
@@ -88,7 +90,7 @@ public class DemoFluxoService(
     IMissaoRepository? missoes = null) : IDemoFluxoService
 {
     /// <summary>Estação dos cenários e o ano em que começa a campanha real de cada um (índices: 2019 152 %, 2020 53 %, 2022 80 %).</summary>
-    private const string Estacao = "INAMET-DONGO-VS";
+    public const string Estacao = "INAMET-DONGO-VS";
     private static int Ano(CenarioFluxo c) => c switch { CenarioFluxo.ExcessoChuva => 2019, CenarioFluxo.SemActivacao => 2022, _ => 2020 };
 
     private const decimal ExcessoFinalPct = 165m;
@@ -192,8 +194,7 @@ public class DemoFluxoService(
         return r;
     }
 
-    public async Task<(Guid AgricultorId, Guid PropostaId, ApoliceResponse Apolice)> EmitirAsync(PessoaDemo pessoa, LocalDemo local, decimal hectares, bool terminada,
-        CancellationToken ct, int? anoCampanha = null)
+    public async Task<(Guid AgricultorId, ParcelaResponse Parcela)> CriarParcelaAsync(PessoaDemo pessoa, LocalDemo local, decimal hectares, CancellationToken ct)
     {
         var agricultor = await agricultorService.CreateAsync(new CreateAgricultorRequest(pessoa.Nome, pessoa.Email, pessoa.Nif, pessoa.Telefone), ct);
         await agricultorService.DefinirContaAsync(agricultor.Id, new(TipoContaPagamento.MulticaixaExpress, pessoa.Telefone), ct);
@@ -201,14 +202,20 @@ public class DemoFluxoService(
             new LocalizacaoRequest(local.Provincia, local.Municipio, null, "Lavra de demonstração", local.Latitude, local.Longitude, 15, OrigemCoordenadas.Gps)), ct);
         var parcela = await parcelaService.CreateAsync(new CreateParcelaRequest(fazenda.Id, "Parcela de milho", Cultura.Milho, hectares), ct);
         using (var d = JsonDocument.Parse(local.Quadrado(hectares)))
-            await parcelaService.DefinirGeometriaAsync(parcela.Id, new DefinirGeometriaRequest(d.RootElement.Clone()), ct);
+            parcela = await parcelaService.DefinirGeometriaAsync(parcela.Id, new DefinirGeometriaRequest(d.RootElement.Clone()), ct);
+        return (agricultor.Id, parcela);
+    }
 
+    public async Task<(Guid AgricultorId, Guid PropostaId, ApoliceResponse Apolice)> EmitirAsync(PessoaDemo pessoa, LocalDemo local, decimal hectares, bool terminada,
+        CancellationToken ct, int? anoCampanha = null)
+    {
+        var (agricultorId, parcela) = await CriarParcelaAsync(pessoa, local, hectares, ct);
         using var _ = terminada ? dataSubscricao.Simular(await AntesDaCampanhaAsync(local.Provincia, anoCampanha, ct)) : null;
         var proposta = await propostas.CreateAsync(new CreatePropostaRequest(parcela.Id), ct);
         await propostas.AceitarAsync(proposta.Id, new AceitarPropostaRequest(true), ct);
         var pagamento = await propostas.PedirPagamentoAsync(proposta.Id, ct);
         await propostas.SimularConfirmacaoAsync(pagamento.Id, ct);
-        return (agricultor.Id, proposta.Id, await propostas.EmitirAsync(proposta.Id, ct));
+        return (agricultorId, proposta.Id, await propostas.EmitirAsync(proposta.Id, ct));
     }
 
     public async Task<EventoSinistroResponse> GerarEventoAsync(ApoliceResponse apolice, decimal indicePct, CancellationToken ct)

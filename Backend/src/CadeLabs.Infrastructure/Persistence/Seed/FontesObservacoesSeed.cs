@@ -27,6 +27,8 @@ public static class FontesObservacoesSeed
     public const string NasaPower = "NASA_POWER";
     public const string ChirpsPentadas = "CHIRPS_PENTADAS";
 
+    public const string JustificacaoInamet = "Fonte oficial: é a principal e decide o índice e o pagamento. Activa-se sozinha quando a importação das séries acaba bem.";
+
     private const string JustificacaoChirps = "Comparação histórica (consistência da perda esperada, A.2; diferença de 10 pontos, A.6) e substituto do INAMET " +
                                               "quando este falha (A.7). Provisória: falta medir o erro contra estações por região.";
 
@@ -37,8 +39,7 @@ public static class FontesObservacoesSeed
             Codigo = Inamet, Nome = "Estações INAMET", Tipo = TipoFonteDados.Estacao, Papel = PapelFonte.Principal,
             Estado = EstadoFonte.Provisoria, Activa = false, ResolucaoTemporal = Granularidade.Diaria, TipoAdapter = "ImportadorFicheiro",
             Licenca = "Dados do INAMET mediante acordo (a formalizar).", CustoNota = "A negociar com o INAMET.",
-            Justificacao = "Fonte oficial e medida no terreno: é a principal declarada. Inactiva até haver séries recebidas; " +
-                           "o erro dos dados (viés, erro absoluto médio, RMSE, correlação) mede-se quando houver série."
+            Justificacao = JustificacaoInamet
         },
         new()
         {

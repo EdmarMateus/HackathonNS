@@ -8,5 +8,5 @@ public record CreateFazendaRequest(
     LocalizacaoRequest Localizacao,
     AreaRequest? Area = null);
 
-/// <summary>Alterar nome e/ou área (campos nulos ficam como estão).</summary>
-public record UpdateFazendaRequest(string? Nome, decimal? AreaHectares, AreaRequest? Area = null);
+/// <summary>Alterar nome, área e/ou localização (campos nulos ficam como estão).</summary>
+public record UpdateFazendaRequest(string? Nome, decimal? AreaHectares, AreaRequest? Area = null, LocalizacaoRequest? Localizacao = null);
