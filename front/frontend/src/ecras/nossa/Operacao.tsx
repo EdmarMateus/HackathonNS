@@ -1,7 +1,7 @@
 /** N02 agricultores, N04 produtos, N06 propostas e apólices, N07 cobranças, N09 eventos, N10 casos, N11 pagamentos, N13 missões, N14 relatórios e equipa. */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { casos, catalogos, regras, staff } from '../../api/servicos'
+import { agricultor, casos, catalogos, regras, staff } from '../../api/servicos'
 import { ApiErro } from '../../api/erros'
 import { novaChaveIdempotencia } from '../../api/idempotencia'
 import type { CasoResumoResponse, CreateAgricultorRequest, EstadoApolice, EstadoCobranca, EstadoEventoSinistro, EstadoMissao, EstadoPagamentoIndemnizacao, EstadoProposta, MissaoResponse, PerfilUtilizador, PrioridadeCaso, ProdutoResponse, TipoMissao } from '../../api/openapi-tipos'
@@ -9,6 +9,7 @@ import { ehCulturaMvp, nomeCulturaMvp } from '../../dominio/mvp'
 import { contemTexto } from '../../dominio/busca'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, SemEndpoint, Vazio } from '../../componentes/Estados'
+import { DialogoConfirmar } from '../../componentes/Dialogo'
 import { Icone } from '../../componentes/Icone'
 import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram, mostrarToast } from '../../estado/dados'
@@ -561,6 +562,7 @@ export function Missoes() {
   const [tipo, setTipo] = useState('')
   const [estado, setEstado] = useState('')
   const [inspector, setInspector] = useState('')
+  const [confirmar, setConfirmar] = useState<MissaoResponse | null>(null)
   return (
     <div className="pilha-g">
       <Bloco>
@@ -577,11 +579,16 @@ export function Missoes() {
               && contemTexto(texto, [m.referencia, tipoMissao(m), m.objectivo, m.parcela?.nomeFazenda, m.parcela?.nomeParcela, m.inspectorNome]))}>
             {(visiveis) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Missão</th><th>Parcela</th><th>Inspector</th><th>Prazo</th><th>Visita</th><th>Estado</th><th /></tr></thead><tbody>
               {visiveis.map((m) => <tr key={m.id}><td><strong>{m.referencia}</strong><br /><small className="secundario">{m.propostaId ? <Link to={`/nossa/apolices?proposta=${m.propostaId}`}>Vistoria de proposta</Link> : m.tipo === 'Outro' ? m.objectivo ?? tipoMissao(m) : tipoMissao(m)}</small></td><td>{m.parcela?.nomeFazenda} · {m.parcela?.nomeParcela}</td><td>{m.inspectorNome}</td><td>{data(m.dataLimite)}</td><td>{m.estadoVisita ?? '—'}{m.dataProposta && <><br /><small className="secundario">{dataHora(m.dataProposta)}</small></>}</td><td><Etiqueta estado={m.estado} nome={m.estado && ESTADOS_MISSAO[m.estado]} /></td>
-                <td>{(m.estado === 'Atribuida' || m.estado === 'EmCurso') && <button className="botao-texto" disabled={a.ocupado} onClick={() => { const motivo = window.prompt('Motivo do cancelamento'); if (motivo) void a.correr(() => staff.cancelarMissao(m.id!, motivo), lista.recarregar) }}>Cancelar</button>}</td></tr>)}
+                <td>{(m.estado === 'Atribuida' || m.estado === 'EmCurso') && m.estadoVisita === 'Proposta' && <button className="botao-texto" disabled={a.ocupado} onClick={() => setConfirmar(m)}>Confirmar visita</button>}
+                  {(m.estado === 'Atribuida' || m.estado === 'EmCurso') && <button className="botao-texto" disabled={a.ocupado} onClick={() => { const motivo = window.prompt('Motivo do cancelamento'); if (motivo) void a.correr(() => staff.cancelarMissao(m.id!, motivo), lista.recarregar) }}>Cancelar</button>}</td></tr>)}
             </tbody></table></div>}
           </ListaFiltrada>}
         </Conteudo>
       </Bloco>
+      <DialogoConfirmar aberto={!!confirmar} titulo="Confirmar a visita pelo agricultor?" confirmar="Confirmar visita" ocupado={a.ocupado} onCancelar={() => setConfirmar(null)}
+        onConfirmar={() => { const m = confirmar!; void a.correr(() => agricultor.responderVisita(m.id!, { aceitar: true }, novaChaveIdempotencia('visita')), lista.recarregar).then(() => setConfirmar(null)) }}>
+        <p>Use só depois de falar com o agricultor. Fica registado que aceitou a visita a {confirmar?.parcela?.nomeFazenda} em {dataHora(confirmar?.dataProposta)}, e o inspector pode avançar.</p>
+      </DialogoConfirmar>
     </div>
   )
 }

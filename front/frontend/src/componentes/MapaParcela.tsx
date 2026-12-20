@@ -3,9 +3,8 @@ import { useEffect, useRef } from 'react'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Vertice } from '../dominio/geometria'
+import { MAPA_RUAS, MAPA_SATELITE } from '../dominio/mosaicos'
 
-const RUAS = import.meta.env.VITE_MAPA_RUAS || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const SATELITE = import.meta.env.VITE_MAPA_SATELITE || 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 const COR = '#f2b134'
 
 export function MapaParcela({ vertices, centro, modo, onMudar }: { vertices: Vertice[]; centro: Vertice; modo: 'ponto' | 'contorno'; onMudar: (v: Vertice[]) => void }) {
@@ -19,8 +18,8 @@ export function MapaParcela({ vertices, centro, modo, onMudar }: { vertices: Ver
   useEffect(() => {
     if (!caixa.current) return
     const m = L.map(caixa.current).setView([centro.lat, centro.lon], vertices.length ? 15 : 12)
-    const ruas = L.tileLayer(RUAS, { maxZoom: 19, attribution: '© OpenStreetMap' })
-    const satelite = L.tileLayer(SATELITE, { maxZoom: 19, attribution: 'Imagem © Esri, Maxar, Earthstar Geographics' }).addTo(m)
+    const ruas = L.tileLayer(MAPA_RUAS, { maxZoom: 19, attribution: '© OpenStreetMap' })
+    const satelite = L.tileLayer(MAPA_SATELITE, { maxZoom: 19, attribution: 'Imagem © Esri, Maxar, Earthstar Geographics' }).addTo(m)
     L.control.layers({ Satélite: satelite, Mapa: ruas }, undefined, { collapsed: false }).addTo(m)
     L.control.scale({ imperial: false }).addTo(m)
     desenho.current = L.layerGroup().addTo(m)
