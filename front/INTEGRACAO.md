@@ -42,7 +42,7 @@ Verificação comum, sempre depois de os ficheiros estarem no disco: `cd front/f
 - [x] **I0** Base: cliente HTTP, tokens, erros, idempotência, paginação, tipos gerados, inventário. (Verificação: `npm run build` e `vitest`.)
 - [x] **I0b** Backend aditivo (sem migration):
   - CORS nos `appsettings` (base e Development) com os dois fronts;
-  - 7 endpoints de leitura: `GET /parcelas/{id}/zona`, `/apolices/{id}/eventos`, `/apolices/{id}/pagamentos`, `/visitas`, `/backtest`, `/calibracao`, `/ficheiros-dados`.
+  - 6 endpoints de leitura: `GET /parcelas/{id}/zona`, `/apolices/{id}/eventos`, `/apolices/{id}/pagamentos`, `/visitas`, `/backtest` e `/calibracao`.
   - Verificação:
     - `dotnet test --filter AreaFrontTests` → 11/11;
     - suite completa → 726 aprovados, 0 falhas, 9 ignorados;
@@ -65,7 +65,6 @@ Verificação comum, sempre depois de os ficheiros estarem no disco: `cd front/f
   - relatórios e equipa (auditoria, utilizadores, segurança).
 - [x] **I4** Hub N08 com 6 separadores (`Dados.tsx`):
   - fontes, cobertura, qualidade e conflitos;
-  - ficheiros: prévia, aceitar ou rejeitar o lote, lista;
   - backtest e calibração: lançar e listar.
 - [x] **I5** N05 (`Regras.tsx`):
   - parâmetros com estado, origem, justificação e versões (alterar só com `PodeConfigurar`);
@@ -96,7 +95,7 @@ Verificação comum, sempre depois de os ficheiros estarem no disco: `cd front/f
   - Gestor: 29 leituras; 21 províncias; cria Operador e Inspector; CORS dos dois fronts aceite e o de uma origem estranha recusado.
   - Agricultor:
     - registo, login, fazenda, parcela, zona, cotação, caso (rascunho, depois submetido);
-    - 403 no painel e nos ficheiros;
+    - 403 no painel;
     - renovar a sessão; sair revoga o refresh.
   - Operador: leituras, triagem e criação de missão; 403 em utilizadores.
   - Inspector:
@@ -115,7 +114,7 @@ Verificação comum, sempre depois de os ficheiros estarem no disco: `cd front/f
   - os processos `CadeLabs.Api` que já corriam na máquina (PIDs 696415 e 698452) não foram tocados.
 
 ## Decisões autónomas
-1. **Backend aditivo, sem migration.** Os 7 endpoints usam tabelas que já existem, com consultas `AsNoTracking`. Os ficheiros são projectados sem `Conteudo`.
+1. **Backend aditivo, sem migration.** Os 6 endpoints usam tabelas que já existem, com consultas `AsNoTracking`.
 2. **Visitas paginadas em memória** sobre `IConsultasPaineis.MissoesAsync(…, 500)`: são poucas por agricultor. O staff tem de indicar `agricultorId`.
 3. **CORS:** os dois fronts entram no `appsettings.json` base e também no `Development` (o array do Development sobrepõe-se ao base pelos índices). `agro-yeto` fica por compatibilidade.
 4. **Identidade fora do `localStorage`.** Access token em memória, refresh em `sessionStorage`; o perfil vem sempre de `/auth/eu`.
@@ -187,7 +186,6 @@ Corrida contra uma API local descartável (Postgres 16 em contentor, segredos s�
 - O separador seleccionado tinha contraste de 1.16:1, e os botões desactivados, o código do ecrã e algumas etiquetas ficavam abaixo de AA.
 - O menu da NOSSA tinha alvos de 38 px, e as ligações "Ver avisos" e "MS-001" eram pequenas demais.
 - Os rótulos do menu de baixo sobrepunham-se, e as iniciais do avatar saíam "[M".
-- O input de ficheiro saía do cartão, e o ícone da faixa de pagamento aparecia espremido.
 - Nas tabelas, códigos e nomes partiam-se a meio ("PR-/000/4").
 - Os passos da missão estavam desalinhados.
 
@@ -221,7 +219,7 @@ Corrida contra uma API local descartável (Postgres 16 em contentor, segredos s�
   - a saudação do início usa o primeiro token do nome que vem do backend; com os dados demo aparece "Boa tarde, [DEMO]" (nas contas reais está correcto);
   - os formulários internos (simular, registar fazenda, nova missão…) ainda desactivam o botão até o formulário estar válido, sem explicar porquê; só a entrada e o registo seguem a regra nova;
   - as listas de eventos e de pagamentos PAY ficam vazias com os cenários demo, porque a decisão do cenário A segue o caminho antigo (estado vazio honesto).
-- Dados: numa base nova não se consegue vender (só grelha ou satélite). Para uma demo completa, carregar uma série terrestre pelo N08 → Ficheiros, ou correr os cenários `/demo` numa base com estações.
+- Dados: numa base nova não se consegue vender (só grelha ou satélite). Para uma demo completa, deixar a importação do INAMET terminar no arranque, ou correr os cenários `/demo` numa base com estações.
 
 ## Motor do Anexo A (19/12/2026)
 

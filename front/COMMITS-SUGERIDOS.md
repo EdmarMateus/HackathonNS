@@ -26,7 +26,7 @@ git commit -m "feat(infra): consultas da área do agricultor e das listas de dad
 
 # 4. API: endpoints de leitura aditivos
 git add Backend/src/CadeLabs.Api/Controllers/AreaFrontControllers.cs
-git commit -m "feat(api): GET parcelas/{id}/zona, apolices/{id}/eventos|pagamentos, visitas, backtest, calibracao e ficheiros-dados"
+git commit -m "feat(api): GET parcelas/{id}/zona, apolices/{id}/eventos|pagamentos, visitas, backtest e calibracao"
 
 # 5. Testes
 git add Backend/tests/CadeLabs.Tests/AreaFrontTests.cs

@@ -115,7 +115,7 @@ DOTNET_ROLL_FORWARD=Major dotnet ef migrations script 20261212014949_AdicionarPa
 A ordem certa: aplicar primeiro a migração da P3 (`20261212014949_…`), se ainda não estiver aplicada.
 
 ### 7.2 Por confirmar com o INAMET e a NOSSA
-- **Lista real de estações** com coordenadas: carregar com `docs/estacoes-template.csv` → `POST /api/v1/estacoes/importar`. As estações [DEMO] ficam (não se apagam dados), mas as reais, mais perto, passam a ganhar na escolha.
+- **Lista real de estações** com coordenadas: as 13 do INAMET entram no arranque, a partir de `data/INAMET`.
 - **Janelas da época chuvosa das 7 regiões** (`CatalogoRegioes`, versão "INAMET-2025-7R (a confirmar)") e a **ligação província → região**. Hoje uma província tem uma só região, mas há províncias divididas entre duas (por exemplo, o Cuanza Sul). A região da apólice já é a da fonte de chuva; falta ter a região por estação/célula em vez de por província.
 - **Calendários oficiais por cultura e região** e os parâmetros dos 6 produtos [DEMO]: são exemplos.
 - **Coordenadas das capitais** (`CatalogoProvincias`): aproximadas, só servem para lavras sem GPS e para as estações de exemplo.

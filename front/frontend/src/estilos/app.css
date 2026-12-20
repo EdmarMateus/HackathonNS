@@ -117,8 +117,6 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--chuva); 
 
 /* ---------- Kit dos ecrãs ---------- */
 .paginacao { justify-content: space-between; margin-top: var(--esp-3); }
-.serie-chuva { margin: 0; display: grid; gap: 6px; color: var(--chuva-forte); }
-.serie-chuva svg { background: linear-gradient(var(--linhas), var(--linhas)) bottom / 100% 1px no-repeat; }
 
 /* Página inicial do agricultor: composição baseada nos ecrãs de referência. */
 .agricultor-inicio { gap: 16px; }
@@ -149,7 +147,6 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--chuva); 
 .agricultor-resumo-nota { color: var(--tinta-2); font-size: .78rem; }
 .agricultor-inicio-inferior { display: grid; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); gap: 14px; }
 .agricultor-chuva-bloco, .agricultor-acesso-rapido { min-width: 0; }
-.agricultor-chuva-bloco .serie-chuva svg { height: 145px !important; }
 .agricultor-sem-serie { display: grid; min-height: 145px; place-items: center; color: var(--tinta-2); text-align: center; }
 .agricultor-acesso-rapido nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .agricultor-acesso-rapido nav a { display: grid; align-content: start; gap: 12px; min-height: 78px; padding: 12px; border: 1px solid var(--linhas); border-radius: 12px; color: var(--chuva-forte); text-decoration: none; background: #fbfcfa; }

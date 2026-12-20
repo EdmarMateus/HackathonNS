@@ -32,11 +32,11 @@ Baseado no código da API (`Backend/src/CadeLabs.Api`). O contrato completo est�
 | Perfil | Ecrãs e pedidos principais |
 |---|---|
 | Cliente | `GET/POST /fazendas`, `GET/POST /parcelas` (só as suas), `POST /cotacoes`, `POST /propostas`, `…/aceitar`, `…/pagamento`, `…/emitir`, `GET /apolices`, `GET /ecras/apolice/{id}`, `GET /notificacoes`, `GET/POST /casos` |
-| Gestor | `GET /ecras/painel-gestor`, `GET /cobertura/mapa`, `GET /cobertura/zonas/{codigo}`, `GET /parametros/pendentes`, `POST /parametros/importar?modo=previa`, `GET /utilizadores`, `POST /missoes`, `POST /ficheiros-dados` |
-| Operador | `GET /ecras/painel-gestor`, `GET /eventos/monitorizacao`, `POST /eventos/{id}/decisao`, `POST /missoes`, `POST /ficheiros-dados` |
+| Gestor | `GET /ecras/painel-gestor`, `GET /cobertura/mapa`, `GET /cobertura/zonas/{codigo}`, `GET /parametros/pendentes`, `POST /parametros/importar?modo=previa`, `GET /utilizadores`, `POST /missoes` |
+| Operador | `GET /ecras/painel-gestor`, `GET /eventos/monitorizacao`, `POST /eventos/{id}/decisao`, `POST /missoes` |
 | Inspector | `GET /missoes` (só as suas), `POST /missoes/{id}/iniciar`, `POST /missoes/{id}/relatorio` |
 
-- **Importar dados (Gestor e Operador):** um ficheiro de cada vez em `POST /ficheiros-dados`, com prévia, aceitar e rejeitar. Campos, erros e cores: [`formulario-importacao.md`](formulario-importacao.md).
+- **Fontes de dados (Gestor e Operador):** `GET /dados/fontes` e `GET /dados/fontes/inamet-chirps?estacao=&cultura=`. Só leitura: não há envio de ficheiros.
 - `GET /ecras/apolice/{id}` traz a apólice, a proposta, a parcela e a fazenda, os pagamentos, os eventos, o resumo da explicação, os avisos e `proximasAccoes`. Uma secção `null` quer dizer que o perfil não a pode ver: o Cliente não recebe `eventos` nem `pagamentos.indemnizacoes`.
 - `GET /ecras/painel-gestor` traz o resumo, os indicadores, a cobertura, a monitorização, os eventos em revisão, os parâmetros pendentes, as missões abertas e os avisos dos parâmetros ilustrativos.
 

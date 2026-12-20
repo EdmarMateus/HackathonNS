@@ -1,6 +1,8 @@
 /** Índice de chuva da campanha (Anexo A.5): frase do estado, gráfico com as faixas dos níveis e tabela dos dias. Cliente e NOSSA. */
 import { useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { IndiceApoliceResponse, OrigemDia, PontoIndiceResponse } from '../api/openapi-tipos'
+import { escalaDoEixo } from '../dominio/eixo'
+import { EixoVertical, Legenda } from './GraficoColunas'
 import { SinalGgpn } from './SinalGgpn'
 import { data, mm, plural } from '../dominio/formato'
 import { faixasDoIndice, posicao } from '../dominio/indice'
@@ -48,8 +50,9 @@ function Grafico({ d, serie }: { d: IndiceApoliceResponse; serie: PontoIndiceRes
     e.preventDefault()
     setActivo((i) => Math.min(serie.length - 1, Math.max(0, (i ?? serie.length - 1) + passo)))
   }
-  return (
-    <div className="indice-grelha">
+  const marcas = escalaDoEixo(maximo).marcas.filter((m) => m <= maximo)
+  return (<>
+    <div className="com-eixo"><div className="indice-eixo"><EixoVertical unidade="% da normal" marcas={marcas} maximo={maximo} /></div><div className="indice-grelha">
       <div className="indice-plano" tabIndex={0} role="img" aria-label={`Gráfico: ${d.frase}. Use as setas para ver cada dia.`}
         onPointerMove={apontar} onPointerDown={apontar} onPointerLeave={() => setActivo(null)} onKeyDown={teclar} onBlur={() => setActivo(null)}>
         {faixas.map((f) => <i key={f.classe} className={`indice-faixa ${f.classe}`} style={{ bottom: `${(f.de / maximo) * 100}%`, height: `${((f.ate - f.de) / maximo) * 100}%` }} />)}
@@ -63,6 +66,7 @@ function Grafico({ d, serie }: { d: IndiceApoliceResponse; serie: PontoIndiceRes
       </div>
       <ul className="indice-nomes">{faixas.map((f) => <li key={f.classe} style={{ bottom: `${((f.de + f.ate) / 2 / maximo) * 100}%` }}><i className={f.classe} /><span>{f.nome}<small>{f.regra}</small></span></li>)}</ul>
       <div className="indice-datas"><span>{data(d.inicio)}</span><span>{data(d.fim)}</span></div>
-    </div>
-  )
+    </div></div>
+    <Legenda itens={[['linha-indice', 'Chuva acumulada, em % da normal'], ...(serie.some((p) => p.origem !== 'Principal') ? [['indice-legenda-falha', 'Dia sem medição da fonte principal'] as [string, string]] : [])]} />
+  </>)
 }

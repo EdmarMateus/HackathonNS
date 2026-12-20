@@ -129,7 +129,7 @@ Migração (não corrida): `DOTNET_ROLL_FORWARD=Major dotnet ef database update 
 
 ## T8 — restos do P1f (estações) — feita
 
-Já existia: `GET /estacoes?provincia&tipo` e `/estacoes/{id}/observacoes` (estações das apólices, `EstacaoMeteorologica`); `GET /lotes/locais-observacao?estado` e `POST …/confirmar` (PorValidar → Validado).
+Já existia: `GET /estacoes?provincia&tipo` e `/estacoes/{id}/observacoes` (estações das apólices, `EstacaoMeteorologica`); `GET /locais-observacao?estado` e `POST …/confirmar` (PorValidar → Validado).
 Feito: `EstadoLocalObservacao` ganha Suspensa e Fundida; `LocalObservacao.FundidaEmId` e `MotivoEstado`; `EstacaoNossaService`; `GET /estacoes/nossa?provincia&estado`, `GET /estacoes/{id}/serie?de&ate`, `GET /estacoes/{id}/qualidade?de&ate`, `PUT /estacoes/{id}/estado` (PodeConfigurar = só Gestor, motivo ≥ 5, auditoria antes → depois); `ObservacaoLeve` traz a qualidade e `RecalcularPentadasExecutor.EntramNasPentadas` tira as Suspeito (a pêntada fica incompleta, nunca com zero).
 Decisão D13: ver docs/PENDENCIAS.md (dois modelos de estação, rota `/estacoes/nossa`).
 Testes: NoiteEstacoesTests 3/3.

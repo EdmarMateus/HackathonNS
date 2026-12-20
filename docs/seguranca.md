@@ -51,7 +51,7 @@ Estado em 15/12/2026 (P13, P13b e os pendentes de autenticação). O código é 
 | `produtos` | lista: `PodeVerDadosProprios`; versões: `PodeVerCarteira` | `PodeConfigurar` |
 | `parametros` (lista, `{codigo}`, versões, `pendentes`, `pendentes/resumo`) | `PodeVerCarteira`; `modelo.csv`: `PodeConfigurar` | `PodeConfigurar` (o CSV só define Ilustrativo ou Provisorio) |
 | `fontes`, `atribuicoes`, `consenso`, `contratos` | `PodeVerCarteira` | margens e papéis: `PodeConfigurar`; estado: `PodeHomologar`; ingerir: `PodeCarregarDados` |
-| `lotes`, `pacotes`, `observacoes`, `estacoes/importar`, `camadas` (POST), `trabalhos`, `ficheiros` | `PodeVerCarteira` / `PodeCarregarDados` | `PodeCarregarDados` (mapeamentos: `PodeConfigurar`) |
+| `observacoes`, `camadas` (POST), `trabalhos` | `PodeVerCarteira` / `PodeCarregarDados` | `PodeCarregarDados` |
 | `eventos/inamet/chuva`, `eventos/ggpen/alerta` | — | `PodeCarregarDados` (agem como Sistema na auditoria) |
 | `demo` | — | `PodeConfigurar` |
 | enumerações (`/api/v1/<enum>`), `catalogos` (fecho T7, com ETag), `provincias`, `culturas`, `catalogos/*` | público | — |
@@ -169,30 +169,18 @@ As regras estão em `tools/verificar_segredos.json`. Para aceitar uma linha (um 
 
 - **Perfis dos endpoints novos:**
   - leitura (`/dados/estado`, `/qualidade/*`, lacunas, temperaturas, GGPEN, backtest, calibração, evidência): Gestor e Operador;
-  - carregar dados (`/fontes/chirps/importar`, `/fontes/ggpen/*` POST, `/qualidade/avaliar`, `/eventos/gerar-automatico`): Gestor e Operador;
+  - carregar dados (`/fontes/ggpen/*` POST, `/qualidade/avaliar`, `/eventos/gerar-automatico`): Gestor e Operador;
   - resolver conflitos, backtest, calibração e propor parâmetros: só o Gestor;
   - Cliente e Inspector: 403. Sem sessão: 401. Ids inexistentes: 404. Testes em `FechoDados*Tests` e `DemonstracoesObrigatoriasTests`.
 - **Chamadas externas (ERA5 via Open-Meteo):** só para `archive-api.open-meteo.com` (lista fixa no código), nunca para URLs vindos de pedidos (sem SSRF). Tempo limite, tentativas com recuo, limite de pedidos por ciclo, `User-Agent` genérico. Ligado por omissão, porque o Open-Meteo não pede chave; desliga-se com `FontesExternas:Era5Activo=false`. Nenhuma chave é obrigatória. Os testes usam um `HttpMessageHandler` falso: nunca a rede.
-- **CHIRPS:** o importador aceita só os códigos `CHIRPS_PENTADAS` e `CHIRPS` (lista fixa). Os GeoTIFF são lidos offline pela ferramenta Python; a API não descarrega nada.
 - **Valores nunca alterados:** a qualidade marca (Valida, Suspeita, Rejeitada) e guarda o motivo; o valor bruto fica sempre. Os conflitos ficam em quarentena até o Gestor decidir, e a decisão é auditada.
 - **Origem dos dados:** `origemDados` (`real`, `simulado`, `manual`) em cada observação e evento. Dados simulados nunca levam um evento além de `Preliminar`; uma fonte decisora Crítica suspende o evento.
 - **Ficheiros da NOSSA:** ficam `Restrito`: fora de exportações, da demonstração e do repositório.
 - **Concorrência:** a geração do mesmo evento em pedidos simultâneos dá um só evento (bloqueio por chave e índice único). No Postgres, a violação de chave única é traduzida para 409 `CHAVE_DUPLICADA` sem expor detalhes da base.
 
-## 12. Importação por ficheiro (2026-12-17)
+## 12. Importação por ficheiro (retirada)
 
-- **`POST /ficheiros-dados`:** `PodeCarregarDados` (Gestor e Operador). Cliente e Inspector: 403. Sem sessão: 401.
-  - Está na matriz (`SegurancaTests.TodosOsEndpoints_TemPoliticaDaMatrizOuSaoPublicos`) e no teste de 401 (`SegurancaEndpointTests.SemToken_401`).
-  - Limite de envios por minuto: política `LimiteUploads`.
-- **Tamanho:** 5 MB e 50 000 linhas (`Importacao:*`). Os limites do Kestrel (`RequestSizeLimit`) e do formulário (`RequestFormLimits`) neste endpoint são 5 MB + 64 KB, nunca mais. Acima disso, 413 `FICHEIRO_DEMASIADO_GRANDE`.
-- **Conteúdo:**
-  - um só ficheiro (`FICHEIRO_UNICO`), só CSV de texto;
-  - zip, Excel e binários são recusados pela assinatura (`VerificacaoUpload`), não pela extensão;
-  - células com fórmulas (`=`, `@`, ou `+`/`-` seguido de letra ou parêntese) são recusadas com `FICHEIRO_COM_FORMULAS`, contra a injecção de fórmulas quando alguém abrir o ficheiro numa folha de cálculo.
-- **Formulário:** no máximo 32 campos, de 1 KB cada.
-- **Licença:** os ficheiros ficam `Restrito` por omissão: fora de exportações, da demonstração e do repositório.
-- **Entrada em massa:** desligada por omissão (`Importacao:EmMassaActiva=false`). As 4 rotas respondem 410 depois da autenticação e da autorização, e saem do Swagger.
-- **ERA5:** desligado em produção (`appsettings.Production.json`). O plano gratuito do Open-Meteo é só para uso não comercial.
+A API já não recebe ficheiros de dados: as rotas de envio, lotes e mapeamentos foram removidas. As séries entram no arranque, a partir de `data/INAMET`.
 
 ## 13. Painéis, referências e campo (2026-12-17)
 

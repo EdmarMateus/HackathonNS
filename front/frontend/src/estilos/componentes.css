@@ -301,11 +301,6 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .premio-camadas tfoot td { border-top: 2px solid #153a2b; }
 .premio-ajuste td { background: #fff7e3; }
 .risco-frase { font-size: 1.05rem; font-weight: 700; }
-.risco-anos { display: flex; align-items: flex-end; gap: 3px; height: 90px; margin: 12px 0 8px; padding: 0; list-style: none; border-bottom: 1px solid #b9c8bd; }
-.risco-anos li { flex: 1; height: 100%; display: flex; align-items: flex-end; }
-.risco-anos i { width: 100%; border-radius: 3px 3px 0 0; background: #8fb8d0; }
-.risco-anos li.pagou i { background: #c8641f; }
-.risco-anos li.excluido i { background: none; border: 1px dashed #9aa8a0; border-bottom: 0; }
 .sinal-ggpn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .condicoes-lista { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .condicoes-lista li { display: flex; gap: 8px; align-items: flex-start; }
@@ -359,3 +354,36 @@ input[type='range'] { width: 100%; height: var(--alvo); accent-color: var(--chuv
 .mapa-legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; }
 .mapa-legenda span { display: inline-flex; align-items: center; gap: 8px; }
 .mapa-fora { display: inline-block; width: 16px; height: 16px; background: #6b7280; opacity: .6; }
+
+/* Gráficos de colunas: unidade no eixo vertical e legenda (GraficoColunas.tsx) */
+.colunas { display: grid; gap: 10px; min-width: 0; margin: 14px 0 8px; }
+.colunas-corpo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding-top: 24px; }
+.colunas-rolar { min-width: 0; overflow-x: auto; overflow-y: hidden; margin-top: -8px; padding-top: 8px; }
+.colunas-plano { position: relative; display: flex; align-items: stretch; gap: 3px; border-bottom: 1px solid #b9c8bd; }
+.colunas-plano hr { position: absolute; right: 0; left: 0; height: 0; margin: 0; border: 0; border-top: 1px solid #e9efea; }
+.colunas-grupo { position: relative; display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; gap: 2px; min-width: 1px; }
+.colunas-grupo:hover { background: rgb(18 49 40 / .06); }
+.colunas-grupo > i { flex: 1 1 0; min-width: 1px; max-width: 18px; border-radius: 3px 3px 0 0; background: var(--chuva); }
+.colunas-rotulos { display: flex; gap: 3px; height: 1.3em; color: var(--tinta-2); font-size: .72rem; }
+.colunas-rotulos span { flex: 1 1 0; width: 0; white-space: nowrap; }
+.colunas-extremos { display: flex; justify-content: space-between; padding-top: 4px; color: var(--tinta-2); font-size: .72rem; }
+.eixo-vertical { position: relative; width: 58px; height: 100%; color: var(--tinta-2); font-size: .72rem; text-align: right; }
+.eixo-vertical strong { position: absolute; bottom: calc(100% + 8px); left: 0; color: var(--tinta); white-space: nowrap; }
+.eixo-vertical span { position: absolute; right: 0; line-height: 1; transform: translateY(50%); white-space: nowrap; }
+.grafico-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; color: var(--tinta-2); font-size: .78rem; list-style: none; }
+.grafico-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.grafico-legenda i { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--chuva); }
+.colunas .serie-inamet, .grafico-legenda .serie-inamet { background: #187b50; }
+.colunas .serie-chirps, .grafico-legenda .serie-chirps { background: #4a8fd4; }
+.colunas .sem-pagamento, .grafico-legenda .sem-pagamento { background: #8fb8d0; }
+.colunas .pagou, .grafico-legenda .pagou { background: #c8641f; }
+.colunas .falta, .grafico-legenda .falta { border: 1px dashed #9aa8a0; background: none; }
+.colunas-grupo > i.falta { height: 8px; border-bottom: 0; }
+.grafico-legenda .linha-indice { height: 3px; background: var(--tinta); }
+.grafico-legenda .linha-emitidos { height: 3px; background: #218258; }
+.grafico-legenda .linha-recebidos { height: 0; border-top: 2px dashed #91b99f; background: none; }
+.grafico-legenda .barra-apolices { background: #438764; }
+.com-eixo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding-top: 26px; }
+.com-eixo > .indice-grelha { min-width: 0; }
+.indice-eixo { height: 380px; }
+.grafico-legenda .indice-legenda-falha { background: var(--laterite); }

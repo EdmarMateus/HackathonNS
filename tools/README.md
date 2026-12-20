@@ -4,7 +4,7 @@ Ferramentas auxiliares em Python 3, fora do build .NET. Não são chamadas pelo 
 
 ## extrair_chuva.py
 
-Extrai séries de chuva acumulada para os 7 pontos de região (R1 a R7) e os 3 pontos de teste (T1 a T3), desde 1981 até hoje, e escreve CSV no contrato `observacao_v1` (P1c). Esses CSV são os que `POST /api/v1/observacoes/ficheiro` aceita.
+Extrai séries de chuva acumulada para os 7 pontos de região (R1 a R7) e os 3 pontos de teste (T1 a T3), desde 1981 até hoje, e escreve CSV no contrato `observacao_v1` (P1c).
 
 | Chave | Fonte | Período | Granularidade | Licença |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ As leituras ficam em `observacoes_precipitacao`; a vista `leituras_precipitacao`
 
 ## extrair_para_canonico.py
 
-Converte formatos que o backend .NET não lê para o CSV canónico `observacao_v1`, que se envia com `POST /api/v1/lotes` (ver [`docs/fonte-no-dia.md`](../docs/fonte-no-dia.md)). O backend só ingere o canónico.
+Converte formatos que o backend .NET não lê para o CSV canónico `observacao_v1`. Serve para análise fora do servidor: a API já não recebe ficheiros.
 
 | Entrada | Como se lê | Dependência |
 |---|---|---|
@@ -109,7 +109,7 @@ Converte formatos que o backend .NET não lê para o CSV canónico `observacao_v
 | `.nc` (NetCDF) | Grelha diária (tempo, lat, lon); célula mais próxima de cada ponto, sem interpolação; confere `units` com `unidadesEsperadas` | `netCDF4` |
 | `.tif` (GeoTIFF) | Um ficheiro por dia (`--data`); píxel que contém cada ponto; `nodata` = falta; só WGS84 | `rasterio` |
 
-CSV e JSON não passam por aqui: vão directamente para `POST /api/v1/lotes` e o mapeamento faz o resto (incluindo acumulados desde as 00h, que este script recusa de propósito).
+Acumulados desde as 00h são recusados de propósito.
 
 Tudo o que é interpretação vem de um JSON de configuração, nunca do código: fonte, versão, unidade (`mm`, `polegadas`, `m`, `cm`), códigos de falta, pontos (código e coordenadas), folha/colunas, variável/eixos e banda. Exemplo: [`extrair_para_canonico.exemplo.json`](extrair_para_canonico.exemplo.json).
 
@@ -131,8 +131,11 @@ Preparam os ficheiros que a API lê em `Backend/dados/` (Anexo A.1 e A.4). Só s
 ```bash
 python3 tools/chirps_celulas.py   # CHIRPS mensal 1991–2025 das células de 0,05° das 3 províncias (lê só a janela; ~4 min)
 python3 tools/ggpen_prep.py       # limites, aptidão por cultura, agroclima, NDVI e relevo, a partir de DATA_DIR/GGPN (NDVI: ~3 min)
+python3 tools/ggpen_prep.py limites aptidao agroclima manifesto   # o que a imagem Docker da API corre
 python3 -m unittest -v tools/test_camadas.py
 ```
+
+A parte `manifesto` escreve `Backend/dados/camadas_ggpn.json` (versão, SHA-256 e cobertura de cada camada), que o ecrã "Fontes de dados" mostra. Ver [`docs/DADOS_GGPN.md`](../docs/DADOS_GGPN.md).
 
 ## verificar_segredos.py
 

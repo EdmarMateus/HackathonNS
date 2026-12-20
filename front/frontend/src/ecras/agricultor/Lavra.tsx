@@ -1,4 +1,5 @@
 /** A01 início, A02 fazendas e parcelas, A03 zona e localização — tudo da API (sem dados de exemplo). */
+import { GraficoColunas } from '../../componentes/GraficoColunas'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { agricultor, catalogos } from '../../api/servicos'
@@ -13,20 +14,13 @@ import { erroArea, UNIDADES } from '../../dominio/area'
 import type { UnidadeArea } from '../../api/tipos'
 import { aoa, Bloco, Cabecalho, Campos, data, dataHora, mensagemDeErro, mm, numero, plural, MarcaEstacao } from '../kit'
 
-/** Série diária: barras por dia; dia sem valor = traço (em falta não é zero). */
-export function SerieChuva({ serie, limite }: { serie: SerieDiariaPontoResponse[]; limite?: number | null }) {
-  const max = Math.max(1, limite ?? 0, ...serie.map((p) => p.mm ?? 0))
+/** Série diária: uma coluna por dia; dia sem valor = tracejado (em falta não é zero). */
+export function SerieChuva({ serie }: { serie: SerieDiariaPontoResponse[] }) {
   const semValor = serie.filter((p) => p.mm == null).length
-  return (
-    <figure className="serie-chuva">
-      <svg viewBox={`0 0 ${serie.length * 10} 60`} role="img" aria-label={`Chuva diária de ${serie.length} dias; ${plural(semValor, 'dia', 'dias')} sem valor.`} preserveAspectRatio="none" style={{ width: '100%', height: 90 }}>
-        {serie.map((p, i) => p.mm == null
-          ? <line key={p.data} x1={i * 10 + 5} x2={i * 10 + 5} y1={57} y2={60} stroke="currentColor" strokeOpacity={0.35} />
-          : <rect key={p.data} x={i * 10 + 1} width={8} y={60 - (p.mm / max) * 58} height={(p.mm / max) * 58} fill="var(--chuva, #2f6f9f)"><title>{`${data(p.data)}: ${mm(p.mm)}`}</title></rect>)}
-      </svg>
-      <figcaption className="secundario pequeno">{serie.length > 0 ? `${data(serie[0].data)} a ${data(serie[serie.length - 1].data)}` : ''}{semValor > 0 && ` · ${plural(semValor, 'dia sem valor', 'dias sem valor')} (traço: em falta, não é zero)`}</figcaption>
-    </figure>
-  )
+  return <GraficoColunas unidade="mm" altura={130} descricao={`Chuva diária de ${serie.length} dias; ${plural(semValor, 'dia', 'dias')} sem valor.`}
+    grupos={serie.map((p) => ({ chave: p.data ?? '', titulo: `${data(p.data)}: ${p.mm == null ? 'sem dados' : mm(p.mm)}`, colunas: [{ valor: p.mm, classe: 'serie-inamet' }] }))}
+    inicio={data(serie[0]?.data)} fim={data(serie[serie.length - 1]?.data)}
+    legenda={[['serie-inamet', 'Chuva de cada dia'], ...(semValor > 0 ? [['falta', `${plural(semValor, 'dia sem valor', 'dias sem valor')} (em falta, não é zero)`] as [string, string]] : [])]} />
 }
 
 export function Inicio() {

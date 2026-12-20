@@ -11,7 +11,7 @@ Fontes, datasets, qualidade, calibração e validação dos requisitos da NOSSA.
 | D3 Qualidade | Feito | Valida, Suspeita e Rejeitada sem mudar o valor; quarentena de conflitos resolvida pelo Gestor; saúde por fonte e estação; fonte crítica suspende o evento. |
 | D5 Desempenho | Parcial | Retoma corrigida e reactivada; pêntadas 14,1 s → 5,1 s. **200 mil linhas em < 20 s não cumprido** (31,7–48,6 s): `docs/desempenho.md`. |
 | D2 Estado dos dados | Feito | `GET /dados/estado`; a importação em massa passa pela qualidade antes das pêntadas. |
-| D6 CHIRPS | Feito | `POST /fontes/chirps/importar`, lacunas por estação, `tools/extrair_chuva.py --geotiff-dir` (offline). |
+| D6 CHIRPS | Feito | lacunas por estação, `tools/extrair_chuva.py --geotiff-dir` (offline). |
 | D7 ERA5 | Feito | Adaptador Open-Meteo (host fixo, tempo limite, tentativas, cache, limite por ciclo) e worker. Copernicus CDS directo e NASA POWER: **FORA DO ÂMBITO** por decisão (importação por ficheiro, F5); fica só a interface `IClienteCopernicusCds` e a NASA_POWER inactiva. ERA5 desligado em produção (Open-Meteo gratuito só não comercial). |
 | D8 INAMET + GGPEN | Feito | `idExterno` idempotente (409 se mudar), temperatura, atraso; NDVI e áreas agrícolas; aviso de parcela fora de área; modelo combinado. |
 | D9 Backtest e calibração | Feito | `/backtest`, `/calibracao`, `propor-parametros` (só Provisório). A cobertura só conta como Calibrada com os parâmetros do produto Calibrado ou Oficial. |

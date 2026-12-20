@@ -653,7 +653,6 @@ Todos paginados com `pagina` e `tamanho` (máx. 100) e resposta `{ itens, pagina
 | `GET /visitas?agricultorId=` | PodeVerDadosProprios | Visitas/missões nas parcelas do agricultor: data proposta, estado da visita, `podeResponder` e `responderHref`. O Cliente usa o seu; staff tem de indicar `agricultorId` (sem ele: 400 `AGRICULTOR_OBRIGATORIO`). Cliente com `agricultorId` alheio → 403 `SEM_PERMISSAO`. |
 | `GET /backtest` | PodeVerCarteira (G, O) | Trabalhos de backtest, mais recentes primeiro. |
 | `GET /calibracao` | PodeVerCarteira (G, O) | Trabalhos de calibração. |
-| `GET /ficheiros-dados` | PodeCarregarDados (G, O) | Ficheiros recebidos (hash, nome, contrato, quem, quando, tamanho, uso permitido), sem o conteúdo. |
 
 CORS: `appsettings.json` permite `https://cadelabs-dev.vercel.app` e `https://cadelabs.vercel.app` (preflight testado em `AreaFrontTests`).
 No Render a variável `Cors__AllowedOrigins__N` sobrepõe-se: confirmar os dois serviços.

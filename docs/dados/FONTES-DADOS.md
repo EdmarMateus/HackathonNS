@@ -9,7 +9,7 @@ Só o que está no código e nos testes. Os números sem confirmação da NOSSA 
 | INAMET (estações) | **Principal** | `INAMET` | Principal (inactiva até ao acordo) | `POST /eventos/inamet/chuva` (chave de sistema), pacotes | Diária, ponto | 1 dia [A CONFIRMAR] | Acordo com o INAMET [A CONFIRMAR] | Provisória, inactiva |
 | GGPEN (satélite) | **Confirmação** | `GGPEN` | Confirmação, prioridade 0 (novo) | Ficheiro (`observacao_v1`), `POST /fontes/ggpen/indices`, `/areas-agricolas` | Diária, grelha | [A CONFIRMAR] | Acordo com o GGPEN [A CONFIRMAR] | Provisória, activa |
 | INAMET + GGPEN | **Modelo nacional combinado** | regra em `ChuvaJanelaService` | Activo quando a decisora é estação e há satélite atribuído | — | — | — | — | Implementado |
-| CHIRPS v3.0 (pêntadas) | **Sombra** (nunca decide) | `CHIRPS_PENTADAS` | Sombra, sem atribuições (novo) | `tools/extrair_chuva.py` offline → `POST /fontes/chirps/importar` | Pêntada, 0,05° | ~3 semanas (final), 2 dias (prelim.) | CC BY 4.0; citar doi:10.15780/G2JQ0P | Sombra, activa |
+| CHIRPS v3.0 (pêntadas) | **Sombra** (nunca decide) | `CHIRPS_PENTADAS` | Sombra, sem atribuições (novo) | `tools/extrair_chuva.py` offline | Pêntada, 0,05° | ~3 semanas (final), 2 dias (prelim.) | CC BY 4.0; citar doi:10.15780/G2JQ0P | Sombra, activa |
 | CHIRPS (diária, já existente) | — | `CHIRPS` | **Principal, prioridade 2** (diferença D1) | Ficheiro | Diária | — | CC BY 4.0 | Provisória, activa |
 | Copernicus ERA5 (Open-Meteo) | **Contingência** | `ERA5` | Contingência, prioridade 2 (novo) | `Era5OpenMeteoAdapter` (HTTP, host fixo) + worker | Diária, ~0,25° | ~5 dias | Copernicus C3S (ERA5) + Open-Meteo CC BY 4.0; **uso gratuito só não comercial** [A CONFIRMAR com a NOSSA] | Provisória, activa |
 | ERA5-Land (já existente) | — | `ERA5LAND` | Confirmação 1 e Contingência 1 | Ficheiro (`extrair_chuva.py`, CDS) | Horária → diária | ~5 dias | CC BY 4.0 (CDS) | Provisória, activa |
@@ -23,7 +23,7 @@ Só o que está no código e nos testes. Os números sem confirmação da NOSSA 
 receber → normalizar (observacao_v1) → validar → aceitar → qualidade → recalcular derivados → cobertura/saúde → calibração "desactualizada"
 ```
 
-1. **Receber**: lote JSON, ficheiro, pacote da NOSSA, importação em massa, adaptador (ERA5) ou `POST /fontes/chirps/importar`.
+1. **Receber**: séries do INAMET no arranque da API ou adaptador (ERA5). Não há envio de ficheiros.
 2. **Normalizar**: unidade em mm, hora do dia, códigos de falta. Fica guardado o valor bruto, a unidade original, o código de falta e a linha de origem.
 3. **Validar**: contrato, versão e período. Um conflito entre pacotes vai para **quarentena** (`GET /qualidade/conflitos`).
 4. **Aceitar**: imutável; uma correcção chega numa versão nova.

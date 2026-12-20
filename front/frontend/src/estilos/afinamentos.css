@@ -79,8 +79,9 @@
 .clima-card-cabecalho h2, .clima-fonte-card h2 { margin-top: 5px; color: #1b382b; font-size: 1.05rem; }
 .clima-eyebrow { color: #688274; font-size: .66rem; font-weight: 800; letter-spacing: .12em; }
 .clima-periodo select { min-height: 38px; padding: 7px 30px 7px 10px; border: 1px solid #e0e7e1; border-radius: 8px; color: #46574c; background: #fff; font: inherit; font-size: .77rem; }
-.clima-grafico-area { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: 190px 22px; column-gap: 8px; height: auto; padding: 0; overflow: visible; background: none; border: 0; }
+.clima-grafico-area { position: relative; margin-top: 20px; display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: 190px 22px; column-gap: 8px; height: auto; padding: 0; overflow: visible; background: none; border: 0; }
 .clima-eixo { display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 1px; color: #78857c; font-size: .65rem; text-align: right; }
+.clima-eixo strong { position: absolute; top: -20px; left: 0; color: #40504a; }
 .clima-trama { position: relative; min-width: 0; border-bottom: 1px solid #dfe7e0; }
 .clima-trama > i { position: absolute; right: 0; left: 0; height: 1px; background: #e9efea; }
 .clima-trama > i:nth-child(1) { top: 0; }

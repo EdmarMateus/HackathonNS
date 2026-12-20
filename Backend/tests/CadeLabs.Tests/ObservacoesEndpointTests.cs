@@ -134,24 +134,26 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ActivarOInamet_PassaOPrincipalDoChirpsParaOInamet()
+    public async Task ActivarOInamet_TornaOEfectivo_EOChirpsFicaEmContingencia()
     {
         var fontes = (await _http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!;
         Assert.Equal(FontesObservacoesSeed.Fontes.Count, fontes.Count);
         var inamet = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Inamet);
-        Assert.False(inamet.Activa);
+        Assert.False(inamet.Activa);   // declarada principal; só serve depois de activada
 
-        async Task<string> PrincipalNaHuila() =>
-            (await _http.GetFromJsonAsync<List<AtribuicaoFonteResponse>>("/api/v1/atribuicoes?provincia=Huila", Json))!
-            .Single(a => a.Papel == PapelFonte.Principal && a.Efectiva).FonteCodigo;
+        async Task<List<AtribuicaoFonteResponse>> Huila() =>
+            (await _http.GetFromJsonAsync<List<AtribuicaoFonteResponse>>("/api/v1/atribuicoes?provincia=Huila", Json))!;
 
-        Assert.Equal(FontesObservacoesSeed.Chirps, await PrincipalNaHuila());
+        var antes = await Huila();
+        Assert.Equal(FontesObservacoesSeed.Inamet, antes.Single(a => a.Papel == PapelFonte.Principal).FonteCodigo);
+        Assert.DoesNotContain(antes, a => a.Papel == PapelFonte.Principal && a.Efectiva);
+        Assert.Equal(PapelFonte.Contingencia, antes.Single(a => a.FonteCodigo == FontesObservacoesSeed.Chirps).Papel);
 
         var put = await _http.PutAsJsonAsync($"/api/v1/fontes/{inamet.Id}/estado",
             new { activa = true, motivo = "Séries INAMET recebidas." });
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
 
-        Assert.Equal(FontesObservacoesSeed.Inamet, await PrincipalNaHuila());
+        Assert.Equal(FontesObservacoesSeed.Inamet, (await Huila()).Single(a => a.Papel == PapelFonte.Principal && a.Efectiva).FonteCodigo);
     }
 
     [Fact]
@@ -213,7 +215,7 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     public async Task MudarPapelPorPut_ExigeMotivoEFicaNaAuditoria()
     {
         var huila = (await _http.GetFromJsonAsync<List<AtribuicaoFonteResponse>>("/api/v1/atribuicoes?provincia=Huila", Json))!;
-        var chirps = huila.Single(a => a.FonteCodigo == FontesObservacoesSeed.Chirps && a.Papel == PapelFonte.Principal);
+        var chirps = huila.Single(a => a.FonteCodigo == FontesObservacoesSeed.Chirps && a.Papel == PapelFonte.Contingencia);
 
         var semMotivo = await _http.PutAsJsonAsync($"/api/v1/atribuicoes/{chirps.Id}/papel", new { papel = "Sombra" });
         Assert.Equal(HttpStatusCode.BadRequest, semMotivo.StatusCode);
@@ -248,11 +250,11 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Atribuicoes_CobremAs21ProvinciasComRegiaoPorValidar()
+    public async Task Atribuicoes_NasTresProvinciasOPrincipalEOInamet()
     {
         var todas = (await _http.GetFromJsonAsync<List<AtribuicaoFonteResponse>>("/api/v1/atribuicoes", Json))!;
-        Assert.Equal(21, todas.Select(a => a.Provincia).Distinct().Count());
-        Assert.All(todas, a => Assert.False(a.RegiaoValidada));
-        Assert.Equal(21, todas.Count(a => a.Papel == PapelFonte.Principal && a.Efectiva));
+        Provincia[] piloto = [Provincia.Huila, Provincia.CuanzaSul, Provincia.IcoloEBengo];
+        Assert.All(piloto, p => Assert.Equal(FontesObservacoesSeed.Inamet,
+            todas.Single(a => a.Provincia == p && a.Papel == PapelFonte.Principal).FonteCodigo));
     }
 }

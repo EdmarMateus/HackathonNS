@@ -119,8 +119,8 @@ public static class FontesObservacoesSeed
             Codigo = ChirpsPentadas, Nome = "CHIRPS v3.0 (pêntadas, extraídas offline)", Tipo = TipoFonteDados.Grelha, Papel = PapelFonte.Sombra,
             Estado = EstadoFonte.Sombra, Activa = true, ResolucaoTemporal = Granularidade.Pentada, TipoAdapter = "ImportadorFicheiro",
             Licenca = "CC BY 4.0. Citar https://doi.org/10.15780/G2JQ0P e Funk et al. (2026).", CustoNota = "Sem custo de licença.",
-            Justificacao = "Papel recomendado pela NOSSA para o CHIRPS: sombra (só para comparar). Recebe o CSV de " +
-                           "tools/extrair_chuva.py por POST /fontes/chirps/importar; serve para lacunas, comparação e calibração."
+            Justificacao = "Papel recomendado pela NOSSA para o CHIRPS: sombra (só para comparar). Série de " +
+                           "tools/extrair_chuva.py; serve para lacunas, comparação e calibração."
         }
     ];
 

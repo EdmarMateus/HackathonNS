@@ -145,10 +145,10 @@ export const staff = {
 
 // ---------- Dados climáticos (N08) ----------
 export const dados = {
-  estado: (o: O = {}) => http.get<T.DadosEstadoResponse>(rota('/api/v1/dados/estado'), o),
+  fontesDeDados: (o: O = {}) => http.get<T.FontesDeDadosResponse>(rota('/api/v1/dados/fontes'), o),
+  inametChirps: (estacao: string, cultura: T.Cultura, o: O = {}) => http.get<T.InametChirpsResponse>(rota('/api/v1/dados/fontes/inamet-chirps'), { ...o, query: { estacao, cultura } }),
   coberturaResumo: (o: O = {}) => http.get<T.CoberturaResumoResponse>(rota('/api/v1/cobertura/resumo'), o),
   coberturaMapa: (o: O = {}) => http.get<T.MapaCoberturaResponse>(rota('/api/v1/cobertura/mapa'), { ...o, query: { nivel: 'provincia' } }),
-  ficheiros: (p = 1, tamanho = 20, o: O = {}) => pagina<T.FicheiroDadosResumoResponse>(rota('/api/v1/ficheiros-dados'), p, tamanho, {}, o),
   qualidade: (o: O = {}) => http.get<T.QualidadeResumoResponse>(rota('/api/v1/qualidade/resumo'), o),
   quarentena: (o: O = {}) => http.get<T.LeituraQuarentenaResponse[]>(rota('/api/v1/eventos/inamet/quarentena'), o),
   decidirQuarentena: (id: string, b: T.DecisaoQuarentenaRequest) => http.post<void>(rota('/api/v1/eventos/inamet/quarentena/{id}/decisao', { id }), b, { semRepeticao: true }),
@@ -163,9 +163,6 @@ export const dados = {
     http.get<T.ComparacaoFontesResponse>(rota('/api/v1/fontes/{id}/comparacao', { id }), { ...o, query: filtros }),
   estacoes: (o: O = {}) => http.get<T.EstacaoResponse[]>(rota('/api/v1/estacoes'), o),
   /** Um ficheiro de cada vez (campo "ficheiro" + fonteId, provincia, municipio). Devolve a prévia; nada é gravado até aceitar o lote. */
-  enviarFicheiro: (f: FormData) => http.post<T.PreviaFicheiroDadosResponse>(rota('/api/v1/ficheiros-dados'), f, { semRepeticao: true }),
-  aceitarLote: (id: string) => http.post<T.AceitacaoLoteResponse>(rota('/api/v1/lotes/{id}/aceitar', { id }), undefined, { semRepeticao: true }),
-  rejeitarLote: (id: string, motivo: string) => http.post<T.LoteResponse>(rota('/api/v1/lotes/{id}/rejeitar', { id }), { motivo } satisfies T.MotivoRequest, { semRepeticao: true }),
 }
 
 // ---------- Regras e parâmetros (N05) ----------

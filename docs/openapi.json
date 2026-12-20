@@ -2946,6 +2946,85 @@
                 }
             }
         },
+        "/api/v1/dados/fontes": {
+            "get": {
+                "tags": [
+                    "Dados"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FontesDeDadosResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FontesDeDadosResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FontesDeDadosResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/dados/fontes/inamet-chirps": {
+            "get": {
+                "tags": [
+                    "Dados"
+                ],
+                "parameters": [
+                    {
+                        "name": "estacao",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cultura",
+                        "in": "query",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Cultura"
+                                }
+                            ],
+                            "default": "Milho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InametChirpsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InametChirpsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InametChirpsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/demo/carteira": {
             "post": {
                 "tags": [
@@ -5245,35 +5324,6 @@
                 }
             }
         },
-        "/api/v1/estacoes/importar": {
-            "post": {
-                "tags": [
-                    "Estacoes"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ImportacaoEstacoesResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ImportacaoEstacoesResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ImportacaoEstacoesResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/estacoes/nossa": {
             "get": {
                 "tags": [
@@ -6857,80 +6907,6 @@
                 }
             }
         },
-        "/api/v1/ficheiros-dados": {
-            "post": {
-                "tags": [
-                    "FicheirosDados"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PreviaFicheiroDadosResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PreviaFicheiroDadosResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PreviaFicheiroDadosResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            "get": {
-                "tags": [
-                    "ListasDados"
-                ],
-                "parameters": [
-                    {
-                        "name": "pagina",
-                        "in": "query",
-                        "schema": {
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    },
-                    {
-                        "name": "tamanho",
-                        "in": "query",
-                        "schema": {
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/FicheiroDadosResumoResponsePaginaNumeradaResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/FicheiroDadosResumoResponsePaginaNumeradaResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/FicheiroDadosResumoResponsePaginaNumeradaResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/fila-trabalho": {
             "get": {
                 "tags": [
@@ -7036,102 +7012,6 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ContagemFilaResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/fontes": {
-            "post": {
-                "tags": [
-                    "Fontes"
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CriarFonteRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CriarFonteRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CriarFonteRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/FonteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/FonteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/FonteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            "get": {
-                "tags": [
-                    "Fontes"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/FonteResponse"
-                                    }
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/FonteResponse"
-                                    }
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/FonteResponse"
-                                    }
                                 }
                             }
                         }
@@ -7253,6 +7133,44 @@
                                     "type": "array",
                                     "items": {
                                         "$ref": "#/components/schemas/MargemErroFonteResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/fontes": {
+            "get": {
+                "tags": [
+                    "Fontes"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FonteResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FonteResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FonteResponse"
                                     }
                                 }
                             }
@@ -7688,44 +7606,6 @@
                 "responses": {
                     "200": {
                         "description": "OK"
-                    }
-                }
-            }
-        },
-        "/api/v1/fontes/chirps/importar": {
-            "post": {
-                "tags": [
-                    "FontesChirps"
-                ],
-                "parameters": [
-                    {
-                        "name": "codigo",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -8270,695 +8150,6 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/TrabalhoResponsePaginaNumeradaResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/lotes": {
-            "post": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "fonteId",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    },
-                    {
-                        "name": "nome",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            "get": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "fonteId",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/LoteResponse"
-                                    }
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/LoteResponse"
-                                    }
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/LoteResponse"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/lotes/{id}": {
-            "get": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/lotes/{id}/inspeccionar": {
-            "post": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InspeccaoLoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InspeccaoLoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InspeccaoLoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/lotes/{id}/validar": {
-            "post": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    },
-                    {
-                        "name": "mapeamentoId",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ValidacaoLoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ValidacaoLoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ValidacaoLoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/lotes/{id}/aceitar": {
-            "post": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    },
-                    {
-                        "name": "mapeamentoId",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AceitacaoLoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AceitacaoLoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AceitacaoLoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/lotes/{id}/reverter": {
-            "post": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MotivoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MotivoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MotivoRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/lotes/{id}/rejeitar": {
-            "post": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MotivoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MotivoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MotivoRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LoteResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/mapeamentos/{id}": {
-            "get": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MapeamentoResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MapeamentoResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MapeamentoResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            "put": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CorrigirMapeamentoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CorrigirMapeamentoRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CorrigirMapeamentoRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MapeamentoResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MapeamentoResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MapeamentoResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/mapeamentos": {
-            "get": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "fonteId",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/MapeamentoResponse"
-                                    }
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/MapeamentoResponse"
-                                    }
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/MapeamentoResponse"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/locais-observacao": {
-            "get": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "estado",
-                        "in": "query",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/components/schemas/EstadoLocalObservacao"
-                                }
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/LocalObservacaoResponse"
-                                    }
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/LocalObservacaoResponse"
-                                    }
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/LocalObservacaoResponse"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/locais-observacao/{id}/confirmar": {
-            "post": {
-                "tags": [
-                    "Lotes"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/ConfirmarLocalRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/ConfirmarLocalRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/ConfirmarLocalRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LocalObservacaoResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LocalObservacaoResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/LocalObservacaoResponse"
                                 }
                             }
                         }
@@ -10487,35 +9678,6 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/NotificacaoEquipaResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/observacoes/importar": {
-            "post": {
-                "tags": [
-                    "Observacoes"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/IngestaoObservacoesResponse"
                                 }
                             }
                         }
@@ -13036,6 +12198,20 @@
                 "tags": [
                     "Risco"
                 ],
+                "parameters": [
+                    {
+                        "name": "cultura",
+                        "in": "query",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Cultura"
+                                }
+                            ],
+                            "default": "Milho"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -13566,46 +12742,6 @@
                 }
             }
         },
-        "/api/v1/ficheiros/{hash}/uso": {
-            "put": {
-                "tags": [
-                    "Volume"
-                ],
-                "parameters": [
-                    {
-                        "name": "hash",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "usoPermitido",
-                        "in": "query",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/components/schemas/UsoPermitido"
-                                }
-                            ]
-                        }
-                    },
-                    {
-                        "name": "motivo",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
         "/api/v1/observacoes/exportar": {
             "get": {
                 "tags": [
@@ -13853,59 +12989,6 @@
                 },
                 "additionalProperties": false
             },
-            "AceitacaoLoteResponse": {
-                "type": "object",
-                "properties": {
-                    "lote": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/LoteResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "relatorio": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/RelatorioValidacaoLote"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "ingestao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/IngestaoObservacoesResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "atribuicoesCriadas": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "trabalhoId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "coberturaProvincia": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/CoberturaProvinciaResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "jaImportado": {
-                        "type": "boolean"
-                    }
-                },
-                "additionalProperties": false
-            },
             "AceitarPropostaRequest": {
                 "type": "object",
                 "properties": {
@@ -14020,6 +13103,26 @@
                         "items": {
                             "$ref": "#/components/schemas/AcumulacaoLinhaResponse"
                         },
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "AcumuladoFontesResponse": {
+                "type": "object",
+                "properties": {
+                    "ano": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "inametMm": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "chirpsMm": {
+                        "type": "number",
+                        "format": "double",
                         "nullable": true
                     }
                 },
@@ -15449,6 +14552,46 @@
                 },
                 "additionalProperties": false
             },
+            "CamadaGgpnResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "uso": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "versao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "ficheiros": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FicheiroCamadaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "cobertura": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CoberturaCamadaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "nota": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "CancelarMissaoRequest": {
                 "type": "object",
                 "properties": {
@@ -16187,43 +15330,18 @@
                 },
                 "additionalProperties": false
             },
-            "CoberturaProvinciaResponse": {
+            "CoberturaCamadaResponse": {
                 "type": "object",
                 "properties": {
                     "provincia": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Provincia"
-                            }
-                        ]
-                    },
-                    "provinciaNome": {
                         "type": "string",
                         "nullable": true
                     },
-                    "estadoActual": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoCobertura"
-                            }
-                        ]
+                    "valor": {
+                        "type": "number",
+                        "format": "double"
                     },
-                    "corTokenActual": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "estadoEstimado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoCobertura"
-                            }
-                        ]
-                    },
-                    "corTokenEstimado": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "explicacao": {
+                    "unidade": {
                         "type": "string",
                         "nullable": true
                     }
@@ -16361,62 +15479,6 @@
                 },
                 "additionalProperties": false
             },
-            "CodigoFaltaSuspeito": {
-                "type": "object",
-                "properties": {
-                    "codigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "ocorrencias": {
-                        "type": "integer",
-                        "format": "int32"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "ColunasMapeamento": {
-                "type": "object",
-                "properties": {
-                    "estacao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "data": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "hora": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "valor": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "ano": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "mes": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "latitude": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "longitude": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "altitude": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "ComparacaoFontesResponse": {
                 "type": "object",
                 "properties": {
@@ -16511,44 +15573,6 @@
                         "type": "integer",
                         "format": "int32",
                         "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "CompletudeLocal": {
-                "type": "object",
-                "properties": {
-                    "local": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "de": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "ate": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "diasEsperados": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "comValor": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "emFalta": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "ausentes": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "percentagem": {
-                        "type": "number",
-                        "format": "double"
                     }
                 },
                 "additionalProperties": false
@@ -16730,148 +15754,6 @@
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/TerrenoParcela"
-                            }
-                        ],
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "ConfigMapeamento": {
-                "type": "object",
-                "properties": {
-                    "codificacao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "separador": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "decimal": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "linhasSaltar": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "layout": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/LayoutTabela"
-                            }
-                        ]
-                    },
-                    "colunas": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ColunasMapeamento"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "colunasDias": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "caminhoRegistos": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "formatoData": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "formatoHora": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "fusoHorario": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "horaInicioDia": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "dataDoValor": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/DataDoValor"
-                            }
-                        ]
-                    },
-                    "unidade": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/UnidadeValor"
-                            }
-                        ]
-                    },
-                    "codigosEmFalta": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "granularidade": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Granularidade"
-                            }
-                        ]
-                    },
-                    "acumulacao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/RegraAcumulacao"
-                            }
-                        ]
-                    },
-                    "versaoConjunto": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "qualidade": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/QualidadeObservacao"
-                            }
-                        ]
-                    },
-                    "estacoes": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "$ref": "#/components/schemas/EstacaoMapeada"
-                        },
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "ConfirmarLocalRequest": {
-                "type": "object",
-                "properties": {
-                    "motivo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "latitude": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "longitude": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "provincia": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Provincia"
                             }
                         ],
                         "nullable": true
@@ -17109,39 +15991,6 @@
                         "items": {
                             "$ref": "#/components/schemas/EventoResponse"
                         },
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "CorrigirMapeamentoRequest": {
-                "type": "object",
-                "properties": {
-                    "formato": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/FormatoMapeamento"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "config": {
-                        "nullable": true
-                    },
-                    "configJson": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "estado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoMapeamento"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "motivo": {
-                        "type": "string",
                         "nullable": true
                     }
                 },
@@ -17580,44 +16429,6 @@
                 },
                 "additionalProperties": false
             },
-            "CriarFonteRequest": {
-                "type": "object",
-                "properties": {
-                    "codigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "tipo": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TipoFonteDados"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "resolucaoTemporal": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Granularidade"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "licenca": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "justificacao": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "CriarMissaoRequest": {
                 "type": "object",
                 "properties": {
@@ -17866,21 +16677,6 @@
                     }
                 },
                 "additionalProperties": false
-            },
-            "DataDoValor": {
-                "enum": [
-                    "InicioDoDia",
-                    "FimDoDia"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "InicioDoDia",
-                    "FimDoDia"
-                ],
-                "x-enum-descriptions": [
-                    "InicioDoDia",
-                    "FimDoDia"
-                ]
             },
             "DecisaoCasoRequest": {
                 "type": "object",
@@ -18888,20 +17684,6 @@
                 },
                 "additionalProperties": false
             },
-            "ErroImportacaoResponse": {
-                "type": "object",
-                "properties": {
-                    "linha": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "motivo": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "EscopoParametro": {
                 "enum": [
                     "Global",
@@ -18921,33 +17703,15 @@
                     "Regi\u00e3o"
                 ]
             },
-            "EstacaoMapeada": {
+            "EstacaoInametResponse": {
                 "type": "object",
                 "properties": {
                     "codigo": {
                         "type": "string",
                         "nullable": true
                     },
-                    "tipo": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TipoLocalObservacao"
-                            }
-                        ]
-                    },
-                    "latitude": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "longitude": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "altitude": {
-                        "type": "number",
-                        "format": "double",
+                    "nome": {
+                        "type": "string",
                         "nullable": true
                     },
                     "provincia": {
@@ -18957,6 +17721,33 @@
                             }
                         ],
                         "nullable": true
+                    },
+                    "provinciaNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "virtual": {
+                        "type": "boolean"
+                    },
+                    "inicio": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ultimaData": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "registos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "diasValidos": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "completudePct": {
+                        "type": "number",
+                        "format": "double"
                     }
                 },
                 "additionalProperties": false
@@ -19210,6 +18001,25 @@
                 },
                 "additionalProperties": false
             },
+            "EstadoAdaptador": {
+                "enum": [
+                    "Ligado",
+                    "SemDados",
+                    "Indisponivel"
+                ],
+                "type": "string",
+                "description": "Ligado \u00b7 SemDados = Sem dados \u00b7 Indisponivel = Indispon\u00edvel",
+                "x-enum-varnames": [
+                    "Ligado",
+                    "SemDados",
+                    "Indisponivel"
+                ],
+                "x-enum-descriptions": [
+                    "Ligado",
+                    "Sem dados",
+                    "Indispon\u00edvel"
+                ]
+            },
             "EstadoApolice": {
                 "enum": [
                     "Cotada",
@@ -19364,6 +18174,25 @@
                     "Confirmada",
                     "Divergente",
                     "Indispon\u00edvel"
+                ]
+            },
+            "EstadoConfirmacaoFontes": {
+                "enum": [
+                    "Consistentes",
+                    "Divergentes",
+                    "SemComparacao"
+                ],
+                "type": "string",
+                "description": "Consistentes \u00b7 Divergentes \u00b7 SemComparacao = Sem compara\u00e7\u00e3o",
+                "x-enum-varnames": [
+                    "Consistentes",
+                    "Divergentes",
+                    "SemComparacao"
+                ],
+                "x-enum-descriptions": [
+                    "Consistentes",
+                    "Divergentes",
+                    "Sem compara\u00e7\u00e3o"
                 ]
             },
             "EstadoConflitoObservacao": {
@@ -21110,127 +19939,16 @@
                 },
                 "additionalProperties": false
             },
-            "FicheiroDadosResumoResponse": {
-                "type": "object",
-                "properties": {
-                    "hash": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "contrato": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "recebidoEm": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "recebidoPor": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "tamanhoBytes": {
-                        "type": "integer",
-                        "format": "int64"
-                    },
-                    "usoPermitido": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/UsoPermitido"
-                            }
-                        ]
-                    },
-                    "usoPermitidoNome": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "FicheiroDadosResumoResponsePaginaNumeradaResponse": {
-                "type": "object",
-                "properties": {
-                    "itens": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/FicheiroDadosResumoResponse"
-                        },
-                        "nullable": true
-                    },
-                    "pagina": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "tamanho": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "total": {
-                        "type": "integer",
-                        "format": "int32"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "FicheiroPacoteResponse": {
-                "type": "object",
-                "properties": {
-                    "caminho": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "pasta": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "provincia": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Provincia"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "loteId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "hashSha256": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "FicheiroPreviaResponse": {
+            "FicheiroCamadaResponse": {
                 "type": "object",
                 "properties": {
                     "nome": {
                         "type": "string",
                         "nullable": true
                     },
-                    "hash": {
+                    "sha256": {
                         "type": "string",
                         "nullable": true
-                    },
-                    "linhas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "tamanhoBytes": {
-                        "type": "integer",
-                        "format": "int64"
-                    },
-                    "licenca": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/UsoPermitido"
-                            }
-                        ]
                     }
                 },
                 "additionalProperties": false
@@ -21376,6 +20094,52 @@
                 },
                 "additionalProperties": false
             },
+            "FonteExternaResponse": {
+                "type": "object",
+                "properties": {
+                    "codigo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "papel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "paraQueServe": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estado": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EstadoAdaptador"
+                            }
+                        ]
+                    },
+                    "estadoNome": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "ultimaExtraccao": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "serie": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "detalhe": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
             "FonteResponse": {
                 "type": "object",
                 "properties": {
@@ -21466,6 +20230,37 @@
                             "$ref": "#/components/schemas/FonteAtrasadaResponse"
                         },
                         "nullable": true
+                    }
+                },
+                "additionalProperties": false
+            },
+            "FontesDeDadosResponse": {
+                "type": "object",
+                "properties": {
+                    "inamet": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstacaoInametResponse"
+                        },
+                        "nullable": true
+                    },
+                    "ggpn": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CamadaGgpnResponse"
+                        },
+                        "nullable": true
+                    },
+                    "externas": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FonteExternaResponse"
+                        },
+                        "nullable": true
+                    },
+                    "calculadoEm": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 },
                 "additionalProperties": false
@@ -21585,35 +20380,6 @@
                 },
                 "additionalProperties": false
             },
-            "ImportacaoEstacoesResponse": {
-                "type": "object",
-                "properties": {
-                    "lidas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "criadas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "actualizadas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "erros": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/ErroImportacaoResponse"
-                        },
-                        "nullable": true
-                    },
-                    "nota": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "ImportacaoParametrosResponse": {
                 "type": "object",
                 "properties": {
@@ -21645,10 +20411,10 @@
                 },
                 "additionalProperties": false
             },
-            "ImportacaoRecebidaResponse": {
+            "InametChirpsResponse": {
                 "type": "object",
                 "properties": {
-                    "hash": {
+                    "codigo": {
                         "type": "string",
                         "nullable": true
                     },
@@ -21656,30 +20422,59 @@
                         "type": "string",
                         "nullable": true
                     },
-                    "tamanhoBytes": {
-                        "type": "integer",
-                        "format": "int64"
+                    "virtual": {
+                        "type": "boolean"
                     },
-                    "tipo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "usoPermitido": {
+                    "cultura": {
                         "allOf": [
                             {
-                                "$ref": "#/components/schemas/UsoPermitido"
+                                "$ref": "#/components/schemas/Cultura"
                             }
                         ]
                     },
-                    "ficheiroNovo": {
-                        "type": "boolean"
+                    "culturaNome": {
+                        "type": "string",
+                        "nullable": true
                     },
-                    "trabalho": {
+                    "periodo": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "anos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AcumuladoFontesResponse"
+                        },
+                        "nullable": true
+                    },
+                    "peInametPct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "peChirpsPct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "diferencaPePct": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "diferencaPeMaxPct": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "estado": {
                         "allOf": [
                             {
-                                "$ref": "#/components/schemas/TrabalhoResponse"
+                                "$ref": "#/components/schemas/EstadoConfirmacaoFontes"
                             }
-                        ],
+                        ]
+                    },
+                    "texto": {
+                        "type": "string",
                         "nullable": true
                     }
                 },
@@ -22313,36 +21108,6 @@
                 },
                 "additionalProperties": false
             },
-            "InspeccaoLoteResponse": {
-                "type": "object",
-                "properties": {
-                    "lote": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/LoteResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "inspeccao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/RelatorioInspeccao"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "mapeamentoProposto": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/MapeamentoResponse"
-                            }
-                        ],
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "InspectorInicioResponse": {
                 "type": "object",
                 "properties": {
@@ -22513,38 +21278,6 @@
                 },
                 "additionalProperties": false
             },
-            "ItemRelatorio": {
-                "type": "object",
-                "properties": {
-                    "codigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "severidade": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Severidade"
-                            }
-                        ]
-                    },
-                    "contagem": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "descricao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "exemplos": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "JanelaMonitorizadaResponse": {
                 "type": "object",
                 "properties": {
@@ -22574,28 +21307,6 @@
                     },
                     "temEvento": {
                         "type": "boolean"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "LacunaDatas": {
-                "type": "object",
-                "properties": {
-                    "local": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "de": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "ate": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "dias": {
-                        "type": "integer",
-                        "format": "int32"
                     }
                 },
                 "additionalProperties": false
@@ -22671,21 +21382,6 @@
                     }
                 },
                 "additionalProperties": false
-            },
-            "LayoutTabela": {
-                "enum": [
-                    "Longo",
-                    "Largo"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "Longo",
-                    "Largo"
-                ],
-                "x-enum-descriptions": [
-                    "Longo",
-                    "Largo"
-                ]
             },
             "LeituraQuarentenaResponse": {
                 "type": "object",
@@ -22907,121 +21603,6 @@
                 },
                 "additionalProperties": false
             },
-            "LocalObservacaoResponse": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "codigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "tipo": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TipoLocalObservacao"
-                            }
-                        ]
-                    },
-                    "latitude": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "longitude": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "altitude": {
-                        "type": "number",
-                        "format": "double",
-                        "nullable": true
-                    },
-                    "regiao": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/RegiaoClimatica"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "provincia": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Provincia"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "estado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoLocalObservacao"
-                            }
-                        ]
-                    }
-                },
-                "additionalProperties": false
-            },
-            "LocalPreviaResponse": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "codigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "provincia": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/Provincia"
-                            }
-                        ]
-                    },
-                    "municipio": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "latitude": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "longitude": {
-                        "type": "number",
-                        "format": "double"
-                    },
-                    "criadoAgora": {
-                        "type": "boolean"
-                    },
-                    "coordenadasAproximadas": {
-                        "type": "boolean"
-                    },
-                    "origemCoordenadas": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/OrigemCoordenadas"
-                            }
-                        ]
-                    },
-                    "estado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoLocalObservacao"
-                            }
-                        ]
-                    }
-                },
-                "additionalProperties": false
-            },
             "LocalizacaoRequest": {
                 "type": "object",
                 "properties": {
@@ -23122,75 +21703,6 @@
                 },
                 "additionalProperties": false
             },
-            "LoteResponse": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fonteDadosId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fonteCodigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "nomeFicheiro": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "hashSha256": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "tamanhoBytes": {
-                        "type": "integer",
-                        "format": "int64"
-                    },
-                    "recebidoEm": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "recebidoPor": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "mapeamentoId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "mapeamentoVersao": {
-                        "type": "integer",
-                        "format": "int32",
-                        "nullable": true
-                    },
-                    "estado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoLote"
-                            }
-                        ]
-                    },
-                    "armazenamentoRef": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "observacoesGravadas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "relatorio": {
-                        "nullable": true
-                    },
-                    "novo": {
-                        "type": "boolean"
-                    }
-                },
-                "additionalProperties": false
-            },
             "MapaCoberturaResponse": {
                 "type": "object",
                 "properties": {
@@ -23238,51 +21750,6 @@
                         "type": "string",
                         "nullable": true
                     }
-                },
-                "additionalProperties": false
-            },
-            "MapeamentoResponse": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fonteDadosId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fonteCodigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "versao": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "formato": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/FormatoMapeamento"
-                            }
-                        ]
-                    },
-                    "estado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoMapeamento"
-                            }
-                        ]
-                    },
-                    "criadoPor": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "criadoEm": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "config": {}
                 },
                 "additionalProperties": false
             },
@@ -23836,16 +22303,6 @@
                 },
                 "additionalProperties": false
             },
-            "MotivoRequest": {
-                "type": "object",
-                "properties": {
-                    "motivo": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
             "MotivoRevogacaoSessao": {
                 "enum": [
                     "Rodada",
@@ -24228,79 +22685,6 @@
                     "Literatura",
                     "Equipa CADE Labs"
                 ]
-            },
-            "PacoteResponse": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fonteDadosId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fonteCodigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "mapeamentoId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "nome": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "hashSha256": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "recebidoEm": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "recebidoPor": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "estado": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoPacote"
-                            }
-                        ]
-                    },
-                    "ficheiros": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/FicheiroPacoteResponse"
-                        },
-                        "nullable": true
-                    },
-                    "ignorados": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "trabalho": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/TrabalhoResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "resumo": {
-                        "nullable": true
-                    },
-                    "novo": {
-                        "type": "boolean"
-                    }
-                },
-                "additionalProperties": false
             },
             "PagamentoAgricultorResponse": {
                 "type": "object",
@@ -25667,24 +24051,6 @@
                     "Inspector"
                 ]
             },
-            "PeriodoPreviaResponse": {
-                "type": "object",
-                "properties": {
-                    "inicio": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "fim": {
-                        "type": "string",
-                        "format": "date"
-                    },
-                    "dias": {
-                        "type": "integer",
-                        "format": "int32"
-                    }
-                },
-                "additionalProperties": false
-            },
             "PeriodoResponse": {
                 "type": "object",
                 "properties": {
@@ -25976,99 +24342,6 @@
                     },
                     "notas": {
                         "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "PreviaFicheiroDadosResponse": {
-                "type": "object",
-                "properties": {
-                    "loteId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "estadoLote": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/EstadoLote"
-                            }
-                        ]
-                    },
-                    "jaImportado": {
-                        "type": "boolean"
-                    },
-                    "podeAceitar": {
-                        "type": "boolean"
-                    },
-                    "expiraEm": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "formato": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "fonteId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "fonteCodigo": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "ficheiro": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/FicheiroPreviaResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "periodo": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/PeriodoPreviaResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "local": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/LocalPreviaResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "resumo": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ResumoPreviaResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "avisos": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "erros": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "coberturaProvincia": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/CoberturaProvinciaResponse"
-                            }
-                        ],
                         "nullable": true
                     }
                 },
@@ -27425,175 +25698,11 @@
                 },
                 "additionalProperties": false
             },
-            "RegraAcumulacao": {
-                "enum": [
-                    "Soma",
-                    "Nenhuma"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "Soma",
-                    "Nenhuma"
-                ],
-                "x-enum-descriptions": [
-                    "Soma",
-                    "Nenhuma"
-                ]
-            },
             "RejeitarPagamentoRequest": {
                 "type": "object",
                 "properties": {
                     "motivo": {
                         "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "RelatorioInspeccao": {
-                "type": "object",
-                "properties": {
-                    "formato": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/FormatoMapeamento"
-                            }
-                        ]
-                    },
-                    "codificacao": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "separador": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "linhasSaltar": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "cabecalho": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "layout": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/LayoutTabela"
-                            }
-                        ]
-                    },
-                    "colunasProvaveis": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ColunasMapeamento"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "formatoData": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "dataAmbigua": {
-                        "type": "boolean"
-                    },
-                    "primeiraData": {
-                        "type": "string",
-                        "format": "date",
-                        "nullable": true
-                    },
-                    "ultimaData": {
-                        "type": "string",
-                        "format": "date",
-                        "nullable": true
-                    },
-                    "linhas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "numeroLocais": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "locais": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "locaisDesconhecidos": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "unidadeProvavel": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/UnidadeValor"
-                            }
-                        ]
-                    },
-                    "razaoUnidade": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "codigosFaltaSuspeitos": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/CodigoFaltaSuspeito"
-                        },
-                        "nullable": true
-                    },
-                    "duplicados": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "diasEmLacuna": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "saltos": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/LacunaDatas"
-                        },
-                        "nullable": true
-                    },
-                    "valoresNegativos": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "valoresAcimaDoTeto": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "ocorrencias": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/ItemRelatorio"
-                        },
-                        "nullable": true
-                    },
-                    "porConfirmar": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "mapeamentoProposto": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ConfigMapeamento"
-                            }
-                        ],
                         "nullable": true
                     }
                 },
@@ -27725,105 +25834,6 @@
                     "enviadoEm": {
                         "type": "string",
                         "format": "date-time",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false
-            },
-            "RelatorioValidacaoLote": {
-                "type": "object",
-                "properties": {
-                    "mapeamentoId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "mapeamentoVersao": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "formato": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/FormatoMapeamento"
-                            }
-                        ]
-                    },
-                    "versaoConjunto": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "linhas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "observacoes": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "comValor": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "emFalta": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "locais": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "de": {
-                        "type": "string",
-                        "format": "date",
-                        "nullable": true
-                    },
-                    "ate": {
-                        "type": "string",
-                        "format": "date",
-                        "nullable": true
-                    },
-                    "completude": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/CompletudeLocal"
-                        },
-                        "nullable": true
-                    },
-                    "verificacoes": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/ItemRelatorio"
-                        },
-                        "nullable": true
-                    },
-                    "erros": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "avisos": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "podeAceitar": {
-                        "type": "boolean"
-                    },
-                    "aGravar": {
-                        "type": "integer",
-                        "format": "int32",
-                        "nullable": true
-                    },
-                    "jaExistentes": {
-                        "type": "integer",
-                        "format": "int32",
-                        "nullable": true
-                    },
-                    "locaisNovos": {
-                        "type": "integer",
-                        "format": "int32",
-                        "nullable": true
-                    },
-                    "resumo": {
-                        "type": "string",
                         "nullable": true
                     }
                 },
@@ -27985,44 +25995,6 @@
                     "completudePct": {
                         "type": "number",
                         "format": "double"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "ResumoPreviaResponse": {
-                "type": "object",
-                "properties": {
-                    "linhas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "validas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "suspeitas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "rejeitadas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "emFalta": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "duplicadasIgnoradas": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "conflitosEmQuarentena": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "lacunas": {
-                        "type": "integer",
-                        "format": "int32"
                     }
                 },
                 "additionalProperties": false
@@ -28566,21 +26538,6 @@
                     }
                 },
                 "additionalProperties": false
-            },
-            "Severidade": {
-                "enum": [
-                    "Erro",
-                    "Aviso"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "Erro",
-                    "Aviso"
-                ],
-                "x-enum-descriptions": [
-                    "Erro",
-                    "Aviso"
-                ]
             },
             "SimularPagamentoRequest": {
                 "type": "object",
@@ -29391,27 +27348,6 @@
                     "km\u00b2"
                 ]
             },
-            "UnidadeValor": {
-                "enum": [
-                    "Mm",
-                    "MmDia",
-                    "Polegadas",
-                    "AcumuladoDesde00h"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "Mm",
-                    "MmDia",
-                    "Polegadas",
-                    "AcumuladoDesde00h"
-                ],
-                "x-enum-descriptions": [
-                    "Mm",
-                    "MmDia",
-                    "Polegadas",
-                    "AcumuladoDesde00h"
-                ]
-            },
             "UpdateCasoRequest": {
                 "type": "object",
                 "properties": {
@@ -29583,28 +27519,6 @@
                     "total": {
                         "type": "integer",
                         "format": "int32"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "ValidacaoLoteResponse": {
-                "type": "object",
-                "properties": {
-                    "lote": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/LoteResponse"
-                            }
-                        ],
-                        "nullable": true
-                    },
-                    "relatorio": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/RelatorioValidacaoLote"
-                            }
-                        ],
-                        "nullable": true
                     }
                 },
                 "additionalProperties": false

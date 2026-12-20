@@ -1,17 +1,18 @@
-/** N08 dados climáticos: 6 separadores (estado, cobertura, qualidade, ficheiros, backtest, calibração). */
+/** N08 dados climáticos: 5 separadores (fontes de dados, cobertura, qualidade, backtest, calibração). */
 import { useState } from 'react'
-import { catalogos, dados } from '../../api/servicos'
-import type { ComparacaoFontesResponse, PreviaFicheiroDadosResponse, Provincia, RegiaoClimatica, TrabalhoResponse } from '../../api/openapi-tipos'
-import { ehProvinciaMvp, municipiosDaProvincia, PROVINCIAS_MVP_OPCOES, type ProvinciaCatalogoItem } from '../../dominio/mvp'
+import { dados } from '../../api/servicos'
+import type { ComparacaoFontesResponse, RegiaoClimatica, TrabalhoResponse } from '../../api/openapi-tipos'
+import { ehProvinciaMvp } from '../../dominio/mvp'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
 import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
-import { Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, ListaPaginada, mensagemDeErro, mm, Metricas, numero, percentagem, plural, Separadores, MarcaEstacao, MarcaLocal } from '../kit'
+import { FontesDados } from './FontesDados'
+import { Bloco, Cabecalho, data, dataHora, Etiqueta, ListaPaginada, mensagemDeErro, mm, Metricas, numero, percentagem, plural, Separadores, MarcaEstacao, MarcaLocal } from '../kit'
 
-type Aba = 'estado' | 'cobertura' | 'qualidade' | 'ficheiros' | 'backtest' | 'calibracao'
-const ABAS: [Aba, string][] = [['estado', 'Fontes'], ['cobertura', 'Cobertura'], ['qualidade', 'Qualidade'], ['ficheiros', 'Ficheiros'], ['backtest', 'Backtest'], ['calibracao', 'Calibração']]
+type Aba = 'fontes' | 'cobertura' | 'qualidade' | 'backtest' | 'calibracao'
+const ABAS: [Aba, string][] = [['fontes', 'Fontes de dados'], ['cobertura', 'Cobertura'], ['qualidade', 'Qualidade'], ['backtest', 'Backtest'], ['calibracao', 'Calibração']]
 const REGIOES: { codigo: RegiaoClimatica; nome: string }[] = [
   { codigo: 'Noroeste', nome: 'Noroeste' }, { codigo: 'Nordeste', nome: 'Nordeste' }, { codigo: 'CentroOeste', nome: 'Centro-Oeste' },
   { codigo: 'CentroLeste', nome: 'Centro-Leste' }, { codigo: 'Sudoeste', nome: 'Sudoeste' }, { codigo: 'CentroSul', nome: 'Centro-Sul' },
@@ -19,37 +20,17 @@ const REGIOES: { codigo: RegiaoClimatica; nome: string }[] = [
 ]
 
 export function HubDados() {
-  const [aba, setAba] = useState<Aba>('estado')
+  const [aba, setAba] = useState<Aba>('fontes')
   return (
     <div className="pilha-g">
       <Separadores abas={ABAS} activa={aba} onMudar={setAba} />
-      {aba === 'estado' && <Estado />}
+      {aba === 'fontes' && <FontesDados />}
       {aba === 'cobertura' && <Cobertura />}
       {aba === 'qualidade' && <Qualidade />}
-      {aba === 'ficheiros' && <Ficheiros />}
       {aba === 'backtest' && <Trabalhos tipo="backtest" />}
       {aba === 'calibracao' && <Trabalhos tipo="calibracao" />}
     </div>
   )
-}
-
-function Estado() {
-  const e = usePedido((s) => dados.estado({ signal: s }), [])
-  return <Conteudo pedido={e}>{(d) => <>
-    <Metricas itens={[
-      { rotulo: 'Qualidade média', valor: d.qualidadeMediaPct == null ? '—' : percentagem(d.qualidadeMediaPct / 100), nota: `mínimo ${percentagem((d.limiarQualidadeMinimoPct ?? 0) / 100)} · ${plural(d.janelaQualidadeDias ?? 0, 'dia', 'dias')}` },
-      { rotulo: 'Conflitos pendentes', valor: numero(d.conflitosPendentes ?? 0) },
-      { rotulo: 'Períodos em falta', valor: d.periodosEmFalta == null ? '—' : numero(d.periodosEmFalta) },
-      { rotulo: 'Última calibração', valor: d.ultimaCalibracao ? data(d.ultimaCalibracao) : 'Nunca' },
-    ]} />
-    <Bloco>
-      <Cabecalho kicker="FONTES" titulo="Estado das fontes de chuva">A referência de cada parcela é a estação INAMET a menos de 20 km, na mesma província e com menos de 300 m de diferença de altitude. O INAMET é a fonte principal: só ele decide o índice e o pagamento. O GGPN (SPI-3, chuva em % do normal, NDVI e aptidão do solo) confirma o evento e o terreno, sem alterar o valor. O CHIRPS serve de comparação histórica e substitui o INAMET quando este falha.</Cabecalho>
-      {(d.fontes?.length ?? 0) === 0 ? <Vazio titulo="Sem fontes registadas" /> : <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Fonte</th><th>Papel</th><th>Saúde</th><th className="num">Completude</th><th className="num">Locais</th><th>Última ingestão</th><th>Calibração</th></tr></thead><tbody>
-        {d.fontes!.map((f) => <tr key={f.fonteDadosId}><td><strong>{f.nome}</strong><br /><small className="secundario">{f.codigo}{!f.activa && ' · inactiva'}</small></td><td>{f.papelNome ?? f.papel}</td><td><Etiqueta estado={f.saude} nome={f.saudeNome} /></td><td className="num">{percentagem((f.completudePct ?? 0) / 100)}</td><td className="num">{numero(f.locaisComDados ?? 0)}</td><td>{dataHora(f.ultimaIngestao)}{f.diasSemDados != null && <><br /><small className="secundario">{plural(f.diasSemDados, 'dia', 'dias')} sem dados</small></>}</td><td>{f.estadoCalibracao ?? '—'}</td></tr>)}
-      </tbody></table></div>}
-      <p className="secundario pequeno">Actualizado em {dataHora(d.geradoEm)}.</p>
-    </Bloco>
-  </>}</Conteudo>
 }
 
 function Cobertura() {
@@ -113,64 +94,6 @@ function Quarentena() {
     </>}</Conteudo>
     {erro && <p className="estado estado-erro" role="alert">{erro}</p>}
   </Bloco>
-}
-
-function Ficheiros() {
-  const fontes = usePedido((s) => dados.fontes({ signal: s }), [])
-  const provincias = usePedido((s) => catalogos.provinciasDetalhadas({ signal: s }), [])
-  const filtradas = (provincias.dados?.provincias ?? []).filter((p): p is ProvinciaCatalogoItem => ehProvinciaMvp(p.codigo) && Boolean(p.nome))
-  const listaProvincias = filtradas.length > 0 ? filtradas : PROVINCIAS_MVP_OPCOES
-  const [form, setForm] = useState({ fonteId: '', provincia: '' as Provincia | '', municipio: '' })
-  const municipiosDisponiveis = municipiosDaProvincia(form.provincia, listaProvincias)
-  const [ficheiro, setFicheiro] = useState<File | null>(null)
-  const [previa, setPrevia] = useState<PreviaFicheiroDadosResponse | null>(null)
-  const [msg, setMsg] = useState('')
-  const [ocupado, setOcupado] = useState(false)
-  const [versao, setVersao] = useState(0)
-  async function enviar() {
-    if (!ficheiro) return
-    setMsg(''); setOcupado(true)
-    try {
-      const fd = new FormData(); fd.append('fonteId', form.fonteId); fd.append('provincia', form.provincia); fd.append('municipio', form.municipio); fd.append('ficheiro', ficheiro)
-      setPrevia(await dados.enviarFicheiro(fd))
-    } catch (x) { setMsg(mensagemDeErro(x)) } finally { setOcupado(false) }
-  }
-  async function decidir(aceitar: boolean) {
-    if (!previa?.loteId) return
-    setMsg(''); setOcupado(true)
-    try {
-      if (aceitar) { await dados.aceitarLote(previa.loteId); setMsg('Lote aceite: as observações foram gravadas.') } else { await dados.rejeitarLote(previa.loteId, 'Rejeitado na prévia pelo operador'); setMsg('Lote rejeitado: nada foi gravado.') }
-      setPrevia(null); setFicheiro(null); setVersao((v) => v + 1); dadosMudaram()
-    } catch (x) { setMsg(mensagemDeErro(x)) } finally { setOcupado(false) }
-  }
-  return <div className="pilha-g">
-    <Bloco>
-      <Cabecalho kicker="CARREGAR" titulo="Carregar um ficheiro de chuva"></Cabecalho>
-      <div className="pilha">
-        <label className="campo"><span>Fonte</span><select value={form.fonteId} onChange={(e) => setForm({ ...form, fonteId: e.target.value })}><option value="">Escolha…</option>{(fontes.dados ?? []).filter((f) => f.activa || f.codigo === 'INAMET').filter((f) => f.tipoAdapter !== 'Era5OpenMeteo').map((f) => <option key={f.id} value={f.id}>{f.nome}{['INAMET', 'GGPEN'].includes(f.codigo ?? '') ? ' · Crítica' : ''}{!f.activa ? ' · inactiva' : ''}</option>)}</select></label>
-        <label className="campo"><span>Província</span><select value={form.provincia} onChange={(e) => setForm({ ...form, provincia: e.target.value as Provincia | '', municipio: '' })}><option value="">Escolha a província…</option>{listaProvincias.map((p) => <option key={p.codigo} value={p.codigo}>{p.nome}</option>)}</select></label>
-        <label className="campo"><span>Município</span><select disabled={!form.provincia} value={form.municipio} onChange={(e) => setForm({ ...form, municipio: e.target.value })}><option value="">{form.provincia ? 'Escolha o município…' : 'Escolha a província primeiro'}</option>{municipiosDisponiveis.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
-        <label className="campo"><span>Ficheiro CSV</span><input type="file" accept=".csv,text/csv" onChange={(e) => setFicheiro(e.target.files?.[0] ?? null)} /></label>
-        <button className="botao" disabled={ocupado || !ficheiro || !form.fonteId || !form.provincia || !form.municipio} onClick={enviar}>Ver prévia</button>
-      </div>
-      {previa && <div className="pilha">
-        <Cabecalho kicker="PRÉVIA" titulo={previa.ficheiro?.nome ?? 'Ficheiro'} accoes={<Etiqueta estado={previa.estadoLote} />}>Expira {dataHora(previa.expiraEm)} · formato {previa.formato}{previa.jaImportado && ' · já importado'}</Cabecalho>
-        {previa.resumo && <Campos itens={[['Linhas', numero(previa.resumo.linhas ?? 0)], ['Válidas', numero(previa.resumo.validas ?? 0)], ['Suspeitas', numero(previa.resumo.suspeitas ?? 0)], ['Rejeitadas', numero(previa.resumo.rejeitadas ?? 0)], ['Em falta', numero(previa.resumo.emFalta ?? 0)], ['Conflitos em quarentena', numero(previa.resumo.conflitosEmQuarentena ?? 0)]]} />}
-        {(previa.erros ?? []).map((e) => <p key={e} className="estado-erro">{e}</p>)}
-        {(previa.avisos ?? []).map((a) => <p key={a} className="secundario pequeno">{a}</p>)}
-        <div className="linha"><button className="botao" disabled={ocupado || !previa.podeAceitar} onClick={() => decidir(true)}>Aceitar e gravar</button><button className="botao botao-sec" disabled={ocupado} onClick={() => decidir(false)}>Rejeitar</button></div>
-      </div>}
-      {msg && <p role="status">{msg}</p>}
-    </Bloco>
-    <Bloco>
-      <Cabecalho titulo="Ficheiros recebidos" />
-      <ListaPaginada key={versao} carregar={(p, t, s) => dados.ficheiros(p, t, { signal: s })} singular="ficheiro" pluralNome="ficheiros" vazio={{ titulo: 'Nenhum ficheiro recebido' }}>
-        {(itens) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Ficheiro</th><th>Contrato</th><th className="num">Tamanho</th><th>Recebido</th><th>Uso</th></tr></thead><tbody>
-          {itens.map((f) => <tr key={f.hash}><td><strong>{f.nome}</strong><br /><small className="secundario">{f.hash?.slice(0, 12)}…</small></td><td>{f.contrato}</td><td className="num">{numero(Math.round((f.tamanhoBytes ?? 0) / 1024))} KB</td><td>{dataHora(f.recebidoEm)}<br /><small className="secundario">{f.recebidoPor}</small></td><td>{f.usoPermitidoNome ?? f.usoPermitido}</td></tr>)}
-        </tbody></table></div>}
-      </ListaPaginada>
-    </Bloco>
-  </div>
 }
 
 function Trabalhos({ tipo }: { tipo: 'backtest' | 'calibracao' }) {

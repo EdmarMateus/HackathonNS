@@ -554,12 +554,8 @@
 .mapa-carteira-pin .icone { transform: rotate(45deg); }
 .mapa-carteira-etiqueta { position: absolute; z-index: 4; left: 12px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 8px; background: white; color: var(--tinta); font-size: .68rem; font-weight: 700; box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
 .nossa-grafico-wrap { display: grid; gap: 8px; padding-top: 12px; }
-.nossa-grafico { display: block; width: 100%; height: 210px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 47px, #edf1ed 48px, #edf1ed 49px); }
-.nossa-grafico-meses { display: flex; justify-content: space-between; color: var(--tinta-2); font-size: .62rem; }
-.nossa-grafico-legenda { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 10px; border-top: 1px solid var(--linhas); color: var(--tinta-2); font-size: .68rem; }
-.nossa-grafico-legenda span { display: inline-flex; align-items: center; gap: 6px; }
-.nossa-grafico-legenda i { width: 9px; height: 9px; border-radius: 2px; background: #187b50; }
-.nossa-grafico-legenda span + span i { background: #8fb99f; }
+.nossa-grafico { display: block; width: 100%; height: 210px; overflow: visible; }
+.nossa-grafico-meses { margin-left: 66px; display: flex; justify-content: space-between; color: var(--tinta-2); font-size: .62rem; }
 .nossa-evolucao { display: grid; align-content: start; }
 .nossa-pagamento-grelha { grid-template-columns: minmax(0, 2fr) minmax(240px, .85fr); }
 .nossa-pagamento-grelha .nossa-tabela-bloco { min-width: 0; }
@@ -667,7 +663,6 @@
 .dashboard-nossa .dashboard-panels.nossa-grafico-paineis { grid-template-columns: minmax(0, 2.2fr) minmax(240px, .8fr); align-items: stretch; }
 .nossa-grafico-paineis > .bloco { min-height: 320px; padding: 21px; }
 .nossa-grafico { height: 188px; }
-.nossa-grafico-legenda { border: 0; }
 .nossa-grafico-dados { color: var(--tinta-2); font-size: .72rem; }
 .nossa-grafico-dados summary { width: fit-content; cursor: pointer; }
 .nossa-grafico-dados .tabela-rolar { margin-top: 10px; }

@@ -7,6 +7,8 @@ import { ehCulturaMvp, ehProvinciaMvp, nomeCulturaMvp } from '../../dominio/mvp'
 import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { Icone } from '../../componentes/Icone'
+import { EixoVertical, Legenda } from '../../componentes/GraficoColunas'
+import { escalaDoEixo } from '../../dominio/eixo'
 import { aoa, Bloco, Cabecalho, dataHora, Etiqueta, ListaPaginada, numero, percentagem, plural } from '../kit'
 
 const variacao = (v?: number | null) => (v == null ? 'sem comparação' : `${v >= 0 ? '+' : ''}${percentagem(v / 100)} face ao mês anterior`)
@@ -53,23 +55,24 @@ export function VisaoGeral() {
 }
 
 function GraficoEvolucao({ serie }: { serie: { mes?: string | null; premiosEmitidos?: number; premiosRecebidos?: number }[] }) {
-  const w = 720, h = 210, padX = 4, padY = 14
-  const max = Math.max(1, ...serie.flatMap((p) => [p.premiosEmitidos ?? 0, p.premiosRecebidos ?? 0]))
+  const w = 720, h = 210, padX = 4, padY = 0
+  const escala = escalaDoEixo(Math.max(0, ...serie.flatMap((p) => [p.premiosEmitidos ?? 0, p.premiosRecebidos ?? 0])))
+  const max = escala.maximo
   const xy = (v: number, i: number) => `${padX + (serie.length < 2 ? w / 2 : i * (w - padX * 2) / (serie.length - 1))},${h - padY - (v / max) * (h - padY * 2)}`
   const line = (key: 'premiosEmitidos' | 'premiosRecebidos') => serie.map((p, i) => `${i ? 'L' : 'M'} ${xy(p[key] ?? 0, i)}`).join(' ')
   const labels = serie.map((p) => p.mes ?? '—')
   const abreviar = (v: number) => v >= 1_000_000 ? `${(v / 1_000_000).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} M` : numero(v)
   return <div className="nossa-grafico-wrap">
-    <svg className="nossa-grafico" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Prémios emitidos e recebidos ao longo de ${serie.length} meses`} preserveAspectRatio="none">
+    <div className="com-eixo"><EixoVertical unidade="Kz" marcas={escala.marcas} maximo={max} formatar={abreviar} /><svg className="nossa-grafico" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Prémios emitidos e recebidos ao longo de ${serie.length} meses`} preserveAspectRatio="none">
       <defs><linearGradient id="premios-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#218258" stopOpacity=".23" /><stop offset="100%" stopColor="#218258" stopOpacity="0" /></linearGradient></defs>
-      {[.25, .5, .75].map((n) => <line key={n} x1="0" x2={w} y1={h - padY - n * (h - padY * 2)} y2={h - padY - n * (h - padY * 2)} stroke="#e8eee9" strokeWidth="1" />)}
+      {escala.marcas.map((m) => <line key={m} x1="0" x2={w} y1={h - m / max * h} y2={h - m / max * h} stroke="#e8eee9" strokeWidth="1" />)}
       <path d={`${line('premiosEmitidos')} L ${w - padX},${h - padY} L ${padX},${h - padY} Z`} fill="url(#premios-area)" />
       <path d={line('premiosEmitidos')} fill="none" stroke="#218258" strokeWidth="3" vectorEffect="non-scaling-stroke" />
       <path d={line('premiosRecebidos')} fill="none" stroke="#91b99f" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-    </svg>
+    </svg></div>
     <div className="nossa-grafico-meses" aria-hidden="true">{labels.map((l, i) => <span key={`${l}-${i}`}>{l}</span>)}</div>
-    <div className="nossa-grafico-legenda"><span><i /> Emitidos · {abreviar(serie.reduce((a, p) => a + (p.premiosEmitidos ?? 0), 0))} AOA</span><span><i /> Recebidos · {abreviar(serie.reduce((a, p) => a + (p.premiosRecebidos ?? 0), 0))} AOA</span></div>
-    <details className="nossa-grafico-dados"><summary>Consultar valores por mês</summary><div className="tabela-rolar"><table className="tabela"><thead><tr><th>Mês</th><th>Emitidos (AOA)</th><th>Recebidos (AOA)</th></tr></thead><tbody>{serie.map((p, i) => <tr key={`${p.mes}-${i}`}><td>{p.mes}</td><td>{aoa(p.premiosEmitidos ?? 0, { casas: false })}</td><td>{aoa(p.premiosRecebidos ?? 0, { casas: false })}</td></tr>)}</tbody></table></div></details>
+    <Legenda itens={[['linha-emitidos', `Emitidos · ${abreviar(serie.reduce((a, p) => a + (p.premiosEmitidos ?? 0), 0))} Kz`], ['linha-recebidos', `Recebidos · ${abreviar(serie.reduce((a, p) => a + (p.premiosRecebidos ?? 0), 0))} Kz`]]} />
+    <details className="nossa-grafico-dados"><summary>Consultar valores por mês</summary><div className="tabela-rolar"><table className="tabela"><thead><tr><th>Mês</th><th>Emitidos (Kz)</th><th>Recebidos (Kz)</th></tr></thead><tbody>{serie.map((p, i) => <tr key={`${p.mes}-${i}`}><td>{p.mes}</td><td>{aoa(p.premiosEmitidos ?? 0, { casas: false })}</td><td>{aoa(p.premiosRecebidos ?? 0, { casas: false })}</td></tr>)}</tbody></table></div></details>
   </div>
 }
 
@@ -87,7 +90,7 @@ function DistribuicaoCompacta() {
     <Conteudo pedido={d} vazio={(x) => !(x.porProvincia ?? []).some((p) => ehProvinciaMvp(p.codigo)) ? <Vazio titulo="Sem distribuição disponível" /> : null}>{(x) => {
       const top = (x.porProvincia ?? []).filter((p) => ehProvinciaMvp(p.codigo)).sort((a, b) => (b.apolicesActivas ?? 0) - (a.apolicesActivas ?? 0)).slice(0, 5)
       const max = Math.max(1, ...top.map((p) => p.apolicesActivas ?? 0))
-      return <ol className="nossa-provincia-mini">{top.map((p) => <li key={p.codigo}><div><strong>{p.nome}</strong><span>{numero(p.apolicesActivas ?? 0)} apólices</span></div><i><b style={{ width: `${(p.apolicesActivas ?? 0) / max * 100}%` }} /></i></li>)}</ol>
+      return <><ol className="nossa-provincia-mini">{top.map((p) => <li key={p.codigo}><div><strong>{p.nome}</strong><span>{numero(p.apolicesActivas ?? 0)} apólices</span></div><i><b style={{ width: `${(p.apolicesActivas ?? 0) / max * 100}%` }} /></i></li>)}</ol><Legenda itens={[['barra-apolices', 'Apólices activas (número)']]} /></>
     }}</Conteudo>
   </Bloco>
 }
@@ -109,7 +112,7 @@ export function Distribuicao() {
       <div className="dashboard-filters"><span><Icone nome="localizacao" /> Províncias <strong>{linhas.length}</strong></span><span><Icone nome="planta" /> Culturas <strong>{culturas.length}</strong></span><span className="dashboard-updated">{x.geradoEm ? `Actualizado ${dataHora(x.geradoEm)}` : 'Distribuição da carteira'}</span></div>
       <div className="dashboard-panels nossa-distribuicao-top">
         <Bloco className="nossa-provincia-chart"><Cabecalho kicker="CONCENTRAÇÃO TERRITORIAL" titulo="Apólices activas por província" />
-          {linhas.length === 0 ? <Vazio titulo="Sem dados territoriais" /> : <ol className="nossa-provincia-barras">{linhas.slice(0, 8).map((p) => { const max = Math.max(1, ...linhas.map((q) => q.apolicesActivas ?? 0)); return <li key={p.codigo}><span>{p.nome}</span><i><b style={{ width: `${(p.apolicesActivas ?? 0) / max * 100}%` }} /></i><strong>{numero(p.apolicesActivas ?? 0)}</strong></li> })}</ol>}
+          {linhas.length === 0 ? <Vazio titulo="Sem dados territoriais" /> : <><ol className="nossa-provincia-barras">{linhas.slice(0, 8).map((p) => { const max = Math.max(1, ...linhas.map((q) => q.apolicesActivas ?? 0)); return <li key={p.codigo}><span>{p.nome}</span><i><b style={{ width: `${(p.apolicesActivas ?? 0) / max * 100}%` }} /></i><strong>{numero(p.apolicesActivas ?? 0)}</strong></li> })}</ol><Legenda itens={[['barra-apolices', 'Apólices activas (número)']]} /></>}
         </Bloco>
         <Bloco className="nossa-culturas-painel"><Cabecalho kicker="COMPOSIÇÃO" titulo="Fazendas por cultura" />
           {culturas.length === 0 ? <Vazio titulo="Sem culturas registadas" /> : <><div className="nossa-culturas-centro"><div className="nossa-donut" style={{ background: donutCulturas(culturas.map((c) => c.pct ?? 0)) }} aria-label="Distribuição percentual das fazendas por cultura"><span><strong>{numero(totalFazendas)}</strong><small>fazendas</small></span></div></div><ul className="nossa-culturas-legenda">{culturas.slice(0, 5).map((c, i) => <li key={c.cultura}><i className={`cultura-cor cultura-cor-${i % 5}`} /><span>{c.nome}</span><strong>{percentagem((c.pct ?? 0) / 100)}</strong></li>)}</ul></>}

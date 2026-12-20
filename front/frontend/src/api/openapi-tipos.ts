@@ -1,21 +1,11 @@
 /* GERADO de docs/openapi.json por scripts/gerar-tipos-openapi.mjs — não editar à mão. Regenerar: npm run gerar:tipos */
-/* CadeLabs.Api 1.0 · 430 schemas · 287 caminhos */
+/* CadeLabs.Api 1.0 · 403 schemas · 273 caminhos */
 
 export interface AccaoDisponivelResponse {
   accao?: string | null
   rotulo?: string | null
   metodo?: string | null
   href?: string | null
-}
-
-export interface AceitacaoLoteResponse {
-  lote?: LoteResponse | null
-  relatorio?: RelatorioValidacaoLote | null
-  ingestao?: IngestaoObservacoesResponse | null
-  atribuicoesCriadas?: Array<string> | null
-  trabalhoId?: string | null
-  coberturaProvincia?: CoberturaProvinciaResponse | null
-  jaImportado?: boolean
 }
 
 export interface AceitarPropostaRequest {
@@ -49,6 +39,12 @@ export interface AcumulacaoLinhaResponse {
 export interface AcumulacaoResponse {
   celulas?: Array<AcumulacaoLinhaResponse> | null
   regioes?: Array<AcumulacaoLinhaResponse> | null
+}
+
+export interface AcumuladoFontesResponse {
+  ano?: number
+  inametMm?: number | null
+  chirpsMm?: number | null
 }
 
 export interface AcumuladoJanelaResponse {
@@ -415,6 +411,16 @@ export interface CamadaGeograficaResponse {
   nova?: boolean
 }
 
+export interface CamadaGgpnResponse {
+  codigo?: string | null
+  nome?: string | null
+  uso?: string | null
+  versao?: string | null
+  ficheiros?: Array<FicheiroCamadaResponse> | null
+  cobertura?: Array<CoberturaCamadaResponse> | null
+  nota?: string | null
+}
+
 export interface CancelarMissaoRequest {
   motivo?: string | null
 }
@@ -595,14 +601,10 @@ export interface ClimatologiaResponse {
   calculadaEm?: string
 }
 
-export interface CoberturaProvinciaResponse {
-  provincia?: Provincia
-  provinciaNome?: string | null
-  estadoActual?: EstadoCobertura
-  corTokenActual?: string | null
-  estadoEstimado?: EstadoCobertura
-  corTokenEstimado?: string | null
-  explicacao?: string | null
+export interface CoberturaCamadaResponse {
+  provincia?: string | null
+  valor?: number
+  unidade?: string | null
 }
 
 export interface CoberturaResumoResponse {
@@ -638,23 +640,6 @@ export interface CobrancaItemResponsePaginaNumeradaResponse {
   total?: number
 }
 
-export interface CodigoFaltaSuspeito {
-  codigo?: string | null
-  ocorrencias?: number
-}
-
-export interface ColunasMapeamento {
-  estacao?: string | null
-  data?: string | null
-  hora?: string | null
-  valor?: string | null
-  ano?: string | null
-  mes?: string | null
-  latitude?: string | null
-  longitude?: string | null
-  altitude?: string | null
-}
-
 export interface ComparacaoFontesResponse {
   fonteA?: string | null
   fonteB?: string | null
@@ -677,17 +662,6 @@ export interface ComplementoMissaoResponse {
   revistoEm?: string
   respondidoEm?: string | null
   versaoResposta?: number | null
-}
-
-export interface CompletudeLocal {
-  local?: string | null
-  de?: string
-  ate?: string
-  diasEsperados?: number
-  comValor?: number
-  emFalta?: number
-  ausentes?: number
-  percentagem?: number
 }
 
 export interface CondicaoPagamento {
@@ -729,38 +703,6 @@ export interface CondicoesApolice {
   versoes?: VersoesApolice | null
   fonteComparacao?: string | null
   terreno?: TerrenoParcela | null
-}
-
-export interface ConfigMapeamento {
-  codificacao?: string | null
-  separador?: string | null
-  decimal?: string | null
-  linhasSaltar?: number
-  layout?: LayoutTabela
-  colunas?: ColunasMapeamento | null
-  colunasDias?: string | null
-  caminhoRegistos?: string | null
-  formatoData?: string | null
-  formatoHora?: string | null
-  fusoHorario?: string | null
-  horaInicioDia?: number
-  dataDoValor?: DataDoValor
-  unidade?: UnidadeValor
-  codigosEmFalta?: Array<string> | null
-  granularidade?: Granularidade
-  acumulacao?: RegraAcumulacao
-  versaoConjunto?: string | null
-  qualidade?: QualidadeObservacao
-  estacoes?: {
-    [chave: string]: EstacaoMapeada
-  } | null
-}
-
-export interface ConfirmarLocalRequest {
-  motivo?: string | null
-  latitude?: number | null
-  longitude?: number | null
-  provincia?: Provincia | null
 }
 
 export interface ConflitoObservacaoResponse {
@@ -823,14 +765,6 @@ export interface ContextoCasoResponse {
   acompanhamento?: AcompanhamentoResponse | null
   indemnizacao?: IndemnizacaoResponse | null
   eventosRelacionados?: Array<EventoResponse> | null
-}
-
-export interface CorrigirMapeamentoRequest {
-  formato?: FormatoMapeamento | null
-  config?: unknown
-  configJson?: string | null
-  estado?: EstadoMapeamento | null
-  motivo?: string | null
 }
 
 export interface CotacaoResponse {
@@ -927,15 +861,6 @@ export interface CriarEndossoRequest {
   alteracoes?: Array<AlteracaoEndossoRequest> | null
 }
 
-export interface CriarFonteRequest {
-  codigo?: string | null
-  nome?: string | null
-  tipo?: TipoFonteDados | null
-  resolucaoTemporal?: Granularidade | null
-  licenca?: string | null
-  justificacao?: string | null
-}
-
 export interface CriarMissaoRequest {
   tipo?: TipoMissao
   parcelaId?: string
@@ -991,8 +916,6 @@ export interface DadosEstadoResponse {
   limiarQualidadeMinimoPct?: number | null
   janelaQualidadeDias?: number | null
 }
-
-export type DataDoValor = "InicioDoDia" | "FimDoDia"
 
 export interface DecisaoCasoRequest {
   tipo?: TipoDecisaoCaso
@@ -1246,21 +1169,20 @@ export interface EntrarRequest {
   palavraPasse?: string | null
 }
 
-export interface ErroImportacaoResponse {
-  linha?: number
-  motivo?: string | null
-}
-
 /** Global · Produto · Regiao = Região */
 export type EscopoParametro = "Global" | "Produto" | "Regiao"
 
-export interface EstacaoMapeada {
+export interface EstacaoInametResponse {
   codigo?: string | null
-  tipo?: TipoLocalObservacao
-  latitude?: number | null
-  longitude?: number | null
-  altitude?: number | null
+  nome?: string | null
   provincia?: Provincia | null
+  provinciaNome?: string | null
+  virtual?: boolean
+  inicio?: string
+  ultimaData?: string
+  registos?: number
+  diasValidos?: number
+  completudePct?: number
 }
 
 export interface EstacaoNossaResponse {
@@ -1327,6 +1249,9 @@ export interface EstacaoZonaResponse {
   dentroDoPoligono?: boolean | null
 }
 
+/** Ligado · SemDados = Sem dados · Indisponivel = Indisponível */
+export type EstadoAdaptador = "Ligado" | "SemDados" | "Indisponivel"
+
 /** Cotada · AguardaPagamento = A aguardar pagamento · Activa · Recusada · Encerrada · Arquivada = Arquivada (modelo anterior) */
 export type EstadoApolice = "Cotada" | "AguardaPagamento" | "Activa" | "Recusada" | "Encerrada" | "Arquivada"
 
@@ -1346,6 +1271,9 @@ export type EstadoCobranca = "Pendente" | "Paga" | "Expirada" | "Excepcao"
 
 /** Confirmada · Divergente · Indisponivel = Indisponível */
 export type EstadoConfirmacao = "Confirmada" | "Divergente" | "Indisponivel"
+
+/** Consistentes · Divergentes · SemComparacao = Sem comparação */
+export type EstadoConfirmacaoFontes = "Consistentes" | "Divergentes" | "SemComparacao"
 
 /** Pendente · FicouGravado = Ficou o valor gravado · FicouNovo = Ficou o valor novo · Rejeitado = Ambos rejeitados */
 export type EstadoConflitoObservacao = "Pendente" | "FicouGravado" | "FicouNovo" | "Rejeitado"
@@ -1687,38 +1615,9 @@ export interface FeatureCoberturaResponse {
   } | null
 }
 
-export interface FicheiroDadosResumoResponse {
-  hash?: string | null
+export interface FicheiroCamadaResponse {
   nome?: string | null
-  contrato?: string | null
-  recebidoEm?: string
-  recebidoPor?: string | null
-  tamanhoBytes?: number
-  usoPermitido?: UsoPermitido
-  usoPermitidoNome?: string | null
-}
-
-export interface FicheiroDadosResumoResponsePaginaNumeradaResponse {
-  itens?: Array<FicheiroDadosResumoResponse> | null
-  pagina?: number
-  tamanho?: number
-  total?: number
-}
-
-export interface FicheiroPacoteResponse {
-  caminho?: string | null
-  pasta?: string | null
-  provincia?: Provincia | null
-  loteId?: string
-  hashSha256?: string | null
-}
-
-export interface FicheiroPreviaResponse {
-  nome?: string | null
-  hash?: string | null
-  linhas?: number
-  tamanhoBytes?: number
-  licenca?: UsoPermitido
+  sha256?: string | null
 }
 
 export interface FiltrosPainelResponse {
@@ -1765,6 +1664,18 @@ export interface FonteDadosResponse {
   descricao?: string | null
 }
 
+export interface FonteExternaResponse {
+  codigo?: string | null
+  nome?: string | null
+  papel?: string | null
+  paraQueServe?: string | null
+  estado?: EstadoAdaptador
+  estadoNome?: string | null
+  ultimaExtraccao?: string | null
+  serie?: string | null
+  detalhe?: string | null
+}
+
 export interface FonteResponse {
   id?: string
   codigo?: string | null
@@ -1786,6 +1697,13 @@ export interface FontesActivasResponse {
   activas?: number
   total?: number
   atrasadas?: Array<FonteAtrasadaResponse> | null
+}
+
+export interface FontesDeDadosResponse {
+  inamet?: Array<EstacaoInametResponse> | null
+  ggpn?: Array<CamadaGgpnResponse> | null
+  externas?: Array<FonteExternaResponse> | null
+  calculadoEm?: string
 }
 
 /** Csv = CSV · Json = JSON · Canonico = Canónico (observacao_v1) */
@@ -1817,14 +1735,6 @@ export interface ImpedimentoVisitaResponse {
   em?: string
 }
 
-export interface ImportacaoEstacoesResponse {
-  lidas?: number
-  criadas?: number
-  actualizadas?: number
-  erros?: Array<ErroImportacaoResponse> | null
-  nota?: string | null
-}
-
 export interface ImportacaoParametrosResponse {
   gravado?: boolean
   valida?: boolean
@@ -1834,14 +1744,20 @@ export interface ImportacaoParametrosResponse {
   modo?: string | null
 }
 
-export interface ImportacaoRecebidaResponse {
-  hash?: string | null
+export interface InametChirpsResponse {
+  codigo?: string | null
   nome?: string | null
-  tamanhoBytes?: number
-  tipo?: string | null
-  usoPermitido?: UsoPermitido
-  ficheiroNovo?: boolean
-  trabalho?: TrabalhoResponse | null
+  virtual?: boolean
+  cultura?: Cultura
+  culturaNome?: string | null
+  periodo?: string | null
+  anos?: Array<AcumuladoFontesResponse> | null
+  peInametPct?: number | null
+  peChirpsPct?: number | null
+  diferencaPePct?: number | null
+  diferencaPeMaxPct?: number
+  estado?: EstadoConfirmacaoFontes
+  texto?: string | null
 }
 
 export interface IndemnizacaoInicioResponse {
@@ -1993,12 +1909,6 @@ export interface InicioAgricultorResponse {
   geradoEm?: string
 }
 
-export interface InspeccaoLoteResponse {
-  lote?: LoteResponse | null
-  inspeccao?: RelatorioInspeccao | null
-  mapeamentoProposto?: MapeamentoResponse | null
-}
-
 export interface InspectorInicioResponse {
   missoesAtribuidas?: number
   atribuidas?: Array<MissaoInspectorResumoResponse> | null
@@ -2043,14 +1953,6 @@ export interface ItemFilaResponsePaginaNumeradaResponse {
   total?: number
 }
 
-export interface ItemRelatorio {
-  codigo?: string | null
-  severidade?: Severidade
-  contagem?: number
-  descricao?: string | null
-  exemplos?: Array<string> | null
-}
-
 export interface JanelaMonitorizadaResponse {
   apoliceId?: string
   numero?: string | null
@@ -2059,13 +1961,6 @@ export interface JanelaMonitorizadaResponse {
   estadoJanela?: string | null
   diasParaFechar?: number
   temEvento?: boolean
-}
-
-export interface LacunaDatas {
-  local?: string | null
-  de?: string
-  ate?: string
-  dias?: number
 }
 
 export interface LacunaResponse {
@@ -2087,8 +1982,6 @@ export interface LacunasEstacaoResponse {
   celulaChirps?: string | null
   aviso?: string | null
 }
-
-export type LayoutTabela = "Longo" | "Largo"
 
 export interface LeituraQuarentenaResponse {
   id?: string
@@ -2152,32 +2045,6 @@ export interface LinhaTempoResponse {
   descricao?: string | null
 }
 
-export interface LocalObservacaoResponse {
-  id?: string
-  codigo?: string | null
-  tipo?: TipoLocalObservacao
-  latitude?: number
-  longitude?: number
-  altitude?: number | null
-  regiao?: RegiaoClimatica | null
-  provincia?: Provincia | null
-  estado?: EstadoLocalObservacao
-}
-
-export interface LocalPreviaResponse {
-  id?: string | null
-  codigo?: string | null
-  nome?: string | null
-  provincia?: Provincia
-  municipio?: string | null
-  latitude?: number
-  longitude?: number
-  criadoAgora?: boolean
-  coordenadasAproximadas?: boolean
-  origemCoordenadas?: OrigemCoordenadas
-  estado?: EstadoLocalObservacao
-}
-
 export interface LocalizacaoRequest {
   provincia?: Provincia
   municipio?: string | null
@@ -2201,24 +2068,6 @@ export interface LocalizacaoResponse {
   provinciaNome?: string | null
 }
 
-export interface LoteResponse {
-  id?: string
-  fonteDadosId?: string
-  fonteCodigo?: string | null
-  nomeFicheiro?: string | null
-  hashSha256?: string | null
-  tamanhoBytes?: number
-  recebidoEm?: string
-  recebidoPor?: string | null
-  mapeamentoId?: string | null
-  mapeamentoVersao?: number | null
-  estado?: EstadoLote
-  armazenamentoRef?: string | null
-  observacoesGravadas?: number
-  relatorio?: unknown
-  novo?: boolean
-}
-
 export interface MapaCoberturaResponse {
   type?: string | null
   atribuicao?: string | null
@@ -2231,18 +2080,6 @@ export interface MapaResponse {
   fim?: string
   pontos?: Array<PontoMapaResponse> | null
   metodo?: string | null
-}
-
-export interface MapeamentoResponse {
-  id?: string
-  fonteDadosId?: string
-  fonteCodigo?: string | null
-  versao?: number
-  formato?: FormatoMapeamento
-  estado?: EstadoMapeamento
-  criadoPor?: string | null
-  criadoEm?: string
-  config?: unknown
 }
 
 export interface MargemErroFonteResponse {
@@ -2371,10 +2208,6 @@ export interface MonitorizacaoResponse {
   pendentes?: Array<EventoSinistroResponse> | null
 }
 
-export interface MotivoRequest {
-  motivo?: string | null
-}
-
 /** Rodada · Saida = Saída · PalavraPasseAlterada = Palavra-passe alterada · UtilizadorInactivo = Utilizador bloqueado ou desactivado · Reutilizacao = Refresh reutilizado */
 export type MotivoRevogacaoSessao = "Rodada" | "Saida" | "PalavraPasseAlterada" | "UtilizadorInactivo" | "Reutilizacao"
 
@@ -2460,23 +2293,6 @@ export type OrigemDia = "Principal" | "Preenchido" | "EmFalta" | "Quarentena"
 
 /** NOSSA · INAMET · Backtest · Literatura · EquipaCadeLabs = Equipa CADE Labs */
 export type OrigemParametro = "NOSSA" | "INAMET" | "Backtest" | "Literatura" | "EquipaCadeLabs"
-
-export interface PacoteResponse {
-  id?: string
-  fonteDadosId?: string
-  fonteCodigo?: string | null
-  mapeamentoId?: string
-  nome?: string | null
-  hashSha256?: string | null
-  recebidoEm?: string
-  recebidoPor?: string | null
-  estado?: EstadoPacote
-  ficheiros?: Array<FicheiroPacoteResponse> | null
-  ignorados?: Array<string> | null
-  trabalho?: TrabalhoResponse | null
-  resumo?: unknown
-  novo?: boolean
-}
 
 export interface PagamentoAgricultorResponse {
   id?: string
@@ -2798,12 +2614,6 @@ export type PerfilActor = "Sistema" | "Agricultor" | "FuncionarioNossa" | "Inspe
 
 export type PerfilUtilizador = "Cliente" | "Gestor" | "Operador" | "Inspector"
 
-export interface PeriodoPreviaResponse {
-  inicio?: string
-  fim?: string
-  dias?: number
-}
-
 export interface PeriodoResponse {
   inicio?: string
   fim?: string
@@ -2887,24 +2697,6 @@ export interface PreparacaoVisitaRequest {
 export interface PreparacaoVisitaResponse {
   checklist?: Array<string> | null
   notas?: string | null
-}
-
-export interface PreviaFicheiroDadosResponse {
-  loteId?: string
-  estadoLote?: EstadoLote
-  jaImportado?: boolean
-  podeAceitar?: boolean
-  expiraEm?: string
-  formato?: string | null
-  fonteId?: string
-  fonteCodigo?: string | null
-  ficheiro?: FicheiroPreviaResponse | null
-  periodo?: PeriodoPreviaResponse | null
-  local?: LocalPreviaResponse | null
-  resumo?: ResumoPreviaResponse | null
-  avisos?: Array<string> | null
-  erros?: Array<string> | null
-  coberturaProvincia?: CoberturaProvinciaResponse | null
 }
 
 export type PrioridadeCaso = "Baixa" | "Normal" | "Alta"
@@ -3229,39 +3021,8 @@ export interface RegistoAuditoriaResponse {
   detalhe?: string | null
 }
 
-export type RegraAcumulacao = "Soma" | "Nenhuma"
-
 export interface RejeitarPagamentoRequest {
   motivo?: string | null
-}
-
-export interface RelatorioInspeccao {
-  formato?: FormatoMapeamento
-  codificacao?: string | null
-  separador?: string | null
-  linhasSaltar?: number
-  cabecalho?: Array<string> | null
-  layout?: LayoutTabela
-  colunasProvaveis?: ColunasMapeamento | null
-  formatoData?: string | null
-  dataAmbigua?: boolean
-  primeiraData?: string | null
-  ultimaData?: string | null
-  linhas?: number
-  numeroLocais?: number
-  locais?: Array<string> | null
-  locaisDesconhecidos?: Array<string> | null
-  unidadeProvavel?: UnidadeValor
-  razaoUnidade?: string | null
-  codigosFaltaSuspeitos?: Array<CodigoFaltaSuspeito> | null
-  duplicados?: number
-  diasEmLacuna?: number
-  saltos?: Array<LacunaDatas> | null
-  valoresNegativos?: number
-  valoresAcimaDoTeto?: number
-  ocorrencias?: Array<ItemRelatorio> | null
-  porConfirmar?: Array<string> | null
-  mapeamentoProposto?: ConfigMapeamento | null
 }
 
 export interface RelatorioMissaoRequest {
@@ -3296,29 +3057,6 @@ export interface RelatorioRecebidoResponse {
   referencia?: string | null
   versao?: number
   enviadoEm?: string | null
-}
-
-export interface RelatorioValidacaoLote {
-  mapeamentoId?: string
-  mapeamentoVersao?: number
-  formato?: FormatoMapeamento
-  versaoConjunto?: string | null
-  linhas?: number
-  observacoes?: number
-  comValor?: number
-  emFalta?: number
-  locais?: number
-  de?: string | null
-  ate?: string | null
-  completude?: Array<CompletudeLocal> | null
-  verificacoes?: Array<ItemRelatorio> | null
-  erros?: number
-  avisos?: number
-  podeAceitar?: boolean
-  aGravar?: number | null
-  jaExistentes?: number | null
-  locaisNovos?: number | null
-  resumo?: string | null
 }
 
 export interface RelatorioVersaoResponse {
@@ -3366,17 +3104,6 @@ export interface ResumoComparacaoResponse {
   eamMm?: number | null
   rmseMm?: number | null
   completudePct?: number
-}
-
-export interface ResumoPreviaResponse {
-  linhas?: number
-  validas?: number
-  suspeitas?: number
-  rejeitadas?: number
-  emFalta?: number
-  duplicadasIgnoradas?: number
-  conflitosEmQuarentena?: number
-  lacunas?: number
 }
 
 export interface RevisaoRelatorioRequest {
@@ -3514,8 +3241,6 @@ export interface SessaoResponse {
   refreshToken?: string | null
   refreshExpiraEm?: string
 }
-
-export type Severidade = "Erro" | "Aviso"
 
 export interface SimularPagamentoRequest {
   metodo?: MetodoPagamento | null
@@ -3681,8 +3406,6 @@ export interface TriagemCasoRequest {
 /** Ha = ha · M2 = m² · Km2 = km² */
 export type UnidadeArea = "Ha" | "M2" | "Km2"
 
-export type UnidadeValor = "Mm" | "MmDia" | "Polegadas" | "AcumuladoDesde00h"
-
 export interface UpdateCasoRequest {
   assunto?: string | null
   descricao?: string | null
@@ -3724,11 +3447,6 @@ export interface UtilizadorResponsePaginaNumeradaResponse {
   pagina?: number
   tamanho?: number
   total?: number
-}
-
-export interface ValidacaoLoteResponse {
-  lote?: LoteResponse | null
-  relatorio?: RelatorioValidacaoLote | null
 }
 
 export interface ValorFonteConsensoResponse {
@@ -3907,6 +3625,8 @@ export const CAMINHOS_API = [
   "/api/v1/cultura",
   "/api/v1/culturas",
   "/api/v1/dados/estado",
+  "/api/v1/dados/fontes",
+  "/api/v1/dados/fontes/inamet-chirps",
   "/api/v1/demo",
   "/api/v1/demo/carteira",
   "/api/v1/demo/fluxo/{cenario}",
@@ -3923,7 +3643,6 @@ export const CAMINHOS_API = [
   "/api/v1/ecras/painel-gestor",
   "/api/v1/escopoparametro",
   "/api/v1/estacoes",
-  "/api/v1/estacoes/importar",
   "/api/v1/estacoes/nossa",
   "/api/v1/estacoes/{id}/estado",
   "/api/v1/estacoes/{id}/lacunas",
@@ -3982,12 +3701,9 @@ export const CAMINHOS_API = [
   "/api/v1/explicacao",
   "/api/v1/fazendas",
   "/api/v1/fazendas/{id}",
-  "/api/v1/ficheiros-dados",
-  "/api/v1/ficheiros/{hash}/uso",
   "/api/v1/fila-trabalho",
   "/api/v1/fila-trabalho/contagem",
   "/api/v1/fontes",
-  "/api/v1/fontes/chirps/importar",
   "/api/v1/fontes/ggpen/areas-agricolas",
   "/api/v1/fontes/ggpen/indices",
   "/api/v1/fontes/{id}/comparacao",
@@ -4001,20 +3717,9 @@ export const CAMINHOS_API = [
   "/api/v1/indemnizacoes/{id}/confirmar-pagamento-simulado",
   "/api/v1/indemnizacoes/{id}/retomar",
   "/api/v1/indemnizacoes/{id}/suspender",
-  "/api/v1/locais-observacao",
   "/api/v1/locais-observacao/{id}/acumulado",
   "/api/v1/locais-observacao/{id}/climatologia",
-  "/api/v1/locais-observacao/{id}/confirmar",
-  "/api/v1/lotes",
-  "/api/v1/lotes/{id}",
-  "/api/v1/lotes/{id}/aceitar",
-  "/api/v1/lotes/{id}/inspeccionar",
-  "/api/v1/lotes/{id}/rejeitar",
-  "/api/v1/lotes/{id}/reverter",
-  "/api/v1/lotes/{id}/validar",
   "/api/v1/mapa/locais",
-  "/api/v1/mapeamentos",
-  "/api/v1/mapeamentos/{id}",
   "/api/v1/metodocalibracao",
   "/api/v1/metodopagamento",
   "/api/v1/missoes",
@@ -4046,7 +3751,6 @@ export const CAMINHOS_API = [
   "/api/v1/notificacoes/{id}/lida",
   "/api/v1/observacoes",
   "/api/v1/observacoes/exportar",
-  "/api/v1/observacoes/importar",
   "/api/v1/origemcaso",
   "/api/v1/origemcoordenadas",
   "/api/v1/origemdados",
@@ -4200,6 +3904,8 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/cultura": ['GET'],
   "/api/v1/culturas": ['GET'],
   "/api/v1/dados/estado": ['GET'],
+  "/api/v1/dados/fontes": ['GET'],
+  "/api/v1/dados/fontes/inamet-chirps": ['GET'],
   "/api/v1/demo": ['DELETE'],
   "/api/v1/demo/carteira": ['POST'],
   "/api/v1/demo/fluxo/{cenario}": ['POST'],
@@ -4216,7 +3922,6 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/ecras/painel-gestor": ['GET'],
   "/api/v1/escopoparametro": ['GET'],
   "/api/v1/estacoes": ['GET'],
-  "/api/v1/estacoes/importar": ['POST'],
   "/api/v1/estacoes/nossa": ['GET'],
   "/api/v1/estacoes/{id}/estado": ['PUT'],
   "/api/v1/estacoes/{id}/lacunas": ['GET'],
@@ -4275,12 +3980,9 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/explicacao": ['GET'],
   "/api/v1/fazendas": ['GET', 'POST'],
   "/api/v1/fazendas/{id}": ['GET', 'PUT'],
-  "/api/v1/ficheiros-dados": ['GET', 'POST'],
-  "/api/v1/ficheiros/{hash}/uso": ['PUT'],
   "/api/v1/fila-trabalho": ['GET'],
   "/api/v1/fila-trabalho/contagem": ['GET'],
-  "/api/v1/fontes": ['GET', 'POST'],
-  "/api/v1/fontes/chirps/importar": ['POST'],
+  "/api/v1/fontes": ['GET'],
   "/api/v1/fontes/ggpen/areas-agricolas": ['GET', 'POST'],
   "/api/v1/fontes/ggpen/indices": ['GET', 'POST'],
   "/api/v1/fontes/{id}/comparacao": ['GET'],
@@ -4294,20 +3996,9 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/indemnizacoes/{id}/confirmar-pagamento-simulado": ['POST'],
   "/api/v1/indemnizacoes/{id}/retomar": ['POST'],
   "/api/v1/indemnizacoes/{id}/suspender": ['POST'],
-  "/api/v1/locais-observacao": ['GET'],
   "/api/v1/locais-observacao/{id}/acumulado": ['GET'],
   "/api/v1/locais-observacao/{id}/climatologia": ['GET'],
-  "/api/v1/locais-observacao/{id}/confirmar": ['POST'],
-  "/api/v1/lotes": ['GET', 'POST'],
-  "/api/v1/lotes/{id}": ['GET'],
-  "/api/v1/lotes/{id}/aceitar": ['POST'],
-  "/api/v1/lotes/{id}/inspeccionar": ['POST'],
-  "/api/v1/lotes/{id}/rejeitar": ['POST'],
-  "/api/v1/lotes/{id}/reverter": ['POST'],
-  "/api/v1/lotes/{id}/validar": ['POST'],
   "/api/v1/mapa/locais": ['GET'],
-  "/api/v1/mapeamentos": ['GET'],
-  "/api/v1/mapeamentos/{id}": ['GET', 'PUT'],
   "/api/v1/metodocalibracao": ['GET'],
   "/api/v1/metodopagamento": ['GET'],
   "/api/v1/missoes": ['GET', 'POST'],
@@ -4339,7 +4030,6 @@ export const METODOS_API: Record<CaminhoApi, ReadonlyArray<'GET' | 'POST' | 'PUT
   "/api/v1/notificacoes/{id}/lida": ['POST'],
   "/api/v1/observacoes": ['GET'],
   "/api/v1/observacoes/exportar": ['GET'],
-  "/api/v1/observacoes/importar": ['POST'],
   "/api/v1/origemcaso": ['GET'],
   "/api/v1/origemcoordenadas": ['GET'],
   "/api/v1/origemdados": ['GET'],

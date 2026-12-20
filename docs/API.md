@@ -1534,14 +1534,7 @@ Novos motivos de recusa:
 | Método | Rota | Notas |
 |---|---|---|
 | GET | `/estacoes?provincia=Cuando&tipo=CHIRPS_GRADE` | `EstacaoResponse` ganha `codigo`, `tipo`, `demo`, `simulada`, `regiaoCodigo`, `regiaoNome` |
-| POST | `/estacoes/importar` | `text/csv` (ou JSON `{ "csv": "…" }`), cabeçalho `codigo,nome,provincia,latitude,longitude,fonte`; `,` ou `;`; linhas `#` ignoradas. Modelo em `docs/estacoes-template.csv`. Só funcionários (403 para Agricultor/Inspector). Resposta `{ lidas, criadas, actualizadas, erros: [{linha, motivo}], nota }`. |
 | POST | `/eventos/inamet/chuva` | aceita também `{ "fonteTipo": "CHIRPS_GRADE", "fonteId": "CHIRPS:-15.175:19.625", "data", "milimetros" }` (ou `fonteTipo: "ESTACAO"` com o código ou o id). Idempotente por (fonte, data): repetir actualiza e devolve `eventoNovo: false`, sem segunda notificação. |
-
-Exemplo real do importador:
-```
-lidas 3, criadas 1, erros: [{linha 3, "Província desconhecida: \"Atlantida\". Use uma das 21 (ex.: Huíla, Cuando, Moxico Leste)."},
-                             {linha 4, "Coordenadas fora de Angola."}]
-```
 
 ### GGPEN e casos
 
@@ -1557,7 +1550,6 @@ Guia completo: [`substituir-fonte.md`](substituir-fonte.md). Esquema: `Backend/d
 
 | Método | Rota | Notas |
 |---|---|---|
-| POST | `/observacoes/importar` | CSV ou JSON `observacao_v1` (multipart `ficheiro`, `text/csv` ou `application/json`). Validação por esquema e depois pelas regras; tudo ou nada; idempotente |
 | GET | `/observacoes?localId&inicio&fim` | Inclui `milimetrosCalibrados` e `hashBruto` |
 | POST | `/fontes/{id}/ingerir?localId&inicio&fim` | Ingestão pelo adaptador da fonte (`TipoAdapter`), ex.: `FonteSimulada` |
 | GET | `/fontes/{id}/comparacao?contra&regiao&inicio&fim` | Por pêntada: mm A, mm B, diferença; resumo com viés médio, correlação e pêntadas em falta |
@@ -1567,22 +1559,10 @@ Guia completo: [`substituir-fonte.md`](substituir-fonte.md). Esquema: `Backend/d
 
 Códigos novos: `ESQUEMA_INVALIDO`, `DATA_INVALIDA`, `CONTRATO_DESCONHECIDO`, `CONTRATO_EM_FALTA`, `COLUNAS_EM_FALTA`, `ADAPTADOR_DESCONHECIDO`, `ADAPTADOR_EM_FALTA`, `LOCAL_DIFERENTE`, `LOCAL_FORA_DE_ANGOLA`, `GRANULARIDADE_DIFERENTE_DA_FONTE`, `PAPEL_INVALIDO`, `ATRIBUICAO_DUPLICADA`, `MESMA_FONTE`, `PERIODO_LONGO_DEMAIS`, `REGIAO_INVALIDA`.
 
-## P1d · Onboarding de uma fonte nova (lotes, mapeamentos, gate)
-
-Guia do dia: [`fonte-no-dia.md`](fonte-no-dia.md). Nenhuma rota conhece o nome da fonte nem o formato: tudo vem do mapeamento.
+## P1d · Estações, margens de erro, parâmetros e camadas
 
 | Método | Rota | Notas |
 |---|---|---|
-| POST | `/fontes` | `{ "codigo", "nome", "tipo": "Estacao\|Grelha\|Reanalise", "resolucaoTemporal"?, "licenca"? }` → 201, Quarentena, papel Sombra |
-| POST | `/lotes?fonteId=&nome=` | Ficheiro bruto (multipart `ficheiro` + `fonteId`, ou corpo). Guarda o original com sha256; lote `EmQuarentena`. O mesmo ficheiro devolve o mesmo lote (200) |
-| GET | `/lotes?fonteId=` · `/lotes/{id}` | Lista; um lote com o último relatório |
-| POST | `/lotes/{id}/inspeccionar` | Formato, separador, colunas prováveis, datas (e se são ambíguas), locais, unidade provável, códigos de falta suspeitos, duplicados, saltos, negativos e acima do tecto; cria o mapeamento proposto (Rascunho) e a lista `porConfirmar` |
-| GET | `/mapeamentos?fonteId=` · `/mapeamentos/{id}` | Versões do mapeamento |
-| PUT | `/mapeamentos/{id}` | `{ "config": {…}, "formato"?, "estado"?, "motivo" }` → 201 com a versão seguinte (a anterior não muda) |
-| POST | `/lotes/{id}/validar?mapeamentoId=` | Em seco: relatório (contagens, exemplos, completude por local) sem escrever observações. Sem erros → `Validado` |
-| POST | `/lotes/{id}/aceitar?mapeamentoId=` | Escreve as observações `observacao_v1` ligadas ao lote; fonte em Sombra nas províncias dos locais; estações novas `PorValidar` |
-| POST | `/lotes/{id}/reverter` | `{ "motivo" }`: apaga só as observações do lote; o original fica |
-| POST | `/lotes/{id}/rejeitar` | `{ "motivo" }` (lotes não aceites) |
 | GET | `/locais-observacao?estado=PorValidar` | Estações novas por confirmar |
 | POST | `/locais-observacao/{id}/confirmar` | `{ "motivo", "latitude"?, "longitude"?, "provincia"? }` |
 | POST | `/fontes/{id}/margens?contra&regiao&inicio&fim` | Corre a comparação e grava uma `MargemErroFonte` (Proposta): viés, EAM, RMSE, correlação, N, completude, método. Contra estações: erro; contra outra fonte estimada: discordância |
@@ -1596,7 +1576,7 @@ Guia do dia: [`fonte-no-dia.md`](fonte-no-dia.md). Nenhuma rota conhece o nome d
 
 Enums novos (cada um com o seu GET em `/api/v1/{nome}`): `estadolote`, `formatomapeamento`, `estadomapeamento`, `estadolocalobservacao`, `escopoparametro`, `estadoparametro`, `referenciamargem`, `estadomargem`.
 
-Códigos novos: `FICHEIRO_GRANDE_DEMAIS`, `MAPEAMENTO_INVALIDO`, `MAPEAMENTO_EM_FALTA`, `MAPEAMENTO_DE_OUTRA_FONTE`, `CODIFICACAO_INVALIDA`, `LOTE_NAO_VALIDADO`, `LOTE_COM_ERROS`, `LOTE_NAO_ACEITE`, `LOTE_ACEITE`, `LOTE_REJEITADO`, `FONTE_DUPLICADA`, `FONTE_INVALIDA`, `MOTIVO_OBRIGATORIO`, `MARGEM_EM_FALTA`, `MARGEM_DE_OUTRA_REGIAO`, `MARGEM_DE_OUTRA_FONTE`, `PARAMETRO_EM_FALTA`, `GATE_NAO_CUMPRIDO`, `GEOJSON_INVALIDO`, `GEOJSON_SEM_POLIGONOS`, `SEM_COORDENADAS`, `COORDENADAS_INCOMPLETAS`. No relatório (por linha, com exemplos): `VALOR_NEGATIVO`, `ACIMA_DO_TETO`, `VALOR_ILEGIVEL`, `DATA_ILEGIVEL`, `DIA_INEXISTENTE`, `DIA_REPETIDO`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`, `ACUMULADO_DECRESCENTE`, `DIA_INCOMPLETO`, `ESTACAO_SEM_COORDENADAS`, `LOCAL_FORA_DE_ANGOLA`, `LOCAL_FORA_DA_PROVINCIA`, `LOCAIS_NO_MESMO_PONTO`, `ESTACAO_NOVA_POR_VALIDAR`, `SALTO_IMPROVAVEL`, `UNIDADE_SUSPEITA`, `LACUNAS`.
+Códigos novos: `FONTE_DUPLICADA`, `FONTE_INVALIDA`, `MOTIVO_OBRIGATORIO`, `MARGEM_EM_FALTA`, `MARGEM_DE_OUTRA_REGIAO`, `MARGEM_DE_OUTRA_FONTE`, `PARAMETRO_EM_FALTA`, `GATE_NAO_CUMPRIDO`, `GEOJSON_INVALIDO`, `GEOJSON_SEM_POLIGONOS`, `SEM_COORDENADAS`, `COORDENADAS_INCOMPLETAS`. No relatório (por linha, com exemplos): `VALOR_NEGATIVO`, `ACIMA_DO_TETO`, `VALOR_ILEGIVEL`, `DATA_ILEGIVEL`, `DIA_INEXISTENTE`, `DIA_REPETIDO`, `DIA_REPETIDO_COM_VALOR_DIFERENTE`, `ACUMULADO_DECRESCENTE`, `DIA_INCOMPLETO`, `ESTACAO_SEM_COORDENADAS`, `LOCAL_FORA_DE_ANGOLA`, `LOCAL_FORA_DA_PROVINCIA`, `LOCAIS_NO_MESMO_PONTO`, `ESTACAO_NOVA_POR_VALIDAR`, `SALTO_IMPROVAVEL`, `UNIDADE_SUSPEITA`, `LACUNAS`.
 
 ---
 
@@ -1936,7 +1916,6 @@ Propostas e apólices já emitidas não mudam (usam a fotografia das regras).
 - `GET /cobertura/zonas/{codigo}`: campo novo `recursosEmFalta[]` e `minimos.aceitaSoGrelha`:
 ```json
 "recursosEmFalta": [
-  { "codigo": "serie_estacao", "descricao": "Série diária de uma estação da NOSSA (um ficheiro de cada vez, por província).", "metodo": "POST", "endpoint": "/api/v1/ficheiros-dados", "desbloqueia": "EstacaoParcial" },
   { "codigo": "validar_estacao", "descricao": "Validar a estação importada (coordenadas e qualidade), com motivo.", "metodo": "PUT", "endpoint": "/api/v1/estacoes/{id}/estado", "desbloqueia": "EstacaoParcial" } ]
 ```
 
@@ -1981,7 +1960,6 @@ Fontes, papéis e licenças em `docs/dados/FONTES-DADOS.md`; requisitos em `docs
 ### Fontes
 - `POST /eventos/inamet/chuva`: campos novos opcionais `idExterno` (≤ 100), `observadoEm`, `temperaturaMinimaC`, `temperaturaMaximaC` (−30 a 60, mínima ≤ máxima). Mesmo `idExterno` e mesmo valor: 200 com `duplicado: true`; valor diferente: 409 `ID_EXTERNO_CONFLITO`. Resposta com `atrasoHoras` e `temperaturaGuardada`.
 - `GET /eventos/inamet/temperaturas/{estacaoId}?de=&ate=` (PodeVerCarteira).
-- `POST /fontes/chirps/importar?codigo=CHIRPS_PENTADAS` (PodeCarregarDados): corpo `observacao_v1` (gerado por `tools/extrair_chuva.py`, também offline com `--geotiff-dir`). Só `CHIRPS_PENTADAS` ou `CHIRPS`; outro código: 400.
 - `POST|GET /fontes/ggpen/indices` e `/fontes/ggpen/areas-agricolas` (POST: PodeCarregarDados; GET: PodeVerCarteira). NDVI entre −1 e 1, idempotente por `idExterno`, até 1000 itens, erros por item. Áreas: caixa dentro de Angola.
 - `POST /cotacoes`: se a província tem áreas agrícolas GGPEN e a parcela está fora, aviso `PARCELA_FORA_DE_AREA_AGRICOLA` (nunca bloqueia).
 - ERA5 (Open-Meteo): sem endpoint; o worker `WorkerFontesExternas` corre por omissão (sem chave; desliga-se com `FontesExternas:Era5Activo=false`), nunca em Testing. Host fixo, tempo limite, tentativas com recuo e limite de pedidos por ciclo. Em contingência, o evento fica no máximo `Preliminar`.
@@ -2001,31 +1979,14 @@ Fontes, papéis e licenças em `docs/dados/FONTES-DADOS.md`; requisitos em `docs
 
 ---
 
-## Importação por ficheiro (um de cada vez)
+## Fontes de dados (2026-12-20)
 
-Guia completo do ecrã, com exemplos de pedido e resposta: [`front/formulario-importacao.md`](front/formulario-importacao.md).
+Só leitura, `PodeVerCarteira` (Gestor e Operador). A API não recebe ficheiros de dados.
 
-| Método | Rota | Perfis | Notas |
-|---|---|---|---|
-| POST | `/ficheiros-dados` | Gestor, Operador (`PodeCarregarDados`) | multipart: `fonteId`, `provincia` (21 valores), `municipio`, `mapeamentoId`?, `latitude`?/`longitude`?, `licenca`? (`Restrito` por omissão), `ficheiro` (um só). 200 com a prévia; o lote fica `Validado` |
-| POST | `/lotes/{id}/aceitar` | Gestor, Operador | Campos novos na resposta: `trabalhoId` (avaliação de qualidade em segundo plano), `coberturaProvincia` (antes → agora) e `jaImportado` |
-| POST | `/lotes/{id}/rejeitar` | Gestor, Operador | `{ "motivo" }` |
-
-**Prévia (200):** `loteId`, `estadoLote`, `jaImportado`, `podeAceitar`, `expiraEm`, `formato` (`nossa_estacao_csv` \| `nossa_serie_csv` \| `mapeamento`), `fonteId`, `fonteCodigo`, `ficheiro` `{ nome, hash, linhas, tamanhoBytes, licenca }`, `periodo` `{ inicio, fim, dias }`, `local` `{ id, codigo, nome, provincia, municipio, latitude, longitude, criadoAgora, coordenadasAproximadas, origemCoordenadas, estado }`, `resumo` `{ linhas, validas, suspeitas, rejeitadas, emFalta, duplicadasIgnoradas, conflitosEmQuarentena, lacunas }`, `avisos`, `erros`, `coberturaProvincia` `{ provincia, provinciaNome, estadoActual, corTokenActual, estadoEstimado, corTokenEstimado, explicacao }`.
-
-**Regras:**
-- Um local por (província, município normalizado: sem acentos, maiúsculas, sem espaços a mais). Uma coluna de estação no ficheiro manda; o município do formulário fica como região.
-- Sem coordenadas usa-se o centroide da província, `origemCoordenadas = CentroideProvincia` e `coordenadasAproximadas = true`. Valor novo no enum `origemcoordenadas`: `CentroideProvincia`.
-- Coordenada fora da província: aviso `COORDENADA_FORA_DA_PROVINCIA` (não bloqueia).
-- O mesmo ficheiro (sha256) no mesmo local dá `jaImportado: true` e aceitar não tem efeito. Noutro local dá 409 `FICHEIRO_JA_IMPORTADO_NOUTRO_LOCAL`.
-- Dias sobrepostos com valores diferentes vão para a quarentena (`/qualidade/conflitos`) e contam em `conflitosEmQuarentena`.
-- A prévia expira em `Importacao:ExpiracaoPreviaHoras` (24); depois disso a aceitação dá 409 `PREVIA_EXPIRADA`.
-- Limites: `Importacao:MaxTamanhoMb` (5) e `Importacao:MaxLinhas` (50 000). Acima deles, 413 `FICHEIRO_DEMASIADO_GRANDE`. Os limites do Kestrel e do formulário neste endpoint ficam em 5 MB + 64 KB.
-- Auditoria: `PreverFicheiroDados`, `AceitarLote`, `RejeitarLote` (e `ValidarEstacaoFicheiro` quando o Gestor valida a estação na aceitação).
-
-**Códigos:** `PROVINCIA_INVALIDA`, `MUNICIPIO_OBRIGATORIO`, `FICHEIRO_EM_FALTA`, `FICHEIRO_UNICO`, `FICHEIRO_COM_FORMULAS`, `COORDENADAS_INCOMPLETAS`, `COORDENADAS_INVALIDAS`, `COORDENADAS_FORA_DE_ANGOLA`, `LICENCA_INVALIDA` (400); `FICHEIRO_DEMASIADO_GRANDE` (413); `FORMATO_NAO_RECONHECIDO` (422, com `errors.colunasEncontradas` e `errors.camposEsperados`); `FICHEIRO_JA_IMPORTADO_NOUTRO_LOCAL`, `LOTE_REJEITADO`, `PREVIA_EXPIRADA` (409).
-
-**Entrada em massa retirada do contrato:** `POST /lotes/pacote`, `GET /pacotes/{id}/resumo`, `POST /pacotes/{id}/aceitar` e `POST /observacoes/importar-massa` respondem 410 `IMPORTACAO_EM_MASSA_DESACTIVADA` e não aparecem no Swagger. Voltam só com `Importacao:EmMassaActiva=true`. Autenticação e perfil verificam-se antes (401/403).
+| Método | Rota | Notas |
+|---|---|---|
+| GET | `/dados/fontes` | `inamet[]` (estação, medida ou virtual, período, completude, última data, registos), `ggpn[]` (camada, versão, SHA-256, cobertura por província) e `externas[]` (CHIRPS e ERA5: papel, estado, última extracção) |
+| GET | `/dados/fontes/inamet-chirps?estacao=&cultura=` | Acumulado do período por ano nas duas fontes (mm), PE de cada uma, diferença e estado |
 
 ## Eventos e indemnizações do Anexo A.5 a A.7 (2026-12-19)
 

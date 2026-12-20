@@ -75,22 +75,13 @@ Em PowerShell, use `$env:DATABASE_URL` e `$env:Database__ApplyMigrationsOnStartu
 
 ## Fluxo dos dados de chuva
 
-### Carregar um CSV
-
-No menu do Gestor, em **Dados climáticos → Ficheiros**:
-
-1. Seleccione uma fonte elegível, província (código do catálogo), município e CSV.
-2. **Ver prévia** envia o ficheiro para `POST /api/v1/ficheiros-dados`. O backend valida formato, mapeamento, datas, unidades, duplicados e qualidade, e cria um lote pendente; ainda não publica observações.
-3. Reveja erros/avisos e escolha **Aceitar e gravar** ou **Rejeitar**. Só a aceitação publica as linhas válidas no pipeline comum de observações. Conflitos podem ficar em quarentena para revisão.
-4. O ficheiro original fica registado com hash e permissões de uso; a página lista os ficheiros recebidos, não os descarrega nem os interpreta como fonte em tempo real.
-
-Um CSV por envio, até aos limites mostrados pela API. Os formatos e a interpretação de coordenadas estão em [`docs/front/formulario-importacao.md`](docs/front/formulario-importacao.md). Ficheiros com coordenadas explícitas preservam o ponto da estação; sem elas, a aplicação pode usar uma célula/centroide aproximado, que não equivale a uma estação medida.
+Não há carregamento de ficheiros pela aplicação. As séries do INAMET estão em `data/INAMET` e a API importa-as no arranque; as camadas do GGPN estão em `Backend/dados`. O que existe, e para que serve, vê-se em **Dados climáticos → Fontes de dados** (`GET /api/v1/dados/fontes`).
 
 ### Fontes e actualização automática
 
-- **INAMET:** fonte de observações de estação; no estado actual recebe séries por importação. A seed deixa-a inactiva até existirem dados e validação. A plataforma pública agroclimática do INAMET cobre Huíla, Cunene e Namibe e divulga produtos/indicadores; não foi identificado um contrato público de API de precipitação para integração directa.
-- **GGPEN:** fonte de confirmação configurada no catálogo; a API local recebe dados pelo fluxo de ingestão, mas não consulta automaticamente um serviço GGPEN externo. Os serviços públicos encontrados descrevem produtos geoespaciais/vegetação e prestação de serviços, sem contrato público de API de precipitação.
-- **CHIRPS v3:** a ferramenta `tools/extrair_chuva.py` pode obter os rasters públicos oficiais e extrair séries nos locais configurados; o resultado segue para `POST /api/v1/fontes/chirps/importar`. É uma ingestão de grelha, não observação de estação nem endpoint de eventos.
+- **INAMET (principal):** 13 estações, importadas de `data/INAMET` no arranque da API. Só o INAMET decide o índice e o pagamento.
+- **GGPN (confirmação):** camadas de aptidão por cultura, NDVI, SPI-3 e % da normal, lidas de `Backend/dados`. Ver [`docs/DADOS_GGPN.md`](docs/DADOS_GGPN.md).
+- **CHIRPS (comparação histórica e contingência):** acumulados por célula em `Backend/dados`, gerados por `tools/chirps_celulas.py`. Nunca decide o pagamento.
 - **ERA5/Open-Meteo:** é a integração externa automática actualmente implementada. Quando `FontesExternas__Era5Activo=true`, o worker consulta a API Archive para os locais ligados a apólices activas, converte `precipitation_sum` diária em observações e as encaminha pelo pipeline da API. A disponibilidade e o uso permitido dependem do plano Open-Meteo configurado.
 
 Depois da ingestão, o worker de eventos avalia janelas de apólices com os dados gravados, respeitando papel, atribuição, completude e estado de qualidade. A ingestão de uma fonte não significa por si só que houve sinistro ou que uma apólice deve pagar. Estado, qualidade e fundamento da decisão são consultáveis em **Dados**, **Eventos** e na auditoria.
@@ -113,9 +104,9 @@ O código já permite comparar duas fontes por região e período. A comparaçã
 
 ## Documentação relacionada
 
-- [`docs/front/formulario-importacao.md`](docs/front/formulario-importacao.md) — formato e prévia de CSV.
+- [`docs/DADOS_GGPN.md`](docs/DADOS_GGPN.md) — camadas do GGPN, classes, aptidão e limitações.
 - [`docs/dados/FONTES-DADOS.md`](docs/dados/FONTES-DADOS.md) — papéis, qualidade e fontes.
-- [`docs/FECHO-DADOS.md`](docs/FECHO-DADOS.md) e [`docs/FECHO-IMPORTACAO.md`](docs/FECHO-IMPORTACAO.md) — decisões de implementação.
+- [`docs/FECHO-DADOS.md`](docs/FECHO-DADOS.md) — decisões de implementação.
 - [`tools/README.md`](tools/README.md) — planeamento e execução da extracção de séries.
 - [`Backend/README.md`](Backend/README.md) e [`front/frontend/README.md`](front/frontend/README.md) — instruções específicas dos componentes.
 

@@ -66,7 +66,7 @@ CHIRPS,v3.0-final,Estacao,INAMET-LUBANGO,-14.9177,13.4925,1760,2026-11-02T00:00:
 
 Há exemplos completos, com o resultado esperado, em `Backend/tests/CadeLabs.Tests/Contratos/`.
 
-**Envio:** `POST /observacoes/importar` com o ficheiro em multipart (campo `ficheiro`), `text/csv` ou `application/json`. Importar o mesmo ficheiro duas vezes não duplica nada. Para uma fonte com adaptador que vai buscar os dados (pull), use `POST /fontes/{id}/ingerir?localId&inicio&fim`.
+**Envio:** a API não recebe ficheiros. Uma fonte com adaptador que vai buscar os dados (pull) usa `POST /fontes/{id}/ingerir`; as séries do INAMET entram no arranque.
 
 **Uma mudança incompatível** (um campo novo obrigatório, outro significado, outra unidade) cria `observacao_v2`:
 
@@ -179,4 +179,3 @@ Erros possíveis:
 - `tools/extrair_chuva.py` tem de escrever o CSV v1 com `hashBruto` do ficheiro de origem.
 - Ainda não há endpoints para criar ou homologar uma `CalibracaoFonte`; hoje faz-se por seed ou BD.
 - Não há um limiar de divergência entre fontes no consenso. As diferenças só são reportadas, porque o limiar tem de viver em `ParametroActuarial` (P3a), que ainda não existe.
-- O onboarding de ficheiros de formato desconhecido (mapeamentos) é o P1d.

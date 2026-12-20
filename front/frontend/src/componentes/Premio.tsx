@@ -1,4 +1,5 @@
 /** Anexo A: decomposição do prémio, limites em mm e simulação histórica. Os mesmos blocos no simulador, na proposta e na apólice. */
+import { GraficoColunas } from './GraficoColunas'
 import type { AnoRisco, DecomposicaoPremio, LimiteApolice, RiscoResponse } from '../api/openapi-tipos'
 import { aoa, mm, percentagem } from '../dominio/formato'
 
@@ -48,8 +49,11 @@ export function HistoricoRisco({ r }: { r: RiscoResponse }) {
   return (
     <section className="risco-historico" aria-label="Simulação com os anos passados">
       <p className="risco-frase">{r.frase}</p>
-      <ol className="risco-anos">{anos.map((a) => <li key={a.ano} className={a.excluido ? 'excluido' : a.taxa ? 'pagou' : ''} title={titulo(a)}><i style={{ height: a.excluido ? '100%' : `${Math.min(100, (a.indicePct ?? 0) / 2)}%` }} /><span className="sr-only">{titulo(a)}</span></li>)}</ol>
-      <p className="secundario pequeno">Cada barra é uma campanha, de {anos[0]?.ano} a {anos[anos.length - 1]?.ano} (ano em que o período começa): a altura é a chuva em % da normal, e as barras a laranja são as que teriam pago.</p>
+      <GraficoColunas unidade="% da normal" altura={130} maximo={Math.max(200, ...anos.map((a) => a.indicePct ?? 0))} descricao={anos.map(titulo).join('; ')}
+        grupos={anos.map((a) => ({ chave: String(a.ano), titulo: titulo(a), colunas: [{ valor: a.excluido ? null : a.indicePct, classe: a.excluido ? '' : a.taxa ? 'pagou' : 'sem-pagamento' }] }))}
+        inicio={String(anos[0]?.ano ?? '')} fim={String(anos[anos.length - 1]?.ano ?? '')}
+        legenda={[['sem-pagamento', 'Ano sem pagamento'], ['pagou', 'Ano que teria pago'], ...(excluidos.length > 0 ? [['falta', 'Dados insuficientes'] as [string, string]] : [])]} />
+      <p className="secundario pequeno">Cada coluna é uma campanha (o ano é aquele em que o período começa).</p>
       {excluidos.length > 0 && <p className="secundario pequeno">{excluidos.join(', ')}: dados insuficientes, excluído{excluidos.length > 1 ? 's' : ''} das contas (a tracejado).</p>}
     </section>
   )
