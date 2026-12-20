@@ -5,7 +5,7 @@
  */
 import { http, type Opcoes } from './http'
 import { rota } from './caminhos'
-import { obterPagina, type Pagina } from './paginacao'
+import { obterPagina, TAMANHO_MAXIMO, type Pagina } from './paginacao'
 import type * as T from './openapi-tipos'
 import type { LimitesPiloto } from '../dominio/geometria'
 
@@ -13,6 +13,15 @@ type O = Pick<Opcoes, 'signal'>
 type Filtros = Record<string, string | number | boolean | null | undefined>
 const pagina = <I>(c: string, p: number, tamanho: number, filtros: Filtros = {}, o: O = {}) =>
   obterPagina<I>(c, { pagina: p, tamanho, filtros }, o)
+/** Todas as páginas de uma lista, para pesquisar no ecrã o que a API não sabe filtrar. */
+async function todas<I>(ler: (p: number, tamanho: number) => Promise<Pagina<I>>) {
+  const itens: I[] = []
+  for (let p = 1; ; p++) {
+    const r = await ler(p, TAMANHO_MAXIMO)
+    itens.push(...r.itens)
+    if (r.itens.length === 0 || itens.length >= r.total) return itens
+  }
+}
 
 export type { Pagina }
 
@@ -127,8 +136,12 @@ export const staff = {
   evento: (id: string, o: O = {}) => http.get<T.EventoSinistroResponse>(rota('/api/v1/eventos/{id}', { id }), o),
   evidenciaEvento: (id: string, o: O = {}) => http.get<T.EvidenciaEventoResponse>(rota('/api/v1/eventos/{id}/evidencia', { id }), o),
   reproduzirEvento: (id: string, o: O = {}) => http.get<T.RecalculoEventoResponse>(rota('/api/v1/eventos/{id}/reproduzir', { id }), o),
-  duplicados: (o: O = {}) => http.get<T.PedidoDuplicadoResponse[]>(rota('/api/v1/eventos/duplicados'), o),
-  riscoBase: (o: O = {}) => http.get<T.RiscoBaseResponse[]>(rota('/api/v1/eventos/risco-base'), o),
+  duplicados: (o: O = {}) => http.get<T.PedidoDuplicadoResponse[]>(rota('/api/v1/eventos/duplicados'), { ...o, query: { limit: 500 } }),
+  riscoBase: (o: O = {}) => http.get<T.RiscoBaseResponse[]>(rota('/api/v1/eventos/risco-base'), { ...o, query: { limit: 500 } }),
+  gerarEvento: (b: T.GerarEventoRequest) => http.post<T.EventoSinistroResponse>(rota('/api/v1/eventos/gerar'), b, { semRepeticao: true }),
+  /** Só as apólices activas e encerradas geram eventos. */
+  apolicesComEventos: async (o: O = {}) => (await Promise.all((['Activa', 'Encerrada'] satisfies T.EstadoApolice[]).map((estado) =>
+    todas((p, t) => pagina<T.ApoliceListaItemResponse>(rota('/api/v1/apolices'), p, t, { estado }, o))))).flat(),
   decidirEvento: (id: string, b: T.DecisaoEventoRequest) => http.post<T.EventoSinistroResponse>(rota('/api/v1/eventos/{id}/decisao', { id }), b, { semRepeticao: true }),
   missoes: (f: Filtros = {}, o: O = {}) => http.get<T.MissaoResponse[]>(rota('/api/v1/missoes'), { ...o, query: f }),
   criarMissao: (b: T.CriarMissaoRequest) => http.post<T.MissaoResponse>(rota('/api/v1/missoes'), b, { semRepeticao: true }),
@@ -140,6 +153,12 @@ export const staff = {
   auditoria: (limit = 100, o: O = {}) => http.get<T.RegistoAuditoriaResponse[]>(rota('/api/v1/auditoria'), { ...o, query: { limit } }),
   auditoriaSeguranca: (limit = 100, o: O = {}) => http.get<T.EventoSegurancaResponse[]>(rota('/api/v1/auditoria/seguranca'), { ...o, query: { limit } }),
   utilizadores: (p = 1, tamanho = 20, f: Filtros = {}, o: O = {}) => pagina<T.UtilizadorResponse>(rota('/api/v1/utilizadores'), p, tamanho, f, o),
+  /** Só a equipa da NOSSA (sem agricultores). A API filtra um perfil de cada vez, por isso junta os três. */
+  equipa: async (o: O = {}) => {
+    const perfis: T.PerfilUtilizador[] = ['Gestor', 'Operador', 'Inspector']
+    const listas = await Promise.all(perfis.map((perfil) => todas((p, t) => pagina<T.UtilizadorResponse>(rota('/api/v1/utilizadores'), p, t, { perfil }, o))))
+    return listas.flat().sort((a, b) => (a.nomeCompleto ?? '').localeCompare(b.nomeCompleto ?? '', 'pt'))
+  },
   criarUtilizador: (b: T.CriarUtilizadorRequest) => http.post<T.UtilizadorResponse>(rota('/api/v1/utilizadores'), b, { semRepeticao: true }),
   estadoUtilizador: (id: string, b: T.MudarEstadoUtilizadorRequest) => http.put<T.UtilizadorResponse>(rota('/api/v1/utilizadores/{id}/estado', { id }), b, { semRepeticao: true }),
   indemnizacoes: (o: O = {}) => http.get<T.IndemnizacaoListaResponse[]>(rota('/api/v1/indemnizacoes'), o),
@@ -151,16 +170,18 @@ export const dados = {
   inametChirps: (estacao: string, cultura: T.Cultura, o: O = {}) => http.get<T.InametChirpsResponse>(rota('/api/v1/dados/fontes/inamet-chirps'), { ...o, query: { estacao, cultura } }),
   coberturaResumo: (o: O = {}) => http.get<T.CoberturaResumoResponse>(rota('/api/v1/cobertura/resumo'), o),
   coberturaMapa: (o: O = {}) => http.get<T.MapaCoberturaResponse>(rota('/api/v1/cobertura/mapa'), { ...o, query: { nivel: 'provincia' } }),
+  ficheiros: (o: O = {}) => todas((p, t) => pagina<T.FicheiroDadosResumoResponse>(rota('/api/v1/ficheiros-dados'), p, t, {}, o)),
   qualidade: (o: O = {}) => http.get<T.QualidadeResumoResponse>(rota('/api/v1/qualidade/resumo'), o),
   quarentena: (o: O = {}) => http.get<T.LeituraQuarentenaResponse[]>(rota('/api/v1/eventos/inamet/quarentena'), o),
   decidirQuarentena: (id: string, b: T.DecisaoQuarentenaRequest) => http.post<void>(rota('/api/v1/eventos/inamet/quarentena/{id}/decisao', { id }), b, { semRepeticao: true }),
   conflitos: (estado?: string, o: O = {}) => http.get<T.ConflitoObservacaoResponse[]>(rota('/api/v1/qualidade/conflitos'), { ...o, query: { estado } }),
   resolverConflito: (id: string, b: T.ResolverConflitoRequest) => http.post<T.ConflitoObservacaoResponse>(rota('/api/v1/qualidade/conflitos/{id}/resolver', { id }), b, { semRepeticao: true }),
-  backtests: (p = 1, tamanho = 20, o: O = {}) => pagina<T.TrabalhoResponse>(rota('/api/v1/backtest'), p, tamanho, {}, o),
-  calibracoes: (p = 1, tamanho = 20, o: O = {}) => pagina<T.TrabalhoResponse>(rota('/api/v1/calibracao'), p, tamanho, {}, o),
+  backtests: (o: O = {}) => todas((p, t) => pagina<T.TrabalhoResponse>(rota('/api/v1/backtest'), p, t, {}, o)),
+  calibracoes: (o: O = {}) => todas((p, t) => pagina<T.TrabalhoResponse>(rota('/api/v1/calibracao'), p, t, {}, o)),
   executarBacktest: (b: T.BacktestRequest) => http.post<T.TrabalhoResponse>(rota('/api/v1/backtest'), b, { semRepeticao: true }),
   executarCalibracao: (b: T.CalibracaoRequest) => http.post<T.TrabalhoResponse>(rota('/api/v1/calibracao/executar'), b, { semRepeticao: true }),
   fontes: (o: O = {}) => http.get<T.FonteResponse[]>(rota('/api/v1/fontes'), o),
+  criarFonte: (b: T.CriarFonteRequest) => http.post<T.FonteResponse>(rota('/api/v1/fontes'), b, { semRepeticao: true }),
   compararFontes: (id: string, filtros: { contra: string; regiao: T.RegiaoClimatica; inicio: string; fim: string }, o: O = {}) =>
     http.get<T.ComparacaoFontesResponse>(rota('/api/v1/fontes/{id}/comparacao', { id }), { ...o, query: filtros }),
   estacoes: (o: O = {}) => http.get<T.EstacaoResponse[]>(rota('/api/v1/estacoes'), o),

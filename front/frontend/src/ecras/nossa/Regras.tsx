@@ -6,9 +6,12 @@ import { usePedido } from '../../hooks/usePedido'
 import { Conteudo, Vazio } from '../../componentes/Estados'
 import { temPermissao, useSessao } from '../../estado/sessao'
 import { dadosMudaram } from '../../estado/dados'
+import { contemTexto } from '../../dominio/busca'
+import { ListaFiltrada, opcoesDe } from './comum'
 import { aoa, Bloco, Cabecalho, Campos, data, dataHora, Etiqueta, EtiquetaIlustrativa, mensagemDeErro, Metricas, numero, Separadores } from '../kit'
 
 const ESTADOS: EstadoParametro[] = ['Ilustrativo', 'Provisorio', 'Calibrado', 'Oficial']
+const NOME_ESTADO: Record<EstadoParametro, string> = { Ilustrativo: 'Ilustrativo', Provisorio: 'Provisório', Calibrado: 'Calibrado', Oficial: 'Oficial' }
 const ORIGENS: OrigemParametro[] = ['NOSSA', 'INAMET', 'Backtest', 'Literatura', 'EquipaCadeLabs']
 
 export function RegrasAprovacoes() {
@@ -22,27 +25,37 @@ export function RegrasAprovacoes() {
 }
 
 function Parametros() {
+  const [texto, setTexto] = useState('')
   const [estado, setEstado] = useState('')
+  const [origem, setOrigem] = useState('')
+  const [escopo, setEscopo] = useState('')
   const resumo = usePedido((s) => regras.pendentesResumo({ signal: s }), [])
-  const lista = usePedido((s) => regras.parametros({ estado: estado || undefined }, { signal: s }), [estado])
+  const lista = usePedido((s) => regras.parametros({}, { signal: s }), [])
   const [aberto, setAberto] = useState('')
   return <>
     <Conteudo pedido={resumo}>{(r) => <Metricas itens={[
-      { rotulo: 'Por oficializar', valor: numero(r.total ?? 0), nota: Object.entries(r.porEstado ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ') },
-      { rotulo: 'Sem justificação', valor: numero(r.semJustificacao ?? 0) },
-      { rotulo: 'Sem fonte', valor: numero(r.semFonte ?? 0) },
+      { rotulo: 'Por oficializar', icone: 'prancheta', tom: 'ambar', valor: numero(r.total ?? 0), nota: Object.entries(r.porEstado ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ') },
+      { rotulo: 'Sem justificação', icone: 'mensagem', tom: 'coral', valor: numero(r.semJustificacao ?? 0) },
+      { rotulo: 'Sem fonte', icone: 'documento', tom: 'violeta', valor: numero(r.semFonte ?? 0) },
     ]} />}</Conteudo>
     <Bloco>
-      <Cabecalho kicker="PARÂMETROS" titulo="Parâmetros actuariais" accoes={<label className="campo"><span>Estado</span><select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="">Todos</option>{ESTADOS.map((x) => <option key={x}>{x}</option>)}</select></label>}>
+      <Cabecalho kicker="PARÂMETROS" titulo="Parâmetros actuariais">
         Sem valores por omissão: cada parâmetro tem origem, justificação e estado. Os que estão em Ilustrativo levam a etiqueta “valores ilustrativos”.
       </Cabecalho>
-      <Conteudo pedido={lista} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem parâmetros neste estado" /> : null}>
-        {(l) => <div className="pilha">{l.map((p) => <article key={p.id} className="bloco">
+      <Conteudo pedido={lista} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem parâmetros" /> : null}>
+        {(l) => <ListaFiltrada rotulo="Pesquisar por código, descrição, fonte ou justificação" texto={texto} onTexto={setTexto} total={l.length} singular="parâmetro" pluralNome="parâmetros"
+          filtros={[
+            { nome: 'Filtrar por estado', todos: 'Todos os estados', valor: estado, opcoes: ESTADOS.map((x) => ({ valor: x, nome: NOME_ESTADO[x] })), onMudar: setEstado },
+            { nome: 'Filtrar por origem', todos: 'Todas as origens', valor: origem, opcoes: opcoesDe(l.map((p) => p.origemTipo)), onMudar: setOrigem },
+            { nome: 'Filtrar por âmbito', todos: 'Todos os âmbitos', valor: escopo, opcoes: opcoesDe(l.map((p) => p.escopo)), onMudar: setEscopo },
+          ]}
+          itens={l.filter((p) => (!estado || p.estado === estado) && (!origem || p.origemTipo === origem) && (!escopo || p.escopo === escopo)
+            && contemTexto(texto, [p.codigo, p.codigo?.replaceAll('_', ' '), p.descricao, p.origem, p.justificacao, p.escopoId]))}>{(visiveis) => <div className="pilha">{visiveis.map((p) => <article key={p.id} className="bloco">
           <Cabecalho kicker={p.codigo ?? undefined} titulo={`${numero(p.valor ?? 0)} ${p.unidade ?? ''}`} accoes={<span className="linha"><Etiqueta estado={p.estado} /><EtiquetaIlustrativa estado={p.estado} /></span>}>{p.descricao} · {p.escopo}{p.escopoId ? ` ${p.escopoId}` : ''} · v{p.versao}</Cabecalho>
           <Campos itens={[['Origem', `${p.origemTipo ?? '—'}${p.origem ? ` · ${p.origem}` : ''}`], ['Justificação', p.justificacao ?? 'Em falta'], ['Válido', `${data(p.validoDe)}${p.validoAte ? ` a ${data(p.validoAte)}` : ''}`], ['Aprovado por', p.aprovadoPor ?? '—']]} />
           <button className="botao-texto" onClick={() => setAberto(aberto === p.codigo ? '' : p.codigo!)}>{aberto === p.codigo ? 'Fechar' : 'Versões e alterar'}</button>
           {aberto === p.codigo && <ParametroDetalhe p={p} onMudou={() => { lista.recarregar(); resumo.recarregar() }} />}
-        </article>)}</div>}
+        </article>)}</div>}</ListaFiltrada>}
       </Conteudo>
     </Bloco>
   </>
@@ -88,7 +101,7 @@ function VersoesProduto() {
   return <Conteudo pedido={produtos} vazio={(l) => l.length === 0 ? <Vazio titulo="Sem produtos activos" /> : null}>{(l) => <div className="pilha-g">
     <label className="campo"><span>Produto</span><select value={escolhido?.id ?? ''} onChange={(e) => setId(e.target.value)}>{l.map((p) => <option key={p.id} value={p.id}>{p.nome} · v{p.versao}</option>)}</select></label>
     {escolhido && <>
-      <HistoricoProduto p={escolhido} />
+      <HistoricoProduto key={`historico-${escolhido.id}`} p={escolhido} />
       {temPermissao(s, 'PodeConfigurar') && <NovaVersao key={escolhido.id} p={escolhido} onPublicada={produtos.recarregar} />}
     </>}
   </div>}</Conteudo>
@@ -96,11 +109,15 @@ function VersoesProduto() {
 
 function HistoricoProduto({ p }: { p: ProdutoResponse }) {
   const v = usePedido((sig) => regras.versoes(p.produtoRaizId ?? p.id!, { signal: sig }), [p.id])
+  const [texto, setTexto] = useState('')
+  const [autor, setAutor] = useState('')
   return <Bloco>
     <Cabecalho kicker="HISTÓRICO" titulo={`${p.nome}: versões`} />
-    <Conteudo pedido={v}>{(l) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Versão</th><th className="num">Aprovação automática até</th><th>Motivo</th><th>Por</th></tr></thead><tbody>
-      {l.map((x) => <tr key={x.id}><td>v{x.versao}{x.activo && ' (activa)'}</td><td className="num">{aoa(x.limiteAutorizacaoAutomatica ?? 0, { casas: false })}</td><td>{x.motivoAlteracao}</td><td>{x.criadoPor}<br /><small className="secundario">{dataHora(x.criadoEm)}</small></td></tr>)}
-    </tbody></table></div>}</Conteudo>
+    <Conteudo pedido={v}>{(l) => <ListaFiltrada rotulo="Pesquisar por versão, motivo ou autor" texto={texto} onTexto={setTexto} total={l.length} singular="versão" pluralNome="versões"
+      filtros={[{ nome: 'Filtrar por autor', todos: 'Todos os autores', valor: autor, opcoes: opcoesDe(l.map((x) => x.criadoPor)), onMudar: setAutor }]}
+      itens={l.filter((x) => (!autor || x.criadoPor === autor) && contemTexto(texto, [`v${x.versao}`, x.motivoAlteracao, x.criadoPor]))}>{(visiveis) => <div className="tabela-rolar"><table className="tabela"><thead><tr><th>Versão</th><th className="num">Aprovação automática até</th><th>Motivo</th><th>Por</th></tr></thead><tbody>
+      {visiveis.map((x) => <tr key={x.id}><td>v{x.versao}{x.activo && ' (activa)'}</td><td className="num">{aoa(x.limiteAutorizacaoAutomatica ?? 0, { casas: false })}</td><td>{x.motivoAlteracao}</td><td>{x.criadoPor}<br /><small className="secundario">{dataHora(x.criadoEm)}</small></td></tr>)}
+    </tbody></table></div>}</ListaFiltrada>}</Conteudo>
   </Bloco>
 }
 

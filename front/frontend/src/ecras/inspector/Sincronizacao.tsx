@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { campo } from '../../api/servicos'
 import { comCopia } from '../../campo/copiaLocal'
+import { etapasDaMissao } from '../../campo/etapas'
 import { filaCampo, ROTULO_OPERACAO, type ItemFila } from '../../campo/fila'
 import { DialogoConfirmar } from '../../componentes/Dialogo'
 import { Conteudo } from '../../componentes/Estados'
@@ -10,7 +11,7 @@ import { Icone } from '../../componentes/Icone'
 import { dadosMudaram } from '../../estado/dados'
 import { usePedido } from '../../hooks/usePedido'
 import { Campos, dataHora, numero, plural } from '../kit'
-import { CabecaMissao, Progresso, rotaMissao, Selo, ultimaMissao, useFila, useOnline } from './comum'
+import { CabecaMissao, operacoesValidas, Progresso, rotaMissao, Selo, ultimaMissao, useFila, useOnline } from './comum'
 
 const tamanho = (b: number) => (b >= 1024 * 1024 ? `${numero(Math.round(b / 104857.6) / 10)} MB` : `${numero(Math.ceil(b / 1024))} KB`)
 
@@ -66,11 +67,11 @@ export function Sincronizacao() {
         ['Operações confirmadas', `${numero(x.operacoesConcluidas ?? 0)} de ${numero(x.operacoesRegistadas ?? 0)}`], ['Última operação', dataHora(x.ultimaOperacao)],
         ['Reenvio sem duplicar durante', plural(x.idempotenciaDias ?? 0, 'dia', 'dias')]]} /></details>}</Conteudo>
       <footer className="inspector-rodape">
-        <button type="button" className="botao botao-sec" onClick={() => navegar(id ? rotaMissao(id, 'complementos') : '/inspector')}><Icone nome="voltar" /> Voltar</button>
+        <button type="button" className="botao botao-sec" onClick={() => navegar(id ? rotaMissao(id, 'continuar') : '/inspector/missoes')}><Icone nome="voltar" /> Voltar</button>
         <button type="button" className="botao" disabled={!online || ocupado} onClick={() => void sincronizar()}>{ocupado ? 'A sincronizar…' : 'Sincronizar agora'} <Icone nome="actualizar" /></button>
       </footer>
     </section>
-    {missao.dados && <Progresso missao={missao.dados} />}
+    {missao.dados && <Progresso missaoId={missao.dados.id!} etapas={etapasDaMissao(missao.dados, operacoesValidas(fila, missao.dados.id))} />}
     <DialogoConfirmar aberto={!!descartar} titulo="Descartar este envio?" confirmar="Descartar" perigo onCancelar={() => setDescartar(null)} onConfirmar={() => { if (descartar) void filaCampo.descartar(descartar.id); setDescartar(null) }}>
       <p>O que registou não chega à NOSSA e não pode ser recuperado.</p>
     </DialogoConfirmar>

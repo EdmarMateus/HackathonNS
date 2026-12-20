@@ -20,7 +20,7 @@ function saudacao(nome: string) {
   return `${h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite'}${primeiro ? `, ${primeiro}` : ''}`
 }
 
-type Linha = { id: string; chave: string; passo: string; titulo: string; nota: string; dia?: string | null; tom: 'folha' | 'milho' | 'chuva' | 'laterite'; estado: string }
+type Linha = { id: string; chave: string; titulo: string; nota: string; dia?: string | null; tom: 'folha' | 'milho' | 'chuva' | 'laterite'; estado: string }
 
 /** Tarefas do servidor mais as visitas à espera do agricultor (que não são tarefa do inspector, mas estão na agenda). */
 function agenda(x: InspectorInicioResponse): Linha[] {
@@ -28,20 +28,16 @@ function agenda(x: InspectorInicioResponse): Linha[] {
   const linhas: Linha[] = (x.proximasTarefas ?? []).map((t) => {
     const m = x.atribuidas?.find((a) => a.id === t.missaoId)
     const base = { id: t.missaoId!, chave: `${t.missaoId}-tarefa` }
-    if (!m) return { ...base, passo: 'complementos', titulo: `Complementar relatório ${t.referencia ?? ''}`, nota: [t.fazendaNome, t.prazo && `Prazo: ${data(t.prazo)}`].filter(Boolean).join(' · '), dia: t.prazo, tom: 'chuva', estado: 'Complemento' }
+    if (!m) return { ...base, titulo: `Complementar relatório ${t.referencia ?? ''}`, nota: [t.fazendaNome, t.prazo && `Prazo: ${data(t.prazo)}`].filter(Boolean).join(' · '), dia: t.prazo, tom: 'chuva', estado: 'Complemento' }
     const atraso = !!t.prazo && t.prazo < hoje
     const visita = m.dataProposta
-    return { ...base, passo: passoDaTarefa(t.tarefa ?? ''), titulo: visita ? `Visita · ${m.fazendaNome ?? ''}` : t.tarefa ?? '', dia: visita ?? t.prazo,
+    return { ...base, titulo: visita ? `Visita · ${m.fazendaNome ?? ''}` : t.tarefa ?? '', dia: visita ?? t.prazo,
       nota: [visita ? t.tarefa : m.fazendaNome, m.provincia, visita ? hora(visita) : t.prazo && `Prazo: ${data(t.prazo)}`].filter(Boolean).join(' · '),
       tom: atraso ? 'laterite' : m.estadoVisita === 'Confirmada' ? 'folha' : 'milho', estado: atraso ? 'Em atraso' : m.estadoVisita === 'Confirmada' ? 'Confirmada' : 'Por tratar' }
   })
   for (const m of x.atribuidas ?? []) if (m.estadoVisita === 'Proposta' && !linhas.some((l) => l.id === m.id))
-    linhas.push({ id: m.id!, chave: `${m.id}-visita`, passo: 'detalhe', titulo: `Visita · ${m.fazendaNome ?? ''}`, nota: [m.provincia, m.dataProposta && hora(m.dataProposta)].filter(Boolean).join(' · '), dia: m.dataProposta, tom: 'milho', estado: 'Por confirmar' })
+    linhas.push({ id: m.id!, chave: `${m.id}-visita`, titulo: `Visita · ${m.fazendaNome ?? ''}`, nota: [m.provincia, m.dataProposta && hora(m.dataProposta)].filter(Boolean).join(' · '), dia: m.dataProposta, tom: 'milho', estado: 'Por confirmar' })
   return linhas.sort((a, b) => (a.dia ?? '9').localeCompare(b.dia ?? '9'))
-}
-
-function passoDaTarefa(t: string) {
-  return /Preparar/.test(t) ? 'preparacao' : /check-in/.test(t) ? 'visita' : /relatório/.test(t) ? 'relatorio' : 'detalhe'
 }
 
 export function Inicio() {
@@ -71,11 +67,11 @@ export function Inicio() {
         {fila.length > 0 ? <Link to="/inspector/sincronizacao"><Selo tom="milho">{plural(fila.length, 'envio por fazer', 'envios por fazer')}</Selo></Link> : (x.rascunhosPorEnviar ?? 0) > 0 ? <Selo tom="milho">Por enviar</Selo> : <small>Nada por enviar</small>}
       </Bloco>
       <section className="bloco inspector-agenda-bloco">
-        <div className="inspector-agenda-cabeca"><h2>{tudo ? 'Todas as missões' : 'Próximas tarefas'}</h2>{(x.atribuidas?.length ?? 0) > 0 && <button type="button" className="botao-texto" onClick={() => setTudo(!tudo)}>{tudo ? 'Ver tarefas' : 'Ver agenda'}</button>}</div>
+        <div className="inspector-agenda-cabeca"><h2>{tudo ? 'Todas as missões' : 'Próximas tarefas'}</h2>{(x.atribuidas?.length ?? 0) > 1 && <Link className="botao" to="/inspector/missoes">Escolher missão</Link>}{(x.atribuidas?.length ?? 0) > 0 && <button type="button" className="botao-texto" onClick={() => setTudo(!tudo)}>{tudo ? 'Ver tarefas' : 'Ver agenda'}</button>}</div>
         {tudo
-          ? <ul className="inspector-agenda-lista">{x.atribuidas!.map((m) => <li key={m.id}><Link to={rotaMissao(m.id!)}><DiaMes iso={m.dataProposta ?? m.dataLimite} tom={m.prioritaria ? 'milho' : 'folha'} /><span><strong>{m.referencia} · {m.fazendaNome}</strong><small>{[m.parcelaNome, m.provincia, `Prazo: ${data(m.dataLimite)}`].filter(Boolean).join(' · ')}</small></span><Etiqueta estado={m.estado} nome={m.estado === 'EmCurso' ? 'Em curso' : 'Atribuída'} /></Link></li>)}</ul>
+          ? <ul className="inspector-agenda-lista">{x.atribuidas!.map((m) => <li key={m.id}><Link to={rotaMissao(m.id!, 'continuar')}><DiaMes iso={m.dataProposta ?? m.dataLimite} tom={m.prioritaria ? 'milho' : 'folha'} /><span><strong>{m.referencia} · {m.fazendaNome}</strong><small>{[m.parcelaNome, m.provincia, `Prazo: ${data(m.dataLimite)}`].filter(Boolean).join(' · ')}</small></span><Etiqueta estado={m.estado} nome={m.estado === 'EmCurso' ? 'Em curso' : 'Atribuída'} /></Link></li>)}</ul>
           : linhas.length
-            ? <ul className="inspector-agenda-lista">{linhas.slice(0, 6).map((l) => <li key={l.chave}><Link to={rotaMissao(l.id, l.passo)}><DiaMes iso={l.dia} tom={l.tom === 'milho' || l.tom === 'laterite' ? 'milho' : 'folha'} /><span><strong>{l.titulo}</strong><small>{l.nota}</small></span><Selo tom={l.tom}>{l.estado}</Selo></Link></li>)}</ul>
+            ? <ul className="inspector-agenda-lista">{linhas.slice(0, 6).map((l) => <li key={l.chave}><Link to={rotaMissao(l.id, 'continuar')}><DiaMes iso={l.dia} tom={l.tom === 'milho' || l.tom === 'laterite' ? 'milho' : 'folha'} /><span><strong>{l.titulo}</strong><small>{l.nota}</small></span><Selo tom={l.tom}>{l.estado}</Selo></Link></li>)}</ul>
             : <Vazio titulo="Sem tarefas por tratar">Quando a NOSSA lhe atribuir uma missão, aparece aqui e nas notificações.</Vazio>}
       </section>
     </div>
