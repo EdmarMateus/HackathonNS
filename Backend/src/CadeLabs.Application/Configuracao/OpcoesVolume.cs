@@ -27,18 +27,11 @@ public class OpcoesTrabalhos
         TimeSpan.FromSeconds(TempoLimiteSegundosPorTipo.TryGetValue(tipo, out var s) && s > 0 ? s : TempoLimiteSegundos);
 }
 
-/// <summary>Secção "Uploads". Limites de tamanho, zip e pedidos.</summary>
+/// <summary>Secção "Uploads". Limites de tamanho e de pedidos.</summary>
 public class OpcoesUploads
 {
     public long MaxBytes { get; set; } = 100L * 1024 * 1024;
-    public int MaxFicheirosZip { get; set; } = 200;
-    /// <summary>Soma do que se lê ao descomprimir (contado ao ler, nunca pelo que o zip declara).</summary>
-    public long MaxBytesDescomprimidos { get; set; } = 1024L * 1024 * 1024;
-    /// <summary>Razão máxima descomprimido/comprimido por entrada (zip bomb).</summary>
-    public int MaxRazaoCompressao { get; set; } = 100;
     public int MaxComprimentoNome { get; set; } = 120;
-    /// <summary>Uso de um ficheiro quando quem o envia não diz nada: na dúvida, não sai em exportações.</summary>
-    public UsoPermitido UsoPermitidoPorDefeito { get; set; } = UsoPermitido.Restrito;
     /// <summary>Pedidos de upload por minuto, por actor e IP.</summary>
     public int PedidosPorMinuto { get; set; } = 20;
 }

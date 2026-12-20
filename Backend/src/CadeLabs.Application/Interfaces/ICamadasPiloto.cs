@@ -26,6 +26,10 @@ public interface ICamadasPiloto
 {
     /// <summary>Versão da série mensal CHIRPS por célula de 0,05°.</summary>
     string VersaoChirps { get; }
+    /// <summary>Primeiro e último ano da série mensal CHIRPS.</summary>
+    (int Inicio, int Fim) AnosChirps { get; }
+    /// <summary>Camadas entregues pelo GGPN: versão, ficheiros de origem e cobertura.</summary>
+    IReadOnlyList<DTOs.Response.CamadaGgpnResponse> CamadasGgpn { get; }
     /// <summary>Chuva do mês (mm) na célula que contém o ponto; nulo se o mês faltar.</summary>
     decimal? ChuvaMensal(double latitude, double longitude, int ano, int mes);
     double? Altitude(double latitude, double longitude);

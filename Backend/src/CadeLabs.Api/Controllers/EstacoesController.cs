@@ -30,27 +30,6 @@ public class EstacoesController(IEstacaoService service) : ControllerBase
         Guid id, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, CancellationToken ct) =>
         Ok(await service.ListObservacoesAsync(id, de, ate, ct));
 
-    /// <summary>
-    /// Importa a lista real de estações (NOSSA/INAMET). Corpo text/csv com o cabeçalho de docs/estacoes-template.csv,
-    /// ou JSON { "csv": "..." }. Upsert pelo código.
-    /// </summary>
-    [Authorize(Policy = Politicas.PodeCarregarDados)]
-    [EnableRateLimiting(Politicas.LimiteUploads)]
-    [HttpPost("importar")]
-    [Consumes("text/csv", "text/plain", "application/json")]
-    public async Task<ActionResult<ImportacaoEstacoesResponse>> Importar(CancellationToken ct)
-    {
-        using var leitor = new StreamReader(Request.Body, Encoding.UTF8);
-        var corpo = await leitor.ReadToEndAsync(ct);
-        if (Request.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            try { corpo = JsonDocument.Parse(corpo).RootElement.GetProperty("csv").GetString() ?? ""; }
-            catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
-            { throw new DomainException("Envie { \"csv\": \"codigo,nome,provincia,latitude,longitude,fonte\\n...\" } ou o CSV com Content-Type text/csv."); }
-        }
-        return Ok(await service.ImportarCsvAsync(corpo, ct));
-    }
-
     // P1f (noite): estações dos pacotes da NOSSA (locais de observação do tipo Estação). As rotas acima são as estações das apólices.
 
     /// <summary>Estações da NOSSA, filtradas por província e estado (PorValidar, Validado, Suspensa, Fundida).</summary>

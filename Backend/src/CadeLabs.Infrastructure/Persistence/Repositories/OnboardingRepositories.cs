@@ -5,46 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CadeLabs.Infrastructure.Persistence.Repositories;
 
-public class LoteImportacaoRepository(AppDbContext context) : ILoteImportacaoRepository
-{
-    public Task<LoteImportacao?> GetByIdAsync(Guid id, CancellationToken ct) =>
-        context.LotesImportacao.FirstOrDefaultAsync(l => l.Id == id, ct);
-
-    public Task<LoteImportacao?> GetByFonteEHashAsync(Guid fonteDadosId, string hashSha256, CancellationToken ct) =>
-        context.LotesImportacao.FirstOrDefaultAsync(l => l.FonteDadosId == fonteDadosId && l.HashSha256 == hashSha256, ct);
-
-    public async Task<IReadOnlyList<LoteImportacao>> ListAsync(Guid? fonteDadosId, CancellationToken ct) =>
-        await context.LotesImportacao.AsNoTracking()
-            .Where(l => fonteDadosId == null || l.FonteDadosId == fonteDadosId)
-            .OrderByDescending(l => l.RecebidoEm).ToListAsync(ct);
-
-    public async Task AddAsync(LoteImportacao lote, CancellationToken ct) => await context.LotesImportacao.AddAsync(lote, ct);
-}
-
-public class LotePacoteRepository(AppDbContext context) : ILotePacoteRepository
-{
-    public Task<LotePacote?> GetByIdAsync(Guid id, CancellationToken ct) => context.LotesPacote.FirstOrDefaultAsync(p => p.Id == id, ct);
-
-    public Task<LotePacote?> GetByFonteEHashAsync(Guid fonteDadosId, string hashSha256, CancellationToken ct) =>
-        context.LotesPacote.FirstOrDefaultAsync(p => p.FonteDadosId == fonteDadosId && p.HashSha256 == hashSha256, ct);
-
-    public async Task AddAsync(LotePacote pacote, CancellationToken ct) => await context.LotesPacote.AddAsync(pacote, ct);
-}
-
-public class MapeamentoFonteRepository(AppDbContext context) : IMapeamentoFonteRepository
-{
-    public Task<MapeamentoFonte?> GetByIdAsync(Guid id, CancellationToken ct) =>
-        context.MapeamentosFonte.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
-
-    public async Task<int> UltimaVersaoAsync(Guid fonteDadosId, CancellationToken ct) =>
-        await context.MapeamentosFonte.Where(m => m.FonteDadosId == fonteDadosId).MaxAsync(m => (int?)m.Versao, ct) ?? 0;
-
-    public async Task<IReadOnlyList<MapeamentoFonte>> ListByFonteAsync(Guid fonteDadosId, CancellationToken ct) =>
-        await context.MapeamentosFonte.AsNoTracking().Where(m => m.FonteDadosId == fonteDadosId).OrderBy(m => m.Versao).ToListAsync(ct);
-
-    public async Task AddAsync(MapeamentoFonte mapeamento, CancellationToken ct) => await context.MapeamentosFonte.AddAsync(mapeamento, ct);
-}
-
 public class ParametroActuarialRepository(AppDbContext context) : IParametroActuarialRepository
 {
     public Task<ParametroActuarial?> GetByCodigoAsync(string codigo, CancellationToken ct) =>

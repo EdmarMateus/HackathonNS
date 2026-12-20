@@ -25,69 +25,11 @@ public static class ZipsTeste
         return ms.ToArray();
     }
 
-    /// <summary>Zip pequeno que descomprime em <paramref name="mb"/> MB de zeros (razão > 1000).</summary>
-    public static byte[] Bomba(int mb = 20) => Zip(("dados.csv", new byte[mb * 1024 * 1024]));
-
     public static byte[] Xlsx() => Zip(("[Content_Types].xml", "<Types/>"u8.ToArray()), ("xl/workbook.xml", "<workbook/>"u8.ToArray()));
 }
 
 public class VerificacaoUploadTests
 {
-    private static readonly OpcoesUploads Opcoes = new() { MaxFicheirosZip = 5, MaxBytesDescomprimidos = 50 * 1024 * 1024, MaxRazaoCompressao = 100 };
-
-    [Fact]
-    public async Task ZipBomba_ERecusadaPelaRazaoDeCompressao_ContadaAoLer()
-    {
-        var e = await Assert.ThrowsAsync<ValidacaoException>(() => VerificacaoUpload.PercorrerZipAsync(new MemoryStream(ZipsTeste.Bomba()), Opcoes, null, default));
-        Assert.Equal("ZIP_BOMBA", e.Codigo);
-    }
-
-    [Fact]
-    public async Task ZipComTotalDescomprimidoAcimaDoLimite_ERecusado()
-    {
-        // Cada entrada respeita a razão (dados pouco compressíveis), mas a soma passa o limite.
-        var aleatorio = new byte[3 * 1024 * 1024];
-        new Random(7).NextBytes(aleatorio);
-        var zip = ZipsTeste.Zip(("a.csv", aleatorio), ("b.csv", aleatorio));
-        var e = await Assert.ThrowsAsync<ValidacaoException>(() =>
-            VerificacaoUpload.PercorrerZipAsync(new MemoryStream(zip), new OpcoesUploads { MaxBytesDescomprimidos = 4 * 1024 * 1024 }, null, default));
-        Assert.Equal("ZIP_GRANDE_DEMAIS", e.Codigo);
-    }
-
-    [Theory]
-    [InlineData("../../etc/passwd")]
-    [InlineData("pasta/../../fora.csv")]
-    [InlineData("/abs/olut.csv")]
-    [InlineData("C:/Windows/x.csv")]
-    [InlineData("..\\..\\x.csv")]
-    public async Task ZipComCaminhoParaFora_ERecusado(string nome)
-    {
-        var zip = ZipsTeste.Zip(("ok.csv", "a,b\n1,2\n"u8.ToArray()), (nome, "a,b\n"u8.ToArray()));
-        var e = await Assert.ThrowsAsync<ValidacaoException>(() => VerificacaoUpload.PercorrerZipAsync(new MemoryStream(zip), Opcoes, null, default));
-        Assert.Equal("ZIP_CAMINHO_INVALIDO", e.Codigo);
-    }
-
-    [Fact]
-    public async Task ZipDentroDeZip_EDemasiadosFicheiros_SaoRecusados()
-    {
-        var aninhado = ZipsTeste.Zip(("interior.zip", ZipsTeste.Zip(("a.csv", "a\n"u8.ToArray()))));
-        Assert.Equal("ZIP_ANINHADO",
-            (await Assert.ThrowsAsync<ValidacaoException>(() => VerificacaoUpload.PercorrerZipAsync(new MemoryStream(aninhado), Opcoes, null, default))).Codigo);
-
-        var muitos = ZipsTeste.Zip(Enumerable.Range(1, 6).Select(i => ($"f{i}.csv", "a,b\n"u8.ToArray())).ToArray());
-        Assert.Equal("ZIP_DEMASIADOS_FICHEIROS",
-            (await Assert.ThrowsAsync<ValidacaoException>(() => VerificacaoUpload.PercorrerZipAsync(new MemoryStream(muitos), Opcoes, null, default))).Codigo);
-    }
-
-    [Fact]
-    public async Task ZipValido_DevolveAsEntradasComAPastaENomeSaneado_EIgnoraLixoDoMacOS()
-    {
-        var zip = ZipsTeste.Zip(("Huila/Mapunda.csv", "a,b\n1,2\n"u8.ToArray()), ("__MACOSX/Huila/._Mapunda.csv", [0, 1, 2]));
-        var lista = await VerificacaoUpload.PercorrerZipAsync(new MemoryStream(zip), Opcoes, null, default);
-        var e = Assert.Single(lista);
-        Assert.Equal(("Mapunda.csv", "Huila", TipoConteudo.Csv), (e.Nome, e.Pasta, e.Tipo));
-    }
-
     [Theory]
     [InlineData("../../x/mau\0.csv", "mau_.csv")]
     [InlineData("C:\\Users\\a\\dados.csv", "dados.csv")]
@@ -108,7 +50,7 @@ public class VerificacaoUploadTests
         Assert.Equal(TipoConteudo.Zip, VerificacaoUpload.Detectar(ZipsTeste.Zip(("a.csv", "a"u8.ToArray()))));
         Assert.Equal(TipoConteudo.Xlsx, VerificacaoUpload.Detectar(ZipsTeste.Xlsx(), () => true));
         var e = Assert.Throws<ValidacaoException>(() => VerificacaoUpload.Exigir(TipoConteudo.Xlsx, TipoConteudo.Csv, TipoConteudo.Zip));
-        Assert.Equal("XLSX_PELO_EXTRACTOR", e.Codigo);
+        Assert.Equal("XLSX_NAO_ACEITE", e.Codigo);
     }
 }
 
@@ -203,39 +145,5 @@ public class CalculosVolumeTests
         var quando = new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
         Assert.Equal((quando, id), Cursor.Ler(Cursor.Escrever(quando, id)) is (DateTime a, Guid b) ? (a, b) : default);
         Assert.Equal("CURSOR_INVALIDO", Assert.Throws<ValidacaoException>(() => Cursor.Ler("lixo!")).Codigo);
-    }
-}
-
-public class LeitorCanonicoStreamingTests
-{
-    private static async Task<List<LinhaCanonica>> Ler(string csv)
-    {
-        var r = new List<LinhaCanonica>();
-        await foreach (var l in LeitorCanonicoStreaming.LerAsync(new StringReader(csv), ["NA", "-999"], default)) r.Add(l);
-        return r;
-    }
-
-    [Fact]
-    public async Task LinhasValidas_FaltaNuncaEZero_EErrosTemCodigo()
-    {
-        var csv = string.Join("\n", ContratoV1Teste.Cabecalho,
-            ContratoV1Teste.Linha("CHIRPS", "E1", "2026-11-01", "2026-11-01", "12.5", "v1"),
-            ContratoV1Teste.Linha("CHIRPS", "E1", "2026-11-02", "2026-11-02", "NA", "v1"),
-            ContratoV1Teste.Linha("CHIRPS", "E1", "2026-11-03", "2026-11-03", "-1", "v1", qualidade: "Preliminar"),
-            ContratoV1Teste.Linha("CHIRPS", "E1", "2026-11-04", "2026-11-04", "3", "v1", qualidade: "EmFalta"));
-        var r = await Ler(csv);
-        Assert.Equal(12.5m, r[0].Observacao!.Milimetros);
-        Assert.Null(r[1].Observacao!.Milimetros);
-        Assert.Equal(QualidadeObservacao.EmFalta, r[1].Observacao!.Qualidade);
-        Assert.Contains(r[2].Erros, e => e.Campo == "milimetros" && e.Mensagem.StartsWith("ESQUEMA_INVALIDO"));
-        Assert.Contains(r[3].Erros, e => e.Campo == "qualidade");
-    }
-
-    [Fact]
-    public async Task CabecalhoSemColunas_ParaLogo()
-    {
-        var r = await Ler("Station Name,Lat.,Lon.,Land Id.,Alt.,Date,Precipitation,\nZANGO,-9.07,13.42,AGO,149,1991-01-01,0.0,\n");
-        var l = Assert.Single(r);
-        Assert.StartsWith("COLUNAS_EM_FALTA", l.Erros[0].Mensagem);
     }
 }

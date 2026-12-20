@@ -87,7 +87,7 @@ public class ParametrosController(IParametroActuarialService service) : Controll
             "aplicar" => true,
             _ => throw new ValidacaoException("MODO_INVALIDO", "modo", "Use modo=previa ou modo=aplicar.")
         };
-        var (_, conteudo) = await ObservacoesController.LerCorpoAsync(Request, ct);
+        var (_, conteudo) = await Infra.LeitorCorpo.LerCorpoAsync(Request, ct);
         var texto = Encoding.UTF8.GetString(conteudo);
         if (Request.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true)
         {

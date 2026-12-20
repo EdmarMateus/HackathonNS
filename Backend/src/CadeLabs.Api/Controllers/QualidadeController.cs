@@ -12,11 +12,22 @@ namespace CadeLabs.Api.Controllers;
 /// <summary>Estado dos dados por fonte (fecho dos dados, D2): ingestão, frescura, qualidade, cobertura e calibração.</summary>
 [ApiController]
 [Route("api/v1/dados")]
-public class DadosController(IDadosEstadoService service) : ControllerBase
+public class DadosController(IDadosEstadoService service, IFontesDeDadosService fontes) : ControllerBase
 {
     [Authorize(Policy = Politicas.PodeVerCarteira)]
     [HttpGet("estado")]
     public async Task<ActionResult<DadosEstadoResponse>> Estado(CancellationToken ct) => Ok(await service.EstadoAsync(ct));
+
+    /// <summary>Fontes de dados, só leitura: estações do INAMET, camadas do GGPN e estado do CHIRPS e do ERA5/Copernicus.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("fontes")]
+    public async Task<ActionResult<FontesDeDadosResponse>> Fontes(CancellationToken ct) => Ok(await fontes.ListAsync(ct));
+
+    /// <summary>INAMET × CHIRPS numa estação: chuva acumulada do período da cultura em cada ano e diferença de perda esperada.</summary>
+    [Authorize(Policy = Politicas.PodeVerCarteira)]
+    [HttpGet("fontes/inamet-chirps")]
+    public async Task<ActionResult<InametChirpsResponse>> InametChirps([FromQuery] string estacao, [FromQuery] Cultura cultura = Cultura.Milho, CancellationToken ct = default) =>
+        Ok(await fontes.CompararAsync(estacao, cultura, ct));
 }
 
 /// <summary>Qualidade dos dados (fecho dos dados, D3): resumo, conflitos entre pacotes e reavaliação.</summary>

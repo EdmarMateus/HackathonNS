@@ -24,11 +24,11 @@ public static class CoberturaTeste
     /// <summary>Mapunda (Huíla), a cerca de 12 km da lavra do fluxo demo.</summary>
     public const double LatHuila = -14.905756, LonHuila = 13.448329;
 
-    /// <summary>Estação com uma série diária completa de <paramref name="anos"/> anos até 2025-12-31 (fonte NOSSA_ESTACOES).</summary>
+    /// <summary>Estação com uma série diária completa de <paramref name="anos"/> anos até 2025-12-31 (fonte INAMET).</summary>
     public static async Task<LocalObservacao> EstacaoComSerieAsync(AppDbContext db, string codigo, Provincia provincia, double lat, double lon,
         int anos, EstadoLocalObservacao estado = EstadoLocalObservacao.Validado, int diasSuspeitos = 0)
     {
-        var fonte = await db.FontesDados.FirstAsync(f => f.Codigo == PacotesSeed.FonteNossa);
+        var fonte = await db.FontesDados.FirstAsync(f => f.Codigo == FontesObservacoesSeed.Inamet);
         var versao = await db.VersoesConjuntoDados.FirstOrDefaultAsync(v => v.FonteDadosId == fonte.Id && v.Versao == "teste-cobertura");
         if (versao is null)
         {
@@ -60,34 +60,6 @@ public static class CoberturaTeste
     {
         using var s = factory.Services.CreateScope();
         await EstacaoComSerieAsync(s.ServiceProvider.GetRequiredService<AppDbContext>(), "TESTE-MAPUNDA", Provincia.Huila, LatHuila, LonHuila, 12);
-    }
-}
-
-/// <summary>Importa um pacote (zip) pela API e aceita-o, com o motor de trabalhos conduzido à mão.</summary>
-public static class PacotesTeste
-{
-    public static async Task ImportarEAceitarAsync(ApiFactory factory, (string Caminho, byte[] Bytes)[] entradas)
-    {
-        var http = factory.CreateClientFuncionario();
-        var conteudo = new ByteArrayContent(ZipsTeste.Zip(entradas));
-        conteudo.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/zip");
-        var r = await http.PostAsync("/api/v1/lotes/pacote?nome=nossa.zip", conteudo);
-        Assert.True(r.StatusCode == HttpStatusCode.Created, await r.Content.ReadAsStringAsync());
-        var id = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetGuid();
-        await CorrerFilaAsync(factory);
-        Assert.True((await http.PostAsync($"/api/v1/pacotes/{id}/aceitar", null)).IsSuccessStatusCode);
-        await CorrerFilaAsync(factory);
-    }
-
-    private static async Task CorrerFilaAsync(ApiFactory factory)
-    {
-        var motor = factory.Services.GetRequiredService<CadeLabs.Application.Trabalhos.MotorTrabalhos>();
-        for (var i = 0; i < 200; i++)
-        {
-            var ids = await motor.ReclamarAsync(10, default);
-            if (ids.Count == 0) break;
-            foreach (var id in ids) await motor.ExecutarAsync(id, default);
-        }
     }
 }
 
@@ -166,7 +138,7 @@ public class CoberturaCalculatorTests
 public class CoberturaZonasEndpointTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private readonly ApiFactory _factory = new() { ImportacaoEmMassa = true };
+    private readonly ApiFactory _factory = new();
 
     public Task InitializeAsync() => _factory.SemearAsync();
     public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
@@ -256,29 +228,6 @@ public class CoberturaZonasEndpointTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/v1/cobertura/zonas/Atlantida")).StatusCode);
     }
 
-    /// <summary>
-    /// Aceitação com o pacote real da NOSSA (NOSSA_DATASETS): importado e com as estações validadas pelo Gestor,
-    /// Cuanza Sul, Huíla e Icolo e Bengo ficam EstacaoParcial.
-    /// </summary>
-    [FactDatasetsNossa]
-    public async Task PacoteRealDaNossa_TresProvinciasEmEstacaoParcial()
-    {
-        var raiz = Environment.GetEnvironmentVariable(FactDatasetsNossaAttribute.Variavel)!;
-        var entradas = Directory.GetFiles(raiz, "*.csv", SearchOption.AllDirectories)
-            .Select(f => (Path.GetRelativePath(raiz, f).Replace('\\', '/'), File.ReadAllBytes(f))).ToArray();
-        await PacotesTeste.ImportarEAceitarAsync(_factory, entradas);
-
-        var gestor = Cliente();
-        var estacoes = (await gestor.GetFromJsonAsync<List<EstacaoNossaResponse>>("/api/v1/estacoes/nossa?estado=PorValidar", Json))!;
-        Assert.NotEmpty(estacoes);
-        foreach (var e in estacoes)
-            Assert.Equal(HttpStatusCode.OK, (await gestor.PutAsJsonAsync($"/api/v1/estacoes/{e.Id}/estado",
-                new { estado = "Validado", motivo = "Coordenadas conferidas com a NOSSA." })).StatusCode);
-
-        var resumo = (await gestor.GetFromJsonAsync<CoberturaResumoResponse>("/api/v1/cobertura/resumo", Json))!;
-        foreach (var codigo in new[] { "CuanzaSul", "Huila", "IcoloEBengo" })
-            Assert.Equal(EstadoCobertura.EstacaoParcial, resumo.Provincias.Single(p => p.Codigo == codigo).Estado);
-    }
 }
 
 
@@ -286,7 +235,7 @@ public class CoberturaZonasEndpointTests : IAsyncLifetime
 public class FechoCoberturaTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private readonly ApiFactory _factory = new() { ImportacaoEmMassa = true };
+    private readonly ApiFactory _factory = new();
 
     public Task InitializeAsync() => _factory.SemearAsync();
     public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
@@ -328,8 +277,8 @@ public class FechoCoberturaTests : IAsyncLifetime
         Assert.Equal((false, CoberturaCalculator.ZonaSemCobertura, EstadoCobertura.SemDados), (v.Cumpre, v.Codigo, v.Estado));
         var zona = (await Como("Operador").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/CuanzaSul", Json))!;
         Assert.Equal(EstadoCobertura.SemDados, zona.Estado);
-        Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/observacoes/importar");
-        Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/ficheiros-dados"); // F1: o formulário substitui o pacote
+        Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint == "/api/v1/fontes/{id}/ingerir");
+        Assert.Contains(zona.RecursosEmFalta!, r => r.Endpoint is null && r.Descricao.Contains("data/INAMET")); // entra no arranque, sem pedido
     }
 
     [Fact]
@@ -338,7 +287,7 @@ public class FechoCoberturaTests : IAsyncLifetime
         var v = await VerificarAsync(Provincia.Huila);
         Assert.Equal((EstadoCobertura.SoGrelha, CoberturaCalculator.ZonaSoGrelha), (v.Estado, v.Codigo));
         var zona = (await Como("Gestor").GetFromJsonAsync<ZonaCoberturaResponse>("/api/v1/cobertura/zonas/Huila", Json))!;
-        Assert.Equal(["/api/v1/ficheiros-dados", "/api/v1/estacoes/{id}/estado"], zona.RecursosEmFalta!.Select(r => r.Endpoint));
+        Assert.Equal([null, "/api/v1/estacoes/{id}/estado"], zona.RecursosEmFalta!.Select(r => r.Endpoint));
 
         await DefinirAsync(CodigosParametros.CoberturaAceitaSoGrelha, 1m);
         Assert.True((await VerificarAsync(Provincia.Huila)).Cumpre);

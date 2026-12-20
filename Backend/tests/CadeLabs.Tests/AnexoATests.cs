@@ -193,7 +193,7 @@ public class AnexoATests
     private static readonly FactosSubscricao Tudo = new()
     {
         ClienteIdentificado = true, TemLocalizacao = true, TemPoligono = true, Provincia = Provincia.Huila, TemParametros = true,
-        CulturaNome = "Milho", CulturaActiva = true, ProvinciaComCulturas = true, Terreno = new("Boa", 50m, 0.15m, 2026), AptidaoMinPct = 50m, NdviMinimo = 0.15m, TemSegundaFonte = true,
+        CulturaNome = "Milho", CulturaActiva = true, PctSoloAptoProvincia = 77.4m, AptidaoProvinciaMinPct = 1m, Terreno = new("Boa", 50m, 0.15m, 2026), AptidaoMinPct = 50m, NdviMinimo = 0.15m, TemSegundaFonte = true,
         AreaDeclaradaHa = 2.4m, AreaMedidaHa = 2m, ToleranciaAreaPct = 20m, EstadoRisco = EstadoLocalizacao.Vendavel,
         Hoje = new(2026, 10, 17), PeriodoInicio = new(2026, 11, 1), FechoDias = 15, Capital = 500_000m, AcumuladoCelula = 49_500_000m, LimiteCelula = 50_000_000m,
         AcumuladoRegiao = 499_500_000m, LimiteRegiao = 500_000_000m, TaxaComercialPct = 12m, TaxaMaximaPct = 12m, CondicoesAceites = true, PremioPago = true
@@ -214,7 +214,8 @@ public class AnexoATests
     [Fact] public void ForaDasTresProvincias() => SoFalha(Tudo with { Provincia = null }, CondicoesSubscricao.Provincia, "ainda não chega");
     [Fact] public void CulturaForaDoPiloto() => SoFalha(Tudo with { CulturaNome = "Ginguba", CulturaActiva = false }, CondicoesSubscricao.Cultura, "Ginguba");
     [Fact] public void SoloNaoApto() => SoFalha(Tudo with { Terreno = new("Nao satisfatorio", 49.9m, 0.4m, 2026) }, CondicoesSubscricao.Aptidao, "O solo desta zona não é apto para milho segundo o GGPN");
-    [Fact] public void ProvinciaSemCulturasAptas() => SoFalha(Tudo with { ProvinciaComCulturas = false }, CondicoesSubscricao.Aptidao, "a chuva continua a ser monitorizada");
+    [Fact] public void CulturaSemSoloAptoNaProvincia() => SoFalha(Tudo with { PctSoloAptoProvincia = 0m }, CondicoesSubscricao.Aptidao, "0 % do solo é apto para milho");
+    [Fact] public void RestosDePoligono_NaoChegamParaVender() => SoFalha(Tudo with { PctSoloAptoProvincia = 0.4m }, CondicoesSubscricao.Aptidao, "só 0,4 % do solo é apto");
     [Fact] public void TerrenoSemVegetacao() => SoFalha(Tudo with { Terreno = new("Boa", 100m, 0.14m, 2026) }, CondicoesSubscricao.Vegetacao, "área construída, água ou solo nu");
     [Fact] public void SoUmPonto_NaoFalhaPelaArea() => Assert.Empty(CondicoesSubscricao.Falhas(CondicoesSubscricao.Avaliar(Tudo with { TemPoligono = false, AreaMedidaHa = null })));
 

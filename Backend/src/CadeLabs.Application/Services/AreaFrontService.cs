@@ -124,11 +124,10 @@ public class AreaAgricultorService(
             p.Limite, p.RegraAplicada, p.CreatedAt, p.EnviadoEm, p.RecebidoEm);
 }
 
-/// <summary>Listas do hub de dados (N08): backtests, calibrações e ficheiros enviados, as mais recentes primeiro.</summary>
+/// <summary>Listas do hub de dados (N08): backtests e calibrações, as mais recentes primeiro.</summary>
 public interface IListasDadosService
 {
     Task<PaginaNumeradaResponse<TrabalhoResponse>> TrabalhosAsync(TipoTrabalho tipo, int? pagina, int? tamanho, CancellationToken ct);
-    Task<PaginaNumeradaResponse<FicheiroDadosResumoResponse>> FicheirosAsync(int? pagina, int? tamanho, CancellationToken ct);
 }
 
 public class ListasDadosService(IConsultasAreaFront consultas, ITrabalhoService trabalhos, OpcoesPaineis? opcoes = null) : IListasDadosService
@@ -140,13 +139,5 @@ public class ListasDadosService(IConsultasAreaFront consultas, ITrabalhoService 
         var (pg, tm) = Paginacao.Normalizar(pagina, tamanho, Maximo);
         var (itens, total) = await consultas.TrabalhosAsync(tipo, pg, tm, ct);
         return new PaginaNumeradaResponse<TrabalhoResponse>(itens.Select(trabalhos.ToResponse).ToList(), pg, tm, total);
-    }
-
-    public async Task<PaginaNumeradaResponse<FicheiroDadosResumoResponse>> FicheirosAsync(int? pagina, int? tamanho, CancellationToken ct)
-    {
-        var (pg, tm) = Paginacao.Normalizar(pagina, tamanho, Maximo);
-        var (itens, total) = await consultas.FicheirosAsync(pg, tm, ct);
-        return new PaginaNumeradaResponse<FicheiroDadosResumoResponse>(itens.Select(f => new FicheiroDadosResumoResponse(f.Hash, f.Nome,
-            f.Contrato, f.RecebidoEm, f.RecebidoPor, f.TamanhoBytes, f.UsoPermitido, f.UsoPermitido.GetDescription())).ToList(), pg, tm, total);
     }
 }

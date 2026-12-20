@@ -41,7 +41,7 @@ public record MinimosCoberturaResponse(decimal AnosSerieMin, decimal CompletudeM
     EstadoCobertura MinimoParaVender, bool AceitaSoGrelha = false);
 
 /// <summary>Um recurso que falta para a zona subir de estado e o endpoint de importação/acção que o resolve.</summary>
-public record RecursoEmFaltaResponse(string Codigo, string Descricao, string Metodo, string Endpoint, EstadoCobertura Desbloqueia);
+public record RecursoEmFaltaResponse(string Codigo, string Descricao, string? Metodo, string? Endpoint, EstadoCobertura Desbloqueia);
 
 /// <summary>GET /cobertura/zonas/{codigo}: detalhe, estações, porquê este estado e o que falta para subir.</summary>
 public record ZonaCoberturaResponse(

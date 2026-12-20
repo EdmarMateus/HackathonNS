@@ -30,7 +30,7 @@ public class DadosEstadoService(
 
     public static readonly IReadOnlyList<string> Pipeline =
     [
-        "1. receber (lote, pacote, ficheiro, importação em massa, adaptador)",
+        "1. receber (séries do INAMET no arranque, adaptadores das fontes externas, leituras do dia)",
         "2. normalizar para observacao_v1 (unidade mm, códigos de falta, valor bruto e linha de origem guardados)",
         "3. validar o contrato e as regras de ingestão (versão, período, duplicados; conflitos entre pacotes em quarentena)",
         "4. aceitar e gravar (imutável; correcções em versão nova)",

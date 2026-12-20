@@ -12,27 +12,26 @@ namespace CadeLabs.Application.Services;
 
 public interface IRiscoService
 {
-    Task<RiscoLocalizacoesResponse> LocalizacoesAsync(CancellationToken ct);
+    Task<RiscoLocalizacoesResponse> LocalizacoesAsync(Cultura cultura, CancellationToken ct);
     Task<AcumulacaoResponse> AcumulacaoAsync(CancellationToken ct);
 }
 
 /// <summary>Painel do Gestor: risco por localização (as estações com série e as células já cotadas) e acumulação de capital.</summary>
 public class RiscoService(IRiscoRepository riscos, IReferenciaService referencias, ICalculoRisco calculo, IParametroActuarialRepository parametros, IClock clock) : IRiscoService
 {
-    private const Cultura CulturaPiloto = Cultura.Milho;
-
-    public async Task<RiscoLocalizacoesResponse> LocalizacoesAsync(CancellationToken ct)
+    public async Task<RiscoLocalizacoesResponse> LocalizacoesAsync(Cultura cultura, CancellationToken ct)
     {
+        if (!CatalogoCulturas.Suportada(cultura)) throw new Domain.Exceptions.ValidacaoException("CULTURA_NAO_ACTIVA", "cultura", $"{cultura.GetDescription()} não faz parte do piloto.");
         var regras = await RegrasSeguro.LerAsync(parametros, clock.Hoje, ct);
         var r = new Dictionary<string, RiscoLocalizacaoResponse>();
         foreach (var e in await riscos.EstacoesComSerieAsync(ct))
-            if (e.Provincia is { } p && CatalogoProvincias.Suportada(p) && regras.Periodo(CulturaPiloto, p) is { } d)
-                r[e.Codigo] = ToResponse(await calculo.CalcularAsync(referencias.DaEstacao(e, p, 0, "Estação com série."), CulturaPiloto, d.Periodo, regras, ct));
+            if (e.Provincia is { } p && CatalogoProvincias.Suportada(p) && regras.Periodo(cultura, p) is { } d)
+                r[e.Codigo] = ToResponse(await calculo.CalcularAsync(referencias.DaEstacao(e, p, 0, "Estação com série."), cultura, d.Periodo, regras, ct));
         foreach (var p in CatalogoProvincias.Suportadas)
-            foreach (var g in await riscos.ListAsync(regras.Versao(CulturaPiloto, p), ct))
+            foreach (var g in await riscos.ListAsync(regras.Versao(cultura, p), ct))
                 if (g.Provincia == p && !r.ContainsKey(g.ReferenciaCodigo) && CalculoRisco.Ler(g) is { } res)
                     r[g.ReferenciaCodigo] = ToResponse(res);
-        return new(CulturaPiloto, regras.V(CodigosParametros.TaxaComercialMaxPct), r.Values.OrderBy(x => x.ProvinciaNome).ThenBy(x => x.Tipo).ThenBy(x => x.Nome).ToList());
+        return new(cultura, regras.V(CodigosParametros.TaxaComercialMaxPct), r.Values.OrderBy(x => x.ProvinciaNome).ThenBy(x => x.Tipo).ThenBy(x => x.Nome).ToList());
     }
 
     public async Task<AcumulacaoResponse> AcumulacaoAsync(CancellationToken ct)
@@ -41,8 +40,10 @@ public class RiscoService(IRiscoRepository riscos, IReferenciaService referencia
         decimal limiteCelula = regras.V(CodigosParametros.AcumulacaoCelulaAoa), limiteRegiao = regras.V(CodigosParametros.AcumulacaoRegiaoAoa);
         var linhas = new List<LinhaAcumulacao>();
         foreach (var p in CatalogoProvincias.Suportadas)
-            if (regras.Periodo(CulturaPiloto, p) is { } d)
-                linhas.AddRange((await riscos.AcumulacaoAsync(d.Periodo.ProximoAVenda(clock.Hoje, regras.FechoDias).Inicio, null, ct)).Where(l => l.Provincia == p));
+            // O limite é por zona, seja qual for a cultura: cada data de início conta uma vez.
+            foreach (var inicio in CatalogoCulturas.Suportadas.Select(c => regras.Periodo(c, p)).Where(d => d is not null)
+                         .Select(d => d!.Value.Periodo.ProximoAVenda(clock.Hoje, regras.FechoDias).Inicio).Distinct())
+                linhas.AddRange((await riscos.AcumulacaoAsync(inicio, null, ct)).Where(l => l.Provincia == p));
         static decimal Uso(decimal capital, decimal limite) => limite <= 0 ? 100m : Math.Round(capital / limite * 100m, 1, MidpointRounding.AwayFromZero);
         return new(
             linhas.GroupBy(l => l.CelulaCodigo).Select(g => (g.Key, Capital: g.Sum(x => x.Capital), N: g.Sum(x => x.Contratos)))

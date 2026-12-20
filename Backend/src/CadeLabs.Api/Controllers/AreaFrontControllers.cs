@@ -55,10 +55,4 @@ public class ListasDadosController(IListasDadosService service) : ControllerBase
     [HttpGet("calibracao")]
     public async Task<ActionResult<PaginaNumeradaResponse<TrabalhoResponse>>> Calibracoes([FromQuery] int? pagina, [FromQuery] int? tamanho,
         CancellationToken ct) => Ok(await service.TrabalhosAsync(TipoTrabalho.Calibracao, pagina, tamanho, ct));
-
-    /// <summary>Ficheiros de dados recebidos (sem o conteúdo): nome, contrato, tamanho, quem e quando, uso permitido.</summary>
-    [Authorize(Policy = Politicas.PodeCarregarDados)]
-    [HttpGet("ficheiros-dados")]
-    public async Task<ActionResult<PaginaNumeradaResponse<FicheiroDadosResumoResponse>>> Ficheiros([FromQuery] int? pagina, [FromQuery] int? tamanho,
-        CancellationToken ct) => Ok(await service.FicheirosAsync(pagina, tamanho, ct));
 }

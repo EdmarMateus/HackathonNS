@@ -1,0 +1,5 @@
+# O que ggpen_prep.py precisa; é também o que a imagem Docker instala (Backend/Dockerfile, fase "camadas").
+numpy==2.2.6
+rasterio==1.4.4    # GeoTIFF (inclui GDAL; em python:slim precisa de libexpat1)
+shapely==2.1.2     # recorte e simplificação
+pyproj==3.7.1      # UTM 33S → WGS84

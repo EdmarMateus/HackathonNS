@@ -96,14 +96,3 @@ public record VisitaAgricultorResponse(
     bool PodeResponder,
     string? ResponderHref);
 
-// ---------- N08: ficheiros enviados ----------
-
-public record FicheiroDadosResumoResponse(
-    string Hash,
-    string Nome,
-    string Contrato,
-    DateTime RecebidoEm,
-    string RecebidoPor,
-    long TamanhoBytes,
-    UsoPermitido UsoPermitido,
-    string UsoPermitidoNome);

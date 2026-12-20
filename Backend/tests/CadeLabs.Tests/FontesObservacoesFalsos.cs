@@ -8,10 +8,8 @@ namespace CadeLabs.Tests;
 public class FontesObservacoesFalsos :
     IFonteDadosRepository, IVersaoConjuntoDadosRepository, ILocalObservacaoRepository,
     IObservacaoPrecipitacaoRepository, IAtribuicaoFonteRepository, IFicheiroRecebidoRepository,
-    ILoteImportacaoRepository, IMapeamentoFonteRepository, IParametroActuarialRepository, IMargemErroFonteRepository
+    IParametroActuarialRepository, IMargemErroFonteRepository
 {
-    public List<LoteImportacao> Lotes { get; } = [];
-    public List<MapeamentoFonte> Mapeamentos { get; } = [];
     public List<ParametroActuarial> Parametros { get; } = [];
     public List<ParametroActuarialVersao> VersoesParametros { get; } = [];
     public List<LigacaoParametro> Ligacoes { get; } = [];
@@ -89,20 +87,6 @@ public class FontesObservacoesFalsos :
         alvo.ForEach(o => o.Qualidade = qualidade);
         return Task.FromResult(alvo.Count);
     }
-
-    Task<LoteImportacao?> ILoteImportacaoRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Lotes.FirstOrDefault(l => l.Id == id));
-    public Task<LoteImportacao?> GetByFonteEHashAsync(Guid fonteDadosId, string hashSha256, CancellationToken ct) =>
-        Task.FromResult(Lotes.FirstOrDefault(l => l.FonteDadosId == fonteDadosId && l.HashSha256 == hashSha256));
-    Task<IReadOnlyList<LoteImportacao>> ILoteImportacaoRepository.ListAsync(Guid? fonteDadosId, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<LoteImportacao>>(Lotes.Where(l => fonteDadosId is null || l.FonteDadosId == fonteDadosId).ToList());
-    public Task AddAsync(LoteImportacao lote, CancellationToken ct) { Lotes.Add(lote); return Task.CompletedTask; }
-
-    Task<MapeamentoFonte?> IMapeamentoFonteRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Mapeamentos.FirstOrDefault(m => m.Id == id));
-    public Task<int> UltimaVersaoAsync(Guid fonteDadosId, CancellationToken ct) =>
-        Task.FromResult(Mapeamentos.Where(m => m.FonteDadosId == fonteDadosId).Select(m => m.Versao).DefaultIfEmpty(0).Max());
-    Task<IReadOnlyList<MapeamentoFonte>> IMapeamentoFonteRepository.ListByFonteAsync(Guid fonteDadosId, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<MapeamentoFonte>>(Mapeamentos.Where(m => m.FonteDadosId == fonteDadosId).OrderBy(m => m.Versao).ToList());
-    public Task AddAsync(MapeamentoFonte mapeamento, CancellationToken ct) { Mapeamentos.Add(mapeamento); return Task.CompletedTask; }
 
     Task<ParametroActuarial?> IParametroActuarialRepository.GetByCodigoAsync(string codigo, CancellationToken ct) =>
         Task.FromResult(Parametros.FirstOrDefault(x => x.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase)));

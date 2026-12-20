@@ -20,7 +20,7 @@ public class CamadasController(ICamadaGeograficaService service) : ControllerBas
     [RequestSizeLimit(30 * 1024 * 1024)]
     public async Task<ActionResult<CamadaGeograficaResponse>> Receber([FromQuery] string? nome, [FromQuery] string? origem, CancellationToken ct)
     {
-        var (nomeLido, conteudo) = await ObservacoesController.LerCorpoAsync(Request, ct);
+        var (nomeLido, conteudo) = await Infra.LeitorCorpo.LerCorpoAsync(Request, ct);
         var camada = await service.ReceberAsync(nome ?? nomeLido, origem ?? "", conteudo, ct);
         return camada.Nova ? StatusCode(StatusCodes.Status201Created, camada) : Ok(camada);
     }

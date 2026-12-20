@@ -6,8 +6,6 @@ namespace CadeLabs.Application.Configuracao;
 /// </summary>
 public class OpcoesObservacoes
 {
-    /// <summary>Adaptador usado por POST /observacoes/importar (ficheiros já no contrato, com várias fontes).</summary>
-    public string AdaptadorImportacao { get; set; } = "ImportadorFicheiro";
     /// <summary>
     /// Diferença máxima, em graus, entre as coordenadas de um local já registado e as que chegam no contrato.
     /// 0,0001° ≈ 11 m: só apanha o mesmo código usado para um sítio diferente, não arredondamentos de escrita.
@@ -61,28 +59,10 @@ public class CenarioChuvaSimulada
     public List<decimal?> Milimetros { get; set; } = [];
 }
 
-/// <summary>
-/// Limiares de qualidade do onboarding de fontes (secção "Onboarding" do appsettings). Só avisam: nunca corrigem um valor
-/// nem decidem pagamentos (esses números vivem em ParametroActuarial). Os valores por omissão arrancam sem configuração.
-/// </summary>
+/// <summary>Limites das camadas geográficas recebidas (secção "Onboarding" do appsettings).</summary>
 public class OpcoesOnboarding
 {
-    /// <summary>Salto improvável: um dia com pelo menos isto (mm)...</summary>
-    public decimal SaltoMinimoMm { get; set; } = 100m;
-    /// <summary>...e pelo menos este múltiplo da média dos dias com chuva do mesmo local.</summary>
-    public decimal SaltoFactorMediaDiasHumidos { get; set; } = 8m;
-    /// <summary>Unidade suspeita: total anual máximo de um local abaixo disto (mm), contando só anos com dias suficientes.</summary>
-    public decimal UnidadeSuspeitaTotalAnualMm { get; set; } = 100m;
-    /// <summary>Dias com valor num ano para o total anual contar no teste da unidade.</summary>
-    public int DiasMinimosAnoParaUnidade { get; set; } = 180;
-    /// <summary>Em ficheiros curtos (sem nenhum ano completo): máximo diário abaixo disto (na unidade do ficheiro) sugere polegadas.</summary>
-    public decimal MaximoDiarioSuspeitoPolegadas { get; set; } = 5m;
-    /// <summary>Dois códigos de estação a menos disto (graus) contam como o mesmo ponto (≈ 55 m).</summary>
-    public double ToleranciaMesmoPontoGraus { get; set; } = 0.0005;
-    /// <summary>Exemplos por verificação no relatório.</summary>
+    /// <summary>Exemplos por aviso.</summary>
     public int MaxExemplos { get; set; } = 5;
-    /// <summary>Tamanho máximo de um lote (bytes). Formatos grandes passam pelo extractor para o canónico.</summary>
     public int MaxBytesPorLote { get; set; } = 25 * 1024 * 1024;
-    /// <summary>Códigos de valor em falta procurados na inspecção (o mapeamento diz quais valem).</summary>
-    public string[] CodigosFaltaConhecidos { get; set; } = ["-9999", "-999", "-99", "-99.9", "-999.9", "NA", "N/A", "NaN", "ND", "-", "*", "M", "S/D", ""];
 }

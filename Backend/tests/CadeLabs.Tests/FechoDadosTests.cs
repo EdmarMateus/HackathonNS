@@ -298,29 +298,6 @@ public class FechoDadosEndpointTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await Como("Gestor").GetAsync($"/api/v1/estacoes/{Guid.NewGuid()}/lacunas")).StatusCode);
     }
 
-    [Fact]
-    public async Task Chirps_Importar_PeloPipeline_SoLinhasCHIRPS_EPedeAQualidade()
-    {
-        var csv = ContratoV1Teste.Csv(
-            ContratoV1Teste.Linha("CHIRPS_PENTADAS", "CHIRPS-PEN-1", "2025-01-01", "2025-01-05", "12.5", "v3.0-final", lat: -14.9, lon: 13.5),
-            ContratoV1Teste.Linha("CHIRPS_PENTADAS", "CHIRPS-PEN-1", "2025-01-06", "2025-01-10", "", "v3.0-final", lat: -14.9, lon: 13.5));
-        HttpContent Corpo() => new MultipartFormDataContent { { new ByteArrayContent(csv), "ficheiro", "observacao_v1_CHIRPS.csv" } };
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Como(null).PostAsync("/api/v1/fontes/chirps/importar", Corpo())).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await Como("Inspector").PostAsync("/api/v1/fontes/chirps/importar", Corpo())).StatusCode);
-        var r = await Como("Operador").PostAsync("/api/v1/fontes/chirps/importar", Corpo());
-        Assert.True(r.StatusCode == HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
-        var i = (await r.Content.ReadFromJsonAsync<IngestaoObservacoesResponse>(Json))!;
-        Assert.Equal((2, 2, 1), (i.Lidas, i.Gravadas, i.EmFalta));
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.True(await db.Trabalhos.AnyAsync(t => t.Tipo == TipoTrabalho.AvaliarQualidade));          // pipeline único
-        Assert.True(await db.RegistosAuditoria.AnyAsync(a => a.Accao == CadeLabs.Application.Auditoria.AccoesAuditoria.ImportarChirps));
-
-        var outra = ContratoV1Teste.Csv(ContratoV1Teste.Linha("ERA5LAND", "CHIRPS-PEN-1", "2025-01-11", "2025-01-15", "3", "v1", lat: -14.9, lon: 13.5));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Como("Operador").PostAsync("/api/v1/fontes/chirps/importar",
-            new MultipartFormDataContent { { new ByteArrayContent(outra), "ficheiro", "outra.csv" } })).StatusCode);
-    }
-
     [Theory]
     [InlineData(null, HttpStatusCode.Unauthorized)]
     [InlineData("Cliente", HttpStatusCode.Forbidden)]

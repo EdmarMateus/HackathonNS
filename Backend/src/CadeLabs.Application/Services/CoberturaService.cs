@@ -170,10 +170,9 @@ public class CoberturaService(
     public static IReadOnlyList<RecursoEmFaltaResponse> RecursosEmFalta(EstadoCobertura estado)
     {
         var grelha = new RecursoEmFaltaResponse("celulas_grelha", "Células da grelha de satélite (contrato observacao_v1) na província.",
-            "POST", "/api/v1/observacoes/importar", EstadoCobertura.SoGrelha);
-        // Importação por ficheiro (F1): a série entra pelo formulário, um ficheiro de cada vez (a entrada em massa saiu do contrato).
-        var serie = new RecursoEmFaltaResponse("serie_estacao", "Série diária de uma estação da NOSSA (um ficheiro por estação, com a província e o município).",
-            "POST", "/api/v1/ficheiros-dados", EstadoCobertura.EstacaoParcial);
+            "POST", "/api/v1/fontes/{id}/ingerir", EstadoCobertura.SoGrelha);
+        var serie = new RecursoEmFaltaResponse("serie_estacao", "Série diária de uma estação do INAMET em data/INAMET: a API importa-a no arranque.",
+            null, null, EstadoCobertura.EstacaoParcial);
         var validar = new RecursoEmFaltaResponse("validar_estacao", "Validar a estação importada (coordenadas e qualidade), com motivo.",
             "PUT", "/api/v1/estacoes/{id}/estado", EstadoCobertura.EstacaoParcial);
         // TODO(P11b): ainda não há endpoint de calibração; a margem de erro já se regista.

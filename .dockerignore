@@ -1,6 +1,12 @@
-# Contexto da imagem da API (Backend/Dockerfile): só o backend e as séries do INAMET. O GGPN (3,4 GB) nunca entra.
+# Contexto da imagem da API (Backend/Dockerfile): o backend, as séries do INAMET, as camadas do GGPN e os scripts que as preparam.
+# Os mosaicos do NDVI anual (3,3 GB) nunca entram: as estatísticas já estão em Backend/dados.
 *
 !Backend
 !data/INAMET
+!data/GGPN
+data/GGPN/ndvi
+!tools/*.py
+!tools/requirements*.txt
 **/bin
 **/obj
+**/__pycache__

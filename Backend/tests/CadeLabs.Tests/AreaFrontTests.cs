@@ -120,7 +120,6 @@ public class AreaFrontTests(PaineisCenario c) : IClassFixture<PaineisCenario>
     [Theory]
     [InlineData("/api/v1/backtest")]
     [InlineData("/api/v1/calibracao")]
-    [InlineData("/api/v1/ficheiros-dados")]
     public async Task ListasDados_Paginadas_GestorEOperador(string rota)
     {
         foreach (var perfil in new[] { "Gestor", "Operador" })

@@ -1,0 +1,246 @@
+{
+ "fonte": "GGPN",
+ "camadas": [
+  {
+   "codigo": "APTIDAO_MILHO",
+   "nome": "Aptidão do solo: Milho",
+   "uso": "Decide se a cultura se vende na província e na parcela (A.4).",
+   "versao": "af5feaa35dd4",
+   "ficheiros": [
+    {
+     "nome": "Milho.geojson",
+     "sha256": "c8ac81ef137d758d22e5b932e6b4437ce43fe93d23e0335c9883c32c503db407"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 77.4,
+     "unidade": "% de solo apto"
+    },
+    {
+     "provincia": "IcoloEBengo",
+     "valor": 0.0,
+     "unidade": "% de solo apto"
+    },
+    {
+     "provincia": "CuanzaSul",
+     "valor": 52.9,
+     "unidade": "% de solo apto"
+    }
+   ],
+   "nota": "Classes aptas: boa, muito boa."
+  },
+  {
+   "codigo": "APTIDAO_FEIJAO",
+   "nome": "Aptidão do solo: Feijão",
+   "uso": "Decide se a cultura se vende na província e na parcela (A.4).",
+   "versao": "0dce89205008",
+   "ficheiros": [
+    {
+     "nome": "Feijoeiro.geojson",
+     "sha256": "3b2158c1db8ef04f8751294650a485c8c7f0cd04dab1146b4cf5d2b8d216b72b"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 54.7,
+     "unidade": "% de solo apto"
+    },
+    {
+     "provincia": "IcoloEBengo",
+     "valor": 0.4,
+     "unidade": "% de solo apto"
+    },
+    {
+     "provincia": "CuanzaSul",
+     "valor": 52.9,
+     "unidade": "% de solo apto"
+    }
+   ],
+   "nota": "Classes aptas: satisfatorio."
+  },
+  {
+   "codigo": "APTIDAO_BATATADOCE",
+   "nome": "Aptidão do solo: Batata-doce",
+   "uso": "Decide se a cultura se vende na província e na parcela (A.4).",
+   "versao": "c15dc48623bc",
+   "ficheiros": [
+    {
+     "nome": "Batata-doce.geojson",
+     "sha256": "f85c7b8094f4505ed60acafa5c3badf2ab6a8c16d4bec7cbe56ab33e5ecb4244"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 54.7,
+     "unidade": "% de solo apto"
+    },
+    {
+     "provincia": "IcoloEBengo",
+     "valor": 0.0,
+     "unidade": "% de solo apto"
+    },
+    {
+     "provincia": "CuanzaSul",
+     "valor": 79.0,
+     "unidade": "% de solo apto"
+    }
+   ],
+   "nota": "Classes aptas: boa, muito boa."
+  },
+  {
+   "codigo": "MUNICIPIOS",
+   "nome": "Limites dos municípios",
+   "uso": "Dão o limite das províncias no mapa e a zona das estatísticas de NDVI.",
+   "versao": "274256f9684b",
+   "ficheiros": [
+    {
+     "nome": "Municipios_do_Huila.geojson",
+     "sha256": "1d0d69523d4d003351a114c4ae5734522cdcc1d2fd6db54284cc01a85bd1b4d9"
+    },
+    {
+     "nome": "Municipios_do_Icolo_e_Bengo.geojson",
+     "sha256": "ad48bc297c2f082f20b75a309c65e89ebbeaeb0de3e973dc9a28107e4398741b"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 23,
+     "unidade": "municípios"
+    },
+    {
+     "provincia": "IcoloEBengo",
+     "valor": 9,
+     "unidade": "municípios"
+    }
+   ],
+   "nota": "O GGPN não enviou o Cuanza-Sul: o limite dessa província vem do geoBoundaries."
+  },
+  {
+   "codigo": "RIOS",
+   "nome": "Rede hidrográfica (HydroSHEDS)",
+   "uso": "Contexto do terreno. Nenhum cálculo a usa.",
+   "versao": "9265102d3a97",
+   "ficheiros": [
+    {
+     "nome": "Rede_hidrografica_HydroSHEDS_Huila.shp",
+     "sha256": "04d3986d8c1fda62b5a6575ef9cfcfd17763f834cea560e57306b9667cd1d0f7"
+    },
+    {
+     "nome": "Rede_hidrografica_HydroSHEDS_Icolo_e_Bengo.shp",
+     "sha256": "b37fa9ca9997c1482321d444391e36623eaf04d92ee6729d54c35fa97f0e692b"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 18142,
+     "unidade": "km de rios"
+    },
+    {
+     "provincia": "IcoloEBengo",
+     "valor": 4083,
+     "unidade": "km de rios"
+    }
+   ],
+   "nota": "Sem dados do Cuanza-Sul."
+  },
+  {
+   "codigo": "SPI3",
+   "nome": "SPI-3 (10/2026)",
+   "uso": "Confirma ou não o evento medido pelo INAMET (A.5). Nunca altera o valor.",
+   "versao": "fc6154c48eed",
+   "ficheiros": [
+    {
+     "nome": "SPI3_2026_10_Huila.tif",
+     "sha256": "25e956e9dee58e3932c681314afade15a0f1a816e42fb84a06d214fa4d5a37e5"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 2809,
+     "unidade": "células com dados"
+    }
+   ],
+   "nota": null
+  },
+  {
+   "codigo": "PCTNORMAL",
+   "nome": "Chuva de 3 meses em % da normal (10/2026)",
+   "uso": "Confirma ou não o evento medido pelo INAMET (A.5). Nunca altera o valor.",
+   "versao": "6cb4d1c2bc0f",
+   "ficheiros": [
+    {
+     "nome": "Chuva_pct_normal_SPI3_2026_10_Huila.tif",
+     "sha256": "24c04295159a22f81cd3ae2b746e3a79000b54f3efea16511bfde65f2518aba8"
+    },
+    {
+     "nome": "Chuva_pct_normal_SPI3_2026_10_Icolo_e_Bengo.tif",
+     "sha256": "952486213006ec67e2a71ba0521adca8c2b342c7f1563261308196acdd7ffdc1"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 2809,
+     "unidade": "células com dados"
+    },
+    {
+     "provincia": "IcoloEBengo",
+     "valor": 637,
+     "unidade": "células com dados"
+    }
+   ],
+   "nota": null
+  },
+  {
+   "codigo": "NDVI",
+   "nome": "NDVI do mês (10/2026)",
+   "uso": "Confirma ou não o evento medido pelo INAMET (A.5). Nunca altera o valor.",
+   "versao": "f13223951581",
+   "ficheiros": [
+    {
+     "nome": "NDVI_2026_10_Icolo_e_Bengo.tif",
+     "sha256": "0912c178512628bdebeb3cb725d8cc81465aae6bf41f779f6a273da6b8387c90"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "IcoloEBengo",
+     "valor": 4592,
+     "unidade": "células com dados"
+    }
+   ],
+   "nota": null
+  },
+  {
+   "codigo": "NDVI_ANUAL",
+   "nome": "Estatísticas do NDVI anual (2026)",
+   "uso": "Recusa terreno sem vegetação: construído, água ou solo nu (A.4).",
+   "versao": "830c4a8c1f38",
+   "ficheiros": [
+    {
+     "nome": "ndvi_zonas.json",
+     "sha256": "5792f54f4df1aae9a8d9e89ef34a9e15ba530d51246931f8eb7972fa1a600978"
+    },
+    {
+     "nome": "ndvi_huila.bin.gz",
+     "sha256": "e749d50fd0daf083ed56270d9efe7e6e5fc18c7326d937f0ac9c330b00465e47"
+    }
+   ],
+   "cobertura": [
+    {
+     "provincia": "Huila",
+     "valor": 23,
+     "unidade": "municípios com NDVI"
+    }
+   ],
+   "nota": "Calculadas fora do servidor a partir dos mosaicos de 10 m; a versão é a destes ficheiros e não a dos originais."
+  }
+ ]
+}

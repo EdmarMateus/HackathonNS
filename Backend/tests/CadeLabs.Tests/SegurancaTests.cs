@@ -187,8 +187,8 @@ public class SegurancaEndpointTests : IAsyncLifetime
         { "GET", "/api/v1/painel/resumo" },
         { "POST", $"/api/v1/indemnizacoes/{Guid.Empty}/autorizar" },
         { "PUT", $"/api/v1/fontes/{Guid.Empty}/estado" },
-        { "POST", "/api/v1/observacoes/importar" },
-        { "POST", "/api/v1/ficheiros-dados" },
+        { "POST", "/api/v1/camadas" },
+        { "GET", "/api/v1/dados/fontes" },
         { "GET", "/api/v1/trabalhos" },
         { "POST", "/api/v1/demo/carteira" }
     };
@@ -216,7 +216,7 @@ public class SegurancaEndpointTests : IAsyncLifetime
     [InlineData(PerfilUtilizador.Gestor, "POST", "/api/v1/indemnizacoes/00000000-0000-0000-0000-000000000001/autorizar")] // PodeDecidir
     [InlineData(PerfilUtilizador.Operador, "PUT", "/api/v1/fontes/00000000-0000-0000-0000-000000000001/estado")]         // PodeHomologar
     [InlineData(PerfilUtilizador.Operador, "POST", "/api/v1/demo/carteira")]          // PodeConfigurar
-    [InlineData(PerfilUtilizador.Cliente, "POST", "/api/v1/observacoes/importar")]   // PodeCarregarDados
+    [InlineData(PerfilUtilizador.Cliente, "POST", "/api/v1/camadas")]               // PodeCarregarDados
     public async Task PerfilErrado_403(PerfilUtilizador perfil, string metodo, string url)
     {
         var http = await ComTokenAsync(perfil, perfil == PerfilUtilizador.Cliente ? Guid.NewGuid() : null);

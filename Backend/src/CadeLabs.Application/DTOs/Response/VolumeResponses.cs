@@ -12,9 +12,6 @@ public record TrabalhoResponse(Guid Id, TipoTrabalho Tipo, EstadoTrabalho Estado
 /// <param name="Cursor">Para a página seguinte (nulo se não houver).</param>
 public record PaginaResponse<T>(IReadOnlyList<T> Itens, string? Cursor);
 
-public record ImportacaoRecebidaResponse(string Hash, string Nome, long TamanhoBytes, string Tipo, UsoPermitido UsoPermitido, bool FicheiroNovo,
-    TrabalhoResponse Trabalho);
-
 /// <param name="Milimetros">Soma dos dias com valor (nulo se nenhum). Completo só se todos os dias da janela tiverem valor.</param>
 public record AcumuladoJanelaResponse(Guid LocalId, string FonteCodigo, DateOnly Inicio, DateOnly Fim, decimal? Milimetros, int DiasComDado,
     int DiasEsperados, decimal CompletudePct, bool Completo, string Metodo);

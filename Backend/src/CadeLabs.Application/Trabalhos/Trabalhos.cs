@@ -46,11 +46,5 @@ public static class EntradaTrabalho
         ?? throw new InvalidOperationException($"Entrada do trabalho {t.Id} ilegível.");
 }
 
-/// <summary>Entrada do trabalho de importação em massa: o ficheiro já guardado (pelo hash), em quarentena.</summary>
-public record EntradaImportacao(string HashFicheiro, string NomeFicheiro);
-
 /// <summary>Entrada dos recálculos: tudo, ou só uma fonte e/ou um local.</summary>
 public record EntradaRecalculo(Guid? FonteDadosId, Guid? LocalObservacaoId);
-
-/// <summary>Entrada dos trabalhos de pacote (validar, aceitar).</summary>
-public record EntradaPacote(Guid PacoteId);

@@ -1,8 +1,0 @@
-fonte,versaoConjunto,localTipo,localCodigo,latitude,longitude,altitude,inicio,fim,granularidade,milimetros,qualidade,hashBruto
-# Origem: exemplo (linhas de uma folha xlsx), gerado por tools/extrair_para_canonico.py.
-INAMET-EVENTO,entrega-2026-12,Estacao,EVT-HUAMBO,-12.7761,15.7392,,2026-11-01T00:00:00Z,2026-11-02T00:00:00Z,Diaria,12.5,Preliminar,c8517d90f036e9ea80359de4ae04805fc036acaf8568271bbd18172fbd9cccf8
-INAMET-EVENTO,entrega-2026-12,Estacao,EVT-HUAMBO,-12.7761,15.7392,,2026-11-02T00:00:00Z,2026-11-03T00:00:00Z,Diaria,7.25,Preliminar,c8517d90f036e9ea80359de4ae04805fc036acaf8568271bbd18172fbd9cccf8
-INAMET-EVENTO,entrega-2026-12,Estacao,EVT-HUAMBO,-12.7761,15.7392,,2026-11-03T00:00:00Z,2026-11-04T00:00:00Z,Diaria,,EmFalta,c8517d90f036e9ea80359de4ae04805fc036acaf8568271bbd18172fbd9cccf8
-INAMET-EVENTO,entrega-2026-12,Estacao,EVT-LUBANGO,-14.9177,13.4925,1760.0,2026-11-01T00:00:00Z,2026-11-02T00:00:00Z,Diaria,4,Preliminar,c8517d90f036e9ea80359de4ae04805fc036acaf8568271bbd18172fbd9cccf8
-INAMET-EVENTO,entrega-2026-12,Estacao,EVT-LUBANGO,-14.9177,13.4925,1760.0,2026-11-02T00:00:00Z,2026-11-03T00:00:00Z,Diaria,0,Preliminar,c8517d90f036e9ea80359de4ae04805fc036acaf8568271bbd18172fbd9cccf8
-INAMET-EVENTO,entrega-2026-12,Estacao,EVT-LUBANGO,-14.9177,13.4925,1760.0,2026-11-03T00:00:00Z,2026-11-04T00:00:00Z,Diaria,,EmFalta,c8517d90f036e9ea80359de4ae04805fc036acaf8568271bbd18172fbd9cccf8

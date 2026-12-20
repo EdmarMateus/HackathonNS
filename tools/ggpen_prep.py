@@ -9,19 +9,24 @@ Entrada: DATA_DIR/GGPN (aptidao_culturas, limites, agroclima, ndvi) e Backend/da
   agroclima_ggpn.json        SPI-3, % da chuva normal e NDVI do mês, em grelha
   ndvi_huila.bin.gz          mediana do NDVI anual em células de 16 × 16 pixels (cerca de 160 m)
   ndvi_zonas.json            NDVI por município e por zona apta de cada cultura
+  camadas_ggpn.json          inventário das camadas: ficheiros, SHA-256, versão e cobertura (inclui os rios, que nenhum cálculo usa)
   relevo_piloto.bin.gz       altitude média SRTM a 0,01° (lida por janela, com resolução reduzida; precisa de rede)
 
   python tools/ggpen_prep.py                       # tudo
-  python tools/ggpen_prep.py aptidao agroclima     # só estas partes (limites, aptidao, agroclima, ndvi, relevo)
+  python tools/ggpen_prep.py aptidao agroclima     # só estas partes (limites, aptidao, agroclima, ndvi, relevo, manifesto)
+A imagem Docker corre "limites aptidao agroclima manifesto". O ndvi (originais de 3,3 GB) e o relevo (precisa de rede) correm-se
+localmente e os resultados, pequenos, ficam no Git.
   python tools/ggpen_prep.py aptidao --origem Feijao=/caminho/Feijoeiro.geojson
 """
 from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import re
+import struct
 import sys
 import time
 import unicodedata
@@ -40,6 +45,7 @@ TOLERANCIA_M, AREA_MIN_HA = 60.0, 2.0
 SRTM = "https://deafrica-input-datasets.s3.af-south-1.amazonaws.com/srtm_dem/srtm_africa.tif"
 # Culturas do piloto: nome na API e ficheiro em aptidao_culturas/.
 CULTURAS = {"Milho": "Milho.geojson", "Feijao": "Feijoeiro.geojson", "BatataDoce": "Batata-doce.geojson"}
+NOMES = {"Milho": "Milho", "Feijao": "Feijão", "BatataDoce": "Batata-doce"}
 BLOCO_NDVI, MAX_KB = 16, 5 * 1024
 PARA_WGS = Transformer.from_crs(32733, 4326, always_xy=True).transform
 PARA_UTM = Transformer.from_crs(4326, 32733, always_xy=True).transform
@@ -236,7 +242,75 @@ def ndvi(ggpen: Path) -> None:
     print(f"ndvi_zonas.json: {len(zonas)} municípios", flush=True)
 
 
-PARTES = ("limites", "aptidao", "agroclima", "ndvi", "relevo")
+def linhas_shp(caminho: Path) -> list[list[list[tuple[float, float]]]]:
+    """Polilinhas de um shapefile (tipos 3, 13 e 23): por registo, as partes com os seus pontos (x, y)."""
+    b, i, r = caminho.read_bytes(), 100, []
+    while i + 8 <= len(b):
+        _, palavras = struct.unpack(">ii", b[i:i + 8])
+        c = b[i + 8:i + 8 + palavras * 2]
+        i += 8 + palavras * 2
+        if struct.unpack("<i", c[:4])[0] not in (3, 13, 23):
+            continue
+        np_, nt = struct.unpack("<ii", c[36:44])
+        ini = [*struct.unpack(f"<{np_}i", c[44:44 + 4 * np_]), nt]
+        xy = np.frombuffer(c, "<f8", 2 * nt, 44 + 4 * np_).reshape(nt, 2)
+        r.append([[(float(x), float(y)) for x, y in xy[a:z]] for a, z in zip(ini, ini[1:])])
+    return r
+
+
+def manifesto(ggpen: Path) -> None:
+    """Inventário das camadas para o ecrã "Fontes de dados". A versão sai dos próprios ficheiros: muda só quando eles mudam."""
+    from pyproj import CRS, Geod
+    camadas = []
+
+    def junta(codigo, nome, uso, ficheiros, cobertura, nota=None):
+        fs = [dict(nome=f.name, sha256=hashlib.sha256(f.read_bytes()).hexdigest()) for f in ficheiros]
+        versao = hashlib.sha256("".join(f"{f['nome']}:{f['sha256']}\n" for f in fs).encode()).hexdigest()[:12]
+        camadas.append(dict(codigo=codigo, nome=nome, uso=uso, versao=versao, ficheiros=fs, cobertura=cobertura, nota=nota))
+
+    def zona(provincia, valor, unidade):
+        return dict(provincia=provincia, valor=valor, unidade=unidade)
+
+    for cultura, ficheiro in CULTURAS.items():
+        d = json.loads((SAIDA / f"aptidao_{cultura.lower()}.geojson").read_text(encoding="utf-8"))
+        junta(f"APTIDAO_{cultura.upper()}", f"Aptidão do solo: {NOMES[cultura]}", "Decide se a cultura se vende na província e na parcela (A.4).",
+              [ggpen / "aptidao_culturas" / ficheiro], [zona(p, v, "% de solo apto") for p, v in d["pctAptaPorProvincia"].items()],
+              "Classes aptas: " + ", ".join(d["classesAptas"]) + ".")
+    municipios = {"Huila": "Municipios_do_Huila.geojson", "IcoloEBengo": "Municipios_do_Icolo_e_Bengo.geojson"}
+    junta("MUNICIPIOS", "Limites dos municípios", "Dão o limite das províncias no mapa e a zona das estatísticas de NDVI.",
+          [ggpen / "limites" / f for f in municipios.values()], [zona(p, len(ler(ggpen / "limites" / f)), "municípios") for p, f in municipios.items()],
+          "O GGPN não enviou o Cuanza-Sul: o limite dessa província vem do geoBoundaries.")
+    rios = {"Huila": "Huila", "IcoloEBengo": "Icolo_e_Bengo"}
+    cobertura, ficheiros, geod = [], [], Geod(ellps="WGS84")
+    for p, sufixo in rios.items():
+        f = ggpen / "hidrografia" / f"Rede_hidrografica_HydroSHEDS_{sufixo}.shp"
+        ficheiros.append(f)
+        graus = CRS.from_wkt(f.with_suffix(".prj").read_text()).is_geographic
+        partes = [x for registo in linhas_shp(f) for x in registo]
+        metros = sum(geod.line_length(*zip(*x)) if graus else float(np.hypot(*np.diff(np.array(x), axis=0).T).sum()) for x in partes)
+        cobertura.append(zona(p, round(metros / 1000), "km de rios"))
+    junta("RIOS", "Rede hidrográfica (HydroSHEDS)", "Contexto do terreno. Nenhum cálculo a usa.", ficheiros, cobertura, "Sem dados do Cuanza-Sul.")
+
+    agro = json.loads((SAIDA / "agroclima_ggpn.json").read_text(encoding="utf-8"))["camadas"]
+    for indicador, prefixo, nome in (("Spi3", "SPI3", "SPI-3"), ("PctNormal", "Chuva_pct_normal_SPI3", "Chuva de 3 meses em % da normal"), ("Ndvi", "NDVI", "NDVI do mês")):
+        ls = [c for c in agro if c["indicador"] == indicador]
+        if not ls:
+            continue
+        meses = ", ".join(sorted({f"{c['mes']:02d}/{c['ano']}" for c in ls}))
+        junta(indicador.upper(), f"{nome} ({meses})", "Confirma ou não o evento medido pelo INAMET (A.5). Nunca altera o valor.",
+              sorted((ggpen / "agroclima").glob(f"{prefixo}_[0-9]*.tif")),
+              [zona(c["provincia"], sum(v is not None for v in c["valores"]), "células com dados") for c in ls])
+    z = json.loads((SAIDA / "ndvi_zonas.json").read_text(encoding="utf-8"))
+    junta("NDVI_ANUAL", f"Estatísticas do NDVI anual ({z['ano']})", "Recusa terreno sem vegetação: construído, água ou solo nu (A.4).",
+          [SAIDA / "ndvi_zonas.json", SAIDA / "ndvi_huila.bin.gz"],
+          [zona("Huila", sum(x["todo"] is not None for x in z["zonas"]), "municípios com NDVI")],
+          "Calculadas fora do servidor a partir dos mosaicos de 10 m; a versão é a destes ficheiros e não a dos originais.")
+    destino = SAIDA / "camadas_ggpn.json"
+    destino.write_text(json.dumps({"fonte": "GGPN", "camadas": camadas}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{destino.name}: {len(camadas)} camadas", flush=True)
+
+
+PARTES = ("limites", "aptidao", "agroclima", "ndvi", "relevo", "manifesto")
 
 
 def main() -> int:
@@ -263,6 +337,8 @@ def main() -> int:
         ndvi(ggpen)
     if "relevo" in partes:
         relevo()
+    if "manifesto" in partes:
+        manifesto(ggpen)
     print(f"OK em {time.monotonic() - t0:.0f} s")
     return 0
 

@@ -4,6 +4,7 @@ using System.Text;
 using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Parametros;
+using CadeLabs.Application.Extensions;
 using CadeLabs.Application.Services;
 using CadeLabs.Domain.Catalogos;
 using CadeLabs.Domain.Entities;
@@ -112,7 +113,7 @@ public class InametSeeder(AppDbContext context, IParametroActuarialRepository pa
         (local.Latitude, local.Longitude, local.Altitude, local.Virtual, local.Provincia) = (f.Latitude, f.Longitude, f.Altitude, f.Virtual, f.Provincia);
         local.Regiao ??= CatalogoProvincias.RegiaoClimatica(f.Provincia);
         local.Municipio ??= f.Municipio;
-        local.MunicipioNormalizado ??= ImportacaoFicheiroService.NormalizarMunicipio(f.Municipio);
+        local.MunicipioNormalizado ??= NomeEstacao.Normalizar(f.Municipio);
         local.OrigemCoordenadas = OrigemCoordenadas.Informada;
 
         var estacao = await context.EstacoesMeteorologicas.FirstOrDefaultAsync(e => e.Codigo == codigo, ct);

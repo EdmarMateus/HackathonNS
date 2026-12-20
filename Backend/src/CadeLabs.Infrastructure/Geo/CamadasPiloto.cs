@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using CadeLabs.Application.Configuracao;
+using CadeLabs.Application.DTOs.Response;
 using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Models;
 using CadeLabs.Domain.Catalogos;
@@ -23,7 +24,12 @@ public sealed class CamadasPiloto(OpcoesCobertura opcoes, IGeoService geo) : ICa
         File.ReadAllText(Ficheiro(opcoes, "agroclima_ggpn.json")), Json)!.Camadas);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
+    private readonly Lazy<IReadOnlyList<CamadaGgpnResponse>> _manifesto = new(() => JsonSerializer.Deserialize<FicheiroManifesto>(
+        File.ReadAllText(Ficheiro(opcoes, "camadas_ggpn.json")), Json)!.Camadas);
+
     public string VersaoChirps => _chirps.Value.Cabecalho.Versao;
+    public (int Inicio, int Fim) AnosChirps => (_chirps.Value.Cabecalho.AnoInicio, _chirps.Value.Cabecalho.AnoFim);
+    public IReadOnlyList<CamadaGgpnResponse> CamadasGgpn => _manifesto.Value;
 
     public decimal? ChuvaMensal(double latitude, double longitude, int ano, int mes)
     {
@@ -70,6 +76,8 @@ public sealed class CamadasPiloto(OpcoesCobertura opcoes, IGeoService geo) : ICa
         var pct = d.RootElement.TryGetProperty("pctAptaPorProvincia", out var s) ? s.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetDecimal()) : [];
         return (lido.Features, pct);
     }
+
+    private sealed record FicheiroManifesto(IReadOnlyList<CamadaGgpnResponse> Camadas);
 
     private sealed record FicheiroAgroclima(IReadOnlyList<CamadaAgroclima> Camadas);
 

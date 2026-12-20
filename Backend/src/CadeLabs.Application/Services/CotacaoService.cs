@@ -202,7 +202,7 @@ public class CotacaoService(
             TemLocalizacao = geo is not null, TemPoligono = geo?.EhPoligono ?? false,
             Provincia = provincia is { } p && CatalogoProvincias.Suportada(p) ? p : null,
             CulturaNome = cultura.GetDescription(), CulturaActiva = CatalogoCulturas.Suportada(cultura),
-            ProvinciaComCulturas = provincia is { } q && CulturasDaProvincia.Com(camadas, q, regras.AptidaoProvinciaMinPct).Count > 0,
+            PctSoloAptoProvincia = provincia is { } q ? camadas.PctSoloApto(cultura, q) : 0m, AptidaoProvinciaMinPct = regras.AptidaoProvinciaMinPct,
             Terreno = geo is null || provincia is null ? null : TerrenoCalculator.Medir(geo, cultura, camadas),
             AptidaoMinPct = regras.AptidaoParcelaMinPct, NdviMinimo = regras.NdviMinimo,
             AreaDeclaradaHa = parcela.AreaHectares, AreaMedidaHa = geo?.AreaHa

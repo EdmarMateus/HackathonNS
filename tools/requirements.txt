@@ -1,11 +1,7 @@
 # Dependências de tools/extrair_chuva.py (Python 3.10+). Versões testadas em 2026-12-14.
-rasterio==1.4.4   # CHIRPS: leitura parcial de GeoTIFF por HTTP (inclui GDAL)
+-r requirements-camadas.txt   # numpy, rasterio (extrair_chuva.py, chirps_cog.py), shapely e pyproj
 netCDF4==1.7.4    # TAMSAT
-numpy==2.2.6
 cdsapi==0.7.7     # ERA5-Land (precisa de ~/.cdsapirc, fora do repositório)
 openpyxl==3.1.5    # extrair_para_canonico.py: xlsx [A CONFIRMAR: leitura de xlsx real ainda não testada aqui]
 h5py==3.15.1       # CHIRPS v2 diário: leitura parcial dos .nc anuais por HTTP
 psycopg[binary]==3.3.2   # inamet_prep.py: importação para PostgreSQL
-rasterio==1.4.4    # chirps_cog.py: leitura por píxel dos COG do CHIRPS v2.0
-shapely==2.1.2     # ggpen_prep.py: recorte e simplificação das camadas do GGPEN
-pyproj==3.7.1      # ggpen_prep.py: UTM 33S → WGS84

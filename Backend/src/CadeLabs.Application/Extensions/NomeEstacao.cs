@@ -1,13 +1,11 @@
 using System.Globalization;
 using System.Text;
 
-namespace CadeLabs.Application.Onboarding.Pacotes;
+namespace CadeLabs.Application.Extensions;
 
-/// <summary>Nome de estação normalizado (maiúsculas, sem acentos, só letras, dígitos e "_") e o código do local que dele resulta.</summary>
+/// <summary>Nome normalizado de uma estação ou município: maiúsculas, sem acentos, só letras, dígitos e "_".</summary>
 public static class NomeEstacao
 {
-    public const int MaxCodigo = 80;
-
     public static string Normalizar(string nome)
     {
         var sb = new StringBuilder();
@@ -18,12 +16,5 @@ public static class NomeEstacao
             else if (sb.Length > 0 && sb[^1] != '_') sb.Append('_');
         }
         return sb.ToString().Trim('_');
-    }
-
-    /// <summary>"{fonte}:{nome normalizado}", cortado a 80 caracteres. A fonte vem dos dados (FonteDados.Codigo).</summary>
-    public static string Codigo(string codigoFonte, string nomeNormalizado)
-    {
-        var c = $"{codigoFonte}:{nomeNormalizado}";
-        return c.Length <= MaxCodigo ? c : c[..MaxCodigo];
     }
 }

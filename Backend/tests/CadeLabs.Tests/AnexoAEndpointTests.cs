@@ -213,7 +213,7 @@ public class AnexoAEndpointTests : IAsyncLifetime
         var gabela = await Falha(-10.85, 14.38, Provincia.CuanzaSul);
         Assert.Equal(CondicoesSubscricao.Aptidao, gabela.Codigo);
         Assert.StartsWith("O solo desta zona não é apto para milho segundo o GGPN", gabela.Mensagem);
-        Assert.Equal(CondicoesSubscricao.SemCulturas, (await Falha(-9.20, 13.80, Provincia.IcoloEBengo)).Mensagem);
+        Assert.StartsWith("Em Icolo e Bengo, 0 % do solo é apto para milho segundo o GGPN", (await Falha(-9.20, 13.80, Provincia.IcoloEBengo)).Mensagem);
         Assert.Equal(CondicoesSubscricao.Vegetacao, (await Falha(-14.917, 13.492, Provincia.Huila)).Codigo); // centro do Lubango
 
         var l = await Ler<List<CulturasProvinciaResponse>>(await http.GetAsync("/api/v1/catalogos/culturas-por-provincia"));

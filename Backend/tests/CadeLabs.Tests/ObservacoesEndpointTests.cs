@@ -23,9 +23,6 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _bd = $"testes-{Guid.NewGuid()}";
 
-    /// <summary>Liga a entrada em massa (Importacao:EmMassaActiva), desligada por omissão desde a importação por ficheiro (F1).</summary>
-    public bool ImportacaoEmMassa { get; init; }
-
     /// <summary>
     /// Sem prazo de pedido nos testes: com a suite inteira em paralelo numa máquina carregada, os 100 s por omissão do HttpClient
     /// davam falhas intermitentes que nada tinham a ver com o que se verifica. Os limites da API em produção não mudam.
@@ -39,7 +36,6 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        if (ImportacaoEmMassa) builder.UseSetting("Importacao:EmMassaActiva", "true");
         builder.UseSetting("ConnectionStrings:Default", "Host=nao-usado;Database=nao-usado");
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
         builder.UseSetting("Database:ArranqueEmSegundoPlano", "false"); // base pronta antes do 1.º pedido, em qualquer ambiente
@@ -58,12 +54,21 @@ public class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>Cliente com o perfil que satisfaz a política PodeCarregarDados (uploads e importações).</summary>
+    /// <summary>Cliente com o perfil que satisfaz a política PodeCarregarDados.</summary>
     public HttpClient CreateClientFuncionario()
     {
         var http = CreateClient();
         http.DefaultRequestHeaders.Add("X-Demo-Perfil", "FuncionarioNossa");
         return http;
+    }
+
+    /// <summary>Grava observações do contrato observacao_v1 pela ingestão, como fazem os adaptadores das fontes.</summary>
+    public async Task<IngestaoObservacoesResponse> IngerirAsync(string conteudo, string nome = "teste.csv", string fonte = "CHIRPS")
+    {
+        using var scope = Services.CreateScope();
+        var id = await scope.ServiceProvider.GetRequiredService<AppDbContext>().FontesDados.Where(f => f.Codigo == fonte).Select(f => f.Id).SingleAsync();
+        return await scope.ServiceProvider.GetRequiredService<CadeLabs.Application.Interfaces.IObservacaoService>()
+            .IngerirDaFonteAsync(id, null, null, null, nome, System.Text.Encoding.UTF8.GetBytes(conteudo), default);
     }
 
     public async Task SemearAsync()
@@ -92,9 +97,6 @@ public class ObservacoesEndpointTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _factory.DisposeAsync();
 
-    private Task<HttpResponseMessage> ImportarAsync(string csv) =>
-        _http.PostAsync("/api/v1/observacoes/importar", new StringContent(csv, Encoding.UTF8, "text/csv"));
-
     private async Task<Guid> LocalIdAsync(string codigo)
     {
         using var scope = _factory.Services.CreateScope();
@@ -104,13 +106,8 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     [Fact]
     public async Task ImportarDuasVezes_NaoDuplica_ECelulaVaziaVoltaComoNulo()
     {
-        var r1 = await ImportarAsync(Csv);
-        var r2 = await ImportarAsync(Csv);
-
-        Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, r2.StatusCode);
-        var i1 = (await r1.Content.ReadFromJsonAsync<IngestaoObservacoesResponse>(Json))!;
-        var i2 = (await r2.Content.ReadFromJsonAsync<IngestaoObservacoesResponse>(Json))!;
+        var i1 = await _factory.IngerirAsync(Csv);
+        var i2 = await _factory.IngerirAsync(Csv);
         Assert.Equal((3, 1), (i1.Gravadas, i1.EmFalta));
         Assert.Equal((0, 3, false), (i2.Gravadas, i2.JaExistentes, i2.FicheiroNovo));
 
@@ -127,34 +124,6 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ImportarPorMultipart_Funciona()
-    {
-        using var form = new MultipartFormDataContent();
-        var ficheiro = new ByteArrayContent(Encoding.UTF8.GetBytes(Csv));
-        ficheiro.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
-        form.Add(ficheiro, "ficheiro", "chirps-nov.csv");
-
-        var r = await _http.PostAsync("/api/v1/observacoes/importar", form);
-
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal(3, (await r.Content.ReadFromJsonAsync<IngestaoObservacoesResponse>(Json))!.Gravadas);
-    }
-
-    [Fact]
-    public async Task CsvInvalido_Devolve400ProblemDetailsComCodigoEErrosPorLinha()
-    {
-        var r = await ImportarAsync(Encoding.UTF8.GetString(ContratoV1Teste.Csv(
-            ContratoV1Teste.Linha("NAO-EXISTE", "INAMET-LUBANGO", "2026-11-01", "2026-11-01", "1", "v1"))));
-
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Equal("application/problem+json", r.Content.Headers.ContentType?.MediaType);
-        using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync());
-        Assert.Equal("IMPORTACAO_INVALIDA", doc.RootElement.GetProperty("codigo").GetString());
-        var erro = doc.RootElement.GetProperty("errors").GetProperty("linha 2: fonte")[0].GetString();
-        Assert.StartsWith("FONTE_DESCONHECIDA", erro);
-    }
-
-    [Fact]
     public async Task ListarSemParametros_Devolve400ComCodigo()
     {
         var r = await _http.GetAsync("/api/v1/observacoes");
@@ -168,7 +137,7 @@ public class ObservacoesEndpointTests : IAsyncLifetime
     public async Task ActivarOInamet_PassaOPrincipalDoChirpsParaOInamet()
     {
         var fontes = (await _http.GetFromJsonAsync<List<FonteResponse>>("/api/v1/fontes", Json))!;
-        Assert.Equal(FontesObservacoesSeed.Fontes.Count + 1, fontes.Count); // + NOSSA_ESTACOES
+        Assert.Equal(FontesObservacoesSeed.Fontes.Count, fontes.Count);
         var inamet = fontes.Single(f => f.Codigo == FontesObservacoesSeed.Inamet);
         Assert.False(inamet.Activa);
 
@@ -205,12 +174,7 @@ public class ObservacoesEndpointTests : IAsyncLifetime
                 Obs("CELULA-TESTE", "Celula", -14.925, 13.475, 1, 0m)
             }
         };
-        var r = await _http.PostAsync("/api/v1/observacoes/importar",
-            new StringContent(JsonSerializer.Serialize(envelope), Encoding.UTF8, "application/json"));
-
-        var corpo = await r.Content.ReadAsStringAsync();
-        Assert.True(r.StatusCode == HttpStatusCode.OK, corpo);
-        var i = JsonSerializer.Deserialize<IngestaoObservacoesResponse>(corpo, Json)!;
+        var i = await _factory.IngerirAsync(JsonSerializer.Serialize(envelope), "envelope.json");
         Assert.Equal((3, 1, 1, "observacao_v1"), (i.Gravadas, i.EmFalta, i.LocaisCriados, i.Contrato)); // CELULA-TESTE é nova
     }
 

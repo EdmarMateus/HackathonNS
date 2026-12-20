@@ -73,7 +73,7 @@ public class PainelService(
         if (f.Provincia is { } p && (!Enum.IsDefined(p) || !CatalogoProvincias.Suportada(p)))
             throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "provincia", "Província inválida ou fora do âmbito actual (Cuanza Sul, Huíla, Icolo e Bengo).");
         if (f.Cultura is { } c && (!Enum.IsDefined(c) || !CatalogoCulturas.Suportada(c)))
-            throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "cultura", "Cultura inválida ou fora do âmbito actual (Mandioca, Milho, Batata-doce, Ginguba).");
+            throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "cultura", "Cultura inválida ou fora do âmbito actual (Milho, Feijão, Batata-doce).");
         if (f.Campanha is { Length: > 20 }) throw new Domain.Exceptions.ValidacaoException("FILTRO_INVALIDO", "campanha", "Campanha inválida (ex.: 2026/2027).");
     }
 

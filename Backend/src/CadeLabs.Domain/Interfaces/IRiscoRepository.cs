@@ -6,8 +6,13 @@ namespace CadeLabs.Domain.Interfaces;
 /// <summary>Capital em risco num período: apólices em vigor e propostas com o prémio pedido ou pago.</summary>
 public record LinhaAcumulacao(string CelulaCodigo, Provincia Provincia, decimal Capital, int Contratos);
 
+/// <summary>Totais da série diária de uma estação.</summary>
+public record ResumoSerieEstacao(Guid LocalId, DateOnly Primeira, DateOnly Ultima, int Registos, int DiasValidos);
+
 public interface IRiscoRepository
 {
+    /// <summary>Um resumo por estação INAMET com leituras diárias gravadas.</summary>
+    Task<IReadOnlyList<ResumoSerieEstacao>> ResumoSeriesAsync(CancellationToken ct);
     /// <summary>Estações INAMET validadas que têm série diária gravada.</summary>
     Task<IReadOnlyList<LocalObservacao>> EstacoesComSerieAsync(CancellationToken ct);
     /// <summary>Chuva diária válida (nunca suspeita, rejeitada nem simulada) da estação. Um dia em falta não aparece.</summary>

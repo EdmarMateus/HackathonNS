@@ -1,4 +1,16 @@
-# Contexto: a raiz do repositório (docker build -f Backend/Dockerfile .), para incluir data/INAMET.
+# Contexto: a raiz do repositório (docker build -f Backend/Dockerfile .), para incluir data/ e tools/. Serve em qualquer servidor com Docker.
+
+# Camadas do GGPN, geradas dos originais de data/GGPN. O NDVI anual, o relevo e o CHIRPS já vêm prontos em Backend/dados.
+FROM python:3.12-slim AS camadas
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /repo
+COPY tools/requirements-camadas.txt tools/
+RUN pip install --no-cache-dir -r tools/requirements-camadas.txt
+COPY tools/*.py tools/
+COPY data/GGPN/ data/GGPN/
+COPY Backend/dados/ Backend/dados/
+RUN python tools/ggpen_prep.py limites aptidao agroclima manifesto
+
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY Backend/src/CadeLabs.Domain/*.csproj         src/CadeLabs.Domain/
@@ -14,8 +26,8 @@ RUN dotnet publish src/CadeLabs.Api/CadeLabs.Api.csproj -c Release -o /app --no-
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /app .
-# Províncias (Lei 14/24) e limites provinciais, lidos em tempo de execução pelo seed das zonas.
-COPY Backend/dados/ ./dados/
+# Tudo o que a API lê em tempo de execução além do INAMET: províncias, limites, aptidão, agroclima, NDVI, relevo e CHIRPS.
+COPY --from=camadas /repo/Backend/dados/ ./dados/
 # Séries diárias das estações, importadas para a base no arranque (InametSeeder).
 COPY data/INAMET/ ./data/INAMET/
 ENTRYPOINT ["dotnet", "CadeLabs.Api.dll"]

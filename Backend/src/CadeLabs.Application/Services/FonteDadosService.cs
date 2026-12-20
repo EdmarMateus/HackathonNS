@@ -146,44 +146,6 @@ public class FonteDadosService(
         return resultado;
     }
 
-    public async Task<FonteResponse> CriarAsync(CriarFonteRequest r, CancellationToken ct)
-    {
-        Permissoes.ExigirFuncionario(actor, "criar uma fonte de dados");
-        var codigo = r.Codigo?.Trim().ToUpperInvariant() ?? "";
-        var erros = new Dictionary<string, string[]>();
-        if (!System.Text.RegularExpressions.Regex.IsMatch(codigo, "^[A-Z0-9][A-Z0-9_-]{1,39}$"))
-            erros["codigo"] = ["CODIGO_INVALIDO: 2 a 40 caracteres, letras, números, - e _ (ex.: INAMET-EVENTO)."];
-        if (string.IsNullOrWhiteSpace(r.Nome) || r.Nome.Trim().Length > 150)
-            erros["nome"] = ["CAMPO_OBRIGATORIO: nome entre 1 e 150 caracteres."];
-        if (r.Tipo is null || !Enum.IsDefined(r.Tipo.Value))
-            erros["tipo"] = ["CAMPO_OBRIGATORIO: Estacao, Grelha ou Reanalise."];
-        if (r.ResolucaoTemporal is { } g && !Enum.IsDefined(g))
-            erros["resolucaoTemporal"] = ["GRANULARIDADE_INVALIDA: Diaria, Pentada ou Decada."];
-        if (erros.Count > 0) throw new ValidacaoException("FONTE_INVALIDA", "A fonte tem erros.", erros);
-        if (await fontes.GetByCodigoAsync(codigo, ct) is not null)
-            throw new ValidacaoException("FONTE_DUPLICADA", "codigo", $"Já existe uma fonte com o código {codigo}.");
-
-        var fonte = new FonteDados
-        {
-            Codigo = codigo,
-            Nome = r.Nome!.Trim(),
-            Tipo = r.Tipo!.Value,
-            Papel = PapelFonte.Sombra,
-            Estado = EstadoFonte.Quarentena,
-            Activa = true,
-            ResolucaoTemporal = r.ResolucaoTemporal ?? Granularidade.Diaria,
-            Licenca = r.Licenca?.Trim(),
-            Justificacao = r.Justificacao?.Trim() ?? "Fonte nova: em quarentena até o primeiro lote ser validado e aceite (fica em sombra).",
-            TipoAdapter = opcoes.AdaptadorImportacao
-        };
-        await fontes.AddAsync(fonte, ct);
-        await auditoria.RegistarAsync(AccoesAuditoria.CriarFonte, EntidadesAuditoria.FonteDados, fonte.Id,
-            $"Antes: não existia. Depois: {fonte.Codigo} ({fonte.Nome}), {fonte.Tipo.GetDescription()}, {Resumo(fonte)}, " +
-            $"resolução {fonte.ResolucaoTemporal.GetDescription().ToLowerInvariant()}, licença {fonte.Licenca ?? "por indicar"}.", ct);
-        await unitOfWork.SaveChangesAsync(ct);
-        return ToResponse(fonte);
-    }
-
     public async Task<MargemErroFonteResponse> CalcularMargemAsync(Guid fonteId, Guid contraFonteId, RegiaoClimatica regiao, DateOnly inicio, DateOnly fim, CancellationToken ct)
     {
         Permissoes.ExigirFuncionario(actor, "calcular a margem de erro de uma fonte");

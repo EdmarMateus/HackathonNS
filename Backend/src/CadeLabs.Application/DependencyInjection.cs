@@ -48,9 +48,9 @@ public static class DependencyInjection
         services.AddScoped<IActualizacaoFontesExternasService, ActualizacaoFontesExternasService>();
         services.AddScoped<IGeoespacialService, GeoespacialService>();
         services.AddScoped<IDadosEstadoService, DadosEstadoService>();
+        services.AddScoped<IFontesDeDadosService, FontesDeDadosService>();
         services.AddScoped<IBacktestCalibracaoService, BacktestCalibracaoService>();
         services.AddScoped<IEventosAutomaticosService, EventosAutomaticosService>();
-        services.AddScoped<IImportacaoFicheiroService, ImportacaoFicheiroService>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, BacktestExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, CalibracaoExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.AvaliarQualidadeExecutor>();
@@ -84,11 +84,8 @@ public static class DependencyInjection
         services.AddScoped<IObservacaoService, ObservacaoService>();
         services.AddScoped<IFonteDadosService, FonteDadosService>();
         services.AddScoped<IConsensoService, ConsensoService>();
-        services.AddSingleton<OpcoesOnboarding>();    // a API substitui pelos valores da secção "Onboarding"
-        services.AddScoped<IOnboardingFonteService, OnboardingFonteService>();
-        services.AddSingleton<OpcoesPacotes>();       // a API substitui pelos valores da secção "Pacotes"
-        services.AddScoped<IPacoteImportacaoService, PacoteImportacaoService>();
         services.AddScoped<IParametroActuarialService, ParametroActuarialService>();
+        services.AddSingleton<OpcoesOnboarding>();    // a API substitui pelos valores da secção "Onboarding"
         services.AddScoped<ICamadaGeograficaService, CamadaGeograficaService>();
         // P1e: trabalhos em segundo plano, importação em massa, pré-cálculos e consultas.
         services.AddSingleton<OpcoesTrabalhos>();     // a API substitui pelos valores das secções "Trabalhos", "Uploads", "Climatologia" e "Consultas"
@@ -98,13 +95,9 @@ public static class DependencyInjection
         services.AddSingleton<IVersoesRecursos, VersoesRecursos>();
         services.AddScoped<Trabalhos.TrabalhoService>();
         services.AddScoped<Trabalhos.ITrabalhoService>(sp => sp.GetRequiredService<Trabalhos.TrabalhoService>());
-        services.AddScoped<Volume.IImportacaoMassaService, Volume.ImportacaoMassaService>();
         services.AddScoped<Volume.IConsultasVolumeService, Volume.ConsultasVolumeService>();
-        services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.ImportarObservacoesExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.RecalcularPentadasExecutor>();
         services.AddScoped<Trabalhos.IExecutorTrabalho, Volume.RecalcularClimatologiaExecutor>();
-        services.AddScoped<Trabalhos.IExecutorTrabalho, Onboarding.Pacotes.ValidarPacoteExecutor>();
-        services.AddScoped<Trabalhos.IExecutorTrabalho, Onboarding.Pacotes.AceitarPacoteExecutor>();
         // Contratos de observação (várias versões em paralelo) e adaptadores, resolvidos pela chave FonteDados.TipoAdapter.
         services.AddSingleton<IContratoObservacao, ContratoObservacaoV1>();
         services.AddSingleton<IRegistoContratos, RegistoContratos>();

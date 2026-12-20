@@ -17,16 +17,6 @@ public class ConsultasAreaFront(AppDbContext db) : IConsultasAreaFront
         return (itens, total);
     }
 
-    public async Task<(IReadOnlyList<LinhaFicheiroRecebido> Itens, int Total)> FicheirosAsync(int pagina, int tamanho, CancellationToken ct)
-    {
-        var q = db.FicheirosRecebidos.AsNoTracking();
-        var total = await q.CountAsync(ct);
-        var itens = await q.OrderByDescending(f => f.RecebidoEm).ThenBy(f => f.Hash).Skip((pagina - 1) * tamanho).Take(tamanho)
-            .Select(f => new LinhaFicheiroRecebido(f.Hash, f.Nome, f.Contrato, f.RecebidoEm, f.RecebidoPor, f.TamanhoBytes, f.UsoPermitido))
-            .ToListAsync(ct);
-        return (itens, total);
-    }
-
     public async Task<(IReadOnlyList<EventoSinistro> Itens, int Total)> EventosDaApoliceAsync(Guid apoliceId, int pagina, int tamanho,
         CancellationToken ct)
     {

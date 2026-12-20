@@ -1,41 +1,7 @@
-using System.Text.Json;
 using CadeLabs.Application.Calculators;
-using CadeLabs.Application.Onboarding;
 using CadeLabs.Domain.Enums;
 
 namespace CadeLabs.Application.DTOs.Response;
-
-public record LoteResponse(Guid Id, Guid FonteDadosId, string FonteCodigo, string NomeFicheiro, string HashSha256, long TamanhoBytes,
-    DateTime RecebidoEm, string RecebidoPor, Guid? MapeamentoId, int? MapeamentoVersao, EstadoLote Estado, string ArmazenamentoRef,
-    int ObservacoesGravadas, JsonElement? Relatorio, bool Novo);
-
-public record MapeamentoResponse(Guid Id, Guid FonteDadosId, string FonteCodigo, int Versao, FormatoMapeamento Formato, EstadoMapeamento Estado,
-    string CriadoPor, DateTime CriadoEm, JsonElement Config);
-
-public record InspeccaoLoteResponse(LoteResponse Lote, RelatorioInspeccao Inspeccao, MapeamentoResponse? MapeamentoProposto);
-
-/// <summary>Relatório de validação (em seco) ou de aceitação de um lote.</summary>
-public record RelatorioValidacaoLote(
-    Guid MapeamentoId, int MapeamentoVersao, FormatoMapeamento Formato, string VersaoConjunto,
-    int Linhas, int Observacoes, int ComValor, int EmFalta, int Locais, DateOnly? De, DateOnly? Ate,
-    IReadOnlyList<CompletudeLocal> Completude, IReadOnlyList<ItemRelatorio> Verificacoes,
-    int Erros, int Avisos, bool PodeAceitar, int? AGravar, int? JaExistentes, int? LocaisNovos, string Resumo);
-
-public record ValidacaoLoteResponse(LoteResponse Lote, RelatorioValidacaoLote Relatorio);
-
-public record AceitacaoLoteResponse(LoteResponse Lote, RelatorioValidacaoLote Relatorio, IngestaoObservacoesResponse Ingestao,
-    IReadOnlyList<string> AtribuicoesCriadas)
-{
-    /// <summary>Importação por ficheiro (F3): trabalho do pipeline (qualidade → pêntadas → climatologia) enfileirado ao aceitar.</summary>
-    public Guid? TrabalhoId { get; init; }
-    /// <summary>Importação por ficheiro (F3): cobertura da província antes e depois de aceitar.</summary>
-    public CoberturaProvinciaResponse? CoberturaProvincia { get; init; }
-    /// <summary>Importação por ficheiro (F2): o mesmo ficheiro já tinha sido aceite para este local; nada mudou.</summary>
-    public bool JaImportado { get; init; }
-}
-
-public record LocalObservacaoResponse(Guid Id, string Codigo, TipoLocalObservacao Tipo, double Latitude, double Longitude, double? Altitude,
-    RegiaoClimatica? Regiao, Provincia? Provincia, EstadoLocalObservacao Estado);
 
 public record MargemErroFonteResponse(Guid Id, Guid FonteDadosId, string FonteCodigo, Guid? ReferenciaFonteDadosId, string? ReferenciaCodigo,
     RegiaoClimatica Regiao, Granularidade Granularidade, decimal? ViesMedioMm, decimal? EamMm, decimal? RmseMm, decimal? Correlacao, int N,

@@ -24,6 +24,16 @@ public class RiscoRepository(AppDbContext db) : IRiscoRepository
             .Where(l => l.Tipo == TipoLocalObservacao.Estacao && l.Estado == EstadoLocalObservacao.Validado && Serie().Any(o => o.LocalObservacaoId == l.Id))
             .OrderBy(l => l.Codigo).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ResumoSerieEstacao>> ResumoSeriesAsync(CancellationToken ct)
+    {
+        // Um dia com várias versões conta uma vez.
+        var validos = (await Serie().GroupBy(o => o.LocalObservacaoId).Select(g => new { g.Key, N = g.Select(o => o.Inicio).Distinct().Count() }).ToListAsync(ct))
+            .ToDictionary(x => x.Key, x => x.N);
+        return (await Leituras().GroupBy(o => o.LocalObservacaoId)
+                .Select(g => new { g.Key, Primeira = g.Min(o => o.Inicio), Ultima = g.Max(o => o.Inicio), N = g.Select(o => o.Inicio).Distinct().Count() }).ToListAsync(ct))
+            .Select(x => new ResumoSerieEstacao(x.Key, x.Primeira, x.Ultima, x.N, validos.GetValueOrDefault(x.Key))).ToList();
+    }
+
     public async Task<IReadOnlyDictionary<DateOnly, decimal>> SerieDiariaAsync(Guid localId, DateOnly inicio, DateOnly fim, CancellationToken ct)
     {
         var r = new Dictionary<DateOnly, decimal>();

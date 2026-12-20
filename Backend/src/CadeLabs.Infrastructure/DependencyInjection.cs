@@ -48,9 +48,6 @@ public static class DependencyInjection
         services.AddScoped<IAtribuicaoFonteRepository, AtribuicaoFonteRepository>();
         services.AddScoped<IFicheiroRecebidoRepository, FicheiroRecebidoRepository>();
         services.AddScoped<IAdapterFactory, AdapterFactory>();
-        services.AddScoped<ILoteImportacaoRepository, LoteImportacaoRepository>();
-        services.AddScoped<ILotePacoteRepository, LotePacoteRepository>();
-        services.AddScoped<IMapeamentoFonteRepository, MapeamentoFonteRepository>();
         services.AddScoped<IParametroActuarialRepository, ParametroActuarialRepository>();
         services.AddScoped<IMargemErroFonteRepository, MargemErroFonteRepository>();
         services.AddScoped<ICamadaGeograficaRepository, CamadaGeograficaRepository>();
@@ -73,8 +70,6 @@ public static class DependencyInjection
         services.AddScoped<IAnexoRepository, AnexoRepository>();
         services.AddScoped<IRelatorioMissaoRepository, RelatorioMissaoRepository>();
         services.AddScoped<IChaveIdempotenciaRepository, ChaveIdempotenciaRepository>();
-        services.AddScoped<IArmazenamentoFicheiros, Volume.ArmazenamentoFicheiros>();
-        services.AddScoped<IImportadorObservacoesMassa, Volume.ImportadorObservacoesMassa>();
         services.AddScoped<DadosReferenciaSeeder>();
         services.AddScoped<InametSeeder>();
         services.AddScoped<IDadosReferenciaSeeder>(sp => sp.GetRequiredService<DadosReferenciaSeeder>());

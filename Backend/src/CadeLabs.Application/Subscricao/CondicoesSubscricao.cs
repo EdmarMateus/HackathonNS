@@ -14,8 +14,9 @@ public record FactosSubscricao
     public string CulturaNome { get; init; } = string.Empty;
     /// <summary>A cultura está entre as do piloto.</summary>
     public bool CulturaActiva { get; init; }
-    /// <summary>Há pelo menos uma cultura do piloto com solo apto na província.</summary>
-    public bool ProvinciaComCulturas { get; init; }
+    /// <summary>% da província com solo apto para esta cultura, e o mínimo para ela se vender lá.</summary>
+    public decimal PctSoloAptoProvincia { get; init; }
+    public decimal AptidaoProvinciaMinPct { get; init; }
     /// <summary>% da parcela em solo apto para a cultura, e o NDVI onde o há (A.4).</summary>
     public TerrenoParcela? Terreno { get; init; }
     public decimal AptidaoMinPct { get; init; }
@@ -69,6 +70,10 @@ public static class CondicoesSubscricao
 
     public const string SemCulturas = "Nenhuma das culturas do piloto tem solo apto nesta província segundo o GGPN; a chuva continua a ser monitorizada.";
 
+    /// <summary>Motivo de recusa de uma cultura numa província inteira.</summary>
+    public static string SemSoloApto(string cultura, Provincia provincia, decimal pct) =>
+        $"Em {provincia.GetDescription()}, {(pct > 0m ? $"só {pct.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("pt-PT"))}" : "0")} % do solo é apto para {cultura.ToLowerInvariant()} segundo o GGPN: esta cultura não se segura nesta província. A chuva continua a ser monitorizada.";
+
     public static IReadOnlyList<CondicaoSubscricao> Avaliar(FactosSubscricao f)
     {
         var l = new List<CondicaoSubscricao>();
@@ -83,10 +88,11 @@ public static class CondicoesSubscricao
         if (f.Provincia is null) return Fechar();
         C(Cultura, "Cultura do piloto", f.CulturaActiva, $"{f.CulturaNome} faz parte do piloto.", $"{f.CulturaNome} não faz parte do piloto: não se segura.");
         if (!f.CulturaActiva) return Fechar();
+        var naProvincia = f.PctSoloAptoProvincia >= f.AptidaoProvinciaMinPct;
         var t = f.Terreno ?? new(null, 0m, null, null);
-        C(Aptidao, $"Aptidão do solo para {f.CulturaNome.ToLowerInvariant()} (GGPN)", t.PctApta >= f.AptidaoMinPct && f.ProvinciaComCulturas,
+        C(Aptidao, $"Aptidão do solo para {f.CulturaNome.ToLowerInvariant()} (GGPN)", t.PctApta >= f.AptidaoMinPct && naProvincia,
             f.TemPoligono ? $"{t.PctApta:0} % da parcela está em solo apto ({t.ClasseSolo?.ToLowerInvariant()}) para {f.CulturaNome.ToLowerInvariant()}." : $"O ponto está em solo apto ({t.ClasseSolo?.ToLowerInvariant()}) para {f.CulturaNome.ToLowerInvariant()}.",
-            !f.ProvinciaComCulturas ? SemCulturas
+            !naProvincia ? SemSoloApto(f.CulturaNome, f.Provincia.Value, f.PctSoloAptoProvincia)
                 : $"O solo desta zona não é apto para {f.CulturaNome.ToLowerInvariant()} segundo o GGPN" + (f.TemPoligono ? $" ({t.PctApta:0} % da parcela é apta; é preciso pelo menos {f.AptidaoMinPct:0.##} %)." : "."));
         C(Vegetacao, "Vigor da vegetação (NDVI)", t.Ndvi is null ? null : t.Ndvi >= f.NdviMinimo,
             t.Ndvi is null ? "Não verificável: o GGPN não entregou NDVI para esta zona." : $"NDVI {t.Ndvi:0.00} em {t.NdviAno} (mínimo {f.NdviMinimo:0.00}).",

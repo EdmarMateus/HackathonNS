@@ -33,7 +33,6 @@ builder.Services.AddSwaggerGen(o =>
 {
     o.SchemaFilter<CadeLabs.Api.Swagger.EnumSchemaFilter>();
     o.DocumentFilter<CadeLabs.Api.Swagger.EnumsDoDominioDocumentFilter>();
-    o.DocumentFilter<CadeLabs.Api.Importacao.ImportacaoEmMassaDocumentFilter>();
     o.UseAllOfToExtendReferenceSchemas(); // enums anuláveis (ex.: PapelFonte?) aparecem como "nullable"
     // Botão Authorize: cola-se só o access token (o Swagger UI acrescenta "Bearer "). Os [AllowAnonymous] funcionam sem ele.
     var bearer = new Microsoft.OpenApi.Models.OpenApiSecurityScheme
@@ -62,14 +61,11 @@ builder.Services.AddSingleton(builder.Configuration.GetSection("Cobertura").Get<
 builder.Services.AddSingleton(builder.Configuration.GetSection("Observacoes").Get<CadeLabs.Application.Configuracao.OpcoesObservacoes>() ?? new());
 builder.Services.AddSingleton(builder.Configuration.GetSection("FonteSimulada").Get<CadeLabs.Application.Configuracao.OpcoesFonteSimulada>() ?? new());
 builder.Services.AddSingleton(builder.Configuration.GetSection("Onboarding").Get<CadeLabs.Application.Configuracao.OpcoesOnboarding>() ?? new());
-builder.Services.AddSingleton(builder.Configuration.GetSection("Pacotes").Get<CadeLabs.Application.Configuracao.OpcoesPacotes>() ?? new());
 builder.Services.AddSingleton(builder.Configuration.GetSection("Qualidade").Get<CadeLabs.Application.Configuracao.OpcoesQualidade>() ?? new());
 // Painéis, referências e campo: secções opcionais, com valores por omissão.
 builder.Services.AddSingleton(builder.Configuration.GetSection("Pagamentos").Get<CadeLabs.Application.Configuracao.OpcoesPagamentos>() ?? new());
 builder.Services.AddSingleton(builder.Configuration.GetSection("Campo").Get<CadeLabs.Application.Configuracao.OpcoesCampo>() ?? new());
 builder.Services.AddSingleton(builder.Configuration.GetSection("Paineis").Get<CadeLabs.Application.Configuracao.OpcoesPaineis>() ?? new());
-var opcoesImportacao = builder.Configuration.GetSection("Importacao").Get<CadeLabs.Application.Configuracao.OpcoesImportacao>() ?? new();
-builder.Services.AddSingleton(opcoesImportacao);
 var opcoesFontesExternas = builder.Configuration.GetSection("FontesExternas").Get<CadeLabs.Application.Configuracao.OpcoesFontesExternas>() ?? new();
 builder.Services.AddSingleton(opcoesFontesExternas);
 // ERA5 pela Open-Meteo (fecho dos dados, D7): cliente HTTP tipado, host fixo no adaptador; worker nunca em Testing.

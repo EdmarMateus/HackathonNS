@@ -16,16 +16,6 @@ namespace CadeLabs.Api.Controllers;
 public class FontesController(IFonteDadosService service, IObservacaoService observacoes, IConsensoService consenso) : ControllerBase
 {
     /// <summary>
-    /// Regista uma fonte nova (ex.: entregue no evento). Entra em Quarentena e em papel Sombra: os lotes são recebidos,
-    /// inspeccionados e validados antes de a fonte poder ser comparada; só decide depois do gate de homologação.
-    /// Ex.: { "codigo": "INAMET-EVENTO", "nome": "INAMET, entrega do evento", "tipo": "Estacao", "licenca": "..." }.
-    /// </summary>
-    [Authorize(Policy = Politicas.PodeConfigurar)]
-    [HttpPost("fontes")]
-    public async Task<ActionResult<FonteResponse>> Criar(CriarFonteRequest request, CancellationToken ct) =>
-        StatusCode(StatusCodes.Status201Created, await service.CriarAsync(request, ct));
-
-    /// <summary>
     /// Calcula e grava a margem de erro da fonte numa região contra outra fonte (estações INAMET: erro; outra fonte
     /// estimada: discordância). A linha fica Proposta e é a que o gate de homologação lê.
     /// Ex.: /fontes/{id}/margens?contra={inametId}&amp;regiao=CentroSul&amp;inicio=2025-10-01&amp;fim=2026-03-31.
@@ -63,21 +53,15 @@ public class FontesController(IFonteDadosService service, IObservacaoService obs
         Ok(await service.AlterarEstadoAsync(id, request, ct));
 
     /// <summary>
-    /// Lê a fonte com o seu adaptador (TipoAdapter + ConfigJson) e ingere o resultado. Adaptadores de ficheiro: envie o ficheiro
-    /// (multipart "ficheiro" ou corpo). Adaptadores que vão buscar dados (ex.: FonteSimulada): ?localId=&amp;inicio=&amp;fim=.
+    /// Pede observações à fonte com o seu adaptador (TipoAdapter + ConfigJson) e ingere o resultado: ?localId=&amp;inicio=&amp;fim=.
+    /// Só serve os adaptadores que vão buscar os dados (ex.: ERA5); não se carregam ficheiros.
     /// </summary>
     [Authorize(Policy = Politicas.PodeCarregarDados)]
     [EnableRateLimiting(Politicas.LimiteUploads)]
     [HttpPost("fontes/{id:guid}/ingerir")]
-    [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<ActionResult<IngestaoObservacoesResponse>> Ingerir(Guid id, [FromQuery] Guid? localId,
-        [FromQuery] DateOnly? inicio, [FromQuery] DateOnly? fim, CancellationToken ct)
-    {
-        var (nome, conteudo) = Request.ContentLength is > 0 || Request.HasFormContentType
-            ? await ObservacoesController.LerCorpoAsync(Request, ct)
-            : (null as string, null as byte[]);
-        return Ok(await observacoes.IngerirDaFonteAsync(id, localId, inicio, fim, nome, conteudo, ct));
-    }
+        [FromQuery] DateOnly? inicio, [FromQuery] DateOnly? fim, CancellationToken ct) =>
+        Ok(await observacoes.IngerirDaFonteAsync(id, localId, inicio, fim, null, null, ct));
 
     /// <summary>
     /// Compara duas fontes por pêntada nos locais da região: mm das duas, diferença (A − B), viés médio, correlação

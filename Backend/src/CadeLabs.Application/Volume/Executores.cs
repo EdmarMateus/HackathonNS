@@ -1,7 +1,6 @@
 using CadeLabs.Application.Auditoria;
 using CadeLabs.Application.Configuracao;
 using CadeLabs.Application.Interfaces;
-using CadeLabs.Application.Interfaces;
 using CadeLabs.Application.Trabalhos;
 using CadeLabs.Domain.Entities;
 using CadeLabs.Domain.Enums;
@@ -9,36 +8,6 @@ using CadeLabs.Domain.Exceptions;
 using CadeLabs.Domain.Interfaces;
 
 namespace CadeLabs.Application.Volume;
-
-/// <summary>Importa o ficheiro em massa e, se gravou alguma coisa, pede o recálculo das pêntadas das fontes afectadas.</summary>
-public class ImportarObservacoesExecutor(IImportadorObservacoesMassa importador, ITrabalhoService trabalhos, IAuditoriaService auditoria,
-    IUnitOfWork unitOfWork) : IExecutorTrabalho
-{
-    public TipoTrabalho Tipo => TipoTrabalho.ImportarObservacoes;
-
-    public async Task<object?> ExecutarAsync(TrabalhoSegundoPlano trabalho, IProgressoTrabalho progresso, CancellationToken ct)
-    {
-        var e = EntradaTrabalho.Ler<EntradaImportacao>(trabalho);
-        var r = await importador.ImportarAsync(e.HashFicheiro, e.NomeFicheiro, progresso, ct);
-        // Pipeline único (fecho dos dados, D2): importar → qualidade → pêntadas → climatologia (cada passo pede o seguinte).
-        foreach (var fonte in r.FontesAfectadas)
-            await trabalhos.EnfileirarAsync(TipoTrabalho.AvaliarQualidade, new EntradaRecalculo(fonte, null),
-                $"qualidade:{fonte}:{e.HashFicheiro}", ct);
-        await auditoria.RegistarSistemaAsync(AccoesAuditoria.ImportarObservacoesMassa, EntidadesAuditoria.FicheiroRecebido, null,
-            $"Importação em massa de \"{e.NomeFicheiro}\" (sha256 {e.HashFicheiro}, trabalho {trabalho.Id}): " +
-            string.Join("; ", r.Ficheiros.Select(f => $"{f.Ficheiro}: {f.Lidas} lidas, {f.Gravadas} gravadas, {f.JaExistentes} já existiam, " +
-                $"{f.EmFalta} em falta, {f.LocaisCriados} locais novos, {f.TotalErros} erros ({f.Milissegundos} ms)")) + ".", ct);
-        await unitOfWork.SaveChangesAsync(ct);
-        return new
-        {
-            r.HashFicheiro,
-            gravadas = r.Gravadas,
-            r.Ficheiros,
-            erros = r.Ficheiros.SelectMany(f => f.Erros.Select(x => $"{f.Ficheiro}: {x}")).Take(50).ToList(),
-            r.Metodo
-        };
-    }
-}
 
 /// <summary>Recalcula AcumuladoPentada por (local, fonte). Idempotente: substitui as linhas do par.</summary>
 public class RecalcularPentadasExecutor(IRepositorioVolume volume, ITrabalhoService trabalhos, IClock clock,

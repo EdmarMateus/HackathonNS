@@ -42,15 +42,6 @@ public class ObservacaoService(
     public const string CodigoImportacaoInvalida = "IMPORTACAO_INVALIDA";
     public const int MaxDiasConsulta = 366;
 
-    public async Task<IngestaoObservacoesResponse> ImportarAsync(string nomeFicheiro, byte[] conteudo, CancellationToken ct)
-    {
-        Permissoes.ExigirFuncionario(actor, "importar observações de chuva");
-        var texto = Texto(conteudo);
-        var leitura = await adaptadores.Criar(opcoes.AdaptadorImportacao).LerAsync(new PedidoLeitura(null, texto), ct);
-        var lote = Validar(leitura);
-        return await GravarAsync(nomeFicheiro, conteudo, leitura.Contrato, lote, ct);
-    }
-
     public async Task<IngestaoObservacoesResponse> IngerirDaFonteAsync(Guid fonteId, Guid? localId, DateOnly? inicio, DateOnly? fim,
         string? nomeFicheiro, byte[]? conteudo, CancellationToken ct)
     {

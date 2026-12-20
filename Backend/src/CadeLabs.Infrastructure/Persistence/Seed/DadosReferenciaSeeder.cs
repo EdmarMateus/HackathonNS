@@ -26,13 +26,30 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
         ("INAMET Malanje", Provincia.Malanje, -9.5402, 16.3410)
     ];
 
-    public async Task SeedAsync(CancellationToken ct = default)
+    /// <summary>
+    /// O que o seguro precisa em qualquer base: um produto por cultura, as fontes e os parâmetros. Só acrescenta o que falta. Corre em
+    /// todos os arranques, mesmo com Database:ApplyMigrationsOnStartup desligado; sem isto o feijão e a batata-doce ficavam sem parâmetros.
+    /// </summary>
+    public async Task SeedEssencialAsync(CancellationToken ct = default)
+    {
+        await ProdutosAsync(ct);
+        await context.SaveChangesAsync(ct);
+        await FontesObservacoesSeed.SeedAsync(context, opcoes.ResolucaoGrelhaGraus, ct);
+        await ParametrosActuariaisSeed.SeedAsync(context, ct);
+    }
+
+    private async Task ProdutosAsync(CancellationToken ct)
     {
         // Um produto por cultura do piloto: a mesma tabela e o mesmo cálculo; mudam o período e o custo de produção (parâmetros).
         var produtos = await context.ProdutosSeguro.Select(p => p.Nome).ToListAsync(ct);
         foreach (var (nome, cultura) in new[] { (NomeProdutoMilho, Cultura.Milho), (DadosReferencia.NomeProdutoFeijao, Cultura.Feijao), (DadosReferencia.NomeProdutoBatataDoce, Cultura.BatataDoce) })
             if (!produtos.Contains(nome))
                 context.ProdutosSeguro.Add(new ProdutoSeguro { Nome = nome, Cultura = cultura, Risco = RiscoCoberto.SecaEExcesso, Activo = true });
+    }
+
+    public async Task SeedAsync(CancellationToken ct = default)
+    {
+        await ProdutosAsync(ct);
 
         var existentes = await context.EstacoesMeteorologicas.Select(e => e.Nome).ToListAsync(ct);
         foreach (var (nome, provincia, lat, lon) in Estacoes.Where(e => !existentes.Contains(e.Nome)))
@@ -48,7 +65,7 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
         }
 
         // [DEMO] Pelo menos uma estação de exemplo por província, no ponto de referência da capital.
-        // NÃO são estações reais: a lista real é carregada com POST /api/v1/estacoes/importar (docs/estacoes-template.csv).
+        // NÃO são estações reais: as do INAMET entram no arranque a partir de data/INAMET (InametSeeder).
         var provinciasComEstacao = await context.EstacoesMeteorologicas
             .Where(e => e.Tipo == TipoFonteChuva.Estacao).Select(e => e.Provincia).Distinct().ToListAsync(ct);
         provinciasComEstacao.AddRange(Estacoes.Select(e => e.Provincia));
@@ -74,7 +91,6 @@ public class DadosReferenciaSeeder(AppDbContext context, OpcoesCobertura opcoes,
         await FontesObservacoesSeed.SeedAsync(context, opcoes.ResolucaoGrelhaGraus, ct);
         await ParametrosActuariaisSeed.SeedAsync(context, ct);
 
-        await PacotesSeed.SeedAsync(context, ct);
         await ArquivoModeloAnteriorSeed.SeedAsync(context, ct);
         // Zonas (províncias) e limites: ficheiros em dados/, lidos em tempo de execução.
         var pasta = ZonasGeograficasSeed.LocalizarPasta(opcoes.PastaDados);
