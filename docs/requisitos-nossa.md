@@ -46,12 +46,16 @@ Todas em `Backend/tests/CadeLabs.Tests/DemonstracoesObrigatoriasTests.cs`, pela 
 
 ## Risco de base
 
+Documento da proposta: `docs/RISCO_DE_BASE.md`. Medição: `python3 tools/risco_base.py` (testes em `tools/test_risco_base.py`).
+
 | Pedido | Onde |
 |---|---|
-| Testes históricos com cenários positivos e negativos | `POST /backtest` (frequências por nível com intervalo de Wilson, perda empírica vs assumida, loss ratio) |
-| Pagamento indevido e ausência de pagamento com perda | `GET /calibracao/{id}` (concordância e detecção entre fontes), comparação entre fontes; exemplos em `docs/roteiro-demo.md` |
-| Medidas de redução | localização (raio da estação, aviso de área agrícola GGPEN), fontes alternativas, 3 níveis |
-| Linguagem simples para o cliente | `Limiar` em texto na cotação, `AvisoRiscoBase`, explicação da apólice |
+| Justificar o indicador e as fontes | `RISCO_DE_BASE.md` §1 |
+| Testes históricos com cenários positivos e negativos | `RISCO_DE_BASE.md` §2; na API, `POST /backtest` (frequências por nível, perda empírica vs assumida) |
+| Pagamento indevido e ausência de pagamento com perda | `RISCO_DE_BASE.md` §3; cenários `Seca` e `PrejuizoAnaliseManual` da demonstração |
+| Medidas de redução | `RISCO_DE_BASE.md` §4: localização, fontes alternativas, 3 níveis |
+| Linguagem simples para o cliente | `RISCO_DE_BASE.md` §5; na aplicação, `AvisoRiscoBase` e os limites em mm na cotação |
+| Reclamações e excepções | `RISCO_DE_BASE.md` §6; `POST /casos`, prazos em `RegrasPaineis.DiasPrazoCaso` |
 
 ## A confirmar com a NOSSA
 

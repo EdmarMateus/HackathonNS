@@ -74,7 +74,7 @@ Também em `carteira`: `agricultoresUnicos` conta **pessoas**, não lavras (um a
 
 ## 10. Risco de base
 - **Definição:** diferença entre a chuva medida na estação e a chuva que caiu de facto na lavra.
-- **Fórmula:** não é calculado como número. É mitigado de três formas: a estação usada é a mais próxima da lavra na mesma província; a cotação mostra `distanciaEstacaoKm` e um aviso escrito em linguagem simples (`avisoRiscoBase`: "pode ter perdas e não receber, ou receber sem ter perdas"), que o agricultor vê **antes** de pagar; e existe o canal de reclamação (`POST /casos` pelo agricultor, tipo `Reclamacao`).
+- **Medição:** pagamentos sem perda e perdas sem pagamento em 34 campanhas, contra uma perda estimada. Resultados e limites em `docs/RISCO_DE_BASE.md`. É mitigado de três formas: a estação usada é a mais próxima da lavra na mesma província; a cotação mostra `distanciaEstacaoKm` e um aviso escrito em linguagem simples (`avisoRiscoBase`: "pode ter perdas e não receber, ou receber sem ter perdas"), que o agricultor vê **antes** de pagar; e existe o canal de reclamação (`POST /casos` pelo agricultor, tipo `Reclamacao`).
 - **Fonte:** `POST /cotacoes → distanciaEstacaoKm`, `avisoRiscoBase`; `GET /casos?tipo=Reclamacao`.
 - **Interpretação:** é o principal limite de qualquer seguro paramétrico. Quanto mais longe da estação, maior o risco.
 - **Para o júri:** "Sabemos que a estação pode não ver a chuva da lavra: mostramos a distância na cotação e o agricultor pode reclamar pela aplicação, com resposta registada e auditada."
